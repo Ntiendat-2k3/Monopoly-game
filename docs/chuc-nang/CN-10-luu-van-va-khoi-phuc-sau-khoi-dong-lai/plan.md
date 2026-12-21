@@ -94,9 +94,9 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi ch
 **Interfaces:**
 - Tạo ra: `PROTOCOL_VERSION = 10`; `export const SEAT = 'seat'`; `export type SeatMessage = { seat: string }`.
 
-- [ ] **Bước 1: Viết code.** Thêm hằng, kiểu; ghi chú `reason` `save-failed`, `seat-taken` cạnh `CommandResult`.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Commit.** `CN-10 P2.1: giao thức bản 10 (tin seat)`.
+- [x] **Bước 1: Viết code.** Thêm hằng, kiểu; ghi chú `reason` `save-failed`, `seat-taken` cạnh `CommandResult`.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Commit.** `CN-10 P2.1: giao thức bản 10 (tin seat)`.
 
 ### Task P2.2: Mã ghế, hàng đợi, ghi rồi mới phát
 **Phủ:** —

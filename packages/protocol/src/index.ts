@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 9
+export const PROTOCOL_VERSION = 10
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -43,6 +43,15 @@ export const ROOM_NAME = 'game'
 /** Thông điệp server trả riêng cho người gửi lệnh. */
 export type CommandResult = { commandId: string; ok: boolean; reason?: string; duplicate?: boolean }
 export const COMMAND_RESULT = 'commandResult'
+
+/**
+ * Máy chủ gửi riêng cho một trang khi vào phòng: mã ghế của trang đó (CN-10).
+ * Ván khôi phục sau khi máy chủ bật lại thì mã ghế khác mã phiên.
+ * `reason` liên quan: `save-failed` (lệnh chưa lưu được, ván quay về bản đã lưu);
+ * lỗi vào phòng khôi phục `no-seat` (tên không có ghế), `seat-taken` (ghế đã có người).
+ */
+export const SEAT = 'seat'
+export type SeatMessage = { seat: string }
 
 /** Ván đang chọn người đi trước, đang chơi theo lượt, hay đã kết thúc (CN-08). */
 export type GamePhase = 'order' | 'playing' | 'ended'
