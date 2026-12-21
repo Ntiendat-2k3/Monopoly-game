@@ -149,9 +149,9 @@ Cuối phase: `pnpm typecheck` và `pnpm build`; `pnpm --filter @benden/web e2e`
 - Dùng: `snapshot.players[id].cards`, `snapshot.lastCard`, `snapshot.lastFee` (P2.1); `CARD_NAMES`, `cardKind`, `INFRA_TILE` (P1.1).
 - Tạo ra: `useGame()` trả thêm `useCard(cardId: string): void` (đặt tên biến khác `use…` trong component nếu lint hook phàn nàn, ví dụ `playCard`); hàm `cardText(snapshot)`, `feeText(snapshot)` trong `App.tsx`.
 
-- [ ] **Bước 1: Viết code.** Chữ theo Global Constraints. Nút `use-card` hiện khi tới lượt mình, Mất tín hiệu, bước `roll`, có lá `pass` trong `cards`; gửi mã lá `pass` đầu tiên. `signalText` thêm nhánh `card`. Dòng `last-card`, `last-fee` hiện sau `last-signal` khi `player` khác rỗng.
-- [ ] **Bước 2: Typecheck và build.** Lệnh: `pnpm typecheck` rồi `pnpm build`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Commit.** `CN-07 P3.1: dòng lá, dòng phí, thẻ đang giữ, nút dùng thẻ`.
+- [x] **Bước 1: Viết code.** Chữ theo Global Constraints. Nút `use-card` hiện khi tới lượt mình, Mất tín hiệu, bước `roll`, có lá `pass` trong `cards`; gửi mã lá `pass` đầu tiên. `signalText` thêm nhánh `card`. Dòng `last-card`, `last-fee` hiện sau `last-signal` khi `player` khác rỗng.
+- [x] **Bước 2: Typecheck và build.** Lệnh: `pnpm typecheck` rồi `pnpm build`. Mong đợi: không lỗi.
+- [x] **Bước 3: Commit.** `CN-07 P3.1: dòng lá, dòng phí, thẻ đang giữ, nút dùng thẻ`.
 
 ### Task P3.2: Kiểm tay luồng chính
 **Phủ:** AC-07
