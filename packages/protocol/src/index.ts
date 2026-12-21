@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 5
+export const PROTOCOL_VERSION = 6
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -86,6 +86,16 @@ export type RentSnapshot = {
 /** Kho chung còn lại (CN-05). */
 export type BankSnapshot = { houses: number; hotels: number }
 
+/** Lần vào hay ra Mất tín hiệu gần nhất (CN-06); `player` rỗng là chưa có. `fee − paid` là phần thiếu. */
+export type SignalSnapshot = {
+  player: string
+  reason: 'transfer' | 'triple-double' | 'paid' | 'double' | 'failed' | 'forced'
+  /** Số lần đã thử sau sự kiện này (0–2) */
+  tries: number
+  paid: number
+  fee: number
+}
+
 /** Ảnh chụp trạng thái công khai (dạng JSON của GameState trên server). */
 export type PlayerSnapshot = {
   name: string
@@ -100,6 +110,8 @@ export type PlayerSnapshot = {
   doubles: number
   /** Đang ở trạng thái Mất tín hiệu (ô 09). */
   signalLost: boolean
+  /** Số lần đã thử tung tìm đôi khi Mất tín hiệu (0–2). */
+  signalTries: number
 }
 export type GameSnapshot = {
   protocolVersion: number
@@ -118,5 +130,6 @@ export type GameSnapshot = {
   /** Mã ô → cấp 1–5 (5 là khách sạn); thiếu khoá là cấp 0 */
   levels: Record<string, number>
   bank: BankSnapshot
+  lastSignal: SignalSnapshot
   players: Record<string, PlayerSnapshot>
 }
