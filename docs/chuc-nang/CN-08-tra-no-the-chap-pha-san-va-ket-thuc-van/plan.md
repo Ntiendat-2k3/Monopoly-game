@@ -57,9 +57,9 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm ở P1
 - Dùng: `BOARD`, `BUILD_COST`, `lotsIn`, `priceOf` (`board.ts`); `Levels`, `Bank`, `levelOf` (`build.ts`); `Owners` (`rent.ts`).
 - Tạo ra: `type Mortgaged = Readonly<Record<string, boolean>>`; `mortgageValue(tileId: number): number` (0 với ô không mua được); `redeemCost(tileId: number): number`; `checkMortgage(tileId, player: string, owners: Owners, levels: Levels, mortgaged: Mortgaged): { ok: true; value: number } | { ok: false; reason: 'not-a-lot' | 'not-owner' | 'already-mortgaged' | 'has-buildings' }`; `checkUnmortgage(tileId, player, credits: number, owners, mortgaged): { ok: true; cost: number } | { ok: false; reason: 'not-a-lot' | 'not-owner' | 'not-mortgaged' | 'not-enough-credits' }`; `checkSell(tileId, player, owners, levels, bank: Bank): { ok: true; refund: number; level: number; bank: Bank } | { ok: false; reason: 'not-a-lot' | 'not-owner' | 'no-building' | 'uneven' }`. `rentOf(tileId, owners, levels = {}, mortgaged = {})` trả `null` khi ô thế chấp. `checkBuild(…, bank, mortgaged = {})` thêm lý do `mortgaged` ngay sau `need-district`.
 
-- [ ] **Bước 1: Viết code.** Theo Global Constraints. "Không mua được" (lô, phà) thì `not-a-lot`. `checkSell` chỉ cho lô; kho thiếu nhà khi bán khách sạn thì bỏ qua luật bán đều.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi (máy chủ, web gọi `rentOf`, `checkBuild` không đổi nhờ tham số mặc định).
-- [ ] **Bước 3: Viết test luồng chính.**
+- [x] **Bước 1: Viết code.** Theo Global Constraints. "Không mua được" (lô, phà) thì `not-a-lot`. `checkSell` chỉ cho lô; kho thiếu nhà khi bán khách sạn thì bỏ qua luật bán đều.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi (máy chủ, web gọi `rentOf`, `checkBuild` không đổi nhờ tham số mặc định).
+- [x] **Bước 3: Viết test luồng chính.**
 
 ```ts
 const pho = { '5': 'kinh', '7': 'kinh', '8': 'kinh' }
@@ -82,9 +82,9 @@ it('CN-08/AC-04: bán khách sạn ô 23 nhận 75, cấp 4, kho 10 → 6 nhà, 
 })
 ```
 
-- [ ] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm test`. Mong đợi: PASS, test cũ CN-04, CN-05 vẫn xanh.
-- [ ] **Bước 5: Kiểm nhanh Review Focus 4, 5** bằng `tsx` (Demo, không viết test): `checkMortgage(7, …, { '5': 1 })` → `has-buildings`; `checkSell(8, …, { '5': 2, '7': 2, '8': 1 })` → `uneven`; `checkSell(1, …, {})` → `no-building`; bán khách sạn ô 23 khi kho 2 nhà → `refund` 375, cấp 0, kho `{ houses: 2, hotels: +1 }`; `rentOf(8, pho, {}, { '8': true })` → `null`; `rentOf(5, pho, {}, { '8': true })` vẫn gấp đôi; `checkBuild(5, …, { '8': true })` → `mortgaged`; `checkUnmortgage(8, 'kinh', 50, …)` → `not-enough-credits`.
-- [ ] **Bước 6: Commit.** `CN-08 P1.1: thế chấp, chuộc, bán công trình`, thân `Phủ: AC-01, AC-02, AC-03, AC-04`.
+- [x] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm test`. Mong đợi: PASS, test cũ CN-04, CN-05 vẫn xanh.
+- [x] **Bước 5: Kiểm nhanh Review Focus 4, 5** bằng `tsx` (Demo, không viết test): `checkMortgage(7, …, { '5': 1 })` → `has-buildings`; `checkSell(8, …, { '5': 2, '7': 2, '8': 1 })` → `uneven`; `checkSell(1, …, {})` → `no-building`; bán khách sạn ô 23 khi kho 2 nhà → `refund` 375, cấp 0, kho `{ houses: 2, hotels: +1 }`; `rentOf(8, pho, {}, { '8': true })` → `null`; `rentOf(5, pho, {}, { '8': true })` vẫn gấp đôi; `checkBuild(5, …, { '8': true })` → `mortgaged`; `checkUnmortgage(8, 'kinh', 50, …)` → `not-enough-credits`.
+- [x] **Bước 6: Commit.** `CN-08 P1.1: thế chấp, chuộc, bán công trình`, thân `Phủ: AC-01, AC-02, AC-03, AC-04`.
 
 ### Task P1.2: Mở nợ, phá sản, người thắng
 **Phủ:** AC-05, AC-06, AC-07, AC-08, AC-09
