@@ -139,8 +139,8 @@ Cuối phase: `pnpm typecheck` và `pnpm build`; `pnpm --filter @benden/web e2e`
 
 **Files:** không đổi code.
 
-- [ ] **Bước 1: Kiểm tay AC-06** theo bước dưới bảng AC của spec: hai trang Edge (Playwright, `--use-angle=swiftshader`, script tạm trong `apps/web/e2e/`, xoá sau khi chạy), chơi bằng nút thật tới khi có người vào ô 09; chụp hai trang lúc vào, lúc tới lượt người đó (thấy "Trả 50 CR", "Tung tìm đôi (lần 1/3)"), và sau khi ra (một lần trả phí, một lần tung); ảnh lưu ở scratchpad, ghi vào bản tóm tắt nhánh.
-- [ ] **Bước 2: Chạy cuối CN.** Lệnh: `pnpm test`, `pnpm --filter @benden/web e2e`, `node scripts/quy-trinh/soat-ac.mjs CN-06`. Mong đợi: xanh, soát đạt.
+- [x] **Bước 1: Kiểm tay AC-06** theo bước dưới bảng AC của spec: hai trang Edge (Playwright, `--use-angle=swiftshader`, script tạm trong `apps/web/e2e/`, xoá sau khi chạy), chơi bằng nút thật tới khi có người vào ô 09; chụp hai trang lúc vào, lúc tới lượt người đó (thấy "Trả 50 CR", "Tung tìm đôi (lần 1/3)"), và sau khi ra (một lần trả phí, một lần tung); ảnh lưu ở scratchpad, ghi vào bản tóm tắt nhánh.
+- [x] **Bước 2: Chạy cuối CN.** Lệnh: `pnpm test`, `pnpm --filter @benden/web e2e`, `node scripts/quy-trinh/soat-ac.mjs CN-06`. Mong đợi: xanh, soát đạt.
 
 Cuối phase (cuối CN): ghi kết quả vào spec, sửa `docs/code.md` (`signal.ts`, giao thức bản 6, `payJail`, `reason` và `data-testid` mới), commit `CN-06: hoàn tất`.
 
