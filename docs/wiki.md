@@ -97,7 +97,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | Mã | Tên | YC nguồn | Phụ thuộc | Đợt | Spec |
 | --- | --- | --- | --- | --- | --- |
 | CN-01 | Nền móng: phòng, bàn 24 ô, tung theo lượt, chống lệnh trùng | YC-02, YC-03, YC-04, YC-21 | — | 0 | |
-| CN-02 | Bắt đầu ván và di chuyển | YC-05, YC-06 | CN-01 | A | |
+| CN-02 | Bắt đầu ván và di chuyển | YC-05, YC-06 | CN-01 | A | chuc-nang/CN-02-bat-dau-van-va-di-chuyen/spec.md |
 | CN-03 | Mua lô và đấu giá kín | YC-07, YC-08 | CN-02 | A | |
 | CN-04 | Thu tiền thuê lô và phà | YC-09, YC-10 | CN-03 | A | |
 | CN-05 | Xây nhà và khách sạn | YC-11, YC-13 | CN-04 | A | |
