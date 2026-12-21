@@ -110,9 +110,9 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 **Interfaces:**
 - Tạo ra: `PROTOCOL_VERSION = 3`; `TurnStep = 'roll' | 'buy' | 'auction' | 'end'`; `AuctionSnapshot = { id: string; tile: number; round: number; deadline: number; bidders: string[]; submitted: string[]; priority: string[] }` (`id` rỗng = không có đấu giá); `AuctionResultSnapshot = { tile: number; winner: string; price: number; bids: Record<string, number> }` (`tile` = -1 = chưa có, `winner` rỗng = không ai); `GameSnapshot` thêm `owners: Record<string, string>`, `auction: AuctionSnapshot`, `lastAuction: AuctionResultSnapshot`. Spec 7.2 ghi `| null`; schema Colyseus không giữ được `null` cho schema con, nên dùng giá trị rỗng như trên (cùng nghĩa).
 
-- [ ] **Bước 1: Viết code.** Các kiểu trên; `bid`, `passBid` đã có trong `Command`.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Commit.** `CN-03 P2.1: giao thức bản 3 (mua, đấu giá, chủ lô)`.
+- [x] **Bước 1: Viết code.** Các kiểu trên; `bid`, `passBid` đã có trong `Command`.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Commit.** `CN-03 P2.1: giao thức bản 3 (mua, đấu giá, chủ lô)`.
 
 ### Task P2.2: Bước mua trong lượt
 **Phủ:** — (AC-01, 02, 11, 14, 17, 18, 19 phía máy chủ)
