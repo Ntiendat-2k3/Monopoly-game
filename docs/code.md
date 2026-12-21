@@ -45,13 +45,14 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 ## 2. Module ↔ chức năng
 | Module / thư mục | Chức năng (CN) | Ghi chú |
 | --- | --- | --- |
-| `packages/rules/src/board.ts` | CN-01, CN-02 | Bản đồ 24 ô, khu, hằng số kho nhà, `advance()`. Luật của CN-02 đến CN-09 sẽ thêm vào gói này |
-| `packages/protocol/src/index.ts` | CN-01 | Mọi CN có lệnh mới đều sửa file này |
-| `apps/server/src/GameRoom.ts` | CN-01 | Lệnh `roll`, chống trùng, giữ ghế 90 giây |
-| `apps/web/src/net/useGame.ts` | CN-01 | Nối lại bằng token trong `sessionStorage` |
-| `apps/web/src/App.tsx` | CN-01, CN-16 | Danh sách "Xem thử nhà" là công cụ thử của CN-16, chỉ đổi trên máy mình |
+| `packages/rules/src/board.ts` | CN-01, CN-02 | Bản đồ 24 ô, khu, hằng số kho nhà, `advance()`. Luật của CN-03 đến CN-09 sẽ thêm vào gói này |
+| `packages/rules/src/turn.ts` | CN-02 | Tiền đầu, lương, chọn người đi trước, một lần tung trong lượt |
+| `packages/protocol/src/index.ts` | CN-01, CN-02 | Mọi CN có lệnh mới đều sửa file này |
+| `apps/server/src/GameRoom.ts` | CN-01, CN-02 | Lệnh `orderRoll`, `roll`, `endTurn`, chống trùng, giữ ghế 90 giây, khoá phòng khi vào ván |
+| `apps/web/src/net/useGame.ts` | CN-01, CN-02 | Nối lại bằng token trong `sessionStorage` |
+| `apps/web/src/App.tsx` | CN-01, CN-02, CN-16 | Danh sách "Xem thử nhà" là công cụ thử của CN-16, chỉ đổi trên máy mình |
 | `apps/web/src/board/` | CN-01, CN-16 | Khe nhà và GLB thuộc CN-16 |
-| `apps/web/e2e/` | CN-01 | `two-players.spec.ts` |
+| `apps/web/e2e/` | CN-01, CN-02 | `two-players.spec.ts` |
 | `art/`, `apps/web/public/models/` | CN-16 | |
 | `scripts/quy-trinh/`, `.claude/quy-trinh/`, `.claude/skills/qt-*` | (chưa có CN) | Công cụ quy trình, không phải tính năng game |
 
@@ -76,6 +77,8 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `BOARD`, `DISTRICTS`, `lotsIn()` | `packages/rules/src/board.ts` | Cần danh sách ô, khu, lô trong khu |
 | `advance(position, steps)` | `packages/rules/src/board.ts` | Đi quân, biết có qua ô nhận lương không |
 | `MAX_HOUSES_PER_LOT`, `HOTEL_LEVEL`, `BANK_HOUSES`, `BANK_HOTELS` | `packages/rules/src/board.ts` | Giới hạn công trình và kho |
+| `START_CREDITS`, `SALARY`, `MAX_DOUBLES`, `SIGNAL_LOST_TILE` | `packages/rules/src/turn.ts` | Tiền đầu, lương, luật đôi |
+| `resolveOrder()`, `turnOrder()`, `takeRoll(p, dice)` | `packages/rules/src/turn.ts` | Chọn người đi trước, xếp lượt, xử lý một lần tung |
 | `tilePlacement(id)` | `apps/web/src/board/layout.ts` | Toạ độ ô và hướng vào tâm bàn |
 | `DISTRICT_COLOR`, `HOUSE_SLOT_WIDTH`, `STRIP_OFFSET` | `apps/web/src/board/layout.ts` | Màu khu, kích thước khe nhà |
 | `TOKEN_COLORS` | `apps/web/src/board/Tokens.tsx` | Màu quân theo thứ tự ghế |
@@ -87,7 +90,7 @@ Sửa một thứ ở đây thì nhiều module bị ảnh hưởng: việc ch�
 | --- | --- | --- |
 | `Command`, `CommandResult`, `GameSnapshot`, `PROTOCOL_VERSION`, `ROOM_NAME` | `packages/protocol/src/index.ts` | contract: server, `useGame.ts`, `App.tsx`, `Tokens.tsx` |
 | State schema `PlayerState`, `GameState` | `apps/server/src/GameRoom.ts` | contract: web đọc qua đồng bộ Colyseus |
-| `BOARD`, hằng số công trình | `packages/rules/src/board.ts` | server (`advance`), `App.tsx`, `Board.tsx`, `layout.ts` |
+| `BOARD`, hằng số công trình, luật lượt | `packages/rules/src/board.ts`, `turn.ts` | server (`takeRoll`, `START_CREDITS`), `App.tsx`, `Board.tsx`, `layout.ts` |
 | `tilePlacement` | `apps/web/src/board/layout.ts` | `Board.tsx`, `Tokens.tsx` |
 | Quy ước mô hình (đế, gốc, trục, 3 vật liệu) | `art/`, `apps/web/public/models/` | contract: Blender xuất, `Board.tsx` nạp và thu theo hệ số |
 | `data-testid` | `apps/web/src/App.tsx` | contract: e2e đọc |
@@ -145,9 +148,9 @@ Trình duyệt (apps/web)                      Máy chủ (apps/server)
 | Dự kiến | Supabase Auth, PostgreSQL, gltf-transform | chưa tích hợp |
 
 ### Giao thức (`packages/protocol`)
-`PROTOCOL_VERSION = 1`. Phòng Colyseus tên `game` (`ROOM_NAME`). Đổi dạng lệnh hoặc state công khai thì tăng `PROTOCOL_VERSION`.
+`PROTOCOL_VERSION = 2`. Phòng Colyseus tên `game` (`ROOM_NAME`). Đổi dạng lệnh hoặc state công khai thì tăng `PROTOCOL_VERSION`.
 
-**Lệnh** (client → server), tên message trùng `type`: `{ type: 'roll', gameId, commandId, stateVersion }`. `gameId` là `roomId`; `commandId` là UUID mỗi lần bấm; `stateVersion` là phiên bản client đang thấy. Đã khai báo, server chưa xử lý: `buy`, `decline`, `bid`, `passBid`, `build`, `sellBuilding`, `mortgage`, `unmortgage`, `payJail`, `useCard`, `endTurn`.
+**Lệnh** (client → server), tên message trùng `type`: `{ type: 'orderRoll' | 'roll' | 'endTurn', gameId, commandId, stateVersion }`. `gameId` là `roomId`; `commandId` là UUID mỗi lần bấm; `stateVersion` là phiên bản client đang thấy. Đã khai báo, server chưa xử lý: `buy`, `decline`, `bid`, `passBid`, `build`, `sellBuilding`, `mortgage`, `unmortgage`, `payJail`, `useCard`. `orderRoll` không kiểm `stateVersion` (nhiều người tung cùng lúc).
 
 **Kết quả** (message `commandResult`, chỉ gửi người gửi lệnh): `{ commandId, ok, reason?, duplicate? }`.
 
@@ -157,16 +160,21 @@ Trình duyệt (apps/web)                      Máy chủ (apps/server)
 | `not-your-turn` | Không phải lượt người gửi |
 | `stale-state` | `stateVersion` khác server |
 | `no-seat` | Không có ghế trong phòng |
+| `wrong-phase` | `orderRoll` khi đang chơi, `roll`/`endTurn` khi đang chọn thứ tự |
+| `not-enough-players` | `orderRoll` khi phòng dưới 2 người |
+| `already-rolled` | `orderRoll` khi đã có kết quả, hoặc không thuộc nhóm bằng tổng phải tung lại |
+| `must-roll` | `endTurn` khi chưa tung xong |
+| `must-end-turn` | `roll` khi đã tung xong, phải Kết thúc lượt |
 
 Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`. Server nhớ 500 mã gần nhất; sau này lưu PostgreSQL với khoá duy nhất (ván, mã lệnh).
 
-**State công khai** (`GameSnapshot`): `{ protocolVersion, stateVersion, turn, lastRoll: number[], players: { [sessionId]: { name, position, credits, connected } } }`. Mỗi thay đổi tăng `stateVersion`. Bộ thẻ sắp tới và giá đấu kín chỉ ở server.
+**State công khai** (`GameSnapshot`): `{ protocolVersion, stateVersion, phase: 'order' | 'playing', turn, turnStep: 'roll' | 'end', order: string[], lastRoll: number[], players: { [sessionId]: { name, position, credits, connected, orderRoll, mustReroll, doubles, signalLost } } }`. Mỗi thay đổi tăng `stateVersion`; `commandResult` tới trước gói state (gói state đi theo chu kỳ ~50 ms). Bộ thẻ sắp tới và giá đấu kín chỉ ở server.
 
 ### Máy chủ
 - Schema 5: `schema({...}, 'Name')` với `t.string()`, `t.uint8()`, `t.map(X)`, `t.array('uint8')`. Không dùng decorator.
 - Handler trong `messages = { roll: (client, payload) => ... }`; luôn kiểm dạng payload trước khi dùng.
-- Vòng đời: `onJoin` tạo ghế; `onDrop` đánh dấu mất kết nối và `allowReconnection(client, 90)`; `onReconnect` bật lại; `onLeave` chỉ đánh dấu, không tự phá sản.
-- Tạm thời: tiền khởi đầu 1.500 CR và lương 200 CR đặt trong server (sẽ chuyển vào rules); người vào đầu đi trước.
+- Vòng đời: `onJoin` tạo ghế; `onDrop` đánh dấu mất kết nối và `allowReconnection(client, 90)`; `onReconnect` bật lại; `onLeave` khi đang chọn thứ tự thì bỏ ghế, khi đang chơi chỉ đánh dấu, không tự phá sản.
+- Ván: `phase` `order` (mọi ghế tung chọn thứ tự, bằng tổng thì nhóm đó tung lại) → `playing` và `lock()` phòng; lượt có `turnStep` `roll` → `end` → `endTurn` sang người kế trong `order`. Tạm tới CN-06: người Mất tín hiệu tung như thường và trạng thái được xoá.
 
 ### Web
 - `useGame(name)` mở một kết nối dùng chung; StrictMode chạy effect hai lần nhưng không vào phòng hai lần.
@@ -174,7 +182,7 @@ Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`
 - Trạng thái kết nối: `connecting`, `online`, `reconnecting`, `offline`.
 - Bàn: vòng vuông 7×7, ô cạnh 1, camera trực giao, OrbitControls.
 - Nhà: 4 khe rộng 0,22 trên dải trong của ô; khách sạn chiếm cả dải.
-- `data-testid`: `status`, `players`, `player`, `position`, `roll`, `last-roll`.
+- `data-testid`: `status`, `phase`, `players`, `player`, `position`, `order-roll`, `roll`, `end-turn`, `last-roll`.
 
 ### Mô hình 3D
 - Gốc giữa đáy, Y lên, mặt tiền +Z (−Y trong Blender). Đế chuẩn 2,40 × 2,04. Trong game nhà thu theo `0,22 / 2,4`, khách sạn theo 0,34.

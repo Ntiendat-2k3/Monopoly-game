@@ -3,6 +3,7 @@ import { Client, type Room } from '@colyseus/sdk'
 import {
   COMMAND_RESULT,
   ROOM_NAME,
+  type Command,
   type CommandResult,
   type GameSnapshot,
 } from '@benden/protocol'
@@ -64,14 +65,16 @@ class GameConnection {
     this.set({ status: 'online' })
   }
 
-  roll() {
+  /** Gửi một lệnh không có tham số riêng; máy chủ tự tính kết quả. */
+  send(type: 'orderRoll' | 'roll' | 'endTurn') {
     if (!this.room || !this.snapshot) return
-    this.room.send('roll', {
-      type: 'roll',
+    const command: Command = {
+      type,
       gameId: this.room.roomId,
       commandId: crypto.randomUUID(),
       stateVersion: this.snapshot.stateVersion,
-    })
+    }
+    this.room.send(type, command)
   }
 
   subscribe(fn: Listener) {
@@ -97,12 +100,16 @@ export function useGame(name: string) {
     }
   }, [name])
 
-  const roll = useCallback(() => connection.roll(), [])
+  const orderRoll = useCallback(() => connection.send('orderRoll'), [])
+  const roll = useCallback(() => connection.send('roll'), [])
+  const endTurn = useCallback(() => connection.send('endTurn'), [])
   return {
     status: connection.status,
     snapshot: connection.snapshot,
     sessionId: connection.room?.sessionId ?? null,
     lastResult: connection.lastResult,
+    orderRoll,
     roll,
+    endTurn,
   }
 }

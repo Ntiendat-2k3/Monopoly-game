@@ -29,18 +29,37 @@ function Invalidate({ deps }: { deps: unknown }) {
   return null
 }
 
+/** Chữ cạnh tên khi đang chọn người đi trước. */
+function orderNote(p: GameSnapshot['players'][string]) {
+  if (p.mustReroll && p.orderRoll === 0) return ' · tung lại'
+  return p.orderRoll > 0 ? ` · tung ${p.orderRoll}` : ' · chưa tung'
+}
+
+/** Mình còn phải tung chọn thứ tự không: chưa có kết quả, và thuộc nhóm bằng tổng nếu đang có nhóm đó. */
+function mustOrderRoll(snapshot: GameSnapshot, me: string | null) {
+  const mine = me ? snapshot.players[me] : undefined
+  if (!mine || mine.orderRoll > 0) return false
+  const tieRunning = Object.values(snapshot.players).some((p) => p.mustReroll)
+  return !tieRunning || mine.mustReroll
+}
+
 function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | null }) {
-  const ids = Object.keys(snapshot.players)
+  // Màu theo thứ tự ghế (khớp quân trên bàn); khi đang chơi thì xếp theo thứ tự lượt.
+  const seats = Object.keys(snapshot.players)
+  const ids = snapshot.phase === 'playing' ? snapshot.order.filter((id) => snapshot.players[id]) : seats
   return (
     <ul className="players" data-testid="players">
-      {ids.map((id, i) => {
+      {ids.map((id) => {
         const p = snapshot.players[id]!
+        const color = TOKEN_COLORS[seats.indexOf(id) % TOKEN_COLORS.length]
         return (
           <li key={id} className={id === snapshot.turn ? 'turn' : undefined} data-testid="player">
-            <span className="dot" style={{ background: TOKEN_COLORS[i % TOKEN_COLORS.length] }} />
+            <span className="dot" style={{ background: color }} />
             <span>
               {p.name}
               {id === me ? ' (bạn)' : ''}
+              {snapshot.phase === 'order' ? orderNote(p) : ''}
+              {p.signalLost ? ' · mất tín hiệu' : ''}
               {!p.connected ? ' · mất kết nối' : ''}
             </span>
             <span className="credits" data-testid="position">
@@ -55,9 +74,13 @@ function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | n
 
 export default function App() {
   const [levels, setLevels] = useState<Levels>(DEMO_LEVELS)
-  const { status, snapshot, sessionId, lastResult, roll } = useGame(playerName())
+  const { status, snapshot, sessionId, lastResult, orderRoll, roll, endTurn } = useGame(playerName())
   const lots = BOARD.filter((t) => t.kind === 'lot')
-  const myTurn = !!snapshot && snapshot.turn === sessionId
+  const online = status === 'online'
+  const playing = snapshot?.phase === 'playing'
+  const myTurn = !!snapshot && playing && snapshot.turn === sessionId
+  const enoughPlayers = !!snapshot && Object.keys(snapshot.players).length >= 2
+  const canOrderRoll = !!snapshot && enoughPlayers && mustOrderRoll(snapshot, sessionId)
 
   return (
     <div className="app">
@@ -78,10 +101,23 @@ export default function App() {
         <p data-testid="status">{STATUS_TEXT[status]}</p>
         {snapshot && (
           <>
+            <p data-testid="phase">{playing ? 'Đang chơi' : 'Đang chọn người đi trước'}</p>
             <PlayersPanel snapshot={snapshot} me={sessionId} />
-            <button className="primary" disabled={!myTurn || status !== 'online'} onClick={roll} data-testid="roll">
-              {myTurn ? 'Tung xúc xắc' : 'Chờ lượt'}
-            </button>
+            {!playing && (
+              <button className="primary" disabled={!canOrderRoll || !online} onClick={orderRoll} data-testid="order-roll">
+                {!enoughPlayers ? 'Chờ thêm người' : canOrderRoll ? 'Tung chọn thứ tự' : 'Đã tung, chờ người khác'}
+              </button>
+            )}
+            {playing &&
+              (myTurn && snapshot.turnStep === 'end' ? (
+                <button className="primary" disabled={!online} onClick={endTurn} data-testid="end-turn">
+                  Kết thúc lượt
+                </button>
+              ) : (
+                <button className="primary" disabled={!myTurn || !online} onClick={roll} data-testid="roll">
+                  {myTurn ? 'Tung xúc xắc' : 'Chờ lượt'}
+                </button>
+              ))}
             <p data-testid="last-roll">
               {snapshot.lastRoll.length ? `Lần tung gần nhất: ${snapshot.lastRoll.join(' + ')}` : 'Chưa ai tung'}
             </p>
