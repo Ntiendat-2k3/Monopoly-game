@@ -37,7 +37,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-02 | Chính | Mực có đủ 01, 02, 04 (cả khu Chợ Tín Hiệu), chưa có nhà | Kính đứng ô 01 Sạp Linh Kiện | Thuê 4 CR (2 × 2) | YC-09, Q-02 | Unit | Pass (21-12-2026) |
 | AC-03 | Chính | Mực có Phà Đông (06); lần sau Mực có cả 06 và 18 | Kính đứng ô 06 | Thuê 50 CR khi Mực có 1 phà; 100 CR khi Mực có 2 phà | YC-10, Q-03 | Unit | Pass (21-12-2026) |
 | AC-04 | Chính | Hai trình duyệt Kính và Mực, mỗi bên mua mọi lô gặp được | Chơi tới khi một người đứng lô của người kia | Cả hai trang thấy `last-rent` cùng chữ "<người đứng> trả <chủ> <N> CR thuê <tên ô>"; dòng của chủ có tên ô đó trong `owned` | YC-09 | E2E | Pass (21-12-2026) |
-| AC-05 | Ngoại lệ | Mực có đủ khu Thượng Tầng (19, 21, 23); Kính 30 CR | Kính đứng ô 23 Bến Bình Minh (thuê 44) | Kính còn 0, Mực được cộng 30; `last-rent` "Kính trả Mực 30 CR thuê Bến Bình Minh · thiếu 14 CR"; lượt đi tiếp như thường | BR-03, BR-CN04-04 | Không (Demo) | |
+| AC-05 | Ngoại lệ | Mực có đủ khu Thượng Tầng (19, 21, 23); Kính 30 CR | Kính đứng ô 23 Bến Bình Minh (thuê 44) | Kính còn 0, Mực được cộng 30; `last-rent` "Kính trả Mực 30 CR thuê Bến Bình Minh · thiếu 14 CR"; lượt đi tiếp như thường | BR-03, BR-CN04-04 | Không (bỏ, CN-08) | |
 | AC-06 | Ngoại lệ | Mực có 01, 02, thiếu 04 | Kính đứng ô 01 | Thuê 2 CR (chưa đủ khu, không gấp đôi) | YC-09 | Không (Demo) | Pass (21-12-2026) |
 | AC-07 | Ngoại lệ | Mực có 06, Sóng có 18 | Kính đứng ô 06 | Thuê 50 CR (chỉ đếm phà cùng chủ) | YC-10 | Không (Demo) | Pass (21-12-2026) |
 | AC-08 | Trạng thái | Kính có ô 05 | Kính đứng ô 05 | Không ai mất hay được CR; `last-rent` giữ nguyên; sang bước `end` | [Suy luận] | Không (Demo) | Pass (21-12-2026) |
@@ -148,3 +148,4 @@ Phạm vi ảnh hưởng
 ## 9. Lịch sử thay đổi
 - 21-12-2026: Tạo spec. Ba quyết định để mở (bảng thuê đất trống Q-01, đủ khu và thuê phà Q-02/Q-03, thiếu tiền khi chưa có CN-08) chốt với người dùng.
 - 21-12-2026: Ghi kết quả. AC-05 để trống: `payRent(30, 44)` trả 30, còn 0 (hàm luật), nhưng chưa gặp trường hợp thiếu tiền qua máy chủ và chưa thấy chữ " · thiếu 14 CR" trên trình duyệt. AC-06, AC-07 kiểm ở hàm luật `rentOf` mà máy chủ dùng.
+- 21-12-2026: CN-08 thay cách tạm "trả hết số đang có" bằng bảng trả nợ (BR-CN08-05): AC-05 ghi `Không (bỏ, CN-08)`.

@@ -64,7 +64,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-17 | "Phí hạ tầng" (ô 15) | Đứng ô 15 phải trả phí cho ngân hàng | Chức năng | Thiếu (số tiền) | Thiết kế · 20-12-2026 | Hiệu lực |
 | YC-18 | "Muốn giao dịch một đường phố, bán hết công trình trong nhóm cho ngân hàng trước. Không chuyển riêng một căn nhà giữa hai người" | Giao dịch lô, phà, CR giữa hai người; lô trong khu còn công trình thì không giao dịch được | Chức năng | Mơ hồ (gồm thẻ?) | Thiết kế · 20-12-2026 | Hiệu lực |
 | YC-19 | "Bán công trình đều theo nhóm với nửa chi phí, có thể thế chấp sau khi dỡ hết công trình cùng nhóm. Chuộc theo giá thế chấp cộng 10%." / "Khi thiếu tiền, mở bảng trả nợ trước hiệu ứng." / "Khi nợ chưa giải quyết, không cho sang người tiếp theo" | Bảng trả nợ: bán công trình nửa giá, thế chấp, chuộc +10%; lượt dừng tới khi trả xong hoặc phá sản | Chức năng | Rõ | Thiết kế · 20-12-2026 | Hiệu lực |
-| YC-20 | "Không thể trả nợ thì bị loại. Nợ người chơi thì chuyển tài sản còn lại cho chủ nợ … Nợ ngân hàng thì xoá thế chấp, thu hồi và đấu giá tài sản. Người cuối cùng còn lại thắng" | Phá sản và chuyển tài sản theo chủ nợ; công bố người thắng | Chức năng | Rõ | Thiết kế · 20-12-2026 | Hiệu lực |
+| YC-20 | "Không thể trả nợ thì bị loại. Nợ người chơi thì chuyển tài sản còn lại cho chủ nợ … Nợ ngân hàng thì xoá thế chấp, thu hồi và đấu giá tài sản. Người cuối cùng còn lại thắng" | Phá sản và chuyển tài sản theo chủ nợ; công bố người thắng | Chức năng | Rõ | Thiết kế · 20-12-2026 | Thay bởi YC-46 (DY-02) |
 | YC-21 | "Trình duyệt gửi hành động với mã ván, mã lệnh duy nhất, phiên bản trạng thái đang xem và lựa chọn. Không gửi đáp số xúc xắc hay số dư mới. … Nếu mã lệnh đã xử lý, trả kết quả cũ" | Máy chủ giữ quyền; lệnh có `commandId`, `stateVersion`; lệnh trùng không xử lý lần hai | Ràng buộc | Rõ | Thiết kế · 20-12-2026 | Hiệu lực |
 | YC-22 | "Ghi kết quả ngẫu nhiên, giao dịch, phiên bản mới và trạng thái khôi phục trong cùng một giao dịch cơ sở dữ liệu. Khoá duy nhất theo ván và mã lệnh. Chỉ phát kết quả sau khi ghi thành công" + danh sách cần lưu ở mục 3 thiết kế | Lưu ván vào PostgreSQL trong một giao dịch mỗi lệnh; khôi phục được sau khi máy chủ khởi động lại | Chức năng | Rõ | Thiết kế · 20-12-2026 | Hiệu lực |
 | YC-23 | "Rớt mạng thì giữ ghế, cho nối lại trong 90 giây, sau đó tạm dừng ở bước chưa xử lý. … Không tự phá sản khi đóng tab." / "Ngắt quyền điều khiển của tab cũ khi chuyển thiết bị" | Giữ ghế 90 giây; quá hạn thì ván tạm dừng chờ người đó; một ghế chỉ một tab điều khiển | Chức năng | Rõ | Thiết kế · 20-12-2026 | Hiệu lực |
@@ -90,6 +90,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-43 | "Ghi thời gian từ mở link đến khi bấm được, số byte tải ban đầu, thời gian khung hình p95, số lệnh vẽ, bộ nhớ và số lần mất ngữ cảnh WebGL" | Đo và ghi các chỉ số tải và khung hình trên thiết bị thật | Phi chức năng | Rõ | Thiết kế mục 6 · 20-12-2026 | Hiệu lực |
 | YC-44 | "Khi trúng đấu giá, huy hiệu nhân vật hiện trên mép ô" | Lô có chủ hiện huy hiệu của chủ trên mép ô, xuất hiện ngay khi chốt đấu giá hay mua | Chức năng | Rõ | Thiết kế mục 4 · 20-12-2026 | Hiệu lực |
 | YC-45 | "Tự tạo tranh lẫn rig và ghi nhận quyền của từng đầu vào" / "Tranh và rig đi kèm mặc định CC BY-NC-ND 4.0" | Hình nhân vật do dự án tự làm, không dùng tranh và rig đi kèm LangCore; ghi nguồn và quyền từng tài nguyên | Ràng buộc | Rõ | Thiết kế mục 4 · 20-12-2026 | Hiệu lực |
+| YC-46 | "Không thể trả nợ thì bị loại. Nợ người chơi thì chuyển tài sản còn lại cho chủ nợ" (thiết kế) + "Trả về ngân hàng, vô chủ" (trả lời khi lập spec CN-08) | Phá sản: nợ người chơi thì tài sản về chủ nợ; nợ ngân hàng thì xoá thế chấp, lô và phà về vô chủ, không đấu giá; người cuối cùng còn lại thắng | Chức năng | Rõ | DY-02 · trả lời khi lập spec CN-08 · 21-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -103,7 +104,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-05 | Xây nhà và khách sạn | YC-11, YC-13 | CN-04 | A | chuc-nang/CN-05-xay-nha-va-khach-san/spec.md |
 | CN-06 | Mất tín hiệu (tạm giam) | YC-14, YC-15 | CN-02, CN-04 | A | chuc-nang/CN-06-mat-tin-hieu-tam-giam/spec.md |
 | CN-07 | Thẻ sự kiện và phí hạ tầng | YC-16, YC-17 | CN-04, CN-05, CN-06 | A | chuc-nang/CN-07-the-su-kien-va-phi-ha-tang/spec.md |
-| CN-08 | Trả nợ, thế chấp, phá sản và kết thúc ván | YC-01, YC-19, YC-20 | CN-05 | A | |
+| CN-08 | Trả nợ, thế chấp, phá sản và kết thúc ván | YC-01, YC-19, YC-46 | CN-05, CN-07 | A | chuc-nang/CN-08-tra-no-the-chap-pha-san-va-ket-thuc-van/spec.md |
 | CN-09 | Giao dịch giữa người chơi | YC-18 | CN-05 | A | |
 | CN-10 | Lưu ván và khôi phục sau khởi động lại | YC-22 | CN-08 | B | |
 | CN-11 | Đăng nhập, link mời và Chơi tiếp | YC-26, YC-27 | CN-01 | B | |
@@ -153,7 +154,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 ## 7. Câu hỏi cho chủ dự án
 | Mã | Câu hỏi | Vì sao cần | Chặn CN | Trả lời |
 | --- | --- | --- | --- | --- |
-| Q-01 | Bảng giá 15 lô và 2 phà (giá mua, thuê từ 0 nhà tới khách sạn, phí xây, giá thế chấp) lấy thế nào? A: bạn tự đặt; B: theo tỷ lệ bản C1009 rút về 5 khu, khu 1 rẻ nhất; C: Claude lập theo B rồi bạn duyệt. Đề xuất: C | Thiết kế chưa có bảng giá; mua, thuê, xây, nợ đều cần | — | Một phần (21-12-2026): C cho giá mua (spec CN-03 BR-CN03-01), thuê lô chưa có nhà (spec CN-04 BR-CN04-01), phí xây và thuê có nhà (spec CN-05 BR-CN05-01, -02). Giá thế chấp còn chờ |
+| Q-01 | Bảng giá 15 lô và 2 phà (giá mua, thuê từ 0 nhà tới khách sạn, phí xây, giá thế chấp) lấy thế nào? A: bạn tự đặt; B: theo tỷ lệ bản C1009 rút về 5 khu, khu 1 rẻ nhất; C: Claude lập theo B rồi bạn duyệt. Đề xuất: C | Thiết kế chưa có bảng giá; mua, thuê, xây, nợ đều cần | — | Một phần (21-12-2026): C cho giá mua (spec CN-03 BR-CN03-01), thuê lô chưa có nhà (spec CN-04 BR-CN04-01), phí xây và thuê có nhà (spec CN-05 BR-CN05-01, -02). Giá thế chấp: nửa giá mua, chuộc +10% (spec CN-08 BR-CN08-01). Đã trả lời đủ |
 | Q-02 | Đủ cả khu mà chưa có nhà thì thuê tăng bao nhiêu? A: ×2 như C1009; B: ×1,5. Đề xuất: A | YC-09 nói "tăng" nhưng không nói bao nhiêu | — | A (21-12-2026): gấp đôi |
 | Q-03 | Thuê phà: A: 50 CR khi có 1 phà, 100 CR khi có 2; B: 25 / 50. Giá mua phà 200 CR. Đề xuất: A | Bản đồ chỉ có 2 phà, không dùng được bảng 4 ga | — | A (21-12-2026): giá mua phà 200 CR (spec CN-03); thuê 50 / 100 CR (spec CN-04) |
 | Q-04 | Phí hạ tầng ở ô 15 là bao nhiêu? A: 100 CR cố định; B: 10% tiền mặt; C: 20 CR mỗi nhà, 50 CR mỗi khách sạn. Đề xuất: A | YC-17 không có con số | — | A (21-12-2026): 100 CR cố định (spec CN-07) |
@@ -191,6 +192,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 21-12-2026: Trả lời Q-08 (A), Q-09 (A) và thêm phí xây, thuê có nhà của Q-01 khi lập spec CN-05; đúng phương án đề xuất nên không phải đổi yêu cầu.
 - 21-12-2026: Lập spec CN-06; thêm CN-04 vào cột Phụ thuộc của CN-06 (lần trượt thứ ba thiếu tiền trả theo cách thu thuê của CN-04).
 - 21-12-2026: Trả lời Q-04 (A), Q-05 (A) khi lập spec CN-07, đúng phương án đề xuất nên không phải đổi yêu cầu; thêm CN-04 vào cột Phụ thuộc của CN-07 (thiếu tiền trả theo cách thu thuê).
+- 21-12-2026: Lập spec CN-08: trả lời phần giá thế chấp của Q-01 (nửa giá mua); DY-02 sửa YC-20 → YC-46 (nợ ngân hàng thì tài sản về vô chủ, không đấu giá); thêm CN-07 vào cột Phụ thuộc của CN-08.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -198,3 +200,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | Mã | Ngày | Lời khách (trích) | YC | CN · tình trạng | AC bị ảnh hưởng | Việc tiếp |
 | --- | --- | --- | --- | --- | --- | --- |
 | DY-01 | 21-12-2026 | "mỗi lô tối đa 4 nhà riêng (4 khe trên dải trong của ô), cấp 5 là khách sạn; mỗi khu một mẫu NODE và một mẫu HOTEL" | sửa YC-12 → YC-13 | CN-05 · chưa spec, CN-16 · chưa spec | — | Không cần gì: spec viết theo YC-13 |
+| DY-02 | 21-12-2026 | "Trả về ngân hàng, vô chủ" (phá sản vì nợ ngân hàng, trả lời khi lập spec CN-08) | sửa YC-20 → YC-46 | CN-08 · chưa spec | — | Không cần gì: spec CN-08 viết theo YC-46 |
