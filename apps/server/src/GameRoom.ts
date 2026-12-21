@@ -1,4 +1,4 @@
-import { Room, type Client, type Delayed } from 'colyseus'
+import { Room, ServerError, type Client, type Delayed } from 'colyseus'
 import { ArraySchema, MapSchema } from '@colyseus/schema'
 import { PlayerState, newGameState, type AfterDebt, type GameState } from './state'
 import { applySnapshot, encodeSave, type SaveData } from './save'
@@ -171,9 +171,34 @@ export class GameRoom extends Room<{ state: GameState }> {
   /** Bản lưu đã ghi thành công gần nhất; ghi lỗi thì ván quay về đây (BR-CN10-03). */
   private lastSaved: SaveData | null = null
 
-  onCreate() {
+  /** Ván dựng lại từ bản lưu sau khi máy chủ bật lại (CN-10). */
+  private restored = false
+
+  async onCreate(options?: { restore?: SaveData }) {
     // Phát state bằng tay sau khi ghi xong, không theo chu kỳ (BR-CN10-01).
     this.patchRate = null
+    const save = options?.restore
+    if (!save) return
+    // Giữ mã ván cũ để `gameId` trang gửi vẫn khớp; phòng không tự huỷ khi chưa ai vào lại.
+    this.roomId = save.gameId
+    this.restored = true
+    this.autoDispose = false
+    this.restoreFrom(save, true)
+    this.lastSaved = save
+    for (const r of await GameRoom.store.loadRecentCommands(save.gameId, COMMAND_MEMORY)) this.remember(r)
+  }
+
+  /**
+   * Ván khôi phục: vào lại bằng đúng tên của một ghế đang mất kết nối (BR-CN10-06, tạm tới CN-11).
+   * Ván mới: ai cũng vào được như trước.
+   */
+  onAuth(client: Client, options?: { name?: string }) {
+    if (!this.restored) return true
+    const name = options?.name?.slice(0, 24) || 'Ẩn danh'
+    const seat = [...this.state.players.entries()].find(([, p]) => p.name === name)
+    if (!seat) throw new ServerError(4404, 'no-seat')
+    if ([...this.seats.values()].includes(seat[0])) throw new ServerError(4409, 'seat-taken')
+    return { seat: seat[0] }
   }
 
   private seatOf(client: Client): string {
@@ -235,7 +260,7 @@ export class GameRoom extends Room<{ state: GameState }> {
    */
   private restoreFrom(save: SaveData, fresh: boolean) {
     const connected = new Map([...this.state.players.entries()].map(([id, p]) => [id, p.connected]))
-    applySnapshot(this.state, save.state)
+    applySnapshot(this.state, save.state, save.seatOrder)
     this.state.players.forEach((p, id) => (p.connected = fresh ? false : (connected.get(id) ?? false)))
     this.deck = { pile: [...save.deck.pile], used: [...save.deck.used] }
     this.bids = new Map(Object.entries(save.bids))
@@ -1096,6 +1121,15 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   onJoin(client: Client, options?: { name?: string }) {
     return this.enqueue(() => {
+      if (this.restored) {
+        const seat = (client.auth as { seat: string }).seat
+        this.seats.set(client.sessionId, seat)
+        const player = this.state.players.get(seat)
+        if (player) player.connected = true
+        client.send(SEAT, { seat } satisfies SeatMessage)
+        this.broadcastPatch()
+        return
+      }
       this.seats.set(client.sessionId, client.sessionId)
       // Vào lúc nhóm bằng tổng đang tung lại thì cũng tung cùng nhóm đó.
       const tieRunning = [...this.state.players.values()].some((p) => p.mustReroll)

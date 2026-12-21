@@ -37,6 +37,9 @@ export class PgStore implements GameStore {
 
   constructor(connectionString: string) {
     this.pool = new pg.Pool({ connectionString, max: 4 })
+    // Kết nối rảnh bị PostgreSQL cắt (tắt, khởi động lại): chỉ ghi log, không để máy chủ sập.
+    // Lần ghi sau mở kết nối mới; ghi lỗi thì phòng trả `save-failed` (BR-CN10-03).
+    this.pool.on('error', (err) => console.error('PostgreSQL ngắt kết nối:', err.message))
   }
 
   async ensureSchema() {

@@ -69,6 +69,8 @@ describe('CN-10 bản lưu', () => {
     const game = sampleGame()
     const before = game.state.toJSON()
     const data = JSON.parse(JSON.stringify(encodeSave(game)))
+    // PostgreSQL `jsonb` sắp lại khoá: thứ tự ghế phải lấy từ `seatOrder`.
+    data.state.players = { muc: data.state.players.muc, kinh: data.state.players.kinh }
     const back = decodeSave(data)
 
     const after = back.state.toJSON()
@@ -76,6 +78,7 @@ describe('CN-10 bản lưu', () => {
     expect(Object.values(after.players).every((p) => p.connected === false)).toBe(true)
     for (const p of Object.values(before.players)) p.connected = false
     expect(after).toEqual(before)
+    expect(Object.keys(after.players)).toEqual(['kinh', 'muc'])
     expect(after.players.kinh?.credits).toBe(1250)
     expect(after.players.muc?.credits).toBe(1410)
     expect(after.levels['8']).toBe(2)

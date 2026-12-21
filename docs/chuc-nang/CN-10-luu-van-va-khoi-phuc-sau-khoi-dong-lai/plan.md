@@ -123,11 +123,11 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi ch
 - Dùng: `createStore`, `GameStore.loadUnfinished`, `loadRecentCommands` (P1.2); `decodeSave` (P1.1); `SEAT` (P2.1).
 - Tạo ra: `onAuth(client, options: { name?: string })` của phòng khôi phục: ném `ServerError` với message `no-seat` / `seat-taken`; `private restoreFrom(save: SaveData): void` (dựng state, `deck`, `bids`, `afterDebt`, tung tiếp; hẹn lại đấu giá `AUCTION_SECONDS` và giao dịch `TRADE_TIMEOUT_MS` từ `Date.now()`, cập nhật `deadline`).
 
-- [ ] **Bước 1: Viết code.** `index.ts`: `const store = createStore()`, `await store.ensureSchema()`, `listen`, rồi với mỗi bản trong `loadUnfinished()` gọi `matchMaker.createRoom(ROOM_NAME, { restore })`. `onCreate` có `restore`: `this.roomId = restore.gameId`, `restoreFrom(restore)`, `lastSaved = restore`, nạp `loadRecentCommands(gameId, COMMAND_MEMORY)` vào `handled`, `seats` trống, phòng không khoá. `onAuth`: chỉ khi phòng khôi phục, tìm ghế theo tên. `onJoin` của phòng khôi phục: `seats.set(client.sessionId, seatId)`, `connected = true`, `client.send(SEAT, { seat: seatId })`; ván thường cũng gửi `SEAT` với mã phiên.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Chạy thử bằng client thật.** Script `.mts` tạm (như CN-09) với PostgreSQL Docker: 2 client chơi vài lượt (mua, đấu giá đang chạy, đề nghị đang chờ), dừng server, bật lại, 2 client vào lại theo tên: so CR, chủ lô, `stateVersion`; gửi lại một `commandId` cũ → `duplicate`; tên lạ → `no-seat`; tên đã vào → `seat-taken`; tắt container giữa ván → `save-failed`. Xoá script sau khi chạy.
-- [ ] **Bước 4: Kiểm cuối phase.** Lệnh: `pnpm typecheck`, `pnpm build`, `pnpm test`. Mong đợi: không lỗi.
-- [ ] **Bước 5: Commit.** `CN-10 P2.3: khôi phục ván khi bật máy chủ, vào lại theo tên`.
+- [x] **Bước 1: Viết code.** `index.ts`: `const store = createStore()`, `await store.ensureSchema()`, `listen`, rồi với mỗi bản trong `loadUnfinished()` gọi `matchMaker.createRoom(ROOM_NAME, { restore })`. `onCreate` có `restore`: `this.roomId = restore.gameId`, `restoreFrom(restore)`, `lastSaved = restore`, nạp `loadRecentCommands(gameId, COMMAND_MEMORY)` vào `handled`, `seats` trống, phòng không khoá. `onAuth`: chỉ khi phòng khôi phục, tìm ghế theo tên. `onJoin` của phòng khôi phục: `seats.set(client.sessionId, seatId)`, `connected = true`, `client.send(SEAT, { seat: seatId })`; ván thường cũng gửi `SEAT` với mã phiên.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Chạy thử bằng client thật.** Script `.mts` tạm (như CN-09) với PostgreSQL Docker: 2 client chơi vài lượt (mua, đấu giá đang chạy, đề nghị đang chờ), dừng server, bật lại, 2 client vào lại theo tên: so CR, chủ lô, `stateVersion`; gửi lại một `commandId` cũ → `duplicate`; tên lạ → `no-seat`; tên đã vào → `seat-taken`; tắt container giữa ván → `save-failed`. Xoá script sau khi chạy.
+- [x] **Bước 4: Kiểm cuối phase.** Lệnh: `pnpm typecheck`, `pnpm build`, `pnpm test`. Mong đợi: không lỗi.
+- [x] **Bước 5: Commit.** `CN-10 P2.3: khôi phục ván khi bật máy chủ, vào lại theo tên`.
 
 ## Phase 3 · Trang web và kiểm tay
 
