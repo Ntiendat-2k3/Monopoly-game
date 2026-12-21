@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 8
+export const PROTOCOL_VERSION = 9
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -26,7 +26,14 @@ export type Command =
   | (CommandBase & { type: 'unmortgage'; tile: number })
   | (CommandBase & { type: 'payJail' })
   | (CommandBase & { type: 'useCard'; cardId: string })
+  | (CommandBase & { type: 'proposeTrade'; to: string; give: TradeSideCommand; get: TradeSideCommand })
+  | (CommandBase & { type: 'acceptTrade'; tradeId: string })
+  | (CommandBase & { type: 'declineTrade'; tradeId: string })
+  | (CommandBase & { type: 'cancelTrade'; tradeId: string })
   | (CommandBase & { type: 'endTurn' })
+
+/** Một bên của đề nghị giao dịch (CN-09): ô, CR, mã Thẻ thông hành. */
+export type TradeSideCommand = { tiles: number[]; credits: number; cards: string[] }
 
 export type CommandType = Command['type']
 
@@ -108,6 +115,28 @@ export type DebtSnapshot = { debtor: string; creditor: string; amount: number; r
 /** Lần phá sản gần nhất (CN-08); `player` rỗng là chưa có, `creditor` rỗng là ngân hàng. */
 export type BankruptSnapshot = { player: string; creditor: string }
 
+/** Đề nghị giao dịch đang chờ (CN-09); `id` rỗng là không có. `deadline` là mốc ms của máy chủ. */
+export type TradeSnapshot = {
+  id: string
+  from: string
+  to: string
+  giveTiles: number[]
+  giveCredits: number
+  giveCards: string[]
+  getTiles: number[]
+  getCredits: number
+  getCards: string[]
+  deadline: number
+}
+
+/** Đề nghị giao dịch gần nhất đã đóng (CN-09); `result` rỗng là chưa có. */
+export type LastTradeSnapshot = {
+  id: string
+  from: string
+  to: string
+  result: '' | 'accepted' | 'declined' | 'cancelled' | 'expired' | 'invalid'
+}
+
 /** Ảnh chụp trạng thái công khai (dạng JSON của GameState trên server). */
 export type PlayerSnapshot = {
   name: string
@@ -153,6 +182,8 @@ export type GameSnapshot = {
   mortgaged: Record<string, boolean>
   debt: DebtSnapshot
   lastBankrupt: BankruptSnapshot
+  trade: TradeSnapshot
+  lastTrade: LastTradeSnapshot
   /** sessionId người thắng khi phase là 'ended'; rỗng là chưa có. */
   winner: string
   players: Record<string, PlayerSnapshot>

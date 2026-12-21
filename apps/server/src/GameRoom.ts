@@ -26,6 +26,10 @@ import {
   liquidationValue,
   settleCharge,
   winnerOf,
+  applyTrade,
+  checkTrade,
+  TRADE_TIMEOUT_MS,
+  type TradeOffer,
   type Holdings,
   type Deck,
   SIGNAL_FEE,
@@ -149,6 +153,28 @@ export type DebtState = SchemaType<typeof DebtState>
 export const BankruptState = schema({ player: t.string(), creditor: t.string() }, 'BankruptState')
 export type BankruptState = SchemaType<typeof BankruptState>
 
+/** Đề nghị giao dịch đang chờ (CN-09); `id` rỗng là không có. */
+export const TradeState = schema(
+  {
+    id: t.string(),
+    from: t.string(),
+    to: t.string(),
+    giveTiles: t.array('uint8'),
+    giveCredits: t.uint32(),
+    giveCards: t.array('string'),
+    getTiles: t.array('uint8'),
+    getCredits: t.uint32(),
+    getCards: t.array('string'),
+    deadline: t.float64(),
+  },
+  'TradeState',
+)
+export type TradeState = SchemaType<typeof TradeState>
+
+/** Đề nghị gần nhất đã đóng (CN-09); `result` rỗng là chưa có. */
+export const LastTradeState = schema({ id: t.string(), from: t.string(), to: t.string(), result: t.string() }, 'LastTradeState')
+export type LastTradeState = SchemaType<typeof LastTradeState>
+
 export const GameState = schema(
   {
     protocolVersion: t.uint16(),
@@ -173,6 +199,8 @@ export const GameState = schema(
     debt: t.ref(DebtState),
     lastBankrupt: t.ref(BankruptState),
     winner: t.string(),
+    trade: t.ref(TradeState),
+    lastTrade: t.ref(LastTradeState),
   },
   'GameState',
 )
@@ -186,6 +214,8 @@ type PassBidCommand = Extract<Command, { type: 'passBid' }>
 type BuildCommand = Extract<Command, { type: 'build' }>
 type UseCardCommand = Extract<Command, { type: 'useCard' }>
 type TileCommand = Extract<Command, { type: 'mortgage' | 'unmortgage' | 'sellBuilding' }>
+type ProposeTradeCommand = Extract<Command, { type: 'proposeTrade' }>
+type TradeIdCommand = Extract<Command, { type: 'acceptTrade' | 'declineTrade' | 'cancelTrade' }>
 /** Việc còn lại sau khi trả xong nợ: xong ô, hay xử lý ô vừa đứng (CN-08). */
 type AfterDebt = 'finish' | { tile: number }
 type Result = Omit<CommandResult, 'commandId'>
@@ -226,6 +256,32 @@ function isBuild(x: unknown): x is BuildCommand {
   return hasBase(x, 'build') && Number.isInteger(tile) && (tile as number) >= 0 && (tile as number) < 24
 }
 
+function isTradeSide(x: unknown): boolean {
+  const s = x as { tiles?: unknown; credits?: unknown; cards?: unknown } | null
+  return (
+    !!s &&
+    Array.isArray(s.tiles) &&
+    s.tiles.length <= 24 &&
+    s.tiles.every((t) => Number.isInteger(t) && t >= 0 && t < 24) &&
+    Number.isInteger(s.credits) &&
+    (s.credits as number) >= 0 &&
+    (s.credits as number) <= 1_000_000 &&
+    Array.isArray(s.cards) &&
+    s.cards.length <= 8 &&
+    s.cards.every((c) => typeof c === 'string' && c.length > 0 && c.length <= 32)
+  )
+}
+
+function isProposeTrade(x: unknown): x is ProposeTradeCommand {
+  const c = x as Partial<ProposeTradeCommand>
+  return hasBase(x, 'proposeTrade') && typeof c.to === 'string' && c.to.length <= 64 && isTradeSide(c.give) && isTradeSide(c.get)
+}
+
+function isTradeId(x: unknown, type: TradeIdCommand['type']): x is TradeIdCommand {
+  const id = (x as Partial<TradeIdCommand>).tradeId
+  return hasBase(x, type) && typeof id === 'string' && id.length > 0 && id.length <= 64
+}
+
 function rollDie(): number {
   return 1 + Math.floor(Math.random() * 6)
 }
@@ -257,6 +313,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     debt: new DebtState({ debtor: '', creditor: '', amount: 0, reason: '' }),
     lastBankrupt: new BankruptState({ player: '', creditor: '' }),
     winner: '',
+    trade: new TradeState({ id: '', from: '', to: '', giveCredits: 0, getCredits: 0, deadline: 0 }),
+    lastTrade: new LastTradeState({ id: '', from: '', to: '', result: '' }),
   })
 
   /** Kết quả của các lệnh đã xử lý, theo mã lệnh (BR-02). */
@@ -270,6 +328,8 @@ export class GameRoom extends Room<{ state: GameState }> {
   private deck: Deck = newDeck(Math.random)
   /** Việc còn lại khi đang nợ; null là không nợ (CN-08). */
   private afterDebt: AfterDebt | null = null
+  /** Hẹn giờ của đề nghị giao dịch đang chờ (CN-09). */
+  private tradeTimer: Delayed | undefined
 
   messages = {
     orderRoll: (client: Client, payload: unknown) =>
@@ -296,6 +356,14 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.handle(client, payload, isTileCommand(payload, 'unmortgage'), (cmd) => this.unmortgage(client, cmd as TileCommand)),
     sellBuilding: (client: Client, payload: unknown) =>
       this.handle(client, payload, isTileCommand(payload, 'sellBuilding'), (cmd) => this.sellBuilding(client, cmd as TileCommand)),
+    proposeTrade: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isProposeTrade(payload), (cmd) => this.proposeTrade(client, cmd as ProposeTradeCommand)),
+    acceptTrade: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isTradeId(payload, 'acceptTrade'), (cmd) => this.answerTrade(client, cmd as TradeIdCommand, true)),
+    declineTrade: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isTradeId(payload, 'declineTrade'), (cmd) => this.answerTrade(client, cmd as TradeIdCommand, false)),
+    cancelTrade: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isTradeId(payload, 'cancelTrade'), (cmd) => this.cancelTrade(client, cmd as TradeIdCommand)),
     build: (client: Client, payload: unknown) =>
       this.handle(client, payload, isBuild(payload), (cmd) => this.build(client, cmd as BuildCommand)),
   }
@@ -384,6 +452,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (this.state.phase !== 'playing') return { ok: false, reason: 'wrong-phase' }
     if (client.sessionId !== this.state.turn) return { ok: false, reason: 'not-your-turn' }
     if (cmd.stateVersion !== this.state.stateVersion) return { ok: false, reason: 'stale-state' }
+    // Đề nghị giao dịch đang chờ: người đề nghị chỉ huỷ được (BR-CN09-05).
+    if (this.state.trade.id) return { ok: false, reason: 'trade-pending' }
     return null
   }
 
@@ -910,6 +980,143 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.bids.clear()
     this.finishLanding()
     this.state.stateVersion++
+  }
+
+  // ---------- Giao dịch giữa người chơi (CN-09) ----------
+
+  /** Tài sản hiện tại cho `checkTrade`, `applyTrade`; `active` là người chưa phá sản. */
+  private tradeAssets() {
+    const credits: Record<string, number> = {}
+    const cards: Record<string, string[]> = {}
+    this.state.players.forEach((p, id) => {
+      credits[id] = p.credits
+      cards[id] = [...p.cards]
+    })
+    return {
+      owners: Object.fromEntries(this.state.owners.entries()),
+      levels: Object.fromEntries(this.state.levels.entries()),
+      credits,
+      cards,
+      active: [...this.state.order],
+    }
+  }
+
+  /** Đề nghị đang chờ, dạng hàm luật. */
+  private pendingOffer(): TradeOffer {
+    const t = this.state.trade
+    return {
+      from: t.from,
+      to: t.to,
+      give: { tiles: [...t.giveTiles], credits: t.giveCredits, cards: [...t.giveCards] },
+      get: { tiles: [...t.getTiles], credits: t.getCredits, cards: [...t.getCards] },
+    }
+  }
+
+  /** Gửi đề nghị: lượt mình, bước `roll`, `end`, `debt`, mỗi lúc một đề nghị (BR-CN09-04). */
+  private proposeTrade(client: Client, cmd: ProposeTradeCommand): Result {
+    const denied = this.checkTurn(client, cmd) ?? this.pendingDecision(true)
+    if (denied) return denied
+    const offer: TradeOffer = {
+      from: client.sessionId,
+      to: cmd.to,
+      give: { tiles: [...cmd.give.tiles], credits: cmd.give.credits, cards: [...cmd.give.cards] },
+      get: { tiles: [...cmd.get.tiles], credits: cmd.get.credits, cards: [...cmd.get.cards] },
+    }
+    const check = checkTrade(offer, this.tradeAssets())
+    if (!check.ok) return { ok: false, reason: check.reason }
+
+    const t = this.state.trade
+    const id = `${this.roomId}-t${this.state.stateVersion}-${Date.now()}`
+    t.from = offer.from
+    t.to = offer.to
+    t.giveTiles.clear()
+    t.giveTiles.push(...offer.give.tiles)
+    t.giveCredits = offer.give.credits
+    t.giveCards.clear()
+    t.giveCards.push(...offer.give.cards)
+    t.getTiles.clear()
+    t.getTiles.push(...offer.get.tiles)
+    t.getCredits = offer.get.credits
+    t.getCards.clear()
+    t.getCards.push(...offer.get.cards)
+    t.deadline = Date.now() + TRADE_TIMEOUT_MS
+    t.id = id
+    this.tradeTimer?.clear()
+    this.tradeTimer = this.clock.setTimeout(() => {
+      // Hết giờ tính là từ chối; chỉ chốt đúng đề nghị đã hẹn (BR-CN09-05).
+      if (this.state.trade.id !== id) return
+      this.closeTrade('expired')
+      this.state.stateVersion++
+    }, TRADE_TIMEOUT_MS)
+    this.state.stateVersion++
+    return { ok: true }
+  }
+
+  /** Người được đề nghị đồng ý hay từ chối; không cần tới lượt, không kiểm `stateVersion`. */
+  private answerTrade(client: Client, cmd: TradeIdCommand, accept: boolean): Result {
+    if (this.state.phase !== 'playing') return { ok: false, reason: 'wrong-phase' }
+    const t = this.state.trade
+    if (!t.id || t.id !== cmd.tradeId) return { ok: false, reason: 'no-trade' }
+    if (client.sessionId !== t.to) return { ok: false, reason: 'not-trade-target' }
+    if (!accept) {
+      this.closeTrade('declined')
+      this.state.stateVersion++
+      return { ok: true }
+    }
+    // Kiểm lại với tài sản hiện tại rồi mới chuyển, một lần (BR-CN09-06).
+    const offer = this.pendingOffer()
+    const assets = this.tradeAssets()
+    if (!checkTrade(offer, assets).ok) {
+      this.closeTrade('invalid')
+      this.state.stateVersion++
+      return { ok: false, reason: 'trade-invalid' }
+    }
+    const r = applyTrade(offer, assets)
+    this.applyHoldings({ ...this.holdings(), owners: r.owners })
+    for (const id of [offer.from, offer.to]) {
+      const p = this.state.players.get(id)
+      if (!p) continue
+      p.credits = r.credits[id] ?? p.credits
+      p.cards.clear()
+      p.cards.push(...(r.cards[id] ?? []))
+    }
+    this.closeTrade('accepted')
+    // Người đề nghị đang nợ mà giờ đủ CR thì tự trả (CN-08).
+    this.trySettleDebt()
+    this.state.stateVersion++
+    return { ok: true }
+  }
+
+  private cancelTrade(client: Client, cmd: TradeIdCommand): Result {
+    if (this.state.phase !== 'playing') return { ok: false, reason: 'wrong-phase' }
+    const t = this.state.trade
+    if (!t.id || t.id !== cmd.tradeId) return { ok: false, reason: 'no-trade' }
+    if (client.sessionId !== t.from) return { ok: false, reason: 'not-trade-owner' }
+    this.closeTrade('cancelled')
+    this.state.stateVersion++
+    return { ok: true }
+  }
+
+  /** Đóng đề nghị đang chờ, ghi kết quả gần nhất, huỷ hẹn giờ. */
+  private closeTrade(result: 'accepted' | 'declined' | 'cancelled' | 'expired' | 'invalid') {
+    const t = this.state.trade
+    const last = this.state.lastTrade
+    last.id = t.id
+    last.from = t.from
+    last.to = t.to
+    last.result = result
+    t.id = ''
+    t.from = ''
+    t.to = ''
+    t.giveTiles.clear()
+    t.giveCredits = 0
+    t.giveCards.clear()
+    t.getTiles.clear()
+    t.getCredits = 0
+    t.getCards.clear()
+    t.deadline = 0
+    this.tradeTimer?.clear()
+    this.tradeTimer = undefined
   }
 
   // ---------- Chung ----------

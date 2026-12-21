@@ -12,6 +12,7 @@ import {
   SIGNAL_FEE,
   TRANSFER_TILE,
   checkBuild,
+  checkTrade,
   checkMortgage,
   checkSell,
   checkUnmortgage,
@@ -22,7 +23,7 @@ import {
   priceOf,
   type BuildReason,
 } from '@benden/rules'
-import type { GameSnapshot } from '@benden/protocol'
+import type { GameSnapshot, TradeSideCommand } from '@benden/protocol'
 import { Board, type Levels } from './board/Board'
 import { TOKEN_COLORS, Tokens } from './board/Tokens'
 import { Owners } from './board/Owners'
@@ -167,13 +168,14 @@ function feeText(snapshot: GameSnapshot) {
 
 /** Số giây còn lại tới `deadline` (giờ máy chủ), đếm lại mỗi nửa giây khi có đấu giá. */
 function useSecondsLeft(deadline: number, running: boolean) {
-  const [now, setNow] = useState(() => Date.now())
+  const [, setTick] = useState(0)
   useEffect(() => {
     if (!running) return
-    const timer = setInterval(() => setNow(Date.now()), 500)
+    const timer = setInterval(() => setTick((n) => n + 1), 500)
     return () => clearInterval(timer)
   }, [running])
-  return Math.max(0, Math.ceil((deadline - now) / 1000))
+  // Tính theo giờ lúc vẽ: lần vẽ đầu đã đúng, bộ đếm chỉ để vẽ lại mỗi nửa giây.
+  return Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
 }
 
 function AuctionPanel({
@@ -408,6 +410,217 @@ function AssetPanel({
   )
 }
 
+/** Liệt kê một bên đề nghị: "Phòng Thư, 50 CR, Thẻ thông hành"; rỗng là "không gì". */
+function sideText(tiles: number[], credits: number, cards: string[]) {
+  const parts = [...tiles.map(tileName), ...(credits > 0 ? [`${credits} CR`] : []), ...cards.map(() => CARD_NAMES.pass)]
+  return parts.length ? parts.join(', ') : 'không gì'
+}
+
+/** Dòng đề nghị đang chờ (CN-09): ai đề nghị ai, đưa gì, lấy gì, còn bao lâu. */
+function TradeOffer({
+  snapshot,
+  me,
+  online,
+  onAccept,
+  onDecline,
+  onCancel,
+}: {
+  snapshot: GameSnapshot
+  me: string | null
+  online: boolean
+  onAccept: (id: string) => void
+  onDecline: (id: string) => void
+  onCancel: (id: string) => void
+}) {
+  const t = snapshot.trade
+  const seconds = useSecondsLeft(t.deadline, !!t.id)
+  if (!t.id) return null
+  return (
+    <div className="buy">
+      <p data-testid="trade-offer">
+        {playerName(snapshot, t.from)} đề nghị {playerName(snapshot, t.to)}: đưa {sideText(t.giveTiles, t.giveCredits, t.giveCards)} · lấy{' '}
+        {sideText(t.getTiles, t.getCredits, t.getCards)} · còn {seconds} giây
+      </p>
+      {me === t.to && (
+        <>
+          <button className="primary" disabled={!online} onClick={() => onAccept(t.id)} data-testid="accept-trade">
+            Đồng ý
+          </button>
+          <button disabled={!online} onClick={() => onDecline(t.id)} data-testid="decline-trade">
+            Từ chối
+          </button>
+        </>
+      )}
+      {me === t.from && (
+        <button disabled={!online} onClick={() => onCancel(t.id)} data-testid="cancel-trade">
+          Huỷ đề nghị
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Dòng đề nghị gần nhất đã đóng (CN-09). */
+function lastTradeText(snapshot: GameSnapshot) {
+  const l = snapshot.lastTrade
+  const from = playerName(snapshot, l.from)
+  const to = playerName(snapshot, l.to)
+  switch (l.result) {
+    case 'accepted':
+      return `${to} đồng ý giao dịch với ${from}`
+    case 'declined':
+      return `${to} từ chối giao dịch với ${from}`
+    case 'cancelled':
+      return `${from} huỷ đề nghị`
+    case 'expired':
+      return `Đề nghị của ${from} hết giờ`
+    default:
+      return `Giao dịch của ${from} không còn hợp lệ`
+  }
+}
+
+const TRADE_BLOCK: Record<string, string> = {
+  'bad-trade': 'Chọn ít nhất một thứ để đổi',
+  'not-owner': 'Ô không còn thuộc người đưa',
+  'has-buildings': 'Khu còn nhà: bán hết nhà trước',
+  'no-card': 'Không còn giữ thẻ đó',
+  'not-enough-credits': 'Không đủ CR',
+}
+
+/** Mục "Giao dịch" (CN-09): chọn người, tích ô và thẻ hai bên, nhập CR, gửi đề nghị. */
+function TradePanel({
+  snapshot,
+  me,
+  online,
+  onPropose,
+}: {
+  snapshot: GameSnapshot
+  me: string
+  online: boolean
+  onPropose: (offer: { to: string; give: TradeSideCommand; get: TradeSideCommand }) => void
+}) {
+  const others = snapshot.order.filter((id) => id !== me)
+  const [to, setTo] = useState(others[0] ?? '')
+  const [give, setGive] = useState<number[]>([])
+  const [get, setGet] = useState<number[]>([])
+  const [giveCards, setGiveCards] = useState<string[]>([])
+  const [getCards, setGetCards] = useState<string[]>([])
+  const [giveCredits, setGiveCredits] = useState(0)
+  const [getCredits, setGetCredits] = useState(0)
+  const target = others.includes(to) ? to : (others[0] ?? '')
+  useEffect(() => {
+    setGet([])
+    setGetCards([])
+    setGetCredits(0)
+  }, [target])
+  if (!target) return null
+
+  const owned = (id: string) =>
+    Object.keys(snapshot.owners)
+      .filter((t) => snapshot.owners[t] === id)
+      .map(Number)
+      .sort((x, y) => x - y)
+  const built = (tile: number) => {
+    const lot = BOARD[tile]
+    return lot?.kind === 'lot' && lotsIn(lot.district).some((t) => levelOf(snapshot.levels, t.id) > 0)
+  }
+  const toggle = <T,>(list: T[], set: (v: T[]) => void, x: T) => set(list.includes(x) ? list.filter((y) => y !== x) : [...list, x])
+  const offer = {
+    to: target,
+    give: { tiles: give, credits: giveCredits, cards: giveCards },
+    get: { tiles: get, credits: getCredits, cards: getCards },
+  }
+  const check = checkTrade(
+    { from: me, ...offer },
+    {
+      owners: snapshot.owners,
+      levels: snapshot.levels,
+      credits: Object.fromEntries(Object.entries(snapshot.players).map(([id, p]) => [id, p.credits])),
+      cards: Object.fromEntries(Object.entries(snapshot.players).map(([id, p]) => [id, p.cards])),
+      active: snapshot.order,
+    },
+  )
+  const column = (
+    owner: string,
+    tiles: number[],
+    setTiles: (v: number[]) => void,
+    cards: string[],
+    setCards: (v: string[]) => void,
+    credits: number,
+    setCredits: (v: number) => void,
+    side: 'give' | 'get',
+  ) => (
+    <div>
+      <h3>{side === 'give' ? 'Đưa' : 'Lấy'}</h3>
+      {owned(owner).map((tile) => (
+        <label key={tile}>
+          <input
+            type="checkbox"
+            checked={tiles.includes(tile)}
+            disabled={built(tile)}
+            onChange={() => toggle(tiles, setTiles, tile)}
+            data-testid={`trade-${side}`}
+            value={tile}
+          />
+          {tileName(tile)}
+          {snapshot.mortgaged[String(tile)] ? ' (thế chấp)' : ''}
+          {built(tile) ? ' · Khu còn nhà' : ''}
+        </label>
+      ))}
+      {(snapshot.players[owner]?.cards ?? []).map((card) => (
+        <label key={card}>
+          <input type="checkbox" checked={cards.includes(card)} onChange={() => toggle(cards, setCards, card)} data-testid={`trade-${side}-card`} />
+          {CARD_NAMES.pass}
+        </label>
+      ))}
+      <label>
+        CR{' '}
+        <input
+          type="number"
+          min={0}
+          step={10}
+          value={credits}
+          onChange={(e) => setCredits(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
+          data-testid={`trade-${side}-credits`}
+        />
+      </label>
+    </div>
+  )
+  const send = () => {
+    onPropose(offer)
+    setGive([])
+    setGet([])
+    setGiveCards([])
+    setGetCards([])
+    setGiveCredits(0)
+    setGetCredits(0)
+  }
+
+  return (
+    <div className="build trade" data-testid="trade-panel">
+      <h2>Giao dịch</h2>
+      <label>
+        Với{' '}
+        <select value={target} onChange={(e) => setTo(e.target.value)} data-testid="trade-to">
+          {others.map((id) => (
+            <option key={id} value={id}>
+              {playerName(snapshot, id)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="trade-sides">
+        {column(me, give, setGive, giveCards, setGiveCards, giveCredits, setGiveCredits, 'give')}
+        {column(target, get, setGet, getCards, setGetCards, getCredits, setGetCredits, 'get')}
+      </div>
+      <button className="primary" disabled={!online || !check.ok} onClick={send} data-testid="propose-trade">
+        Gửi đề nghị
+      </button>
+      {!check.ok && <span className="why">{TRADE_BLOCK[check.reason] ?? 'Không gửi được'}</span>}
+    </div>
+  )
+}
+
 function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | null }) {
   // Màu theo thứ tự ghế (khớp quân trên bàn); khi đang chơi thì xếp theo thứ tự lượt.
   const seats = Object.keys(snapshot.players)
@@ -446,13 +659,15 @@ function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | n
 
 export default function App() {
   const [demoLevels, setDemoLevels] = useState<Levels>(DEMO_LEVELS)
-  const { status, snapshot, sessionId, lastResult, orderRoll, roll, endTurn, buy, decline, bid, passBid, build, payJail, playCard, mortgage, unmortgage, sellBuilding } =
+  const { status, snapshot, sessionId, lastResult, orderRoll, roll, endTurn, buy, decline, bid, passBid, build, payJail, playCard, mortgage, unmortgage, sellBuilding, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
     useGame(myName())
   const lots = BOARD.filter((t) => t.kind === 'lot')
   const online = status === 'online'
   const playing = snapshot?.phase === 'playing'
   const ended = snapshot?.phase === 'ended'
   const inGame = playing || ended
+  // Đề nghị giao dịch đang chờ: người đề nghị chỉ huỷ được (BR-CN09-05).
+  const tradePending = !!snapshot?.trade.id
   const myTurn = !!snapshot && playing && snapshot.turn === sessionId
   const enoughPlayers = !!snapshot && Object.keys(snapshot.players).length >= 2
   const canOrderRoll = !!snapshot && enoughPlayers && mustOrderRoll(snapshot, sessionId)
@@ -501,7 +716,7 @@ export default function App() {
             )}
             {playing &&
               (myTurn && snapshot.turnStep === 'end' ? (
-                <button className="primary" disabled={!online} onClick={endTurn} data-testid="end-turn">
+                <button className="primary" disabled={!online || tradePending} onClick={endTurn} data-testid="end-turn">
                   Kết thúc lượt
                 </button>
               ) : myTurn && snapshot.turnStep === 'buy' ? (
@@ -530,7 +745,7 @@ export default function App() {
                   )}
                   <button
                     className="primary"
-                    disabled={!myTurn || !online || snapshot.turnStep !== 'roll'}
+                    disabled={!myTurn || !online || snapshot.turnStep !== 'roll' || tradePending}
                     onClick={roll}
                     data-testid="roll"
                   >
@@ -550,7 +765,7 @@ export default function App() {
               <AuctionPanel snapshot={snapshot} me={sessionId} online={online} onBid={bid} onPass={passBid} />
             )}
             {playing && snapshot.debt.debtor && <p className="debt" data-testid="debt">{debtText(snapshot, sessionId)}</p>}
-            {myTurn && sessionId && ['roll', 'end', 'debt'].includes(snapshot.turnStep) && (
+            {myTurn && sessionId && !tradePending && ['roll', 'end', 'debt'].includes(snapshot.turnStep) && (
               <AssetPanel
                 snapshot={snapshot}
                 me={sessionId}
@@ -560,7 +775,20 @@ export default function App() {
                 onSell={sellBuilding}
               />
             )}
-            {playing && <BuildPanel snapshot={snapshot} me={sessionId} online={online} onBuild={build} />}
+            {playing && (
+              <TradeOffer
+                snapshot={snapshot}
+                me={sessionId}
+                online={online}
+                onAccept={acceptTrade}
+                onDecline={declineTrade}
+                onCancel={cancelTrade}
+              />
+            )}
+            {myTurn && sessionId && !snapshot.trade.id && ['roll', 'end', 'debt'].includes(snapshot.turnStep) && (
+              <TradePanel snapshot={snapshot} me={sessionId} online={online} onPropose={proposeTrade} />
+            )}
+            {playing && !tradePending && <BuildPanel snapshot={snapshot} me={sessionId} online={online} onBuild={build} />}
             <p data-testid="bank">
               Kho: {snapshot.bank.houses} nhà · {snapshot.bank.hotels} khách sạn
             </p>
@@ -570,6 +798,7 @@ export default function App() {
             {snapshot.lastCard.player && <p data-testid="last-card">{cardText(snapshot)}</p>}
             {snapshot.lastFee.player && <p data-testid="last-fee">{feeText(snapshot)}</p>}
             {snapshot.lastBankrupt.player && <p data-testid="last-bankrupt">{bankruptText(snapshot)}</p>}
+            {snapshot.lastTrade.result && <p data-testid="last-trade">{lastTradeText(snapshot)}</p>}
             <p data-testid="last-roll">
               {snapshot.lastRoll.length ? `Lần tung gần nhất: ${snapshot.lastRoll.join(' + ')}` : 'Chưa ai tung'}
             </p>

@@ -30,3 +30,7 @@ html, body, #root { margin: 0; height: 100%; }
 .build .why { width: 100%; font-size: 11px; opacity: .7; }
 .debt { color: #ff9d5c; font-weight: 600; }
 .winner { color: #19e6ff; font-size: 18px; font-weight: 700; }
+.trade label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.trade h3 { font-size: 13px; margin: 4px 0; }
+.trade-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
+.trade input[type="number"] { width: 70px; }
