@@ -129,15 +129,15 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 **Interfaces:**
 - Dùng: `openTwoPlayers`, `chooseOrder`, `clickIfEnabled` ở `apps/web/e2e/helpers.ts`.
 
-- [ ] **Bước 1: Viết test luồng chính.** Thay dòng `test.fixme('CN-04/AC-04: …')` bằng test thật, `test.setTimeout(120_000)`:
+- [x] **Bước 1: Viết test luồng chính.** Thay dòng `test.fixme('CN-04/AC-04: …')` bằng test thật, `test.setTimeout(120_000)`:
   - mở hai trang, chọn thứ tự;
   - `expect.poll` (thời hạn 90 giây): trên mỗi trang lần lượt `clickIfEnabled` `buy`, `pass-bid`, `end-turn`, `roll`; dừng khi một trang có `last-rent`;
   - đọc chữ `last-rent` ở trang A, khớp `/^(Kinh|Muc) trả (Kinh|Muc) (\d+) CR thuê (.+?)( · .*)?$/`, người đứng khác chủ;
   - trang B thấy `last-rent` cùng chữ;
   - dòng của chủ (lọc `player` theo tên chủ) có `owned` chứa tên ô.
-- [ ] **Bước 2: Chạy, thấy pass.** Lệnh: `pnpm e2e`. Mong đợi: 4 passed; chạy lại 2 lần vẫn xanh.
-- [ ] **Bước 3: Kiểm tay** năm mục Review Focus bằng script client tạm (xoá sau khi chạy) với máy chủ; ghi kết quả vào bản tóm tắt nhánh.
-- [ ] **Bước 4: Commit.** `CN-04 P3.2: e2e thu thuê hai người`, thân `Phủ: AC-04`.
+- [x] **Bước 2: Chạy, thấy pass.** Lệnh: `pnpm e2e`. Mong đợi: 4 passed; chạy lại 2 lần vẫn xanh.
+- [x] **Bước 3: Kiểm tay** năm mục Review Focus bằng script client tạm (xoá sau khi chạy) với máy chủ; ghi kết quả vào bản tóm tắt nhánh.
+- [x] **Bước 4: Commit.** `CN-04 P3.2: e2e thu thuê hai người`, thân `Phủ: AC-04`.
 
 Cuối phase (cuối CN): `pnpm test`, `pnpm e2e`, `node scripts/quy-trinh/soat-ac.mjs CN-04`, ghi kết quả vào spec, sửa `docs/code.md` (`rent.ts`, giao thức bản 4, `last-rent`).
 
