@@ -1,0 +1,52 @@
+import { advance } from './board'
+
+/** Tiền đầu ván, lương khi tới hoặc qua ô 00, số đôi liên tiếp tối đa, ô Mất tín hiệu (BR-CN02-01). */
+export const START_CREDITS = 1500
+export const SALARY = 200
+export const MAX_DOUBLES = 3
+export const SIGNAL_LOST_TILE = 9
+
+/** Hai mặt xúc xắc, mỗi mặt 1–6. Máy chủ tạo rồi truyền vào (BR-04). */
+export type Dice = readonly [number, number]
+
+/** Một người tổng cao nhất thì đi trước; nhiều người bằng nhau thì những người đó tung lại. */
+export function resolveOrder(totals: Record<string, number>): { first: string } | { reroll: string[] } {
+  const max = Math.max(...Object.values(totals))
+  const top = Object.keys(totals).filter((id) => totals[id] === max)
+  const [only, ...rest] = top
+  return only !== undefined && rest.length === 0 ? { first: only } : { reroll: top }
+}
+
+/** Xoay danh sách ghế (theo thứ tự vào phòng) để người đi trước đứng đầu, giữ thứ tự vòng. */
+export function turnOrder(seats: readonly string[], first: string): string[] {
+  const i = seats.indexOf(first)
+  if (i < 0) return [...seats]
+  return [...seats.slice(i), ...seats.slice(0, i)]
+}
+
+export type TurnRoll = {
+  position: number
+  credits: number
+  doubles: number
+  signalLost: boolean
+  rollAgain: boolean
+  passedSalary: boolean
+}
+
+/** Một lần tung trong lượt: đi quân, nhận lương, đếm đôi; đôi lần thứ ba thì vào ô 09 (BR-CN02-03). */
+export function takeRoll(p: { position: number; credits: number; doubles: number }, dice: Dice): TurnRoll {
+  const isDouble = dice[0] === dice[1]
+  const doubles = isDouble ? p.doubles + 1 : p.doubles
+  if (isDouble && doubles >= MAX_DOUBLES) {
+    return { position: SIGNAL_LOST_TILE, credits: p.credits, doubles, signalLost: true, rollAgain: false, passedSalary: false }
+  }
+  const moved = advance(p.position, dice[0] + dice[1])
+  return {
+    position: moved.position,
+    credits: p.credits + (moved.passedSalary ? SALARY : 0),
+    doubles,
+    signalLost: false,
+    rollAgain: isDouble,
+    passedSalary: moved.passedSalary,
+  }
+}

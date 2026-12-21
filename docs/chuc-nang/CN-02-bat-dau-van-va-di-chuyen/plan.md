@@ -51,9 +51,9 @@ AC `Không (Demo)` (AC-02, 04, 08 → 16): làm trong code ở P1.1, P1.2, P2.2,
 **Interfaces:**
 - Tạo ra: `START_CREDITS`, `SALARY`, `MAX_DOUBLES`, `SIGNAL_LOST_TILE`; `type Dice = readonly [number, number]`; `resolveOrder(totals: Record<string, number>): { first: string } | { reroll: string[] }`; `turnOrder(seats: readonly string[], first: string): string[]` (xoay mảng để `first` đứng đầu, giữ thứ tự vòng).
 
-- [ ] **Bước 1: Viết code.** Hằng số, `Dice`, `resolveOrder` (một người cao nhất → `first`; nhiều người cùng cao nhất → `reroll` là danh sách đó), `turnOrder`.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Viết test luồng chính.** Thay dòng todo của AC-01:
+- [x] **Bước 1: Viết code.** Hằng số, `Dice`, `resolveOrder` (một người cao nhất → `first`; nhiều người cùng cao nhất → `reroll` là danh sách đó), `turnOrder`.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Viết test luồng chính.** Thay dòng todo của AC-01:
 
 ```ts
 it('CN-02/AC-01: tổng cao nhất đi trước, rồi đi vòng; mỗi người 1.500 CR', () => {
@@ -63,8 +63,8 @@ it('CN-02/AC-01: tổng cao nhất đi trước, rồi đi vòng; mỗi người
 })
 ```
 
-- [ ] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm --filter @benden/rules exec vitest run src/turn.test.ts`. Mong đợi: PASS.
-- [ ] **Bước 5: Commit.** `CN-02 P1.1: chọn người đi trước và thứ tự lượt`, thân `Phủ: AC-01`.
+- [x] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm --filter @benden/rules exec vitest run src/turn.test.ts`. Mong đợi: PASS.
+- [x] **Bước 5: Commit.** `CN-02 P1.1: chọn người đi trước và thứ tự lượt`, thân `Phủ: AC-01`.
 
 ### Task P1.2: Một lần tung trong lượt
 **Phủ:** AC-03, AC-05, AC-06
@@ -77,9 +77,9 @@ it('CN-02/AC-01: tổng cao nhất đi trước, rồi đi vòng; mỗi người
 - Dùng: `advance(position, steps)` ở `board.ts`; hằng số của P1.1.
 - Tạo ra: `type TurnRoll = { position: number; credits: number; doubles: number; signalLost: boolean; rollAgain: boolean; passedSalary: boolean }`; `takeRoll(p: { position: number; credits: number; doubles: number }, dice: Dice): TurnRoll`.
 
-- [ ] **Bước 1: Viết code.** `takeRoll`: đôi thì `doubles + 1`; đạt `MAX_DOUBLES` thì về `SIGNAL_LOST_TILE`, `signalLost = true`, không đi theo số tung, không lương, `rollAgain = false`; đôi lần 1–2 thì đi, `rollAgain = true`; không đôi thì đi, `rollAgain = false`. Qua hoặc dừng ô 00 thì cộng `SALARY`.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Viết test luồng chính.** Thay ba dòng todo:
+- [x] **Bước 1: Viết code.** `takeRoll`: đôi thì `doubles + 1`; đạt `MAX_DOUBLES` thì về `SIGNAL_LOST_TILE`, `signalLost = true`, không đi theo số tung, không lương, `rollAgain = false`; đôi lần 1–2 thì đi, `rollAgain = true`; không đôi thì đi, `rollAgain = false`. Qua hoặc dừng ô 00 thì cộng `SALARY`.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Viết test luồng chính.** Thay ba dòng todo:
 
 ```ts
 it('CN-02/AC-03: ô 20 tung 3+2 tới ô 01, nhận 200 thành 1.700 CR, hết lượt tung', () => {
@@ -99,8 +99,8 @@ it('CN-02/AC-06: đôi lần ba vào ô 09 Mất tín hiệu, không nhận lư�
 })
 ```
 
-- [ ] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm test`. Mong đợi: PASS, gồm cả `board.test.ts`.
-- [ ] **Bước 5: Commit.** `CN-02 P1.2: một lần tung trong lượt`, thân `Phủ: AC-03, AC-05, AC-06`.
+- [x] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm test`. Mong đợi: PASS, gồm cả `board.test.ts`.
+- [x] **Bước 5: Commit.** `CN-02 P1.2: một lần tung trong lượt`, thân `Phủ: AC-03, AC-05, AC-06`.
 
 Cuối phase: `pnpm typecheck` và `pnpm build`.
 
