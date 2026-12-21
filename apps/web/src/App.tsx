@@ -5,6 +5,7 @@ import { BOARD, HOTEL_LEVEL, MIN_BID, priceOf } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { Board, type Levels } from './board/Board'
 import { TOKEN_COLORS, Tokens } from './board/Tokens'
+import { Owners } from './board/Owners'
 import { useGame } from './net/useGame'
 
 /** Bàn mẫu để soi bố cục nhà (chỉ ở trình duyệt, chưa đi qua server). */
@@ -205,6 +206,7 @@ export default function App() {
         <Suspense fallback={null}>
           <Board levels={levels} />
         </Suspense>
+        {snapshot && <Owners snapshot={snapshot} />}
         {snapshot && <Tokens snapshot={snapshot} />}
         <Invalidate deps={snapshot} />
         <OrbitControls makeDefault maxPolarAngle={Math.PI / 2.4} />

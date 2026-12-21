@@ -172,10 +172,10 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 - Dùng: `tilePlacement`, `TOKEN_COLORS`, `snapshot.owners`.
 - Tạo ra: `ownerStripPlacement(tileId: number): { x: number; z: number; rotationY: number }` trong `layout.ts` (mép ngoài ô, đối diện dải nhà: lùi `0.42` theo `-in`); `Owners({ snapshot })`.
 
-- [ ] **Bước 1: Nạp skill.** `router` → `web-engines:threejs-scene-setup` (R3F, mesh đơn giản, `invalidate`).
-- [ ] **Bước 2: Viết code.** Mỗi ô có chủ một hộp mảnh `0.9 × 0.02 × 0.06`, màu `TOKEN_COLORS[thứ tự ghế của chủ]`, `emissive` nhẹ; không che tên ô. `Invalidate` hiện có đã theo `snapshot` nên vẽ lại khi `owners` đổi.
-- [ ] **Bước 3: Typecheck và build.** Lệnh: `pnpm typecheck` rồi `pnpm build`. Mong đợi: không lỗi.
-- [ ] **Bước 4: Commit.** `CN-03 P3.2: vạch chủ lô trên bàn`.
+- [x] **Bước 1: Nạp skill.** `router` → `web-engines:threejs-scene-setup` (R3F, mesh đơn giản, `invalidate`).
+- [x] **Bước 2: Viết code.** Mỗi ô có chủ một hộp mảnh `0.9 × 0.02 × 0.06`, màu `TOKEN_COLORS[thứ tự ghế của chủ]`, `emissive` nhẹ; không che tên ô. `Invalidate` hiện có đã theo `snapshot` nên vẽ lại khi `owners` đổi.
+- [x] **Bước 3: Typecheck và build.** Lệnh: `pnpm typecheck` rồi `pnpm build`. Mong đợi: không lỗi.
+- [x] **Bước 4: Commit.** `CN-03 P3.2: vạch chủ lô trên bàn`.
 
 Cuối phase: `pnpm typecheck` và `pnpm build`.
 
