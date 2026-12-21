@@ -124,9 +124,9 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 - Dùng: `priceOf`, `purchase` (P1.1); kiểu P2.1.
 - Tạo ra: message `buy`, `decline`; schema `owners: t.map('string')`; trường riêng `rollAgainAfterDecision: boolean`; hàm riêng `finishLanding()` (về `roll` nếu ra đôi, không thì `end`) dùng chung cho mua, chốt đấu giá và đứng ô không bán.
 
-- [ ] **Bước 1: Viết code.** Sau `takeRoll`: không `signalLost`, ô có `priceOf` khác null và chưa có trong `owners` → `turnStep = 'buy'`, nhớ `rollAgain`; còn lại gọi `finishLanding()`. `buy`: kiểm `not-your-turn`, `stale-state`, `no-offer` (bước khác `buy`), rồi `purchase` (`not-enough-credits`); đạt thì ghi `owners`, trừ CR, `finishLanding()`. `decline`: kiểm như `buy`, rồi mở đấu giá (P2.3; tạm thời `finishLanding()` cho tới P2.3). `roll`, `endTurn` khi bước `buy` → `must-decide`, bước `auction` → `auction-running`.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm --filter @benden/server typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Commit.** `CN-03 P2.2: bước mua trong lượt`.
+- [x] **Bước 1: Viết code.** Sau `takeRoll`: không `signalLost`, ô có `priceOf` khác null và chưa có trong `owners` → `turnStep = 'buy'`, nhớ `rollAgain`; còn lại gọi `finishLanding()`. `buy`: kiểm `not-your-turn`, `stale-state`, `no-offer` (bước khác `buy`), rồi `purchase` (`not-enough-credits`); đạt thì ghi `owners`, trừ CR, `finishLanding()`. `decline`: kiểm như `buy`, rồi mở đấu giá (P2.3; tạm thời `finishLanding()` cho tới P2.3). `roll`, `endTurn` khi bước `buy` → `must-decide`, bước `auction` → `auction-running`.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm --filter @benden/server typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Commit.** `CN-03 P2.2: bước mua trong lượt`.
 
 ### Task P2.3: Đấu giá kín ở máy chủ
 **Phủ:** — (AC-03 → 10, 12, 13, 15, 16 phía máy chủ)
@@ -138,10 +138,10 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 - Dùng: `MIN_BID`, `AUCTION_SECONDS`, `resolveAuction`, `auctionPriority` (P1.2).
 - Tạo ra: message `bid`, `passBid`; schema con `AuctionState`, `AuctionResultState` (khai báo bằng `schema()` của @colyseus/schema 5, `bids` của kết quả là `t.map('uint32')`); trường riêng `bids: Map<string, number>` và `auctionTimer`; hàm riêng `openAuction(tile, bidders, round)` và `closeAuction()`.
 
-- [ ] **Bước 1: Viết code.** `decline` gọi `openAuction(tile, order, 1)`: `id` mới (UUID), `deadline = Date.now() + AUCTION_SECONDS * 1000`, `priority = auctionPriority(order, turn)`, `turnStep = 'auction'`, hẹn `this.clock.setTimeout(closeAuction, …)`. `bid`: kiểm dạng (`amount` số nguyên, `auctionId` chuỗi, sai thì `bad-command`), `no-auction`, `not-in-auction`, `already-bid`, `bid-too-low`, `not-enough-credits`; ghi vào `bids` riêng, thêm vào `submitted`. `passBid` ghi 0. Đủ mọi `bidders` đã gửi thì `closeAuction()` ngay. `closeAuction()`: huỷ hẹn giờ, người chưa gửi = 0, `resolveAuction`; `rebid` → `openAuction(tile, nhóm, 2)` (giữ `priority`); `winner` → kiểm lại `credits ≥ price`, trừ CR, ghi `owners`; ghi `lastAuction` (kể cả `none`), xoá `auction.id`, `finishLanding()`. Chỉ chốt khi `auction.id` còn khớp (chống chốt hai lần).
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm --filter @benden/server typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Chạy thử với hai client.** Script tạm trong `apps/web` (như CN-02, xoá sau khi chạy) với máy chủ `pnpm --filter @benden/server start`: mua, từ chối rồi đấu giá 10/20, bỏ qua cả hai, hết giờ, `bid-too-low`, `already-bid`, state không có giá trước khi chốt. Mong đợi: mọi mục đạt; chờ ~150 ms sau mỗi `commandResult` trước khi đọc state.
-- [ ] **Bước 4: Commit.** `CN-03 P2.3: đấu giá kín ở máy chủ`.
+- [x] **Bước 1: Viết code.** `decline` gọi `openAuction(tile, order, 1)`: `id` mới (UUID), `deadline = Date.now() + AUCTION_SECONDS * 1000`, `priority = auctionPriority(order, turn)`, `turnStep = 'auction'`, hẹn `this.clock.setTimeout(closeAuction, …)`. `bid`: kiểm dạng (`amount` số nguyên, `auctionId` chuỗi, sai thì `bad-command`), `no-auction`, `not-in-auction`, `already-bid`, `bid-too-low`, `not-enough-credits`; ghi vào `bids` riêng, thêm vào `submitted`. `passBid` ghi 0. Đủ mọi `bidders` đã gửi thì `closeAuction()` ngay. `closeAuction()`: huỷ hẹn giờ, người chưa gửi = 0, `resolveAuction`; `rebid` → `openAuction(tile, nhóm, 2)` (giữ `priority`); `winner` → kiểm lại `credits ≥ price`, trừ CR, ghi `owners`; ghi `lastAuction` (kể cả `none`), xoá `auction.id`, `finishLanding()`. Chỉ chốt khi `auction.id` còn khớp (chống chốt hai lần).
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm --filter @benden/server typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Chạy thử với hai client.** Script tạm trong `apps/web` (như CN-02, xoá sau khi chạy) với máy chủ `pnpm --filter @benden/server start`: mua, từ chối rồi đấu giá 10/20, bỏ qua cả hai, hết giờ, `bid-too-low`, `already-bid`, state không có giá trước khi chốt. Mong đợi: mọi mục đạt; chờ ~150 ms sau mỗi `commandResult` trước khi đọc state.
+- [x] **Bước 4: Commit.** `CN-03 P2.3: đấu giá kín ở máy chủ`.
 
 Cuối phase: `pnpm typecheck` và `pnpm build`.
 
