@@ -204,15 +204,15 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 **Interfaces:**
 - Dùng: `openTwoPlayers`, `chooseOrder`, `clickIfEnabled` (P4.1).
 
-- [ ] **Bước 1: Viết test luồng chính.** Thay dòng `test.fixme('CN-03/AC-03: …')` bằng test thật:
+- [x] **Bước 1: Viết test luồng chính.** Thay dòng `test.fixme('CN-03/AC-03: …')` bằng test thật:
   - mở hai trang, chọn thứ tự;
   - hai trang luân phiên: trang tới lượt bấm `roll`, gặp `end-turn` thì bấm, tới khi một trang có `decline` (người đó là `decider`, trang kia `rival`); đọc tên lô từ chữ "Mua <tên lô> · …";
   - `decider` bấm `decline`; cả hai thấy `auction` chứa `Đấu giá <tên lô>`;
   - `decider` điền `bid-amount` 10, bấm `bid`; `rival` điền 20, bấm `bid`;
   - cả hai thấy `auction-result` chứa `Mực trúng <tên lô> với 20 CR` hoặc `Kính trúng …` theo tên của `rival`; CR của `rival` trong `position` giảm đúng 20; dòng của `rival` có `owned` chứa tên lô.
-- [ ] **Bước 2: Chạy, thấy pass.** Lệnh: `pnpm e2e`. Mong đợi: 3 passed; chạy lại 2 lần vẫn xanh.
-- [ ] **Bước 3: Kiểm tay** năm mục Review Focus bằng script client tạm (xoá sau khi chạy) và AC-20 theo bước kiểm tay dưới bảng AC của spec (`pnpm dev:server`, `pnpm dev:web`, hai tab); ghi kết quả vào bản tóm tắt nhánh.
-- [ ] **Bước 4: Commit.** `CN-03 P4.2: e2e đấu giá hai người`, thân `Phủ: AC-03`.
+- [x] **Bước 2: Chạy, thấy pass.** Lệnh: `pnpm e2e`. Mong đợi: 3 passed; chạy lại 2 lần vẫn xanh.
+- [x] **Bước 3: Kiểm tay** năm mục Review Focus bằng script client tạm (xoá sau khi chạy) và AC-20 theo bước kiểm tay dưới bảng AC của spec (`pnpm dev:server`, `pnpm dev:web`, hai tab); ghi kết quả vào bản tóm tắt nhánh.
+- [x] **Bước 4: Commit.** `CN-03 P4.2: e2e đấu giá hai người`, thân `Phủ: AC-03`.
 
 Cuối phase (cuối CN): `pnpm test`, `pnpm e2e`, `node scripts/quy-trinh/soat-ac.mjs CN-03`.
 
