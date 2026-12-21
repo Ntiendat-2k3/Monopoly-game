@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls, OrthographicCamera } from '@react-three/drei'
-import { BOARD, HOTEL_LEVEL, MIN_BID, priceOf } from '@benden/rules'
+import { BOARD, BUILD_COST, HOTEL_LEVEL, MIN_BID, checkBuild, levelOf, lotsIn, priceOf, type BuildReason } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { Board, type Levels } from './board/Board'
 import { TOKEN_COLORS, Tokens } from './board/Tokens'
@@ -53,13 +53,25 @@ function tileName(id: number) {
   return BOARD[id]?.name ?? `ô ${id}`
 }
 
+/** Cấp công trình theo chữ: "2 nhà", "khách sạn"; cấp 0 là chuỗi rỗng. */
+function levelText(level: number) {
+  if (level <= 0) return ''
+  return level >= HOTEL_LEVEL ? 'khách sạn' : `${level} nhà`
+}
+
+/** " (2 nhà)" sau tên lô trong danh sách sở hữu (CN-05). */
+function levelNote(snapshot: GameSnapshot, tile: number) {
+  const text = levelText(levelOf(snapshot.levels, tile))
+  return text ? ` (${text})` : ''
+}
+
 /** Tên các lô, phà người này đang sở hữu, theo thứ tự ô. */
 function ownedBy(snapshot: GameSnapshot, id: string) {
   return Object.entries(snapshot.owners)
     .filter(([, owner]) => owner === id)
     .map(([tile]) => Number(tile))
     .sort((x, y) => x - y)
-    .map(tileName)
+    .map((tile) => tileName(tile) + levelNote(snapshot, tile))
 }
 
 function playerName(snapshot: GameSnapshot, id: string) {
@@ -83,6 +95,7 @@ function rentText(snapshot: GameSnapshot) {
   const notes = [
     r.doubled ? 'đủ khu, gấp đôi' : '',
     r.ferries === 2 ? 'chủ có 2 phà' : '',
+    levelText(r.level),
     r.paid < r.rent ? `thiếu ${r.rent - r.paid} CR` : '',
   ].filter(Boolean)
   const base = `${playerName(snapshot, r.payer)} trả ${playerName(snapshot, r.owner)} ${r.paid} CR thuê ${tileName(r.tile)}`
@@ -163,6 +176,84 @@ function AuctionPanel({
   )
 }
 
+/** Chữ khi nút Xây tắt; lý do lấy từ chính `checkBuild` của rules, máy chủ vẫn kiểm lại. */
+function buildBlockText(reason: BuildReason, district: number[], levels: GameSnapshot['levels']) {
+  switch (reason) {
+    case 'uneven': {
+      const lowest = district.reduce((m, t) => (levelOf(levels, t) < levelOf(levels, m) ? t : m))
+      return `Xây đều: xây ${tileName(lowest)} trước`
+    }
+    case 'not-enough-credits':
+      return 'Không đủ CR'
+    case 'no-houses':
+      return 'Hết nhà trong kho'
+    case 'no-hotels':
+      return 'Hết khách sạn trong kho'
+    default:
+      return 'Không xây được'
+  }
+}
+
+/** Mục "Xây" (CN-05): mỗi lô của các khu mình đủ một dòng, nút tắt kèm lý do. */
+function BuildPanel({
+  snapshot,
+  me,
+  online,
+  onBuild,
+}: {
+  snapshot: GameSnapshot
+  me: string | null
+  online: boolean
+  onBuild: (tile: number) => void
+}) {
+  if (!me) return null
+  const owners = snapshot.owners
+  const districts = [...new Set(BOARD.flatMap((t) => (t.kind === 'lot' ? [t.district] : [])))]
+    .map((d) => lotsIn(d).map((t) => t.id))
+    .filter((ids) => ids.every((id) => owners[String(id)] === me))
+  if (districts.length === 0) return null
+  const credits = snapshot.players[me]?.credits ?? 0
+  const myTurn = snapshot.turn === me
+  const deciding = snapshot.turnStep === 'buy' || snapshot.turnStep === 'auction'
+
+  return (
+    <div className="build" data-testid="build-list">
+      <h2>Xây</h2>
+      <ul>
+        {districts.flat().map((tile) => {
+          const level = levelOf(snapshot.levels, tile)
+          const lot = BOARD[tile]
+          const cost = lot?.kind === 'lot' ? BUILD_COST[lot.district] : 0
+          const district = districts.find((ids) => ids.includes(tile))!
+          const check = checkBuild(tile, me, credits, owners, snapshot.levels, snapshot.bank)
+          const block = !myTurn
+            ? 'Chờ lượt'
+            : deciding
+              ? 'Đang mua hoặc đấu giá'
+              : check.ok
+                ? ''
+                : buildBlockText(check.reason, district, snapshot.levels)
+          return (
+            <li key={tile} data-testid="build-row">
+              <span>
+                {tileName(tile)} · {level >= HOTEL_LEVEL ? 'Khách sạn' : `${level} nhà`}
+              </span>
+              {level < HOTEL_LEVEL && (
+                <>
+                  <button disabled={!online || !!block} onClick={() => onBuild(tile)} data-testid="build">
+                    Xây ({cost} CR)
+                  </button>
+                  {block && <span className="why">{block}</span>}
+                </>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
 function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | null }) {
   // Màu theo thứ tự ghế (khớp quân trên bàn); khi đang chơi thì xếp theo thứ tự lượt.
   const seats = Object.keys(snapshot.players)
@@ -196,8 +287,8 @@ function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | n
 }
 
 export default function App() {
-  const [levels, setLevels] = useState<Levels>(DEMO_LEVELS)
-  const { status, snapshot, sessionId, lastResult, orderRoll, roll, endTurn, buy, decline, bid, passBid } =
+  const [demoLevels, setDemoLevels] = useState<Levels>(DEMO_LEVELS)
+  const { status, snapshot, sessionId, lastResult, orderRoll, roll, endTurn, buy, decline, bid, passBid, build } =
     useGame(myName())
   const lots = BOARD.filter((t) => t.kind === 'lot')
   const online = status === 'online'
@@ -207,6 +298,10 @@ export default function App() {
   const canOrderRoll = !!snapshot && enoughPlayers && mustOrderRoll(snapshot, sessionId)
   const offerPrice = snapshot ? (priceOf(myPosition(snapshot)) ?? 0) : 0
   const canAfford = !!snapshot && !!sessionId && (snapshot.players[sessionId]?.credits ?? 0) >= offerPrice
+  // Đang chơi: cấp nhà theo máy chủ (khoá chuỗi → số); trước ván: bàn mẫu trên máy này.
+  const levels: Levels = playing
+    ? Object.fromEntries(Object.entries(snapshot.levels).map(([tile, level]) => [Number(tile), level]))
+    : demoLevels
 
   return (
     <div className="app">
@@ -270,6 +365,10 @@ export default function App() {
             {playing && snapshot.auction.id && (
               <AuctionPanel snapshot={snapshot} me={sessionId} online={online} onBid={bid} onPass={passBid} />
             )}
+            {playing && <BuildPanel snapshot={snapshot} me={sessionId} online={online} onBuild={build} />}
+            <p data-testid="bank">
+              Kho: {snapshot.bank.houses} nhà · {snapshot.bank.hotels} khách sạn
+            </p>
             {snapshot.lastAuction.tile >= 0 && <p data-testid="auction-result">{auctionResultText(snapshot)}</p>}
             {snapshot.lastRent.tile >= 0 && <p data-testid="last-rent">{rentText(snapshot)}</p>}
             <p data-testid="last-roll">
@@ -278,18 +377,22 @@ export default function App() {
             {lastResult && !lastResult.ok && <p className="warn">Lệnh bị từ chối: {lastResult.reason}</p>}
           </>
         )}
-        <h2>Xem thử nhà (chỉ trên máy này)</h2>
-        <ul>
-          {lots.map((t) => (
-            <li key={t.id}>
-              <button
-                onClick={() => setLevels((l) => ({ ...l, [t.id]: ((l[t.id] ?? 0) + 1) % (HOTEL_LEVEL + 1) }))}
-              >
-                {String(t.id).padStart(2, '0')} {t.name}: {levels[t.id] === HOTEL_LEVEL ? 'HOTEL' : `${levels[t.id] ?? 0} nhà`}
-              </button>
-            </li>
-          ))}
-        </ul>
+        {!playing && (
+          <>
+            <h2>Xem thử nhà (chỉ trên máy này)</h2>
+            <ul>
+              {lots.map((t) => (
+                <li key={t.id}>
+                  <button
+                    onClick={() => setDemoLevels((l) => ({ ...l, [t.id]: ((l[t.id] ?? 0) + 1) % (HOTEL_LEVEL + 1) }))}
+                  >
+                    {String(t.id).padStart(2, '0')} {t.name}: {levels[t.id] === HOTEL_LEVEL ? 'HOTEL' : `${levels[t.id] ?? 0} nhà`}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </aside>
     </div>
   )

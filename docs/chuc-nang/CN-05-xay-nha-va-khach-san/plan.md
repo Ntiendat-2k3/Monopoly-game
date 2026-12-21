@@ -140,9 +140,9 @@ Cuối phase: `pnpm typecheck` và `pnpm build`; `pnpm e2e` (thuê và đấu gi
 - Dùng: `checkBuild`, `BUILD_COST`, `lotsIn` (P1.1); `snapshot.levels`, `snapshot.bank`, `lastRent.level` (P2.1); `Board` và `Levels` ở `apps/web/src/board/Board.tsx` (khoá số).
 - Tạo ra: `useGame()` trả thêm `build(tile: number): void`; component `BuildPanel({ snapshot, me, online, onBuild })` trong `App.tsx`.
 
-- [ ] **Bước 1: Viết code.** Chữ theo Global Constraints. `BuildPanel` chỉ hiện khi mình có ít nhất một khu đủ; lý do tắt: không tới lượt → "Chờ lượt"; bước `buy`/`auction` → "Đang mua hoặc đấu giá"; còn lại đổi `reason` của `checkBuild` sang chữ (`uneven` → "Xây đều: xây <lô cấp thấp nhất> trước"). Khi `phase` là `playing`, `<Board levels>` lấy từ `snapshot.levels` (đổi khoá chuỗi sang số); "Xem thử nhà" chỉ hiện khi chưa vào ván. Không đổi cảnh 3D nên không cần skill chuyên môn.
-- [ ] **Bước 2: Typecheck và build.** Lệnh: `pnpm typecheck` rồi `pnpm build`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Commit.** `CN-05 P3.1: mục Xây, kho, bàn 3D theo máy chủ`.
+- [x] **Bước 1: Viết code.** Chữ theo Global Constraints. `BuildPanel` chỉ hiện khi mình có ít nhất một khu đủ; lý do tắt: không tới lượt → "Chờ lượt"; bước `buy`/`auction` → "Đang mua hoặc đấu giá"; còn lại đổi `reason` của `checkBuild` sang chữ (`uneven` → "Xây đều: xây <lô cấp thấp nhất> trước"). Khi `phase` là `playing`, `<Board levels>` lấy từ `snapshot.levels` (đổi khoá chuỗi sang số); "Xem thử nhà" chỉ hiện khi chưa vào ván. Không đổi cảnh 3D nên không cần skill chuyên môn.
+- [x] **Bước 2: Typecheck và build.** Lệnh: `pnpm typecheck` rồi `pnpm build`. Mong đợi: không lỗi.
+- [x] **Bước 3: Commit.** `CN-05 P3.1: mục Xây, kho, bàn 3D theo máy chủ`.
 
 ### Task P3.2: Kiểm tay luồng chính
 **Phủ:** AC-04
