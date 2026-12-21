@@ -1,3 +1,4 @@
+# PostgreSQL (CN-10): CI bật service container, test kho lưu ván đọc DATABASE_URL.
 # Kiểm mỗi PR và mỗi lần push vào main: typecheck, test, build và soát AC (mỗi AC kiểm tự động phải có test).
 # Theo quy trình qt-* (.claude/quy-trinh/quy-tac-chung.md). E2E cần trình duyệt Edge nên chạy ở máy, không chạy ở đây.
 name: Kiểm tra
@@ -15,6 +16,21 @@ jobs:
   kiem-tra:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # PostgreSQL cho test kho lưu ván (CN-10).
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: benden
+          POSTGRES_PASSWORD: benden
+          POSTGRES_DB: benden
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U benden"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v4
 
@@ -31,6 +47,8 @@ jobs:
         run: pnpm typecheck
       - name: Test
         run: pnpm test
+        env:
+          DATABASE_URL: postgres://benden:benden@localhost:5432/benden
       - name: Build
         run: pnpm build
 

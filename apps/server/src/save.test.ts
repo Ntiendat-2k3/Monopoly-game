@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest'
+import { ArraySchema } from '@colyseus/schema'
+import { PlayerState, newGameState } from './state'
+import { decodeSave, encodeSave } from './save'
+
+function player(name: string, position: number, credits: number, cards: string[] = []) {
+  return new PlayerState({
+    name,
+    position,
+    credits,
+    connected: true,
+    orderRoll: 8,
+    mustReroll: false,
+    doubles: 0,
+    signalLost: false,
+    signalTries: 0,
+    cards: new ArraySchema<string>(...cards),
+    bankrupt: false,
+  })
+}
+
+/** Ván theo Given của CN-10/AC-01. */
+function sampleGame() {
+  const state = newGameState()
+  state.players.set('kinh', player('Kinh', 8, 1250, ['pass-1']))
+  state.players.set('muc', player('Muc', 3, 1410))
+  state.phase = 'playing'
+  state.turn = 'kinh'
+  state.turnStep = 'debt'
+  state.stateVersion = 37
+  state.order.push('kinh', 'muc')
+  state.lastRoll.push(3, 5)
+  state.owners.set('8', 'kinh')
+  state.owners.set('11', 'muc')
+  state.levels.set('8', 2)
+  state.mortgaged.set('11', true)
+  state.bank.houses = 30
+  state.auction.id = 'a1'
+  state.auction.tile = 6
+  state.auction.round = 1
+  state.auction.deadline = 1_000
+  state.auction.bidders.push('kinh', 'muc')
+  state.auction.submitted.push('muc')
+  state.auction.priority.push('muc', 'kinh')
+  state.lastAuction.bids.set('kinh', 40)
+  state.trade.id = 't1'
+  state.trade.from = 'kinh'
+  state.trade.to = 'muc'
+  state.trade.giveTiles.push(8)
+  state.trade.giveCredits = 50
+  state.trade.getCards.push('pass-2')
+  state.trade.deadline = 2_000
+  state.debt.debtor = 'kinh'
+  state.debt.creditor = 'muc'
+  state.debt.amount = 60
+  state.debt.reason = 'rent'
+  return {
+    gameId: 'g1',
+    state,
+    deck: { pile: ['pay-1', 'move-2', 'pass-2', 'pay-2'], used: ['move-1', 'pass-1'] },
+    bids: new Map([['muc', 120]]),
+    afterDebt: 'finish' as const,
+    rollAgainAfterDecision: true,
+  }
+}
+
+describe('CN-10 bản lưu', () => {
+  it('CN-10/AC-01: encodeSave rồi decodeSave cho lại đúng cả ván, gồm bộ thẻ, giá kín, nợ, giao dịch, afterDebt', () => {
+    const game = sampleGame()
+    const before = game.state.toJSON()
+    const data = JSON.parse(JSON.stringify(encodeSave(game)))
+    // PostgreSQL `jsonb` sắp lại khoá: thứ tự ghế phải lấy từ `seatOrder`.
+    data.state.players = { muc: data.state.players.muc, kinh: data.state.players.kinh }
+    const back = decodeSave(data)
+
+    const after = back.state.toJSON()
+    // Khôi phục thì mọi ghế chờ người vào lại; còn lại phải giống hệt.
+    expect(Object.values(after.players).every((p) => p.connected === false)).toBe(true)
+    for (const p of Object.values(before.players)) p.connected = false
+    expect(after).toEqual(before)
+    expect(Object.keys(after.players)).toEqual(['kinh', 'muc'])
+    expect(after.players.kinh?.credits).toBe(1250)
+    expect(after.players.muc?.credits).toBe(1410)
+    expect(after.levels['8']).toBe(2)
+    expect(after.mortgaged['11']).toBe(true)
+    expect(after.debt.amount).toBe(60)
+    expect(after.stateVersion).toBe(37)
+    expect(back.deck).toEqual(game.deck)
+    expect(back.bids.get('muc')).toBe(120)
+    expect(back.afterDebt).toBe('finish')
+    expect(back.rollAgainAfterDecision).toBe(true)
+  })
+})

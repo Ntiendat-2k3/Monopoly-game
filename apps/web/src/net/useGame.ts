@@ -3,6 +3,8 @@ import { Client, type Room } from '@colyseus/sdk'
 import {
   COMMAND_RESULT,
   ROOM_NAME,
+  SEAT,
+  type SeatMessage,
   type Command,
   type CommandBase,
   type CommandResult,
@@ -26,6 +28,8 @@ class GameConnection {
   snapshot: GameSnapshot | null = null
   status: ConnectionStatus = 'connecting'
   lastResult: CommandResult | null = null
+  /** Mã ghế máy chủ gửi qua tin `seat`; ván khôi phục thì khác mã phiên (CN-10). */
+  seat: string | null = null
   private listeners = new Set<Listener>()
   private started = false
 
@@ -38,21 +42,34 @@ class GameConnection {
   private async connect(name: string) {
     const client = new Client(SERVER_URL)
     const token = sessionStorage.getItem(TOKEN_KEY)
-    let room: Room
-    try {
-      room = token ? await client.reconnect(token) : await client.joinOrCreate(ROOM_NAME, { name })
-    } catch {
-      sessionStorage.removeItem(TOKEN_KEY)
+    let room: Room | null = null
+    if (token) {
+      try {
+        room = await client.reconnect(token)
+      } catch {
+        // Ghế hết giữ hoặc máy chủ đã khởi động lại: vào lại theo tên.
+        sessionStorage.removeItem(TOKEN_KEY)
+      }
+    }
+    if (!room) {
       try {
         room = await client.joinOrCreate(ROOM_NAME, { name })
-      } catch {
-        this.set({ status: 'offline' })
-        return
+      } catch (err) {
+        // Phòng khôi phục từ chối tên không có ghế hay ghế đã có người: mở phòng mới (CN-10).
+        const reason = err instanceof Error ? err.message : ''
+        if (reason === 'no-seat' || reason === 'seat-taken') {
+          room = await client.create(ROOM_NAME, { name }).catch(() => null)
+        }
       }
+    }
+    if (!room) {
+      this.set({ status: 'offline' })
+      return
     }
     this.room = room
     sessionStorage.setItem(TOKEN_KEY, room.reconnectionToken)
 
+    room.onMessage(SEAT, (m: SeatMessage) => this.set({ seat: m.seat }))
     room.onStateChange((state) => this.set({ snapshot: (state as { toJSON(): GameSnapshot }).toJSON() }))
     room.onMessage(COMMAND_RESULT, (r: CommandResult) => this.set({ lastResult: r }))
     room.onDrop(() => this.set({ status: 'reconnecting' }))
@@ -90,7 +107,7 @@ class GameConnection {
     return () => this.listeners.delete(fn)
   }
 
-  private set(patch: Partial<Pick<GameConnection, 'snapshot' | 'status' | 'lastResult'>>) {
+  private set(patch: Partial<Pick<GameConnection, 'snapshot' | 'status' | 'lastResult' | 'seat'>>) {
     Object.assign(this, patch)
     this.listeners.forEach((fn) => fn())
   }
@@ -131,7 +148,7 @@ export function useGame(name: string) {
   return {
     status: connection.status,
     snapshot: connection.snapshot,
-    sessionId: connection.room?.sessionId ?? null,
+    sessionId: connection.seat ?? connection.room?.sessionId ?? null,
     lastResult: connection.lastResult,
     orderRoll,
     roll,

@@ -1,0 +1,21 @@
+# PostgreSQL cho máy phát triển (CN-10). Bật: docker compose up -d db
+# Mật khẩu chỉ dùng trên máy mình; lên mạng thì đặt DATABASE_URL của nơi chạy thật.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: benden
+      POSTGRES_PASSWORD: benden
+      POSTGRES_DB: benden
+    ports:
+      - "5432:5432"
+    volumes:
+      - benden-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U benden"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  benden-db:
