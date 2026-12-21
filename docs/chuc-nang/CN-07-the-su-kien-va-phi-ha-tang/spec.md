@@ -32,8 +32,8 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-05 | Chính | Kính Mất tín hiệu, giữ Thẻ thông hành, bước `roll`, bộ còn 5 lá | Kính dùng thẻ | Hết Mất tín hiệu, số lần thử 0; Kính không còn giữ lá; lá nằm cuối bộ (bộ 6 lá); CR không đổi | YC-14, YC-16 | Unit | Pass (21-12-2026) |
 | AC-06 | Chính | Bộ mới | Tạo bộ; rút 6 lần (không ai giữ Thẻ thông hành) rồi rút tiếp | Bộ đầu có 6 lá: mỗi lá mẫu 2 bản, mã lá khác nhau; lần rút thứ 7 lấy từ các lá đã dùng được xáo lại | YC-16, Q-05 | Unit | Pass (21-12-2026) |
 | AC-07 | Chính | Hai trình duyệt | Chơi tới khi có người rút thẻ, đứng ô 15, giữ Thẻ thông hành rồi dùng nó khi Mất tín hiệu | Cả hai tab: `last-card` và `last-fee` đúng chữ; dòng người giữ thẻ có "· giữ Thẻ thông hành"; tab người đó có `use-card` "Dùng Thẻ thông hành" khi Mất tín hiệu; dùng xong `last-signal` "Kính dùng Thẻ thông hành, ra khỏi Mất tín hiệu" | YC-14, YC-16, YC-17 | Tay | Pass (21-12-2026) |
-| AC-08 | Ngoại lệ | Kính 60 CR | Kính đứng ô 15 | Trả 60, còn 0; `last-fee` "Kính trả 60 CR Phí hạ tầng · thiếu 40 CR" | YC-17, BR-03 | Không (Demo) | |
-| AC-09 | Ngoại lệ | Kính 30 CR, có ô 01 cấp 5; lá trên cùng là Bảo trì máy phát | Kính rút | Trả 30, còn 0; `last-card` kèm " · thiếu 20 CR" | YC-16, BR-03 | Không (Demo) | |
+| AC-08 | Ngoại lệ | Kính 60 CR | Kính đứng ô 15 | Trả 60, còn 0; `last-fee` "Kính trả 60 CR Phí hạ tầng · thiếu 40 CR" | YC-17, BR-03 | Không (bỏ, CN-08) | |
+| AC-09 | Ngoại lệ | Kính 30 CR, có ô 01 cấp 5; lá trên cùng là Bảo trì máy phát | Kính rút | Trả 30, còn 0; `last-card` kèm " · thiếu 20 CR" | YC-16, BR-03 | Không (bỏ, CN-08) | |
 | AC-10 | Trạng thái | Kính không có công trình; lá trên cùng là Bảo trì máy phát | Kính rút | Trả 0 CR; `last-card` "Kính rút Bảo trì máy phát: trả 0 CR" | YC-16 | Không (Demo) | Pass (21-12-2026) |
 | AC-11 | Ngoại lệ | Kính giữ Thẻ thông hành, không Mất tín hiệu | Kính dùng thẻ | `reason` = `not-signal-lost`; không có nút `use-card` | YC-14 | Không (Demo) | Pass (21-12-2026) |
 | AC-12 | Ngoại lệ | Kính Mất tín hiệu, không giữ lá có mã gửi lên | Kính dùng thẻ | `reason` = `no-card` | YC-14, BR-01 | Không (Demo) | Pass (21-12-2026) |
@@ -153,3 +153,4 @@ Phạm vi ảnh hưởng
 ## 9. Lịch sử thay đổi
 - 21-12-2026: Tạo spec. Hai quyết định để mở (Q-04 phí hạ tầng, Q-05 bộ thẻ) chốt với người dùng.
 - 21-12-2026: Hoàn tất CN-07. Pass: AC-01 → AC-06 (Unit), AC-07 (kiểm tay trên hai trang Edge: đủ ba lá, phí ô 15, giữ và dùng Thẻ thông hành), AC-10 ("trả 0 CR" trên cả hai trang), AC-11, AC-12, AC-14, AC-15, AC-16, AC-18 (chạy thử hai client, 700 bước). Chưa thấy đúng Then: AC-08, AC-09 (chưa gặp thiếu CR khi trả phí hay bảo trì; hàm luật đã kiểm nhanh ở P1.1); AC-13 (đã thấy `must-end-turn`, chưa thấy `must-decide`); AC-17 (đã thấy hai người cùng giữ thẻ và số lá giữ luôn ≤ 2, nhưng không đọc được bộ ẩn để thấy lần xáo lại); AC-19 (chưa tải lại trang khi giữ thẻ).
+- 21-12-2026: CN-08 thay cách tạm "trả hết số đang có" bằng bảng trả nợ (BR-CN08-05): AC-08, AC-09 ghi `Không (bỏ, CN-08)`.
