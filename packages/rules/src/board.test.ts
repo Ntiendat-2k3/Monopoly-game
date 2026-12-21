@@ -26,4 +26,6 @@ describe('di chuyển', () => {
   it('đi trong vòng không qua điểm lương', () => {
     expect(advance(2, 5)).toEqual({ position: 7, passedSalary: false })
   })
+
+  it.todo('CN-03/AC-01: mua ô 01 giá 60 thì 1.500 còn 1.440')
 })
