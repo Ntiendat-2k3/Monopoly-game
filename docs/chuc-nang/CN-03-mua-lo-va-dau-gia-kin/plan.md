@@ -50,9 +50,9 @@ Chế độ Demo: các mục dưới đây đều đã có AC `Không (Demo)`; k
 **Interfaces:**
 - Tạo ra: kiểu `Tile` thêm `price: number` cho `lot` và `ferry`; `priceOf(tileId: number): number | null`; `purchase(credits: number, tileId: number): { ok: true; credits: number; price: number } | { ok: false; reason: 'not-for-sale' | 'not-enough-credits' }`.
 
-- [ ] **Bước 1: Viết code.** Giá theo Global Constraints; `purchase` không cho âm (BR-03).
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Viết test luồng chính.** Thay dòng todo của AC-01:
+- [x] **Bước 1: Viết code.** Giá theo Global Constraints; `purchase` không cho âm (BR-03).
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Viết test luồng chính.** Thay dòng todo của AC-01:
 
 ```ts
 it('CN-03/AC-01: mua ô 01 giá 60 thì 1.500 còn 1.440', () => {
@@ -61,8 +61,8 @@ it('CN-03/AC-01: mua ô 01 giá 60 thì 1.500 còn 1.440', () => {
 })
 ```
 
-- [ ] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm --filter @benden/rules exec vitest run src/board.test.ts`. Mong đợi: PASS.
-- [ ] **Bước 5: Commit.** `CN-03 P1.1: giá mua và hàm mua`, thân `Phủ: AC-01`.
+- [x] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm --filter @benden/rules exec vitest run src/board.test.ts`. Mong đợi: PASS.
+- [x] **Bước 5: Commit.** `CN-03 P1.1: giá mua và hàm mua`, thân `Phủ: AC-01`.
 
 ### Task P1.2: Chốt đấu giá kín
 **Phủ:** AC-04, AC-05, AC-06, AC-07

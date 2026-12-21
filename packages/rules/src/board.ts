@@ -1,10 +1,10 @@
-/** Bản đồ thử 24 ô của Bến Đèn (mục 2 thiết kế). Giá chưa cân bằng. */
+/** Bản đồ thử 24 ô của Bến Đèn (mục 2 thiết kế). Giá mua theo BR-CN03-01; thuê, phí xây chưa có (Q-01). */
 
 export type DistrictId = 'cho-tin-hieu' | 'pho-bi-danh' | 'ben-cap' | 'khu-chuyen-tiep' | 'thuong-tang'
 
 export type Tile =
-  | { id: number; kind: 'lot'; name: string; district: DistrictId }
-  | { id: number; kind: 'ferry'; name: string }
+  | { id: number; kind: 'lot'; name: string; district: DistrictId; /** giá mua, CR (BR-CN03-01) */ price: number }
+  | { id: number; kind: 'ferry'; name: string; price: number }
   | { id: number; kind: 'event'; name: string }
   | { id: number; kind: 'salary' | 'signalLost' | 'fee' | 'transfer'; name: string }
 
@@ -18,29 +18,29 @@ export const DISTRICTS: readonly DistrictId[] = [
 
 export const BOARD: readonly Tile[] = [
   { id: 0, kind: 'salary', name: 'Nhận lương' },
-  { id: 1, kind: 'lot', name: 'Sạp Linh Kiện', district: 'cho-tin-hieu' },
-  { id: 2, kind: 'lot', name: 'Hẻm Ăng-ten', district: 'cho-tin-hieu' },
+  { id: 1, kind: 'lot', name: 'Sạp Linh Kiện', district: 'cho-tin-hieu', price: 60 },
+  { id: 2, kind: 'lot', name: 'Hẻm Ăng-ten', district: 'cho-tin-hieu', price: 60 },
   { id: 3, kind: 'event', name: 'Phong bì' },
-  { id: 4, kind: 'lot', name: 'Chợ Đêm', district: 'cho-tin-hieu' },
-  { id: 5, kind: 'lot', name: 'Tiệm Mặt Nạ', district: 'pho-bi-danh' },
-  { id: 6, kind: 'ferry', name: 'Phà Đông' },
-  { id: 7, kind: 'lot', name: 'Ngõ Mực Tím', district: 'pho-bi-danh' },
-  { id: 8, kind: 'lot', name: 'Phòng Thư', district: 'pho-bi-danh' },
+  { id: 4, kind: 'lot', name: 'Chợ Đêm', district: 'cho-tin-hieu', price: 80 },
+  { id: 5, kind: 'lot', name: 'Tiệm Mặt Nạ', district: 'pho-bi-danh', price: 100 },
+  { id: 6, kind: 'ferry', name: 'Phà Đông', price: 200 },
+  { id: 7, kind: 'lot', name: 'Ngõ Mực Tím', district: 'pho-bi-danh', price: 100 },
+  { id: 8, kind: 'lot', name: 'Phòng Thư', district: 'pho-bi-danh', price: 120 },
   { id: 9, kind: 'signalLost', name: 'Mất tín hiệu' },
-  { id: 10, kind: 'lot', name: 'Kho Dây', district: 'ben-cap' },
-  { id: 11, kind: 'lot', name: 'Cầu Quang', district: 'ben-cap' },
+  { id: 10, kind: 'lot', name: 'Kho Dây', district: 'ben-cap', price: 140 },
+  { id: 11, kind: 'lot', name: 'Cầu Quang', district: 'ben-cap', price: 140 },
   { id: 12, kind: 'event', name: 'Phong bì' },
-  { id: 13, kind: 'lot', name: 'Xưởng Nổi', district: 'ben-cap' },
-  { id: 14, kind: 'lot', name: 'Trạm Sóng', district: 'khu-chuyen-tiep' },
+  { id: 13, kind: 'lot', name: 'Xưởng Nổi', district: 'ben-cap', price: 160 },
+  { id: 14, kind: 'lot', name: 'Trạm Sóng', district: 'khu-chuyen-tiep', price: 180 },
   { id: 15, kind: 'fee', name: 'Phí hạ tầng' },
-  { id: 16, kind: 'lot', name: 'Đài Rơ-le', district: 'khu-chuyen-tiep' },
-  { id: 17, kind: 'lot', name: 'Mái Kính', district: 'khu-chuyen-tiep' },
-  { id: 18, kind: 'ferry', name: 'Phà Tây' },
-  { id: 19, kind: 'lot', name: 'Vườn Trên Mây', district: 'thuong-tang' },
+  { id: 16, kind: 'lot', name: 'Đài Rơ-le', district: 'khu-chuyen-tiep', price: 180 },
+  { id: 17, kind: 'lot', name: 'Mái Kính', district: 'khu-chuyen-tiep', price: 200 },
+  { id: 18, kind: 'ferry', name: 'Phà Tây', price: 200 },
+  { id: 19, kind: 'lot', name: 'Vườn Trên Mây', district: 'thuong-tang', price: 220 },
   { id: 20, kind: 'event', name: 'Phong bì' },
-  { id: 21, kind: 'lot', name: 'Tháp Vọng', district: 'thuong-tang' },
+  { id: 21, kind: 'lot', name: 'Tháp Vọng', district: 'thuong-tang', price: 220 },
   { id: 22, kind: 'transfer', name: 'Điều chuyển' },
-  { id: 23, kind: 'lot', name: 'Bến Bình Minh', district: 'thuong-tang' },
+  { id: 23, kind: 'lot', name: 'Bến Bình Minh', district: 'thuong-tang', price: 260 },
 ]
 
 /** Luật xây: tối đa 4 nhà mỗi lô, cấp 5 là khách sạn. Kho chung 32 nhà, 12 khách sạn. */
@@ -56,4 +56,21 @@ export function lotsIn(district: DistrictId): Tile[] {
 export function advance(position: number, steps: number): { position: number; passedSalary: boolean } {
   const raw = position + steps
   return { position: raw % BOARD.length, passedSalary: raw >= BOARD.length }
+}
+
+/** Giá mua của ô; null với ô không bán (lương, sự kiện, Mất tín hiệu, phí, Điều chuyển). */
+export function priceOf(tileId: number): number | null {
+  const tile = BOARD[tileId]
+  return tile && (tile.kind === 'lot' || tile.kind === 'ferry') ? tile.price : null
+}
+
+/** Mua ô theo giá niêm yết; không đủ CR thì không mua (BR-03: CR không âm). */
+export function purchase(
+  credits: number,
+  tileId: number,
+): { ok: true; credits: number; price: number } | { ok: false; reason: 'not-for-sale' | 'not-enough-credits' } {
+  const price = priceOf(tileId)
+  if (price === null) return { ok: false, reason: 'not-for-sale' }
+  if (credits < price) return { ok: false, reason: 'not-enough-credits' }
+  return { ok: true, credits: credits - price, price }
 }
