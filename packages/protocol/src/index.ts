@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 6
+export const PROTOCOL_VERSION = 7
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -89,12 +89,18 @@ export type BankSnapshot = { houses: number; hotels: number }
 /** Lần vào hay ra Mất tín hiệu gần nhất (CN-06); `player` rỗng là chưa có. `fee − paid` là phần thiếu. */
 export type SignalSnapshot = {
   player: string
-  reason: 'transfer' | 'triple-double' | 'paid' | 'double' | 'failed' | 'forced'
+  reason: 'transfer' | 'triple-double' | 'paid' | 'card' | 'double' | 'failed' | 'forced'
   /** Số lần đã thử sau sự kiện này (0–2) */
   tries: number
   paid: number
   fee: number
 }
+
+/** Lá vừa rút (CN-07); `player` rỗng là chưa có. `amount` là CR lá trả hay đòi, `paid` là CR đã trả. */
+export type CardSnapshot = { player: string; card: string; amount: number; paid: number }
+
+/** Phí hạ tầng vừa trả (CN-07); `player` rỗng là chưa có. `fee − paid` là phần thiếu. */
+export type FeeSnapshot = { player: string; fee: number; paid: number }
 
 /** Ảnh chụp trạng thái công khai (dạng JSON của GameState trên server). */
 export type PlayerSnapshot = {
@@ -112,6 +118,8 @@ export type PlayerSnapshot = {
   signalLost: boolean
   /** Số lần đã thử tung tìm đôi khi Mất tín hiệu (0–2). */
   signalTries: number
+  /** Mã các lá đang giữ (Thẻ thông hành), CN-07. */
+  cards: string[]
 }
 export type GameSnapshot = {
   protocolVersion: number
@@ -131,5 +139,7 @@ export type GameSnapshot = {
   levels: Record<string, number>
   bank: BankSnapshot
   lastSignal: SignalSnapshot
+  lastCard: CardSnapshot
+  lastFee: FeeSnapshot
   players: Record<string, PlayerSnapshot>
 }
