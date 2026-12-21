@@ -80,9 +80,9 @@ it('CN-05/AC-02: cả khu cấp 4, xây ô 01 thì khách sạn, trả 50, kho 2
 - Dùng: `houseRent` (P1.1), `Levels` (P1.1).
 - Tạo ra: `rentOf(tileId: number, owners: Owners, levels: Levels = {}): Rent | null`; `Rent` thêm `level: number` (0 với phà và lô trống).
 
-- [ ] **Bước 1: Viết code.** Lô cấp > 0: `houseRent[cấp − 1]`, `doubled = false`; cấp 0 giữ cách tính của CN-04.
-- [ ] **Bước 2: Sửa ba test CN-04** cho khớp kiểu mới: thêm `level: 0` vào kết quả mong đợi (Then của CN-04 không đổi).
-- [ ] **Bước 3: Viết test luồng chính.** Thay dòng todo:
+- [x] **Bước 1: Viết code.** Lô cấp > 0: `houseRent[cấp − 1]`, `doubled = false`; cấp 0 giữ cách tính của CN-04.
+- [x] **Bước 2: Sửa ba test CN-04** cho khớp kiểu mới: thêm `level: 0` vào kết quả mong đợi (Then của CN-04 không đổi).
+- [x] **Bước 3: Viết test luồng chính.** Thay dòng todo:
 
 ```ts
 it('CN-05/AC-03: ô 04 có 2 nhà thuê 90; ô 23 khách sạn thuê 1.150', () => {
@@ -91,8 +91,8 @@ it('CN-05/AC-03: ô 04 có 2 nhà thuê 90; ô 23 khách sạn thuê 1.150', () 
 })
 ```
 
-- [ ] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm test`. Mong đợi: PASS, gồm test CN-04.
-- [ ] **Bước 5: Commit.** `CN-05 P1.2: thuê theo cấp`, thân `Phủ: AC-03`.
+- [x] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm test`. Mong đợi: PASS, gồm test CN-04.
+- [x] **Bước 5: Commit.** `CN-05 P1.2: thuê theo cấp`, thân `Phủ: AC-03`.
 
 Cuối phase: `pnpm typecheck` và `pnpm build`.
 
