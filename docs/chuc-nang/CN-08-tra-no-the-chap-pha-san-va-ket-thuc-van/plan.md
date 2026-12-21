@@ -96,9 +96,9 @@ it('CN-08/AC-04: bán khách sạn ô 23 nhận 75, cấp 4, kho 10 → 6 nhà, 
 **Interfaces:**
 - Tạo ra: `liquidationValue(player: string, credits: number, owners: Owners, levels: Levels, mortgaged: Mortgaged): number`; `settleCharge(credits: number, amount: number, liquidation: number): 'pay' | 'debt' | 'bankrupt'`; `type Holdings = { owners: Record<string, string>; levels: Record<string, number>; mortgaged: Record<string, boolean>; bank: Bank }`; `bankrupt(player: string, creditor: string /* '' là ngân hàng */, credits: number, h: Holdings): { holdings: Holdings; toCreditor: number }`; `winnerOf(remaining: readonly string[]): string | null`.
 
-- [ ] **Bước 1: Viết code.** `liquidationValue` = CR + Σ cấp × nửa phí xây khu + Σ giá thế chấp các lô, phà chưa thế chấp của người đó. `settleCharge`: CR ≥ nợ → `pay`; liquidation ≥ nợ → `debt`; còn lại `bankrupt`. `bankrupt`: công trình về kho (khách sạn: 1 khách sạn; nhà: số cấp), cấp 0; chủ nợ là người chơi thì lô, phà sang chủ nợ (thế chấp giữ), `toCreditor` = CR + nửa phí mọi cấp; ngân hàng thì xoá chủ, xoá thế chấp, `toCreditor` 0. `winnerOf`: đúng một người thì trả người đó.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Viết test luồng chính.**
+- [x] **Bước 1: Viết code.** `liquidationValue` = CR + Σ cấp × nửa phí xây khu + Σ giá thế chấp các lô, phà chưa thế chấp của người đó. `settleCharge`: CR ≥ nợ → `pay`; liquidation ≥ nợ → `debt`; còn lại `bankrupt`. `bankrupt`: công trình về kho (khách sạn: 1 khách sạn; nhà: số cấp), cấp 0; chủ nợ là người chơi thì lô, phà sang chủ nợ (thế chấp giữ), `toCreditor` = CR + nửa phí mọi cấp; ngân hàng thì xoá chủ, xoá thế chấp, `toCreditor` 0. `winnerOf`: đúng một người thì trả người đó.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Viết test luồng chính.**
 
 ```ts
 it('CN-08/AC-05: Kính 30 CR, có ô 08, nợ thuê 44 thì mở nợ (tổng 90 ≥ 44)', () => {
@@ -134,9 +134,9 @@ it('CN-08/AC-09: hai người, Kính phá sản thì Mực thắng', () => {
 })
 ```
 
-- [ ] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm test`. Mong đợi: PASS.
-- [ ] **Bước 5: Kiểm nhanh** bằng `tsx`: phá sản vì nợ Mực khi có ô 23 khách sạn và ô 08 thế chấp → Mực nhận ô 08 vẫn thế chấp, `toCreditor` gồm 375, kho +1 khách sạn.
-- [ ] **Bước 6: Commit.** `CN-08 P1.2: mở nợ, phá sản, người thắng`, thân `Phủ: AC-05, AC-06, AC-07, AC-08, AC-09`.
+- [x] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm test`. Mong đợi: PASS.
+- [x] **Bước 5: Kiểm nhanh** bằng `tsx`: phá sản vì nợ Mực khi có ô 23 khách sạn và ô 08 thế chấp → Mực nhận ô 08 vẫn thế chấp, `toCreditor` gồm 375, kho +1 khách sạn.
+- [x] **Bước 6: Commit.** `CN-08 P1.2: mở nợ, phá sản, người thắng`, thân `Phủ: AC-05, AC-06, AC-07, AC-08, AC-09`.
 
 Cuối phase: `pnpm typecheck` và `pnpm build`.
 
