@@ -101,7 +101,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-03 | Mua lô và đấu giá kín | YC-07, YC-08 | CN-02 | A | chuc-nang/CN-03-mua-lo-va-dau-gia-kin/spec.md |
 | CN-04 | Thu tiền thuê lô và phà | YC-09, YC-10 | CN-03 | A | chuc-nang/CN-04-thu-tien-thue-lo-va-pha/spec.md |
 | CN-05 | Xây nhà và khách sạn | YC-11, YC-13 | CN-04 | A | chuc-nang/CN-05-xay-nha-va-khach-san/spec.md |
-| CN-06 | Mất tín hiệu (tạm giam) | YC-14, YC-15 | CN-02 | A | |
+| CN-06 | Mất tín hiệu (tạm giam) | YC-14, YC-15 | CN-02, CN-04 | A | chuc-nang/CN-06-mat-tin-hieu-tam-giam/spec.md |
 | CN-07 | Thẻ sự kiện và phí hạ tầng | YC-16, YC-17 | CN-05, CN-06 | A | |
 | CN-08 | Trả nợ, thế chấp, phá sản và kết thúc ván | YC-01, YC-19, YC-20 | CN-05 | A | |
 | CN-09 | Giao dịch giữa người chơi | YC-18 | CN-05 | A | |
@@ -189,6 +189,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 21-12-2026: Trả lời Q-06 (A) và một phần Q-01, Q-03 (giá mua) khi lập spec CN-03; đúng phương án đề xuất nên không phải đổi yêu cầu.
 - 21-12-2026: Trả lời Q-02 (A), Q-03 (A, thuê phà) và thêm phần thuê lô chưa có nhà của Q-01 khi lập spec CN-04; đúng phương án đề xuất nên không phải đổi yêu cầu.
 - 21-12-2026: Trả lời Q-08 (A), Q-09 (A) và thêm phí xây, thuê có nhà của Q-01 khi lập spec CN-05; đúng phương án đề xuất nên không phải đổi yêu cầu.
+- 21-12-2026: Lập spec CN-06; thêm CN-04 vào cột Phụ thuộc của CN-06 (lần trượt thứ ba thiếu tiền trả theo cách thu thuê của CN-04).
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
