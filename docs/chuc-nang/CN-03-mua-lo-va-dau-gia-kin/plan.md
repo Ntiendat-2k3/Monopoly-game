@@ -74,9 +74,9 @@ it('CN-03/AC-01: mua ô 01 giá 60 thì 1.500 còn 1.440', () => {
 **Interfaces:**
 - Tạo ra: `MIN_BID = 10`, `AUCTION_SECONDS = 20`; `type Bids = Record<string, number>` (0 = bỏ qua); `type AuctionOutcome = { winner: string; price: number } | { none: true } | { rebid: string[] }`; `resolveAuction(bids: Bids, round: 1 | 2, priority: readonly string[]): AuctionOutcome`; `auctionPriority(order: readonly string[], turn: string): string[]`.
 
-- [ ] **Bước 1: Viết code.** Mọi giá 0 → `none`; một người cao nhất → `winner`; nhiều người cùng cao nhất: vòng 1 → `rebid` (nhóm đó), vòng 2 → người đứng trước nhất trong `priority`. `auctionPriority(['A','B','C'], 'A')` → `['B','C','A']`.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Viết test luồng chính.** Thay bốn dòng todo:
+- [x] **Bước 1: Viết code.** Mọi giá 0 → `none`; một người cao nhất → `winner`; nhiều người cùng cao nhất: vòng 1 → `rebid` (nhóm đó), vòng 2 → người đứng trước nhất trong `priority`. `auctionPriority(['A','B','C'], 'A')` → `['B','C','A']`.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Viết test luồng chính.** Thay bốn dòng todo:
 
 ```ts
 it('CN-03/AC-04: Kính 70, Mực 90 thì Mực thắng, trả 90', () => {
@@ -94,8 +94,8 @@ it('CN-03/AC-07: vòng 2 Kính 100, Mực 100, ưu tiên Mực → Sóng → Kí
 })
 ```
 
-- [ ] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm test`. Mong đợi: PASS, gồm `board.test.ts`, `turn.test.ts`.
-- [ ] **Bước 5: Commit.** `CN-03 P1.2: chốt đấu giá kín`, thân `Phủ: AC-04, AC-05, AC-06, AC-07`.
+- [x] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm test`. Mong đợi: PASS, gồm `board.test.ts`, `turn.test.ts`.
+- [x] **Bước 5: Commit.** `CN-03 P1.2: chốt đấu giá kín`, thân `Phủ: AC-04, AC-05, AC-06, AC-07`.
 
 Cuối phase: `pnpm typecheck` và `pnpm build`.
 
