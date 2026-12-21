@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 3
+export const PROTOCOL_VERSION = 4
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -66,6 +66,21 @@ export type AuctionResultSnapshot = {
   bids: Record<string, number>
 }
 
+/** Lần thu thuê gần nhất (CN-04); `tile` -1 là chưa có. `rent - paid` là phần thiếu bỏ qua (BR-CN04-04). */
+export type RentSnapshot = {
+  tile: number
+  payer: string
+  owner: string
+  /** Số phải trả */
+  rent: number
+  /** Số đã trả; nhỏ hơn `rent` khi người đứng không đủ CR */
+  paid: number
+  /** Chủ đủ khu nên thuê gấp đôi */
+  doubled: boolean
+  /** Số phà của chủ (0 với lô) */
+  ferries: number
+}
+
 /** Ảnh chụp trạng thái công khai (dạng JSON của GameState trên server). */
 export type PlayerSnapshot = {
   name: string
@@ -94,5 +109,6 @@ export type GameSnapshot = {
   owners: Record<string, string>
   auction: AuctionSnapshot
   lastAuction: AuctionResultSnapshot
+  lastRent: RentSnapshot
   players: Record<string, PlayerSnapshot>
 }
