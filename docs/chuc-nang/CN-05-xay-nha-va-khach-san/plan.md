@@ -149,8 +149,8 @@ Cuối phase: `pnpm typecheck` và `pnpm build`; `pnpm e2e` (thuê và đấu gi
 
 **Files:** không đổi code.
 
-- [ ] **Bước 1: Kiểm tay AC-04** theo bước dưới bảng AC của spec: hai trang Edge (Playwright, `--use-angle=swiftshader`), mua mọi lô tới khi một người đủ khu, xây tới khách sạn ở một lô; chụp bàn ở cấp 1, 4, 5 trên cả hai trang; ảnh lưu ở scratchpad, ghi vào bản tóm tắt nhánh.
-- [ ] **Bước 2: Chạy cuối CN.** Lệnh: `pnpm test`, `pnpm e2e`, `node scripts/quy-trinh/soat-ac.mjs CN-05`. Mong đợi: xanh, soát đạt.
+- [x] **Bước 1: Kiểm tay AC-04** theo bước dưới bảng AC của spec: hai trang Edge (Playwright, `--use-angle=swiftshader`), mua mọi lô tới khi một người đủ khu, xây tới khách sạn ở một lô; chụp bàn ở cấp 1, 4, 5 trên cả hai trang; ảnh lưu ở scratchpad, ghi vào bản tóm tắt nhánh.
+- [x] **Bước 2: Chạy cuối CN.** Lệnh: `pnpm test`, `pnpm e2e`, `node scripts/quy-trinh/soat-ac.mjs CN-05`. Mong đợi: xanh, soát đạt.
 
 Cuối phase (cuối CN): ghi kết quả vào spec, sửa `docs/code.md` (`build.ts`, giao thức bản 5, `reason` và `data-testid` mới), commit `CN-05: hoàn tất`.
 
