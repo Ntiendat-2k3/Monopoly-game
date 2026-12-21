@@ -76,12 +76,12 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi ch
   - `interface GameStore { ensureSchema(): Promise<void>; saveCommand(gameId: string, commandId: string, stateVersion: number, result: CommandResult, save: SaveData): Promise<{ saved: true } | { saved: false; result: CommandResult }>; loadUnfinished(): Promise<SaveData[]>; loadRecentCommands(gameId: string, limit: number): Promise<CommandResult[]>; close(): Promise<void> }`
   - `class PgStore implements GameStore` (constructor nhận `connectionString`), `class MemoryStore implements GameStore` (ghi luôn `{ saved: true }`, nạp trả `[]`), `createStore(env = process.env): GameStore` (không `DATABASE_URL` thì log "Không lưu ván: thiếu DATABASE_URL" và trả `MemoryStore`).
 
-- [ ] **Bước 1: Viết code.** `saveCommand`: `BEGIN`; `INSERT INTO games … ON CONFLICT (id) DO NOTHING` cho lần đầu để khoá ngoại có dòng; `INSERT INTO commands … ON CONFLICT DO NOTHING RETURNING command_id`; không trả dòng thì `SELECT result`, `ROLLBACK`, trả `{ saved: false, result }`; có thì `UPDATE games SET data, state_version, phase, save_version, updated_at`; `COMMIT`. `loadUnfinished`: `phase <> 'ended'`, bỏ dòng có `save_version` ≠ `SAVE_VERSION` kèm log đúng chữ ở Global Constraints. `ensureSchema` chạy `schema.sql`.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Viết test luồng chính.** Thay todo AC-02, AC-03, AC-04 theo Then: AC-02 lưu `c1` ở 12 rồi `c2` ở 13 → một dòng `games` `state_version` 13, `data` là bản của `c2`, hai dòng `commands`; AC-03 lưu lại `c1` với bản khác → `{ saved: false, result: { ok: true } }`, `state_version` vẫn 12; AC-04 `g1` đang chơi, `g2` `ended`, `g3` `save_version` 0 → `loadUnfinished()` chỉ có `g1`.
-- [ ] **Bước 4: Chạy, thấy pass.** Lệnh: `docker compose up -d db`, rồi `DATABASE_URL=postgres://benden:benden@localhost:5432/benden pnpm --filter @benden/server test`. Mong đợi: PASS 4 test; không `DATABASE_URL` thì 3 test DB bị bỏ qua, AC-01 vẫn PASS.
-- [ ] **Bước 5: Kiểm cuối phase.** Lệnh: `pnpm typecheck`, `pnpm build`, `pnpm test`. Mong đợi: không lỗi, rules 46 PASS.
-- [ ] **Bước 6: Commit.** `CN-10 P1.2: kho PostgreSQL, Docker và CI`, thân `Phủ: AC-02, AC-03, AC-04`.
+- [x] **Bước 1: Viết code.** `saveCommand`: `BEGIN`; `INSERT INTO games … ON CONFLICT (id) DO NOTHING` cho lần đầu để khoá ngoại có dòng; `INSERT INTO commands … ON CONFLICT DO NOTHING RETURNING command_id`; không trả dòng thì `SELECT result`, `ROLLBACK`, trả `{ saved: false, result }`; có thì `UPDATE games SET data, state_version, phase, save_version, updated_at`; `COMMIT`. `loadUnfinished`: `phase <> 'ended'`, bỏ dòng có `save_version` ≠ `SAVE_VERSION` kèm log đúng chữ ở Global Constraints. `ensureSchema` chạy `schema.sql`.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Viết test luồng chính.** Thay todo AC-02, AC-03, AC-04 theo Then: AC-02 lưu `c1` ở 12 rồi `c2` ở 13 → một dòng `games` `state_version` 13, `data` là bản của `c2`, hai dòng `commands`; AC-03 lưu lại `c1` với bản khác → `{ saved: false, result: { ok: true } }`, `state_version` vẫn 12; AC-04 `g1` đang chơi, `g2` `ended`, `g3` `save_version` 0 → `loadUnfinished()` chỉ có `g1`.
+- [x] **Bước 4: Chạy, thấy pass.** Lệnh: `docker compose up -d db`, rồi `DATABASE_URL=postgres://benden:benden@localhost:5432/benden pnpm --filter @benden/server test`. Mong đợi: PASS 4 test; không `DATABASE_URL` thì 3 test DB bị bỏ qua, AC-01 vẫn PASS.
+- [x] **Bước 5: Kiểm cuối phase.** Lệnh: `pnpm typecheck`, `pnpm build`, `pnpm test`. Mong đợi: không lỗi, rules 46 PASS.
+- [x] **Bước 6: Commit.** `CN-10 P1.2: kho PostgreSQL, Docker và CI`, thân `Phủ: AC-02, AC-03, AC-04`.
 
 ## Phase 2 · Máy chủ ghi trước khi phát, khôi phục ván
 
