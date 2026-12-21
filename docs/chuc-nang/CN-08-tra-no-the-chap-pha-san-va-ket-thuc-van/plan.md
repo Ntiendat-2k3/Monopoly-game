@@ -151,9 +151,9 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 **Interfaces:**
 - Tạo ra: theo dòng cuối Global Constraints; `DebtSnapshot = { debtor: string; creditor: string; amount: number; reason: '' | 'rent' | 'fee' | 'card' | 'signal' }`; `BankruptSnapshot = { player: string; creditor: string }`.
 
-- [ ] **Bước 1: Viết code.**
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm --filter @benden/protocol typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Commit.** `CN-08 P2.1: giao thức bản 8 (nợ, thế chấp, phá sản, người thắng)`.
+- [x] **Bước 1: Viết code.**
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm --filter @benden/protocol typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Commit.** `CN-08 P2.1: giao thức bản 8 (nợ, thế chấp, phá sản, người thắng)`.
 
 ### Task P2.2: Lệnh thế chấp, chuộc, bán công trình
 **Phủ:** — (AC-11 → AC-20, AC-28 phía máy chủ)
@@ -165,9 +165,9 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 - Dùng: `checkMortgage`, `checkUnmortgage`, `checkSell` (P1.1).
 - Tạo ra: schema `GameState.mortgaged = t.map('boolean')`; message `mortgage`, `unmortgage`, `sellBuilding` (validator chung `isTileCommand`, `tile` số nguyên 0–23); `collectRent` và `build` truyền `mortgaged`.
 
-- [ ] **Bước 1: Viết code.** Mỗi lệnh: `checkTurn` → `pendingDecision` (bước `buy`, `auction`) → kiểm luật → đổi CR, `mortgaged`, `levels`, `bank`, `stateVersion++`. Bước khác `roll`, `end` (và `debt` ở P2.3) thì `must-end-turn`.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Commit.** `CN-08 P2.2: lệnh thế chấp, chuộc, bán công trình`.
+- [x] **Bước 1: Viết code.** Mỗi lệnh: `checkTurn` → `pendingDecision` (bước `buy`, `auction`) → kiểm luật → đổi CR, `mortgaged`, `levels`, `bank`, `stateVersion++`. Bước khác `roll`, `end` (và `debt` ở P2.3) thì `must-end-turn`.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Commit.** `CN-08 P2.2: lệnh thế chấp, chuộc, bán công trình`.
 
 ### Task P2.3: Nợ, phá sản, kết thúc ván ở máy chủ
 **Phủ:** — (AC-05 → AC-09, AC-17, AC-21 → AC-27 phía máy chủ)
@@ -179,10 +179,10 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 - Dùng: `liquidationValue`, `settleCharge`, `bankrupt`, `winnerOf` (P1.2); `returnCard` (`cards.ts`).
 - Tạo ra: schema `DebtState { debtor, creditor, amount, reason }`, `BankruptState { player, creditor }`, `GameState.debt`, `GameState.lastBankrupt`, `GameState.winner`, `PlayerState.bankrupt`; hàm riêng `charge(debtor, creditor, amount, reason, next: 'finish' | { tile: number })` (`pay` thì trả rồi chạy `next`; `debt` thì `turnStep = 'debt'` và nhớ `next`; `bankrupt` thì `declareBankrupt`); `trySettleDebt()` gọi sau mỗi `mortgage`, `sellBuilding` khi đang nợ; `declareBankrupt(player, creditor)`.
 
-- [ ] **Bước 1: Viết code.** Thay trả thiếu ở `collectRent` (chủ nợ là chủ lô; `lastRent.paid` ghi khi trả), `chargeFee`, `drawCard` (lá Bảo trì), `rollWhileLost` (trượt lần ba: hoàn phần đã trừ, mở nợ 50, `next` là xử lý ô đứng). `pendingDecision` trả `in-debt` khi bước `debt` cho mọi lệnh trừ `mortgage`, `sellBuilding`. `declareBankrupt`: áp `bankrupt`, cộng `toCreditor`, trả Thẻ thông hành về bộ, `bankrupt` true, ghi `lastBankrupt`; chuyển lượt sang người kế, bỏ khỏi `order`; `winnerOf(order)` có người thì `phase = 'ended'`, `winner`. `handle` trả `game-over` khi `ended`.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Chạy thử hai và ba client.** Script tạm trong `apps/web`, chạy bằng `../server/node_modules/.bin/tsx` (xoá sau khi chạy), máy chủ `pnpm --filter @benden/server start` (khởi động lại trước mỗi lượt chạy): mua mọi thứ, xây khi được, thế chấp hay bán khi đang nợ tới khi tự trả, chơi tới khi kết thúc ván. Kiểm: CR mỗi lần thế chấp, chuộc, bán đúng hàm luật; nợ mở đúng `settleCharge`, đủ thì tự trả, chủ nợ nhận đúng; `roll`/`endTurn` khi nợ → `in-debt`; phá sản đúng `bankrupt`; ba người thì ván tiếp, người phá sản không còn tới lượt; còn một người thì `ended`, mọi lệnh `game-over`; lô thế chấp không thu thuê; tổng nhà, khách sạn trên bàn + kho luôn 32 và 12. Mong đợi: 0 lỗi.
-- [ ] **Bước 4: Commit.** `CN-08 P2.3: nợ, phá sản, kết thúc ván ở máy chủ`.
+- [x] **Bước 1: Viết code.** Thay trả thiếu ở `collectRent` (chủ nợ là chủ lô; `lastRent.paid` ghi khi trả), `chargeFee`, `drawCard` (lá Bảo trì), `rollWhileLost` (trượt lần ba: hoàn phần đã trừ, mở nợ 50, `next` là xử lý ô đứng). `pendingDecision` trả `in-debt` khi bước `debt` cho mọi lệnh trừ `mortgage`, `sellBuilding`. `declareBankrupt`: áp `bankrupt`, cộng `toCreditor`, trả Thẻ thông hành về bộ, `bankrupt` true, ghi `lastBankrupt`; chuyển lượt sang người kế, bỏ khỏi `order`; `winnerOf(order)` có người thì `phase = 'ended'`, `winner`. `handle` trả `game-over` khi `ended`.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Chạy thử hai và ba client.** Script tạm trong `apps/web`, chạy bằng `../server/node_modules/.bin/tsx` (xoá sau khi chạy), máy chủ `pnpm --filter @benden/server start` (khởi động lại trước mỗi lượt chạy): mua mọi thứ, xây khi được, thế chấp hay bán khi đang nợ tới khi tự trả, chơi tới khi kết thúc ván. Kiểm: CR mỗi lần thế chấp, chuộc, bán đúng hàm luật; nợ mở đúng `settleCharge`, đủ thì tự trả, chủ nợ nhận đúng; `roll`/`endTurn` khi nợ → `in-debt`; phá sản đúng `bankrupt`; ba người thì ván tiếp, người phá sản không còn tới lượt; còn một người thì `ended`, mọi lệnh `game-over`; lô thế chấp không thu thuê; tổng nhà, khách sạn trên bàn + kho luôn 32 và 12. Mong đợi: 0 lỗi.
+- [x] **Bước 4: Commit.** `CN-08 P2.3: nợ, phá sản, kết thúc ván ở máy chủ`.
 
 Cuối phase: `pnpm typecheck` và `pnpm build`; `pnpm --filter @benden/web e2e`.
 
