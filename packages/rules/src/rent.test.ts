@@ -15,4 +15,6 @@ describe('tiền thuê', () => {
     expect(rentOf(6, { '6': 'Muc' })).toEqual({ owner: 'Muc', rent: 50, doubled: false, ferries: 1 })
     expect(rentOf(6, { '6': 'Muc', '18': 'Muc' })).toEqual({ owner: 'Muc', rent: 100, doubled: false, ferries: 2 })
   })
+
+  it.todo('CN-05/AC-03: ô 04 có 2 nhà thuê 90; ô 23 khách sạn thuê 1.150')
 })
