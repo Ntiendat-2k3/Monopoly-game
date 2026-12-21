@@ -116,9 +116,9 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 **Interfaces:**
 - Tạo ra: `PROTOCOL_VERSION = 7`; `PlayerSnapshot.cards: string[]`; `CardSnapshot = { player: string; card: string; amount: number; paid: number }`; `FeeSnapshot = { player: string; fee: number; paid: number }`; `GameSnapshot.lastCard`, `GameSnapshot.lastFee`; `SignalSnapshot.reason` thêm `'card'`.
 
-- [ ] **Bước 1: Viết code.** Các kiểu trên; lệnh `useCard { cardId }` đã có.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm --filter @benden/protocol typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Commit.** `CN-07 P2.1: giao thức bản 7 (cards, lastCard, lastFee)`.
+- [x] **Bước 1: Viết code.** Các kiểu trên; lệnh `useCard { cardId }` đã có.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm --filter @benden/protocol typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Commit.** `CN-07 P2.1: giao thức bản 7 (cards, lastCard, lastFee)`.
 
 ### Task P2.2: Rút thẻ, phí và dùng thẻ ở máy chủ
 **Phủ:** — (AC-01 → 06, 08 → 19 phía máy chủ)
@@ -130,10 +130,10 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 - Dùng: hàm P1.1; kiểu P2.1; `resolveLanding`, `setLastSignal`.
 - Tạo ra: `PlayerState.cards = t.array('string')`; schema con `CardState { player: t.string(), card: t.string(), amount: t.uint32(), paid: t.uint32() }`, `FeeState { player: t.string(), fee: t.uint32(), paid: t.uint32() }`; `GameState.lastCard`, `GameState.lastFee`; trường riêng `private deck: Deck` (xáo bằng `newDeck(Math.random)` khi vào ván); message `useCard` với validator `isUseCard` (`cardId` chuỗi 1–32 ký tự).
 
-- [ ] **Bước 1: Viết code.** `resolveLanding`: ô trong `EVENT_TILES` thì rút, áp `cardEffect` với cấp các lô người đứng sở hữu, `keep` thì thêm vào `player.cards` còn không thì `returnCard`, ghi `lastCard`, rồi `finishLanding`; ô `INFRA_TILE` thì `payFee`, ghi `lastFee`, `finishLanding`. `useCard`: `checkTurn` → `pendingDecision` → bước khác `roll` thì `must-end-turn` → không Mất tín hiệu thì `not-signal-lost` → `usePass`; đạt thì cập nhật `cards`, `deck`, bỏ Mất tín hiệu, `signalTries` 0, `lastSignal` 'card', `stateVersion++`.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Chạy thử với hai client.** Script tạm trong `apps/web`, chạy bằng `../server/node_modules/.bin/tsx` (xoá sau khi chạy), máy chủ `pnpm --filter @benden/server start`: chơi nhiều lượt (mua mọi thứ, bỏ qua đấu giá, đang Mất tín hiệu mà giữ thẻ thì dùng thẻ). Kiểm mỗi lần đứng ô sự kiện: `lastCard` mới, CR đổi đúng `cardEffect`, lá `pass` vào `cards`; mỗi lần đứng ô 15: CR −100 (hay hết số đang có), `lastFee`; tổng số lá (bộ ẩn không đọc được, nên đếm: 6 − số lá đang giữ ≥ 4); state JSON không có `deck`/`pile`/`used`; `useCard` khi không Mất tín hiệu → `not-signal-lost`, mã lá không giữ → `no-card`, người khác gửi → `not-your-turn`; dùng thẻ xong hết Mất tín hiệu, `cards` bớt lá, `turnStep` vẫn `roll`; rút thẻ bằng đôi vẫn được tung tiếp. Mong đợi: mọi mục đạt; chờ ~150 ms sau mỗi `commandResult`.
-- [ ] **Bước 4: Commit.** `CN-07 P2.2: rút thẻ, phí và dùng thẻ ở máy chủ`.
+- [x] **Bước 1: Viết code.** `resolveLanding`: ô trong `EVENT_TILES` thì rút, áp `cardEffect` với cấp các lô người đứng sở hữu, `keep` thì thêm vào `player.cards` còn không thì `returnCard`, ghi `lastCard`, rồi `finishLanding`; ô `INFRA_TILE` thì `payFee`, ghi `lastFee`, `finishLanding`. `useCard`: `checkTurn` → `pendingDecision` → bước khác `roll` thì `must-end-turn` → không Mất tín hiệu thì `not-signal-lost` → `usePass`; đạt thì cập nhật `cards`, `deck`, bỏ Mất tín hiệu, `signalTries` 0, `lastSignal` 'card', `stateVersion++`.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Chạy thử với hai client.** Script tạm trong `apps/web`, chạy bằng `../server/node_modules/.bin/tsx` (xoá sau khi chạy), máy chủ `pnpm --filter @benden/server start`: chơi nhiều lượt (mua mọi thứ, bỏ qua đấu giá, đang Mất tín hiệu mà giữ thẻ thì dùng thẻ). Kiểm mỗi lần đứng ô sự kiện: `lastCard` mới, CR đổi đúng `cardEffect`, lá `pass` vào `cards`; mỗi lần đứng ô 15: CR −100 (hay hết số đang có), `lastFee`; tổng số lá (bộ ẩn không đọc được, nên đếm: 6 − số lá đang giữ ≥ 4); state JSON không có `deck`/`pile`/`used`; `useCard` khi không Mất tín hiệu → `not-signal-lost`, mã lá không giữ → `no-card`, người khác gửi → `not-your-turn`; dùng thẻ xong hết Mất tín hiệu, `cards` bớt lá, `turnStep` vẫn `roll`; rút thẻ bằng đôi vẫn được tung tiếp. Mong đợi: mọi mục đạt; chờ ~150 ms sau mỗi `commandResult`.
+- [x] **Bước 4: Commit.** `CN-07 P2.2: rút thẻ, phí và dùng thẻ ở máy chủ`.
 
 Cuối phase: `pnpm typecheck` và `pnpm build`; `pnpm --filter @benden/web e2e`.
 
