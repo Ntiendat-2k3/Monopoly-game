@@ -1168,6 +1168,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     void this.enqueue(() => {
       const player = this.state.players.get(this.seatOf(client))
       if (player) player.connected = true
+      // Tải lại trang khi ghế còn giữ: trang mới cần biết lại mã ghế (CN-10).
+      client.send(SEAT, { seat: this.seatOf(client) } satisfies SeatMessage)
       this.broadcastPatch()
     })
   }

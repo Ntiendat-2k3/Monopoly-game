@@ -802,7 +802,11 @@ export default function App() {
             <p data-testid="last-roll">
               {snapshot.lastRoll.length ? `Lần tung gần nhất: ${snapshot.lastRoll.join(' + ')}` : 'Chưa ai tung'}
             </p>
-            {lastResult && !lastResult.ok && <p className="warn">Lệnh bị từ chối: {lastResult.reason}</p>}
+            {lastResult && !lastResult.ok && (
+              <p className="warn" data-testid="command-error">
+                {lastResult.reason === 'save-failed' ? 'Máy chủ chưa lưu được, thử lại' : `Lệnh bị từ chối: ${lastResult.reason}`}
+              </p>
+            )}
           </>
         )}
         {!inGame && (

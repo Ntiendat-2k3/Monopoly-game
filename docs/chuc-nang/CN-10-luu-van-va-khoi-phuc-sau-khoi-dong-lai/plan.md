@@ -141,9 +141,9 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi ch
 - Dùng: `SEAT`, `SeatMessage` (P2.1).
 - Tạo ra: `useGame` trả `sessionId` = mã ghế từ tin `SEAT` (mặc định `room.sessionId`).
 
-- [ ] **Bước 1: Viết code.** `connect()`: `reconnect` lỗi → `joinOrCreate`; `joinOrCreate` lỗi `no-seat`/`seat-taken` → `create(ROOM_NAME, { name })`. Nghe `SEAT` trước `onStateChange`.
-- [ ] **Bước 2: Kiểm cuối phase.** Lệnh: `pnpm typecheck`, `pnpm build`, `pnpm --filter @benden/web e2e`. Mong đợi: không lỗi, e2e 4 PASS.
-- [ ] **Bước 3: Commit.** `CN-10 P3.1: trang nhận ghế, vào phòng mới khi bị từ chối`.
+- [x] **Bước 1: Viết code.** `connect()`: `reconnect` lỗi → `joinOrCreate`; `joinOrCreate` lỗi `no-seat`/`seat-taken` → `create(ROOM_NAME, { name })`. Nghe `SEAT` trước `onStateChange`.
+- [x] **Bước 2: Kiểm cuối phase.** Lệnh: `pnpm typecheck`, `pnpm build`, `pnpm --filter @benden/web e2e`. Mong đợi: không lỗi, e2e 4 PASS.
+- [x] **Bước 3: Commit.** `CN-10 P3.1: trang nhận ghế, vào phòng mới khi bị từ chối`.
 
 ### Task P3.2: Kiểm tay khôi phục, cập nhật code.md
 **Phủ:** AC-05
