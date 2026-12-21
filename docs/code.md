@@ -49,6 +49,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `packages/rules/src/auction.ts` | CN-03 | Giá sàn, thời gian, chốt đấu giá kín, thứ tự ưu tiên khi hoà |
 | `packages/rules/src/rent.ts` | CN-04, CN-05 | Tính thuê (đủ khu gấp đôi khi chưa có nhà, theo cấp khi có nhà, phà theo số phà), trả thuê không âm |
 | `packages/rules/src/signal.ts` | CN-06 | Ra khỏi Mất tín hiệu: trả phí, tung tìm đôi tối đa 3 lần, trượt lần ba trả phí rồi đi |
+| `packages/rules/src/cards.ts` | CN-07 | Bộ thẻ sự kiện 6 lá (xáo, rút, xáo lại), hiệu ứng lá, Thẻ thông hành, Phí hạ tầng ô 15 |
 | `packages/rules/src/build.ts` | CN-05 | Luật xây (đủ khu, xây đều, kho chung, phí theo khu), `Levels`, `Bank` |
 | `packages/rules/src/turn.ts` | CN-02 | Tiền đầu, lương, chọn người đi trước, một lần tung trong lượt |
 | `packages/protocol/src/index.ts` | CN-01, CN-02, CN-03, CN-04 | Mọi CN có lệnh mới đều sửa file này |
@@ -87,6 +88,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `MIN_BID`, `AUCTION_SECONDS`, `resolveAuction()`, `auctionPriority()` | `packages/rules/src/auction.ts` | Đấu giá kín: giá sàn 10, 20 giây, chốt, ưu tiên khi hoà |
 | `rentOf(tileId, owners, levels = {})`, `payRent(credits, rent)`, `FERRY_RENT` | `packages/rules/src/rent.ts` | Thuê phải trả khi đứng ô có chủ (kèm `level`); trả hết số đang có khi thiếu |
 | `payToLeave(credits)`, `rollWhileLost(p, dice)`, `SIGNAL_FEE`, `MAX_SIGNAL_TRIES`, `TRANSFER_TILE` | `packages/rules/src/signal.ts`, `turn.ts` | Ra khỏi Mất tín hiệu; `takeRoll` đưa ô 22 vào ô 09 và trả `reason` |
+| `newDeck`, `draw`, `returnCard`, `shuffle`, `cardEffect`, `usePass`, `payFee`, `cardKind`, `CARD_NAMES`, `DECK_IDS`, `EVENT_TILES`, `INFRA_TILE`, `INFRA_FEE` | `packages/rules/src/cards.ts` | Thẻ sự kiện và phí hạ tầng; `random` do máy chủ truyền vào |
 | `checkBuild(tileId, builder, credits, owners, levels, bank)`, `levelOf(levels, tileId)`, `BUILD_COST` | `packages/rules/src/build.ts`, `board.ts` | Xây một cấp: trả cấp mới, phí, kho sau khi xây, hoặc `reason`; web dùng lại để hiện lý do tắt nút |
 | `tilePlacement(id)` | `apps/web/src/board/layout.ts` | Toạ độ ô và hướng vào tâm bàn |
 | `ownerStripPlacement(id)` | `apps/web/src/board/layout.ts` | Chỗ đặt vạch chủ lô ở mép ngoài ô |
@@ -100,7 +102,7 @@ Sửa một thứ ở đây thì nhiều module bị ảnh hưởng: việc ch�
 | Thứ dùng chung | File | Vì sao chung |
 | --- | --- | --- |
 | `Command`, `CommandResult`, `GameSnapshot`, `PROTOCOL_VERSION`, `ROOM_NAME` | `packages/protocol/src/index.ts` | contract: server, `useGame.ts`, `App.tsx`, `Tokens.tsx` |
-| State schema `PlayerState`, `AuctionState`, `AuctionResultState`, `RentState`, `BankState`, `SignalState`, `GameState` | `apps/server/src/GameRoom.ts` | contract: web đọc qua đồng bộ Colyseus |
+| State schema `PlayerState`, `AuctionState`, `AuctionResultState`, `RentState`, `BankState`, `SignalState`, `CardState`, `FeeState`, `GameState` | `apps/server/src/GameRoom.ts` | contract: web đọc qua đồng bộ Colyseus |
 | `BOARD` (kèm giá, thuê, thuê theo cấp), hằng số công trình, `BUILD_COST`, luật lượt, đấu giá, thuê, xây | `packages/rules/src/board.ts`, `turn.ts`, `auction.ts`, `rent.ts`, `build.ts` | server (`takeRoll`, `START_CREDITS`), `App.tsx`, `Board.tsx`, `layout.ts` |
 | `tilePlacement` | `apps/web/src/board/layout.ts` | `Board.tsx`, `Tokens.tsx`, `Owners.tsx` |
 | Quy ước mô hình (đế, gốc, trục, 3 vật liệu) | `art/`, `apps/web/public/models/` | contract: Blender xuất, `Board.tsx` nạp và thu theo hệ số |
@@ -159,9 +161,9 @@ Trình duyệt (apps/web)                      Máy chủ (apps/server)
 | Dự kiến | Supabase Auth, PostgreSQL, gltf-transform | chưa tích hợp |
 
 ### Giao thức (`packages/protocol`)
-`PROTOCOL_VERSION = 6`. Phòng Colyseus tên `game` (`ROOM_NAME`). Đổi dạng lệnh hoặc state công khai thì tăng `PROTOCOL_VERSION`.
+`PROTOCOL_VERSION = 7`. Phòng Colyseus tên `game` (`ROOM_NAME`). Đổi dạng lệnh hoặc state công khai thì tăng `PROTOCOL_VERSION`.
 
-**Lệnh** (client → server), tên message trùng `type`: `{ type: 'orderRoll' | 'roll' | 'buy' | 'decline' | 'endTurn', gameId, commandId, stateVersion }`; `bid` thêm `{ auctionId, amount }` (số nguyên), `passBid` thêm `{ auctionId }`, `build` thêm `{ tile }` (số nguyên 0–23, mỗi lệnh xây một cấp, không đổi `turnStep`). `gameId` là `roomId`; `commandId` là UUID mỗi lần bấm; `stateVersion` là phiên bản client đang thấy. `payJail` (trả 50 CR ra khỏi Mất tín hiệu, chỉ ở bước `roll`). Đã khai báo, server chưa xử lý: `sellBuilding`, `mortgage`, `unmortgage`, `useCard`. `orderRoll`, `bid`, `passBid` không kiểm `stateVersion` (nhiều người gửi cùng lúc).
+**Lệnh** (client → server), tên message trùng `type`: `{ type: 'orderRoll' | 'roll' | 'buy' | 'decline' | 'endTurn', gameId, commandId, stateVersion }`; `bid` thêm `{ auctionId, amount }` (số nguyên), `passBid` thêm `{ auctionId }`, `build` thêm `{ tile }` (số nguyên 0–23, mỗi lệnh xây một cấp, không đổi `turnStep`). `gameId` là `roomId`; `commandId` là UUID mỗi lần bấm; `stateVersion` là phiên bản client đang thấy. `payJail` (trả 50 CR ra khỏi Mất tín hiệu, chỉ ở bước `roll`). `useCard` thêm `{ cardId }` (mã lá đang giữ, 1–32 ký tự; dùng Thẻ thông hành ra khỏi Mất tín hiệu, chỉ ở bước `roll`). Rút thẻ ô 03, 12, 20 và Phí hạ tầng ô 15 áp ngay trong lệnh đưa quân tới ô; bộ thẻ là trường riêng của phòng, không vào state. Đã khai báo, server chưa xử lý: `sellBuilding`, `mortgage`, `unmortgage`. `orderRoll`, `bid`, `passBid` không kiểm `stateVersion` (nhiều người gửi cùng lúc).
 
 **Kết quả** (message `commandResult`, chỉ gửi người gửi lệnh): `{ commandId, ok, reason?, duplicate? }`.
 
@@ -175,9 +177,9 @@ Trình duyệt (apps/web)                      Máy chủ (apps/server)
 | `not-enough-players` | `orderRoll` khi phòng dưới 2 người |
 | `already-rolled` | `orderRoll` khi đã có kết quả, hoặc không thuộc nhóm bằng tổng phải tung lại |
 | `must-roll` | `endTurn` khi chưa tung xong |
-| `must-end-turn` | `roll` hoặc `payJail` khi đã tung xong, phải Kết thúc lượt |
-| `must-decide` | `roll`/`endTurn`/`build`/`payJail` khi đang ở bước mua |
-| `auction-running` | `roll`/`endTurn`/`build`/`payJail` khi đấu giá đang chạy |
+| `must-end-turn` | `roll`, `payJail` hoặc `useCard` khi đã tung xong, phải Kết thúc lượt |
+| `must-decide` | `roll`/`endTurn`/`build`/`payJail`/`useCard` khi đang ở bước mua |
+| `auction-running` | `roll`/`endTurn`/`build`/`payJail`/`useCard` khi đấu giá đang chạy |
 | `no-offer` | `buy`/`decline` khi không ở bước mua |
 | `not-enough-credits` | `buy`, `bid`, `build` hoặc `payJail` vượt số CR đang có |
 | `no-auction` | `bid`/`passBid` khi không có đấu giá, hoặc `auctionId` đã chốt |
@@ -190,7 +192,8 @@ Trình duyệt (apps/web)                      Máy chủ (apps/server)
 | `max-level` | `build` ở lô đã là khách sạn |
 | `uneven` | `build` ở lô cao cấp hơn lô thấp nhất trong khu (xây đều) |
 | `no-houses` / `no-hotels` | Kho chung hết nhà / hết khách sạn |
-| `not-signal-lost` | `payJail` khi không ở trạng thái Mất tín hiệu |
+| `not-signal-lost` | `payJail` hoặc `useCard` khi không ở trạng thái Mất tín hiệu |
+| `no-card` | `useCard` với mã lá không phải Thẻ thông hành đang giữ |
 
 Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`. Server nhớ 500 mã gần nhất; sau này lưu PostgreSQL với khoá duy nhất (ván, mã lệnh).
 
@@ -210,7 +213,7 @@ Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`
 - Trạng thái kết nối: `connecting`, `online`, `reconnecting`, `offline`.
 - Bàn: vòng vuông 7×7, ô cạnh 1, camera trực giao, OrbitControls.
 - Nhà: 4 khe rộng 0,22 trên dải trong của ô; khách sạn chiếm cả dải.
-- `data-testid`: `status`, `phase`, `players`, `player`, `position`, `owned`, `order-roll`, `roll`, `end-turn`, `last-roll`, `buy`, `decline`, `auction`, `auction-timer`, `bid-amount`, `bid`, `pass-bid`, `auction-result`, `last-rent`, `build-list`, `build-row`, `build`, `bank`, `pay-signal`, `last-signal`. Bàn 3D khi đang chơi vẽ theo `levels` của server; danh sách "Xem thử nhà" chỉ hiện trước khi vào ván.
+- `data-testid`: `status`, `phase`, `players`, `player`, `position`, `owned`, `order-roll`, `roll`, `end-turn`, `last-roll`, `buy`, `decline`, `auction`, `auction-timer`, `bid-amount`, `bid`, `pass-bid`, `auction-result`, `last-rent`, `build-list`, `build-row`, `build`, `bank`, `pay-signal`, `last-signal`, `use-card`, `last-card`, `last-fee`. Bàn 3D khi đang chơi vẽ theo `levels` của server; danh sách "Xem thử nhà" chỉ hiện trước khi vào ván.
 - Chủ lô: vạch mảnh màu quân của chủ ở mép ngoài ô (`Owners.tsx`), màu theo thứ tự ghế như quân và chấm trong bảng.
 
 ### Mô hình 3D

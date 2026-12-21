@@ -116,6 +116,7 @@ export function useGame(name: string) {
   const endTurn = useCallback(() => connection.send('endTurn'), [])
   const build = useCallback((tile: number) => connection.send('build', { tile }), [])
   const payJail = useCallback(() => connection.send('payJail'), [])
+  const playCard = useCallback((cardId: string) => connection.send('useCard', { cardId }), [])
   return {
     status: connection.status,
     snapshot: connection.snapshot,
@@ -130,5 +131,6 @@ export function useGame(name: string) {
     passBid,
     build,
     payJail,
+    playCard,
   }
 }

@@ -10,6 +10,16 @@ import {
   checkBuild,
   payToLeave,
   rollWhileLost,
+  cardEffect,
+  draw,
+  EVENT_TILES,
+  INFRA_FEE,
+  INFRA_TILE,
+  newDeck,
+  payFee,
+  returnCard,
+  usePass,
+  type Deck,
   SIGNAL_FEE,
   payRent,
   priceOf,
@@ -49,6 +59,7 @@ export const PlayerState = schema(
     doubles: t.uint8(),
     signalLost: t.boolean(),
     signalTries: t.uint8(),
+    cards: t.array('string'),
   },
   'PlayerState',
 )
@@ -108,6 +119,17 @@ export const SignalState = schema(
 )
 export type SignalState = SchemaType<typeof SignalState>
 
+/** Lá vừa rút (CN-07); `player` rỗng là chưa có. */
+export const CardState = schema(
+  { player: t.string(), card: t.string(), amount: t.uint32(), paid: t.uint32() },
+  'CardState',
+)
+export type CardState = SchemaType<typeof CardState>
+
+/** Phí hạ tầng vừa trả (CN-07); `player` rỗng là chưa có. */
+export const FeeState = schema({ player: t.string(), fee: t.uint32(), paid: t.uint32() }, 'FeeState')
+export type FeeState = SchemaType<typeof FeeState>
+
 export const GameState = schema(
   {
     protocolVersion: t.uint16(),
@@ -126,6 +148,8 @@ export const GameState = schema(
     levels: t.map('uint8'),
     bank: t.ref(BankState),
     lastSignal: t.ref(SignalState),
+    lastCard: t.ref(CardState),
+    lastFee: t.ref(FeeState),
   },
   'GameState',
 )
@@ -137,6 +161,7 @@ type BaseCommand = Extract<Command, { type: BaseCommandType }>
 type BidCommand = Extract<Command, { type: 'bid' }>
 type PassBidCommand = Extract<Command, { type: 'passBid' }>
 type BuildCommand = Extract<Command, { type: 'build' }>
+type UseCardCommand = Extract<Command, { type: 'useCard' }>
 type Result = Omit<CommandResult, 'commandId'>
 
 function hasBase(x: unknown, type: Command['type']): x is Command {
@@ -158,6 +183,11 @@ function isBid(x: unknown): x is BidCommand {
 
 function isPassBid(x: unknown): x is PassBidCommand {
   return hasBase(x, 'passBid') && typeof (x as Partial<PassBidCommand>).auctionId === 'string'
+}
+
+function isUseCard(x: unknown): x is UseCardCommand {
+  const id = (x as Partial<UseCardCommand>).cardId
+  return hasBase(x, 'useCard') && typeof id === 'string' && id.length > 0 && id.length <= 32
 }
 
 function isBuild(x: unknown): x is BuildCommand {
@@ -190,6 +220,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     levels: new MapSchema<number>(),
     bank: new BankState({ houses: BANK_HOUSES, hotels: BANK_HOTELS }),
     lastSignal: new SignalState({ player: '', reason: '', tries: 0, paid: 0, fee: 0 }),
+    lastCard: new CardState({ player: '', card: '', amount: 0, paid: 0 }),
+    lastFee: new FeeState({ player: '', fee: 0, paid: 0 }),
   })
 
   /** Kết quả của các lệnh đã xử lý, theo mã lệnh (BR-02). */
@@ -199,6 +231,8 @@ export class GameRoom extends Room<{ state: GameState }> {
   /** Giá kín của vòng đấu giá đang chạy; chỉ ở máy chủ (BR-07). 0 là bỏ qua. */
   private bids = new Map<string, number>()
   private auctionTimer: Delayed | undefined
+  /** Bộ thẻ sự kiện; chỉ ở máy chủ, không vào state công khai (BR-07). Xáo lại khi vào ván. */
+  private deck: Deck = newDeck(Math.random)
 
   messages = {
     orderRoll: (client: Client, payload: unknown) =>
@@ -215,6 +249,8 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.handle(client, payload, isBid(payload), (cmd) => this.submitBid(client, cmd as BidCommand)),
     passBid: (client: Client, payload: unknown) =>
       this.handle(client, payload, isPassBid(payload), (cmd) => this.submitBid(client, cmd as PassBidCommand)),
+    useCard: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isUseCard(payload), (cmd) => this.useCard(client, cmd as UseCardCommand)),
     payJail: (client: Client, payload: unknown) =>
       this.handle(client, payload, hasBase(payload, 'payJail'), (cmd) => this.payJail(client, cmd)),
     build: (client: Client, payload: unknown) =>
@@ -291,6 +327,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.state.turn = outcome.first
     this.state.turnStep = 'roll' satisfies TurnStep
     this.state.phase = 'playing' satisfies GamePhase
+    this.deck = newDeck(Math.random)
     // Ván đã bắt đầu: người mới vào sẽ sang phòng khác (CN-20 thay bằng phòng chờ).
     void this.lock()
   }
@@ -347,7 +384,64 @@ export class GameRoom extends Room<{ state: GameState }> {
       return
     }
     if (owner !== undefined && owner !== playerId) this.collectRent(playerId, tile)
+    else if (EVENT_TILES.includes(tile)) this.drawCard(playerId)
+    else if (tile === INFRA_TILE) this.chargeFee(playerId)
     this.finishLanding()
+  }
+
+  // ---------- Thẻ sự kiện và phí hạ tầng (CN-07) ----------
+
+  /** Rút lá trên cùng và áp ngay; Thẻ thông hành thì giữ lại (BR-CN07-02, -03). */
+  private drawCard(playerId: string) {
+    const player = this.state.players.get(playerId)
+    if (!player) return
+    const { card, deck } = draw(this.deck, Math.random)
+    const levels = [...this.state.owners.entries()]
+      .filter(([, owner]) => owner === playerId)
+      .map(([tile]) => this.state.levels.get(tile) ?? 0)
+    const e = cardEffect(card, player.credits, levels)
+    player.credits = e.credits
+    if (e.keep) {
+      player.cards.push(card)
+      this.deck = deck
+    } else this.deck = returnCard(deck, card)
+    const last = this.state.lastCard
+    last.player = playerId
+    last.card = card
+    last.amount = e.amount
+    last.paid = e.paid
+  }
+
+  /** Ô 15: trả Phí hạ tầng cho ngân hàng; thiếu thì trả hết số đang có (BR-CN07-01, -05). */
+  private chargeFee(playerId: string) {
+    const player = this.state.players.get(playerId)
+    if (!player) return
+    const r = payFee(player.credits)
+    player.credits = r.credits
+    const last = this.state.lastFee
+    last.player = playerId
+    last.fee = INFRA_FEE
+    last.paid = r.paid
+  }
+
+  /** Dùng Thẻ thông hành để ra khỏi Mất tín hiệu, trước khi tung (BR-CN07-04). */
+  private useCard(client: Client, cmd: UseCardCommand): Result {
+    const denied = this.checkTurn(client, cmd) ?? this.pendingDecision()
+    if (denied) return denied
+    if (this.state.turnStep !== 'roll') return { ok: false, reason: 'must-end-turn' }
+    const player = this.state.players.get(client.sessionId)
+    if (!player) return { ok: false, reason: 'no-seat' }
+    if (!player.signalLost) return { ok: false, reason: 'not-signal-lost' }
+    const r = usePass([...player.cards], cmd.cardId, this.deck)
+    if (!r.ok) return { ok: false, reason: r.reason }
+    player.cards.clear()
+    player.cards.push(...r.held)
+    this.deck = r.deck
+    player.signalLost = false
+    player.signalTries = 0
+    this.setLastSignal(client.sessionId, 'card', 0, 0, 0)
+    this.state.stateVersion++
+    return { ok: true }
   }
 
   // ---------- Mất tín hiệu (CN-06) ----------
@@ -624,6 +718,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         doubles: 0,
         signalLost: false,
         signalTries: 0,
+        cards: new ArraySchema<string>(),
       }),
     )
     this.state.stateVersion++

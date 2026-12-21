@@ -3,6 +3,8 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls, OrthographicCamera } from '@react-three/drei'
 import {
   BOARD,
+  CARD_NAMES,
+  cardKind,
   BUILD_COST,
   HOTEL_LEVEL,
   MAX_SIGNAL_TRIES,
@@ -130,11 +132,31 @@ function signalText(snapshot: GameSnapshot) {
       return `${who} tung đôi, ra khỏi Mất tín hiệu`
     case 'failed':
       return `${who} chưa ra được (đã thử ${s.tries}/${MAX_SIGNAL_TRIES})`
+    case 'card':
+      return `${who} dùng ${CARD_NAMES.pass}, ra khỏi Mất tín hiệu`
     case 'forced': {
       const base = `${who} trượt lần thứ ba, trả ${s.paid} CR và đi tiếp`
       return s.paid < s.fee ? `${base} · thiếu ${s.fee - s.paid} CR` : base
     }
   }
+}
+
+/** Dòng lá sự kiện vừa rút (CN-07): "Kính rút Thư chuyển phát nhanh: nhận 80 CR". */
+function cardText(snapshot: GameSnapshot) {
+  const c = snapshot.lastCard
+  const kind = cardKind(c.card)
+  const head = `${playerName(snapshot, c.player)} rút ${CARD_NAMES[kind]}: `
+  if (kind === 'courier') return `${head}nhận ${c.amount} CR`
+  if (kind === 'pass') return `${head}giữ để ra khỏi Mất tín hiệu`
+  const base = `${head}trả ${c.paid} CR`
+  return c.paid < c.amount ? `${base} · thiếu ${c.amount - c.paid} CR` : base
+}
+
+/** Dòng Phí hạ tầng vừa trả (CN-07): "Mực trả 100 CR Phí hạ tầng". */
+function feeText(snapshot: GameSnapshot) {
+  const f = snapshot.lastFee
+  const base = `${playerName(snapshot, f.player)} trả ${f.paid} CR Phí hạ tầng`
+  return f.paid < f.fee ? `${base} · thiếu ${f.fee - f.paid} CR` : base
 }
 
 /** Số giây còn lại tới `deadline` (giờ máy chủ), đếm lại mỗi nửa giây khi có đấu giá. */
@@ -307,6 +329,7 @@ function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | n
               {snapshot.phase === 'order' ? orderNote(p) : ''}
               {p.signalLost ? ' · mất tín hiệu' : ''}
               {p.signalLost && p.signalTries > 0 ? ` · đã thử ${p.signalTries}/${MAX_SIGNAL_TRIES}` : ''}
+              {p.cards.length === 1 ? ` · giữ ${CARD_NAMES.pass}` : p.cards.length > 1 ? ` · giữ ${p.cards.length} ${CARD_NAMES.pass}` : ''}
               {!p.connected ? ' · mất kết nối' : ''}
             </span>
             <span className="credits" data-testid="position">
@@ -324,7 +347,7 @@ function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | n
 
 export default function App() {
   const [demoLevels, setDemoLevels] = useState<Levels>(DEMO_LEVELS)
-  const { status, snapshot, sessionId, lastResult, orderRoll, roll, endTurn, buy, decline, bid, passBid, build, payJail } =
+  const { status, snapshot, sessionId, lastResult, orderRoll, roll, endTurn, buy, decline, bid, passBid, build, payJail, playCard } =
     useGame(myName())
   const lots = BOARD.filter((t) => t.kind === 'lot')
   const online = status === 'online'
@@ -336,6 +359,7 @@ export default function App() {
   const canAfford = !!snapshot && !!sessionId && (snapshot.players[sessionId]?.credits ?? 0) >= offerPrice
   const mine = snapshot && sessionId ? snapshot.players[sessionId] : undefined
   const canPaySignal = (mine?.credits ?? 0) >= SIGNAL_FEE
+  const myPass = mine?.cards.find((c) => cardKind(c) === 'pass')
   // Đang chơi: cấp nhà theo máy chủ (khoá chuỗi → số); trước ván: bàn mẫu trên máy này.
   const levels: Levels = playing
     ? Object.fromEntries(Object.entries(snapshot.levels).map(([tile, level]) => [Number(tile), level]))
@@ -397,6 +421,11 @@ export default function App() {
                       {canPaySignal ? `Trả ${SIGNAL_FEE} CR` : 'Không đủ CR'}
                     </button>
                   )}
+                  {myTurn && mine?.signalLost && snapshot.turnStep === 'roll' && myPass && (
+                    <button disabled={!online} onClick={() => playCard(myPass)} data-testid="use-card">
+                      Dùng {CARD_NAMES.pass}
+                    </button>
+                  )}
                   <button
                     className="primary"
                     disabled={!myTurn || !online || snapshot.turnStep !== 'roll'}
@@ -423,6 +452,8 @@ export default function App() {
             {snapshot.lastAuction.tile >= 0 && <p data-testid="auction-result">{auctionResultText(snapshot)}</p>}
             {snapshot.lastRent.tile >= 0 && <p data-testid="last-rent">{rentText(snapshot)}</p>}
             {snapshot.lastSignal.player && <p data-testid="last-signal">{signalText(snapshot)}</p>}
+            {snapshot.lastCard.player && <p data-testid="last-card">{cardText(snapshot)}</p>}
+            {snapshot.lastFee.player && <p data-testid="last-fee">{feeText(snapshot)}</p>}
             <p data-testid="last-roll">
               {snapshot.lastRoll.length ? `Lần tung gần nhất: ${snapshot.lastRoll.join(' + ')}` : 'Chưa ai tung'}
             </p>
