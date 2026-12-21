@@ -108,10 +108,10 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi ch
 - Dùng: `GameStore` (P1.2), `encodeSave`, `decodeSave` (P1.1).
 - Tạo ra (trong `GameRoom`): `private seats = new Map<string, string>()`; `private seatOf(client: Client): string`; `private queue: Promise<void>`; `private enqueue(job: () => Promise<void>): void`; `private async commit(commandId: string, result: CommandResult): Promise<CommandResult>` (lưu nếu đang chơi hoặc vừa kết thúc và `result.ok`; lỗi thì `restoreFrom(lastSaved)` và trả `{ ok: false, reason: 'save-failed' }`; xong gọi `broadcastPatch()`); `private lastSaved: SaveData | null`; room nhận store qua `onCreate(options: { store: GameStore; restore?: SaveData })` (store đặt ở `index.ts` qua `defineRoom(GameRoom, { store })`).
 
-- [ ] **Bước 1: Viết code.** Thay 36 chỗ `client.sessionId` làm khoá ghế bằng `seatOf(client)`; `onJoin` gán `seats.set(client.sessionId, client.sessionId)` cho ván mới. `setPatchRate(null)` trong `onCreate`. `handle()` chạy trong `enqueue`: chạy lệnh → `commit` → `reply`. Hẹn giờ đấu giá (`closeAuction`) và giao dịch (hết giờ) chạy trong `enqueue` và `commit('timer:auction:<id>' | 'timer:trade:<id>', …)`. `onJoin`, `onLeave`, `onDrop`, `onReconnect` gọi `broadcastPatch()` sau khi đổi state.
-- [ ] **Bước 2: Typecheck, Grep.** Lệnh: `pnpm typecheck`; Grep `client.sessionId` trong `GameRoom.ts` chỉ còn ở `seatOf`, `onJoin`, `onAuth`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Chạy e2e không có PostgreSQL.** Lệnh: `pnpm --filter @benden/web e2e`. Mong đợi: 4 PASS (AC-15: `MemoryStore`).
-- [ ] **Bước 4: Commit.** `CN-10 P2.2: mã ghế, hàng đợi lệnh, ghi rồi mới phát`.
+- [x] **Bước 1: Viết code.** Thay 36 chỗ `client.sessionId` làm khoá ghế bằng `seatOf(client)`; `onJoin` gán `seats.set(client.sessionId, client.sessionId)` cho ván mới. `setPatchRate(null)` trong `onCreate`. `handle()` chạy trong `enqueue`: chạy lệnh → `commit` → `reply`. Hẹn giờ đấu giá (`closeAuction`) và giao dịch (hết giờ) chạy trong `enqueue` và `commit('timer:auction:<id>' | 'timer:trade:<id>', …)`. `onJoin`, `onLeave`, `onDrop`, `onReconnect` gọi `broadcastPatch()` sau khi đổi state.
+- [x] **Bước 2: Typecheck, Grep.** Lệnh: `pnpm typecheck`; Grep `client.sessionId` trong `GameRoom.ts` chỉ còn ở `seatOf`, `onJoin`, `onAuth`. Mong đợi: không lỗi.
+- [x] **Bước 3: Chạy e2e không có PostgreSQL.** Lệnh: `pnpm --filter @benden/web e2e`. Mong đợi: 4 PASS (AC-15: `MemoryStore`).
+- [x] **Bước 4: Commit.** `CN-10 P2.2: mã ghế, hàng đợi lệnh, ghi rồi mới phát`.
 
 ### Task P2.3: Khôi phục khi bật máy chủ, vào lại theo tên
 **Phủ:** —

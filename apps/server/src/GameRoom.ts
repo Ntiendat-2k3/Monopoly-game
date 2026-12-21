@@ -1,6 +1,8 @@
 import { Room, type Client, type Delayed } from 'colyseus'
 import { ArraySchema, MapSchema } from '@colyseus/schema'
 import { PlayerState, newGameState, type AfterDebt, type GameState } from './state'
+import { applySnapshot, encodeSave, type SaveData } from './save'
+import { MemoryStore, type GameStore } from './store'
 import {
   AUCTION_SECONDS,
   MIN_BID,
@@ -44,6 +46,8 @@ import {
 } from '@benden/rules'
 import {
   COMMAND_RESULT,
+  SEAT,
+  type SeatMessage,
   type Command,
   type CommandResult,
   type GamePhase,
@@ -158,6 +162,132 @@ export class GameRoom extends Room<{ state: GameState }> {
   /** Hẹn giờ của đề nghị giao dịch đang chờ (CN-09). */
   private tradeTimer: Delayed | undefined
 
+  /** Nơi lưu ván; `index.ts` đặt trước khi mở cổng. Mặc định không lưu (CN-10). */
+  static store: GameStore = new MemoryStore()
+  /** Phiên → mã ghế. Ván mới thì mã ghế là mã phiên lúc vào; ván khôi phục thì khác (CN-10). */
+  private seats = new Map<string, string>()
+  /** Lệnh, hẹn giờ, vào ra phòng chạy lần lượt, để không có hai lần ghi chồng nhau (CN-10). */
+  private queue: Promise<void> = Promise.resolve()
+  /** Bản lưu đã ghi thành công gần nhất; ghi lỗi thì ván quay về đây (BR-CN10-03). */
+  private lastSaved: SaveData | null = null
+
+  onCreate() {
+    // Phát state bằng tay sau khi ghi xong, không theo chu kỳ (BR-CN10-01).
+    this.patchRate = null
+  }
+
+  private seatOf(client: Client): string {
+    return this.seats.get(client.sessionId) ?? client.sessionId
+  }
+
+  private enqueue(job: () => void | Promise<void>): Promise<void> {
+    const next = this.queue.then(job).catch((err) => console.error(`Lỗi khi xử lý phòng ${this.roomId}:`, err))
+    this.queue = next
+    return next
+  }
+
+  /** Ván cùng phần chỉ máy chủ giữ, để ghi. */
+  private snapshotSave(): SaveData {
+    return encodeSave({
+      gameId: this.roomId,
+      state: this.state,
+      deck: this.deck,
+      bids: this.bids,
+      afterDebt: this.afterDebt,
+      rollAgainAfterDecision: this.rollAgainAfterDecision,
+    })
+  }
+
+  /**
+   * Ghi ván sau một lệnh hay hẹn giờ rồi mới phát state (BR-CN10-01). Ghi lỗi hay trùng mã lệnh
+   * thì ván quay về bản đã lưu (BR-CN10-02, BR-CN10-03). Ván đang chọn thứ tự thì không lưu (BR-CN10-04).
+   */
+  private async commit(commandId: string, result: CommandResult): Promise<CommandResult> {
+    if (this.state.phase === ('order' satisfies GamePhase)) {
+      this.broadcastPatch()
+      return result
+    }
+    const save = this.snapshotSave()
+    let out: CommandResult = result
+    try {
+      const saved = await GameRoom.store.saveCommand(this.roomId, commandId, this.state.stateVersion, result, save)
+      if (saved.saved) this.lastSaved = save
+      else {
+        this.rollback()
+        out = { ...saved.result, duplicate: true }
+      }
+    } catch (err) {
+      console.error(`Không lưu được ván ${this.roomId}, lệnh ${commandId}:`, err)
+      this.rollback()
+      out = { commandId, ok: false, reason: 'save-failed' }
+    }
+    this.broadcastPatch()
+    return out
+  }
+
+  private rollback() {
+    if (this.lastSaved) this.restoreFrom(this.lastSaved, false)
+  }
+
+  /**
+   * Đè ván bằng một bản lưu. `fresh`: vừa bật máy chủ, mọi ghế chờ vào lại, đồng hồ đếm lại đủ giờ
+   * (BR-CN10-05); không thì giữ kết nối và thời gian còn lại (hoàn tác khi ghi lỗi).
+   */
+  private restoreFrom(save: SaveData, fresh: boolean) {
+    const connected = new Map([...this.state.players.entries()].map(([id, p]) => [id, p.connected]))
+    applySnapshot(this.state, save.state)
+    this.state.players.forEach((p, id) => (p.connected = fresh ? false : (connected.get(id) ?? false)))
+    this.deck = { pile: [...save.deck.pile], used: [...save.deck.used] }
+    this.bids = new Map(Object.entries(save.bids))
+    this.afterDebt = save.afterDebt
+    this.rollAgainAfterDecision = save.rollAgainAfterDecision
+
+    const now = Date.now()
+    const left = (deadline: number, full: number) => (fresh ? full : Math.max(deadline - now, 1000))
+    this.auctionTimer?.clear()
+    this.auctionTimer = undefined
+    const a = this.state.auction
+    if (a.id) {
+      const ms = left(a.deadline, AUCTION_SECONDS * 1000)
+      a.deadline = now + ms
+      this.armAuctionTimer(a.id, ms)
+    }
+    this.tradeTimer?.clear()
+    this.tradeTimer = undefined
+    const t = this.state.trade
+    if (t.id) {
+      const ms = left(t.deadline, TRADE_TIMEOUT_MS)
+      t.deadline = now + ms
+      this.armTradeTimer(t.id, ms)
+    }
+  }
+
+  /** Việc do hẹn giờ của máy chủ làm: cũng chạy lần lượt và ghi như một lệnh (AC-10). */
+  private runTimer(commandId: string, job: () => void) {
+    void this.enqueue(async () => {
+      const before = this.state.stateVersion
+      job()
+      if (this.state.stateVersion !== before) await this.commit(commandId, { commandId, ok: true })
+    })
+  }
+
+  private armAuctionTimer(id: string, ms: number) {
+    this.auctionTimer = this.clock.setTimeout(() => this.runTimer(`timer:auction:${id}`, () => this.closeAuction(id)), ms)
+  }
+
+  private armTradeTimer(id: string, ms: number) {
+    this.tradeTimer = this.clock.setTimeout(
+      () =>
+        this.runTimer(`timer:trade:${id}`, () => {
+          // Hết giờ tính là từ chối; chỉ chốt đúng đề nghị đã hẹn (BR-CN09-05).
+          if (this.state.trade.id !== id) return
+          this.closeTrade('expired')
+          this.state.stateVersion++
+        }),
+      ms,
+    )
+  }
+
   messages = {
     orderRoll: (client: Client, payload: unknown) =>
       this.handle(client, payload, hasBase(payload, 'orderRoll'), () => this.orderRoll(client)),
@@ -197,21 +327,26 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   /** Kiểm hình dạng lệnh, chống trùng commandId, rồi chạy lệnh và trả kết quả. */
   private handle(client: Client, payload: unknown, valid: boolean, run: (cmd: Command) => Result) {
-    if (!valid) {
-      // Trả lại đúng mã lệnh nếu có, để người gửi ghép được kết quả với lệnh của mình.
-      const raw = (payload as { commandId?: unknown } | null)?.commandId
-      const commandId = typeof raw === 'string' && raw.length <= 64 ? raw : ''
-      return this.reply(client, { commandId, ok: false, reason: 'bad-command' })
-    }
-    const cmd = payload as Command
-    const seen = this.handled.get(cmd.commandId)
-    if (seen) return this.reply(client, { ...seen, duplicate: true })
+    this.enqueue(async () => {
+      if (!valid) {
+        // Trả lại đúng mã lệnh nếu có, để người gửi ghép được kết quả với lệnh của mình.
+        const raw = (payload as { commandId?: unknown } | null)?.commandId
+        const commandId = typeof raw === 'string' && raw.length <= 64 ? raw : ''
+        return this.reply(client, { commandId, ok: false, reason: 'bad-command' })
+      }
+      const cmd = payload as Command
+      const seen = this.handled.get(cmd.commandId)
+      if (seen) return this.reply(client, { ...seen, duplicate: true })
 
-    // Ván đã kết thúc: không lệnh nào chạy nữa (BR-CN08-07).
-    const outcome: Result = this.state.phase === 'ended' ? { ok: false, reason: 'game-over' } : run(cmd)
-    const result = { commandId: cmd.commandId, ...outcome }
-    this.remember(result)
-    this.reply(client, result)
+      const before = this.state.stateVersion
+      // Ván đã kết thúc: không lệnh nào chạy nữa (BR-CN08-07).
+      const outcome: Result = this.state.phase === 'ended' ? { ok: false, reason: 'game-over' } : run(cmd)
+      let result: CommandResult = { commandId: cmd.commandId, ...outcome }
+      // Lệnh làm đổi ván: ghi rồi mới phát (BR-CN10-01). Lệnh bị từ chối không đổi ván, không ghi.
+      if (this.state.stateVersion !== before) result = await this.commit(cmd.commandId, result)
+      if (result.reason !== 'save-failed') this.remember(result)
+      this.reply(client, result)
+    })
   }
 
   // ---------- Chọn người đi trước (CN-02) ----------
@@ -225,10 +360,10 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   private orderRoll(client: Client): Result {
     if (this.state.phase !== 'order') return { ok: false, reason: 'wrong-phase' }
-    const player = this.state.players.get(client.sessionId)
+    const player = this.state.players.get(this.seatOf(client))
     if (!player) return { ok: false, reason: 'no-seat' }
     if (this.state.players.size < MIN_PLAYERS) return { ok: false, reason: 'not-enough-players' }
-    if (player.orderRoll > 0 || !this.contenders().includes(client.sessionId)) {
+    if (player.orderRoll > 0 || !this.contenders().includes(this.seatOf(client))) {
       return { ok: false, reason: 'already-rolled' }
     }
 
@@ -277,7 +412,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   /** Kiểm chung cho lệnh của người tới lượt: đúng giai đoạn, đúng người, đúng phiên bản. */
   private checkTurn(client: Client, cmd: Command): Result | null {
     if (this.state.phase !== 'playing') return { ok: false, reason: 'wrong-phase' }
-    if (client.sessionId !== this.state.turn) return { ok: false, reason: 'not-your-turn' }
+    if (this.seatOf(client) !== this.state.turn) return { ok: false, reason: 'not-your-turn' }
     if (cmd.stateVersion !== this.state.stateVersion) return { ok: false, reason: 'stale-state' }
     // Đề nghị giao dịch đang chờ: người đề nghị chỉ huỷ được (BR-CN09-05).
     if (this.state.trade.id) return { ok: false, reason: 'trade-pending' }
@@ -299,12 +434,12 @@ export class GameRoom extends Room<{ state: GameState }> {
     const denied = this.checkTurn(client, cmd) ?? this.pendingDecision()
     if (denied) return denied
     if (this.state.turnStep !== 'roll') return { ok: false, reason: 'must-end-turn' }
-    const player = this.state.players.get(client.sessionId)
+    const player = this.state.players.get(this.seatOf(client))
     if (!player) return { ok: false, reason: 'no-seat' }
 
     const dice: Dice = [rollDie(), rollDie()]
     this.setLastRoll(dice)
-    if (player.signalLost) this.rollWhileLost(client.sessionId, player, dice)
+    if (player.signalLost) this.rollWhileLost(this.seatOf(client), player, dice)
     else {
       const r = takeRoll(player, dice)
       player.position = r.position
@@ -312,10 +447,10 @@ export class GameRoom extends Room<{ state: GameState }> {
       player.doubles = r.doubles
       if (r.signalLost) {
         // Đứng ô 22 hay đôi lần thứ ba: vào ô 09, hết lượt, không xét ô (BR-CN06-02).
-        this.enterSignalLost(client.sessionId, player, r.reason ?? 'transfer')
+        this.enterSignalLost(this.seatOf(client), player, r.reason ?? 'transfer')
       } else {
         this.rollAgainAfterDecision = r.rollAgain
-        this.resolveLanding(client.sessionId, r.position)
+        this.resolveLanding(this.seatOf(client), r.position)
       }
     }
     this.state.stateVersion++
@@ -465,10 +600,10 @@ export class GameRoom extends Room<{ state: GameState }> {
   private mortgage(client: Client, cmd: TileCommand): Result {
     const denied = this.checkAssetTurn(client, cmd)
     if (denied) return denied
-    const player = this.state.players.get(client.sessionId)
+    const player = this.state.players.get(this.seatOf(client))
     if (!player) return { ok: false, reason: 'no-seat' }
     const h = this.holdings()
-    const r = checkMortgage(cmd.tile, client.sessionId, h.owners, h.levels, h.mortgaged)
+    const r = checkMortgage(cmd.tile, this.seatOf(client), h.owners, h.levels, h.mortgaged)
     if (!r.ok) return { ok: false, reason: r.reason }
     player.credits += r.value
     this.state.mortgaged.set(String(cmd.tile), true)
@@ -480,10 +615,10 @@ export class GameRoom extends Room<{ state: GameState }> {
   private unmortgage(client: Client, cmd: TileCommand): Result {
     const denied = this.checkTurn(client, cmd) ?? this.pendingDecision()
     if (denied) return denied
-    const player = this.state.players.get(client.sessionId)
+    const player = this.state.players.get(this.seatOf(client))
     if (!player) return { ok: false, reason: 'no-seat' }
     const h = this.holdings()
-    const r = checkUnmortgage(cmd.tile, client.sessionId, player.credits, h.owners, h.mortgaged)
+    const r = checkUnmortgage(cmd.tile, this.seatOf(client), player.credits, h.owners, h.mortgaged)
     if (!r.ok) return { ok: false, reason: r.reason }
     player.credits -= r.cost
     this.state.mortgaged.delete(String(cmd.tile))
@@ -494,10 +629,10 @@ export class GameRoom extends Room<{ state: GameState }> {
   private sellBuilding(client: Client, cmd: TileCommand): Result {
     const denied = this.checkAssetTurn(client, cmd)
     if (denied) return denied
-    const player = this.state.players.get(client.sessionId)
+    const player = this.state.players.get(this.seatOf(client))
     if (!player) return { ok: false, reason: 'no-seat' }
     const h = this.holdings()
-    const r = checkSell(cmd.tile, client.sessionId, h.owners, h.levels, h.bank)
+    const r = checkSell(cmd.tile, this.seatOf(client), h.owners, h.levels, h.bank)
     if (!r.ok) return { ok: false, reason: r.reason }
     player.credits += r.refund
     if (r.level > 0) this.state.levels.set(String(cmd.tile), r.level)
@@ -549,7 +684,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const denied = this.checkTurn(client, cmd) ?? this.pendingDecision()
     if (denied) return denied
     if (this.state.turnStep !== 'roll') return { ok: false, reason: 'must-end-turn' }
-    const player = this.state.players.get(client.sessionId)
+    const player = this.state.players.get(this.seatOf(client))
     if (!player) return { ok: false, reason: 'no-seat' }
     if (!player.signalLost) return { ok: false, reason: 'not-signal-lost' }
     const r = usePass([...player.cards], cmd.cardId, this.deck)
@@ -559,7 +694,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.deck = r.deck
     player.signalLost = false
     player.signalTries = 0
-    this.setLastSignal(client.sessionId, 'card', 0, 0, 0)
+    this.setLastSignal(this.seatOf(client), 'card', 0, 0, 0)
     this.state.stateVersion++
     return { ok: true }
   }
@@ -603,7 +738,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const denied = this.checkTurn(client, cmd) ?? this.pendingDecision()
     if (denied) return denied
     if (this.state.turnStep !== 'roll') return { ok: false, reason: 'must-end-turn' }
-    const player = this.state.players.get(client.sessionId)
+    const player = this.state.players.get(this.seatOf(client))
     if (!player) return { ok: false, reason: 'no-seat' }
     if (!player.signalLost) return { ok: false, reason: 'not-signal-lost' }
     const r = payToLeave(player.credits)
@@ -611,7 +746,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.credits = r.credits
     player.signalLost = false
     player.signalTries = 0
-    this.setLastSignal(client.sessionId, 'paid', 0, SIGNAL_FEE, SIGNAL_FEE)
+    this.setLastSignal(this.seatOf(client), 'paid', 0, SIGNAL_FEE, SIGNAL_FEE)
     this.state.stateVersion++
     return { ok: true }
   }
@@ -653,7 +788,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (denied) return denied
     if (this.state.turnStep !== 'end') return { ok: false, reason: 'must-roll' }
 
-    const player = this.state.players.get(client.sessionId)
+    const player = this.state.players.get(this.seatOf(client))
     if (player) player.doubles = 0
     const order = [...this.state.order]
     const i = order.indexOf(this.state.turn)
@@ -669,13 +804,13 @@ export class GameRoom extends Room<{ state: GameState }> {
   private build(client: Client, cmd: BuildCommand): Result {
     const denied = this.checkTurn(client, cmd) ?? this.pendingDecision()
     if (denied) return denied
-    const player = this.state.players.get(client.sessionId)
+    const player = this.state.players.get(this.seatOf(client))
     if (!player) return { ok: false, reason: 'no-seat' }
 
     const bank = this.state.bank
     const r = checkBuild(
       cmd.tile,
-      client.sessionId,
+      this.seatOf(client),
       player.credits,
       Object.fromEntries(this.state.owners.entries()),
       Object.fromEntries(this.state.levels.entries()),
@@ -697,13 +832,13 @@ export class GameRoom extends Room<{ state: GameState }> {
     const denied = this.checkTurn(client, cmd)
     if (denied) return denied
     if (this.state.turnStep !== 'buy') return { ok: false, reason: 'no-offer' }
-    const player = this.state.players.get(client.sessionId)
+    const player = this.state.players.get(this.seatOf(client))
     if (!player) return { ok: false, reason: 'no-seat' }
 
     const r = purchase(player.credits, player.position)
     if (!r.ok) return { ok: false, reason: r.reason }
     player.credits = r.credits
-    this.state.owners.set(String(player.position), client.sessionId)
+    this.state.owners.set(String(player.position), this.seatOf(client))
     this.finishLanding()
     this.state.stateVersion++
     return { ok: true }
@@ -713,7 +848,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const denied = this.checkTurn(client, cmd)
     if (denied) return denied
     if (this.state.turnStep !== 'buy') return { ok: false, reason: 'no-offer' }
-    const player = this.state.players.get(client.sessionId)
+    const player = this.state.players.get(this.seatOf(client))
     if (!player) return { ok: false, reason: 'no-seat' }
 
     // Mọi ghế trong ván được đấu, kể cả người vừa từ chối (BR-CN03-04).
@@ -739,27 +874,26 @@ export class GameRoom extends Room<{ state: GameState }> {
     a.priority.clear()
     a.priority.push(...priority)
     this.state.turnStep = 'auction' satisfies TurnStep
-    const id = a.id
-    this.auctionTimer = this.clock.setTimeout(() => this.closeAuction(id), AUCTION_SECONDS * 1000)
+    this.armAuctionTimer(a.id, AUCTION_SECONDS * 1000)
   }
 
   /** Bỏ giá kín (`bid`) hoặc bỏ qua (`passBid`). Không kiểm stateVersion, kiểm mã phiên đấu. */
   private submitBid(client: Client, cmd: BidCommand | PassBidCommand): Result {
     const a = this.state.auction
     if (!a.id || cmd.auctionId !== a.id) return { ok: false, reason: 'no-auction' }
-    if (!a.bidders.includes(client.sessionId)) return { ok: false, reason: 'not-in-auction' }
-    if (this.bids.has(client.sessionId)) return { ok: false, reason: 'already-bid' }
+    if (!a.bidders.includes(this.seatOf(client))) return { ok: false, reason: 'not-in-auction' }
+    if (this.bids.has(this.seatOf(client))) return { ok: false, reason: 'already-bid' }
 
     let amount = 0
     if (cmd.type === 'bid') {
-      const player = this.state.players.get(client.sessionId)
+      const player = this.state.players.get(this.seatOf(client))
       if (!player) return { ok: false, reason: 'no-seat' }
       if (cmd.amount < MIN_BID) return { ok: false, reason: 'bid-too-low' }
       if (cmd.amount > player.credits) return { ok: false, reason: 'not-enough-credits' }
       amount = cmd.amount
     }
-    this.bids.set(client.sessionId, amount)
-    a.submitted.push(client.sessionId)
+    this.bids.set(this.seatOf(client), amount)
+    a.submitted.push(this.seatOf(client))
     if (a.bidders.every((id) => this.bids.has(id))) this.closeAuction(a.id)
     this.state.stateVersion++
     return { ok: true }
@@ -844,7 +978,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const denied = this.checkTurn(client, cmd) ?? this.pendingDecision(true)
     if (denied) return denied
     const offer: TradeOffer = {
-      from: client.sessionId,
+      from: this.seatOf(client),
       to: cmd.to,
       give: { tiles: [...cmd.give.tiles], credits: cmd.give.credits, cards: [...cmd.give.cards] },
       get: { tiles: [...cmd.get.tiles], credits: cmd.get.credits, cards: [...cmd.get.cards] },
@@ -869,12 +1003,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     t.deadline = Date.now() + TRADE_TIMEOUT_MS
     t.id = id
     this.tradeTimer?.clear()
-    this.tradeTimer = this.clock.setTimeout(() => {
-      // Hết giờ tính là từ chối; chỉ chốt đúng đề nghị đã hẹn (BR-CN09-05).
-      if (this.state.trade.id !== id) return
-      this.closeTrade('expired')
-      this.state.stateVersion++
-    }, TRADE_TIMEOUT_MS)
+    this.armTradeTimer(id, TRADE_TIMEOUT_MS)
     this.state.stateVersion++
     return { ok: true }
   }
@@ -884,7 +1013,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (this.state.phase !== 'playing') return { ok: false, reason: 'wrong-phase' }
     const t = this.state.trade
     if (!t.id || t.id !== cmd.tradeId) return { ok: false, reason: 'no-trade' }
-    if (client.sessionId !== t.to) return { ok: false, reason: 'not-trade-target' }
+    if (this.seatOf(client) !== t.to) return { ok: false, reason: 'not-trade-target' }
     if (!accept) {
       this.closeTrade('declined')
       this.state.stateVersion++
@@ -918,7 +1047,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (this.state.phase !== 'playing') return { ok: false, reason: 'wrong-phase' }
     const t = this.state.trade
     if (!t.id || t.id !== cmd.tradeId) return { ok: false, reason: 'no-trade' }
-    if (client.sessionId !== t.from) return { ok: false, reason: 'not-trade-owner' }
+    if (this.seatOf(client) !== t.from) return { ok: false, reason: 'not-trade-owner' }
     this.closeTrade('cancelled')
     this.state.stateVersion++
     return { ok: true }
@@ -966,49 +1095,65 @@ export class GameRoom extends Room<{ state: GameState }> {
   }
 
   onJoin(client: Client, options?: { name?: string }) {
-    // Vào lúc nhóm bằng tổng đang tung lại thì cũng tung cùng nhóm đó.
-    const tieRunning = [...this.state.players.values()].some((p) => p.mustReroll)
-    this.state.players.set(
-      client.sessionId,
-      new PlayerState({
-        name: options?.name?.slice(0, 24) || 'Ẩn danh',
-        position: 0,
-        credits: START_CREDITS,
-        connected: true,
-        orderRoll: 0,
-        mustReroll: tieRunning,
-        doubles: 0,
-        signalLost: false,
-        signalTries: 0,
-        cards: new ArraySchema<string>(),
-        bankrupt: false,
-      }),
-    )
-    this.state.stateVersion++
+    return this.enqueue(() => {
+      this.seats.set(client.sessionId, client.sessionId)
+      // Vào lúc nhóm bằng tổng đang tung lại thì cũng tung cùng nhóm đó.
+      const tieRunning = [...this.state.players.values()].some((p) => p.mustReroll)
+      this.state.players.set(
+        client.sessionId,
+        new PlayerState({
+          name: options?.name?.slice(0, 24) || 'Ẩn danh',
+          position: 0,
+          credits: START_CREDITS,
+          connected: true,
+          orderRoll: 0,
+          mustReroll: tieRunning,
+          doubles: 0,
+          signalLost: false,
+          signalTries: 0,
+          cards: new ArraySchema<string>(),
+          bankrupt: false,
+        }),
+      )
+      this.state.stateVersion++
+      client.send(SEAT, { seat: client.sessionId } satisfies SeatMessage)
+      this.broadcastPatch()
+    })
   }
 
   onDrop(client: Client) {
-    const player = this.state.players.get(client.sessionId)
-    if (player) player.connected = false
     this.allowReconnection(client, RECONNECT_SECONDS)
+    void this.enqueue(() => {
+      const player = this.state.players.get(this.seatOf(client))
+      if (player) player.connected = false
+      this.broadcastPatch()
+    })
   }
 
   onReconnect(client: Client) {
-    const player = this.state.players.get(client.sessionId)
-    if (player) player.connected = true
+    void this.enqueue(() => {
+      const player = this.state.players.get(this.seatOf(client))
+      if (player) player.connected = true
+      this.broadcastPatch()
+    })
   }
 
   onLeave(client: Client) {
-    if (this.state.phase === 'order') {
-      // Đang chọn thứ tự: bỏ ghế để ván không treo, rồi kiểm lại điều kiện chốt.
-      this.state.players.delete(client.sessionId)
-      this.settleOrder()
-      this.state.stateVersion++
-      return
-    }
-    // Đang chơi: không tự phá sản khi đóng tab. Tạm thời chỉ đánh dấu mất kết nối.
-    // Đang đấu giá thì người này hết giờ sẽ tính là bỏ qua (BR-CN03-04).
-    const player = this.state.players.get(client.sessionId)
-    if (player) player.connected = false
+    return this.enqueue(() => {
+      const seat = this.seatOf(client)
+      this.seats.delete(client.sessionId)
+      if (this.state.phase === 'order') {
+        // Đang chọn thứ tự: bỏ ghế để ván không treo, rồi kiểm lại điều kiện chốt.
+        this.state.players.delete(seat)
+        this.settleOrder()
+        this.state.stateVersion++
+      } else {
+        // Đang chơi: không tự phá sản khi đóng tab. Tạm thời chỉ đánh dấu mất kết nối.
+        // Đang đấu giá thì người này hết giờ sẽ tính là bỏ qua (BR-CN03-04).
+        const player = this.state.players.get(seat)
+        if (player) player.connected = false
+      }
+      this.broadcastPatch()
+    })
   }
 }
