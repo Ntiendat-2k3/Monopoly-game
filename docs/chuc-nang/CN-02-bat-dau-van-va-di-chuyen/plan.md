@@ -152,9 +152,9 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 - Dùng: `GameSnapshot` bản 2.
 - Tạo ra: `useGame()` trả thêm `orderRoll(): void`, `endTurn(): void` (gửi lệnh như `roll()`).
 
-- [ ] **Bước 1: Viết code.** `GameConnection` thêm `orderRoll()`, `endTurn()` (gộp phần gửi lệnh chung thành một hàm riêng `send(type)`). `App.tsx` theo spec mục 5: `phase` hiện "Đang chọn người đi trước" khi `order`; danh sách người theo `order` khi `playing`; nút `order-roll`, `roll`, `end-turn` hiện, tắt theo `phase`, `turnStep`, lượt; chữ "· mất tín hiệu".
-- [ ] **Bước 2: Typecheck và build.** Lệnh: `pnpm typecheck` rồi `pnpm build`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Commit.** `CN-02 P3.1: giao diện chọn thứ tự và Kết thúc lượt`.
+- [x] **Bước 1: Viết code.** `GameConnection` thêm `orderRoll()`, `endTurn()` (gộp phần gửi lệnh chung thành một hàm riêng `send(type)`). `App.tsx` theo spec mục 5: `phase` hiện "Đang chọn người đi trước" khi `order`; danh sách người theo `order` khi `playing`; nút `order-roll`, `roll`, `end-turn` hiện, tắt theo `phase`, `turnStep`, lượt; chữ "· mất tín hiệu".
+- [x] **Bước 2: Typecheck và build.** Lệnh: `pnpm typecheck` rồi `pnpm build`. Mong đợi: không lỗi.
+- [x] **Bước 3: Commit.** `CN-02 P3.1: giao diện chọn thứ tự và Kết thúc lượt`.
 
 ### Task P3.2: E2E hai người và kiểm tay
 **Phủ:** AC-07
