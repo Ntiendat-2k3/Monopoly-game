@@ -1,9 +1,18 @@
-/** Bản đồ thử 24 ô của Bến Đèn (mục 2 thiết kế). Giá mua theo BR-CN03-01; thuê, phí xây chưa có (Q-01). */
+/** Bản đồ thử 24 ô của Bến Đèn (mục 2 thiết kế). Giá mua theo BR-CN03-01, thuê khi chưa có nhà theo BR-CN04-01; phí xây chưa có (Q-01). */
 
 export type DistrictId = 'cho-tin-hieu' | 'pho-bi-danh' | 'ben-cap' | 'khu-chuyen-tiep' | 'thuong-tang'
 
 export type Tile =
-  | { id: number; kind: 'lot'; name: string; district: DistrictId; /** giá mua, CR (BR-CN03-01) */ price: number }
+  | {
+      id: number
+      kind: 'lot'
+      name: string
+      district: DistrictId
+      /** giá mua, CR (BR-CN03-01) */
+      price: number
+      /** thuê khi chưa có nhà, CR (BR-CN04-01) */
+      rent: number
+    }
   | { id: number; kind: 'ferry'; name: string; price: number }
   | { id: number; kind: 'event'; name: string }
   | { id: number; kind: 'salary' | 'signalLost' | 'fee' | 'transfer'; name: string }
@@ -18,29 +27,29 @@ export const DISTRICTS: readonly DistrictId[] = [
 
 export const BOARD: readonly Tile[] = [
   { id: 0, kind: 'salary', name: 'Nhận lương' },
-  { id: 1, kind: 'lot', name: 'Sạp Linh Kiện', district: 'cho-tin-hieu', price: 60 },
-  { id: 2, kind: 'lot', name: 'Hẻm Ăng-ten', district: 'cho-tin-hieu', price: 60 },
+  { id: 1, kind: 'lot', name: 'Sạp Linh Kiện', district: 'cho-tin-hieu', price: 60, rent: 2 },
+  { id: 2, kind: 'lot', name: 'Hẻm Ăng-ten', district: 'cho-tin-hieu', price: 60, rent: 4 },
   { id: 3, kind: 'event', name: 'Phong bì' },
-  { id: 4, kind: 'lot', name: 'Chợ Đêm', district: 'cho-tin-hieu', price: 80 },
-  { id: 5, kind: 'lot', name: 'Tiệm Mặt Nạ', district: 'pho-bi-danh', price: 100 },
+  { id: 4, kind: 'lot', name: 'Chợ Đêm', district: 'cho-tin-hieu', price: 80, rent: 6 },
+  { id: 5, kind: 'lot', name: 'Tiệm Mặt Nạ', district: 'pho-bi-danh', price: 100, rent: 6 },
   { id: 6, kind: 'ferry', name: 'Phà Đông', price: 200 },
-  { id: 7, kind: 'lot', name: 'Ngõ Mực Tím', district: 'pho-bi-danh', price: 100 },
-  { id: 8, kind: 'lot', name: 'Phòng Thư', district: 'pho-bi-danh', price: 120 },
+  { id: 7, kind: 'lot', name: 'Ngõ Mực Tím', district: 'pho-bi-danh', price: 100, rent: 6 },
+  { id: 8, kind: 'lot', name: 'Phòng Thư', district: 'pho-bi-danh', price: 120, rent: 8 },
   { id: 9, kind: 'signalLost', name: 'Mất tín hiệu' },
-  { id: 10, kind: 'lot', name: 'Kho Dây', district: 'ben-cap', price: 140 },
-  { id: 11, kind: 'lot', name: 'Cầu Quang', district: 'ben-cap', price: 140 },
+  { id: 10, kind: 'lot', name: 'Kho Dây', district: 'ben-cap', price: 140, rent: 10 },
+  { id: 11, kind: 'lot', name: 'Cầu Quang', district: 'ben-cap', price: 140, rent: 10 },
   { id: 12, kind: 'event', name: 'Phong bì' },
-  { id: 13, kind: 'lot', name: 'Xưởng Nổi', district: 'ben-cap', price: 160 },
-  { id: 14, kind: 'lot', name: 'Trạm Sóng', district: 'khu-chuyen-tiep', price: 180 },
+  { id: 13, kind: 'lot', name: 'Xưởng Nổi', district: 'ben-cap', price: 160, rent: 12 },
+  { id: 14, kind: 'lot', name: 'Trạm Sóng', district: 'khu-chuyen-tiep', price: 180, rent: 14 },
   { id: 15, kind: 'fee', name: 'Phí hạ tầng' },
-  { id: 16, kind: 'lot', name: 'Đài Rơ-le', district: 'khu-chuyen-tiep', price: 180 },
-  { id: 17, kind: 'lot', name: 'Mái Kính', district: 'khu-chuyen-tiep', price: 200 },
+  { id: 16, kind: 'lot', name: 'Đài Rơ-le', district: 'khu-chuyen-tiep', price: 180, rent: 14 },
+  { id: 17, kind: 'lot', name: 'Mái Kính', district: 'khu-chuyen-tiep', price: 200, rent: 16 },
   { id: 18, kind: 'ferry', name: 'Phà Tây', price: 200 },
-  { id: 19, kind: 'lot', name: 'Vườn Trên Mây', district: 'thuong-tang', price: 220 },
+  { id: 19, kind: 'lot', name: 'Vườn Trên Mây', district: 'thuong-tang', price: 220, rent: 18 },
   { id: 20, kind: 'event', name: 'Phong bì' },
-  { id: 21, kind: 'lot', name: 'Tháp Vọng', district: 'thuong-tang', price: 220 },
+  { id: 21, kind: 'lot', name: 'Tháp Vọng', district: 'thuong-tang', price: 220, rent: 18 },
   { id: 22, kind: 'transfer', name: 'Điều chuyển' },
-  { id: 23, kind: 'lot', name: 'Bến Bình Minh', district: 'thuong-tang', price: 260 },
+  { id: 23, kind: 'lot', name: 'Bến Bình Minh', district: 'thuong-tang', price: 260, rent: 22 },
 ]
 
 /** Luật xây: tối đa 4 nhà mỗi lô, cấp 5 là khách sạn. Kho chung 32 nhà, 12 khách sạn. */

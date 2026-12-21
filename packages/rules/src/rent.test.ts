@@ -1,0 +1,18 @@
+import { describe, expect, it } from 'vitest'
+import { payRent, rentOf } from './rent'
+
+describe('tiền thuê', () => {
+  it('CN-04/AC-01: Mực chỉ có ô 02, Kính 1.500 đứng ô 02 thì trả 4, còn 1.496', () => {
+    expect(rentOf(2, { '2': 'Muc' })).toEqual({ owner: 'Muc', rent: 4, doubled: false, ferries: 0 })
+    expect(payRent(1500, 4)).toEqual({ credits: 1496, paid: 4 })
+  })
+
+  it('CN-04/AC-02: Mực đủ 01, 02, 04 thì thuê ô 01 là 4 (2 × 2)', () => {
+    expect(rentOf(1, { '1': 'Muc', '2': 'Muc', '4': 'Muc' })).toEqual({ owner: 'Muc', rent: 4, doubled: true, ferries: 0 })
+  })
+
+  it('CN-04/AC-03: thuê phà 50 khi chủ có 1 phà, 100 khi có 2', () => {
+    expect(rentOf(6, { '6': 'Muc' })).toEqual({ owner: 'Muc', rent: 50, doubled: false, ferries: 1 })
+    expect(rentOf(6, { '6': 'Muc', '18': 'Muc' })).toEqual({ owner: 'Muc', rent: 100, doubled: false, ferries: 2 })
+  })
+})
