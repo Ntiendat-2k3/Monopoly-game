@@ -168,13 +168,14 @@ function feeText(snapshot: GameSnapshot) {
 
 /** Số giây còn lại tới `deadline` (giờ máy chủ), đếm lại mỗi nửa giây khi có đấu giá. */
 function useSecondsLeft(deadline: number, running: boolean) {
-  const [now, setNow] = useState(() => Date.now())
+  const [, setTick] = useState(0)
   useEffect(() => {
     if (!running) return
-    const timer = setInterval(() => setNow(Date.now()), 500)
+    const timer = setInterval(() => setTick((n) => n + 1), 500)
     return () => clearInterval(timer)
   }, [running])
-  return Math.max(0, Math.ceil((deadline - now) / 1000))
+  // Tính theo giờ lúc vẽ: lần vẽ đầu đã đúng, bộ đếm chỉ để vẽ lại mỗi nửa giây.
+  return Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
 }
 
 function AuctionPanel({
@@ -665,6 +666,8 @@ export default function App() {
   const playing = snapshot?.phase === 'playing'
   const ended = snapshot?.phase === 'ended'
   const inGame = playing || ended
+  // Đề nghị giao dịch đang chờ: người đề nghị chỉ huỷ được (BR-CN09-05).
+  const tradePending = !!snapshot?.trade.id
   const myTurn = !!snapshot && playing && snapshot.turn === sessionId
   const enoughPlayers = !!snapshot && Object.keys(snapshot.players).length >= 2
   const canOrderRoll = !!snapshot && enoughPlayers && mustOrderRoll(snapshot, sessionId)
@@ -713,7 +716,7 @@ export default function App() {
             )}
             {playing &&
               (myTurn && snapshot.turnStep === 'end' ? (
-                <button className="primary" disabled={!online} onClick={endTurn} data-testid="end-turn">
+                <button className="primary" disabled={!online || tradePending} onClick={endTurn} data-testid="end-turn">
                   Kết thúc lượt
                 </button>
               ) : myTurn && snapshot.turnStep === 'buy' ? (
@@ -742,7 +745,7 @@ export default function App() {
                   )}
                   <button
                     className="primary"
-                    disabled={!myTurn || !online || snapshot.turnStep !== 'roll'}
+                    disabled={!myTurn || !online || snapshot.turnStep !== 'roll' || tradePending}
                     onClick={roll}
                     data-testid="roll"
                   >
@@ -762,7 +765,7 @@ export default function App() {
               <AuctionPanel snapshot={snapshot} me={sessionId} online={online} onBid={bid} onPass={passBid} />
             )}
             {playing && snapshot.debt.debtor && <p className="debt" data-testid="debt">{debtText(snapshot, sessionId)}</p>}
-            {myTurn && sessionId && ['roll', 'end', 'debt'].includes(snapshot.turnStep) && (
+            {myTurn && sessionId && !tradePending && ['roll', 'end', 'debt'].includes(snapshot.turnStep) && (
               <AssetPanel
                 snapshot={snapshot}
                 me={sessionId}
@@ -785,7 +788,7 @@ export default function App() {
             {myTurn && sessionId && !snapshot.trade.id && ['roll', 'end', 'debt'].includes(snapshot.turnStep) && (
               <TradePanel snapshot={snapshot} me={sessionId} online={online} onPropose={proposeTrade} />
             )}
-            {playing && <BuildPanel snapshot={snapshot} me={sessionId} online={online} onBuild={build} />}
+            {playing && !tradePending && <BuildPanel snapshot={snapshot} me={sessionId} online={online} onBuild={build} />}
             <p data-testid="bank">
               Kho: {snapshot.bank.houses} nhà · {snapshot.bank.hotels} khách sạn
             </p>

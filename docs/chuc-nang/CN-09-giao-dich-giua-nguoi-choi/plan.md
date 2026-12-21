@@ -114,8 +114,8 @@ Cuối phase: `pnpm typecheck`, `pnpm build`, `pnpm --filter @benden/web e2e`.
 
 **Files:** không đổi code.
 
-- [ ] **Bước 1: Kiểm tay AC-07** theo bước dưới bảng AC của spec: hai trang Edge (Playwright, script tạm trong `apps/web/e2e/`, xoá sau khi chạy), đồng ý / từ chối / hết giờ, chụp ảnh hai trang mỗi bước.
-- [ ] **Bước 2: Chạy cuối CN.** Lệnh: `pnpm test`, `pnpm --filter @benden/web e2e`, `node scripts/quy-trinh/soat-ac.mjs CN-09`. Mong đợi: xanh, soát đạt.
+- [x] **Bước 1: Kiểm tay AC-07** theo bước dưới bảng AC của spec: hai trang Edge (Playwright, script tạm trong `apps/web/e2e/`, xoá sau khi chạy), đồng ý / từ chối / hết giờ, chụp ảnh hai trang mỗi bước.
+- [x] **Bước 2: Chạy cuối CN.** Lệnh: `pnpm test`, `pnpm --filter @benden/web e2e`, `node scripts/quy-trinh/soat-ac.mjs CN-09`. Mong đợi: xanh, soát đạt.
 
 ## Phạm vi ảnh hưởng
 ```
