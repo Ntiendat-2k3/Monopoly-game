@@ -151,9 +151,9 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi ch
 **Files:**
 - Sửa: `docs/code.md` (module `state.ts`, `save.ts`, `store.ts`; lệnh Docker; biến `DATABASE_URL`; giao thức bản 10; ghi chú hàng đợi và phát bằng tay), `docs/chuc-nang/CN-10-luu-van-va-khoi-phuc-sau-khoi-dong-lai/spec.md` (Kết quả)
 
-- [ ] **Bước 1: Kiểm tay AC-05** theo bước kiểm tay trong spec: Edge, hai trang `?name=Kinh`, `?name=Muc`, chụp trước và sau khi tắt bật máy chủ.
-- [ ] **Bước 2: Ghi kết quả.** `Pass (<ngày>)` cho các AC đã thấy; sửa `docs/code.md`.
-- [ ] **Bước 3: Commit.** `CN-10 P3.2: kiểm tay khôi phục, cập nhật code.md`, thân `Phủ: AC-05`.
+- [x] **Bước 1: Kiểm tay AC-05** theo bước kiểm tay trong spec: Edge, hai trang `?name=Kinh`, `?name=Muc`, chụp trước và sau khi tắt bật máy chủ.
+- [x] **Bước 2: Ghi kết quả.** `Pass (<ngày>)` cho các AC đã thấy; sửa `docs/code.md`.
+- [x] **Bước 3: Commit.** `CN-10 P3.2: kiểm tay khôi phục, cập nhật code.md`, thân `Phủ: AC-05`.
 
 ## Phạm vi ảnh hưởng
 ```

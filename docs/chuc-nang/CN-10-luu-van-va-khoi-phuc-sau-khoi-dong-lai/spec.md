@@ -43,24 +43,24 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Ván đang chơi: Kính 1250 CR ở ô 08, Mực 1410 CR; ô 08 của Kính cấp 2; ô 11 thế chấp; bộ thẻ còn 4 lá theo thứ tự đã xáo; Kính giữ `pass-1`; đấu giá ô 06 có giá kín Mực 120; đề nghị giao dịch đang chờ; Kính nợ Mực 60 CR | `encodeSave` rồi `decodeSave` | Ván giải mã bằng đúng ván ban đầu ở mọi trường (tiền, vị trí, chủ lô, cấp, thế chấp, kho, thẻ, nợ, đấu giá kèm giá kín, giao dịch, `stateVersion`, lượt, bước, `afterDebt`, tung tiếp) | YC-22 | Unit | |
-| AC-02 | Chính | Bảng trống | Lưu lệnh `c1` của ván `g1` ở `stateVersion` 12, rồi `c2` ở 13 | `games` có một dòng `g1`, `state_version` = 13, ảnh chụp là bản của `c2`; `commands` có hai dòng `(g1, c1)`, `(g1, c2)` | YC-22 | Unit | |
-| AC-03 | Chính | Đã lưu `(g1, c1)` với kết quả `{ ok: true }` ở `stateVersion` 12 | Lưu lại `(g1, c1)` với ảnh chụp khác | Không ghi gì; trả kết quả cũ `{ ok: true }`; `games.state_version` vẫn 12 | YC-22, BR-02 | Unit | |
-| AC-04 | Chính | `games` có `g1` đang chơi, `g2` đã kết thúc (`phase` = `ended`), `g3` lưu bằng `save_version` cũ | Máy chủ bật lại, gọi `loadUnfinished()` | Trả đúng `g1`; `g2` không khôi phục; `g3` bỏ qua, log "Bỏ qua ván g3: bản lưu 0, cần 1" | YC-22 | Unit | |
-| AC-05 | Chính | Hai trình duyệt, PostgreSQL bằng Docker, ván đang chơi vài vòng (có nhà, thế chấp, thẻ) | Tắt máy chủ, bật lại, mở lại `?name=Kinh` và `?name=Muc` | Hai trang thấy đúng CR, chủ lô, cấp nhà, lượt, `stateVersion` như trước khi tắt; người tới lượt tung tiếp được | YC-22 | Tay | |
-| AC-06 | Trạng thái | PostgreSQL ngừng giữa ván | Kính gửi `roll` | `reason` = `save-failed`; state về đúng ảnh chụp đã lưu gần nhất; không ai thấy xúc xắc của lần tung đó | YC-22 | Không (Demo) | |
-| AC-07 | Trạng thái | Lệnh `c1` đã lưu, máy chủ bật lại | Trang gửi lại `c1` | Trả kết quả cũ kèm `duplicate: true`; CR không đổi | BR-02 | Không (Demo) | |
-| AC-08 | Trạng thái | Tắt máy chủ khi đấu giá ô 06 đang chạy, Mực đã bỏ giá kín 120 | Bật lại | Đấu giá còn đủ 20 giây kể từ lúc khôi phục; giá 120 của Mực vẫn tính, không lộ ra state công khai | YC-22, BR-07 | Không (Demo) | |
+| AC-01 | Chính | Ván đang chơi: Kính 1250 CR ở ô 08, Mực 1410 CR; ô 08 của Kính cấp 2; ô 11 thế chấp; bộ thẻ còn 4 lá theo thứ tự đã xáo; Kính giữ `pass-1`; đấu giá ô 06 có giá kín Mực 120; đề nghị giao dịch đang chờ; Kính nợ Mực 60 CR | `encodeSave` rồi `decodeSave` | Ván giải mã bằng đúng ván ban đầu ở mọi trường (tiền, vị trí, chủ lô, cấp, thế chấp, kho, thẻ, nợ, đấu giá kèm giá kín, giao dịch, `stateVersion`, lượt, bước, `afterDebt`, tung tiếp) | YC-22 | Unit | Pass (22-12-2026) |
+| AC-02 | Chính | Bảng trống | Lưu lệnh `c1` của ván `g1` ở `stateVersion` 12, rồi `c2` ở 13 | `games` có một dòng `g1`, `state_version` = 13, ảnh chụp là bản của `c2`; `commands` có hai dòng `(g1, c1)`, `(g1, c2)` | YC-22 | Unit | Pass (22-12-2026) |
+| AC-03 | Chính | Đã lưu `(g1, c1)` với kết quả `{ ok: true }` ở `stateVersion` 12 | Lưu lại `(g1, c1)` với ảnh chụp khác | Không ghi gì; trả kết quả cũ `{ ok: true }`; `games.state_version` vẫn 12 | YC-22, BR-02 | Unit | Pass (22-12-2026) |
+| AC-04 | Chính | `games` có `g1` đang chơi, `g2` đã kết thúc (`phase` = `ended`), `g3` lưu bằng `save_version` cũ | Máy chủ bật lại, gọi `loadUnfinished()` | Trả đúng `g1`; `g2` không khôi phục; `g3` bỏ qua, log "Bỏ qua ván g3: bản lưu 0, cần 1" | YC-22 | Unit | Pass (22-12-2026) |
+| AC-05 | Chính | Hai trình duyệt, PostgreSQL bằng Docker, ván đang chơi vài vòng (có nhà, thế chấp, thẻ) | Tắt máy chủ, bật lại, mở lại `?name=Kinh` và `?name=Muc` | Hai trang thấy đúng CR, chủ lô, cấp nhà, lượt, `stateVersion` như trước khi tắt; người tới lượt tung tiếp được | YC-22 | Tay | Pass (22-12-2026) |
+| AC-06 | Trạng thái | PostgreSQL ngừng giữa ván | Kính gửi `roll` | `reason` = `save-failed`; state về đúng ảnh chụp đã lưu gần nhất; không ai thấy xúc xắc của lần tung đó | YC-22 | Không (Demo) | Pass (22-12-2026) |
+| AC-07 | Trạng thái | Lệnh `c1` đã lưu, máy chủ bật lại | Trang gửi lại `c1` | Trả kết quả cũ kèm `duplicate: true`; CR không đổi | BR-02 | Không (Demo) | Pass (22-12-2026) |
+| AC-08 | Trạng thái | Tắt máy chủ khi đấu giá ô 06 đang chạy, Mực đã bỏ giá kín 120 | Bật lại | Đấu giá còn đủ 20 giây kể từ lúc khôi phục; giá 120 của Mực vẫn tính, không lộ ra state công khai | YC-22, BR-07 | Không (Demo) | Pass (22-12-2026) |
 | AC-09 | Trạng thái | Tắt máy chủ khi đề nghị giao dịch đang chờ | Bật lại | Đề nghị còn đủ 30 giây kể từ lúc khôi phục; người được đề nghị đồng ý được | YC-22 | Không (Demo) | |
 | AC-10 | Trạng thái | Đấu giá hoặc đề nghị giao dịch hết giờ | Hẹn giờ chạy | Kết quả chốt cũng được lưu như một lệnh trước khi phát | YC-22 | Không (Demo) | |
-| AC-11 | Quyền | Ván `g1` đã khôi phục, ghế Kinh và Muc đang mất kết nối | Trang `?name=Tom` vào | Bị từ chối `no-seat`; trang tự tạo phòng mới, không chiếm ghế nào của `g1` | [Suy luận] | Không (Demo) | |
-| AC-12 | Quyền | Ván `g1` đã khôi phục, Kinh đã vào lại | Trang thứ hai `?name=Kinh` vào | Bị từ chối `seat-taken`; trang tự tạo phòng mới | [Suy luận] | Không (Demo) | |
-| AC-13 | Trạng thái | Kinh vào lại ghế đã khôi phục | Trang nhận tin `seat` | Trang dùng mã ghế cũ làm "mình": bảng người chơi đánh dấu đúng Kinh, nút tung bật khi tới lượt Kinh | YC-22 | Không (Demo) | |
-| AC-14 | Trạng thái | Ván đã khôi phục, mới Kinh vào lại | Tới lượt Mực | Lượt chờ Mực vào lại; không ai bị phá sản, không tự bỏ lượt | BR-06 | Không (Demo) | |
-| AC-15 | Trạng thái | Không đặt `DATABASE_URL` | Bật máy chủ, chơi một ván | Chạy như trước CN-10, không lưu; log "Không lưu ván: thiếu DATABASE_URL"; e2e vẫn qua | [Suy luận] | Không (Demo) | |
+| AC-11 | Quyền | Ván `g1` đã khôi phục, ghế Kinh và Muc đang mất kết nối | Trang `?name=Tom` vào | Bị từ chối `no-seat`; trang tự tạo phòng mới, không chiếm ghế nào của `g1` | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
+| AC-12 | Quyền | Ván `g1` đã khôi phục, Kinh đã vào lại | Trang thứ hai `?name=Kinh` vào | Bị từ chối `seat-taken`; trang tự tạo phòng mới | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
+| AC-13 | Trạng thái | Kinh vào lại ghế đã khôi phục | Trang nhận tin `seat` | Trang dùng mã ghế cũ làm "mình": bảng người chơi đánh dấu đúng Kinh, nút tung bật khi tới lượt Kinh | YC-22 | Không (Demo) | Pass (22-12-2026) |
+| AC-14 | Trạng thái | Ván đã khôi phục, mới Kinh vào lại | Tới lượt Mực | Lượt chờ Mực vào lại; không ai bị phá sản, không tự bỏ lượt | BR-06 | Không (Demo) | Pass (22-12-2026) |
+| AC-15 | Trạng thái | Không đặt `DATABASE_URL` | Bật máy chủ, chơi một ván | Chạy như trước CN-10, không lưu; log "Không lưu ván: thiếu DATABASE_URL"; e2e vẫn qua | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
 | AC-16 | Trạng thái | Phòng đang chọn người đi trước | Máy chủ tắt rồi bật | Phòng đó không khôi phục; người chơi vào phòng mới | [Suy luận] | Không (Demo) | |
 | AC-17 | Trạng thái | Ván kết thúc (`winner` có giá trị) | Lưu lệnh cuối | `games.phase` = `ended`; lần bật sau không khôi phục ván này | YC-22, YC-01 | Không (Demo) | |
-| AC-18 | Ngoại lệ | Đã khôi phục | Đọc state công khai trên trình duyệt | Không có thứ tự bộ thẻ, giá kín, `afterDebt`; bản lưu không bao giờ gửi cho trình duyệt | BR-07 | Không (Demo) | |
+| AC-18 | Ngoại lệ | Đã khôi phục | Đọc state công khai trên trình duyệt | Không có thứ tự bộ thẻ, giá kín, `afterDebt`; bản lưu không bao giờ gửi cho trình duyệt | BR-07 | Không (Demo) | Pass (22-12-2026) |
 
 **Kiểm tay** (chỉ AC có "Kiểm bằng" là `Tay`):
 - AC-05: 2 người, Edge; `docker compose up -d db`, đặt `DATABASE_URL`; các bước 1. `pnpm dev:server`, `pnpm dev:web`, mở `?name=Kinh` và `?name=Muc`, chơi tới khi có lô, nhà, thế chấp, thẻ. 2. Chụp hai trang. 3. Dừng máy chủ (Ctrl+C), bật lại. 4. Tải lại hai trang. 5. So với ảnh trước khi tắt; người tới lượt tung một lần. Bằng chứng: hai cặp ảnh trước/sau và `stateVersion` trên trang.
@@ -135,6 +135,7 @@ type SaveData = {
   saveVersion: 1
   gameId: string
   state: GameSnapshot                 // toàn bộ state công khai
+  seatOrder: string[]                 // thứ tự ghế; jsonb không giữ thứ tự khoá
   deck: Deck                          // thứ tự bộ thẻ còn lại
   bids: Record<string, number>        // giá kín vòng đấu giá đang chạy
   afterDebt: AfterDebt | null
@@ -218,3 +219,4 @@ Phạm vi ảnh hưởng
 
 ## 9. Lịch sử thay đổi
 - 22-12-2026: Tạo spec. Người dùng chốt 4 quyết định ở mục 7 (Docker cục bộ, ảnh chụp mỗi lệnh, đếm lại đủ giờ, lấy ghế theo tên).
+- 22-12-2026: Pass AC-01 → 08, 11 → 15, 18 (test Unit, chạy thử 2 client với PostgreSQL Docker: tắt bật máy chủ, tắt PostgreSQL giữa ván; kiểm tay AC-05 trên hai trang Edge). Chưa thấy khi chạy: AC-09 (khôi phục khi có đề nghị giao dịch chờ), AC-10 (hẹn giờ chốt rồi lưu), AC-16 (phòng đang chọn thứ tự không khôi phục), AC-17 (ván kết thúc không khôi phục; phần đọc có AC-04). Bản lưu thêm `seatOrder` vì PostgreSQL `jsonb` không giữ thứ tự khoá.
