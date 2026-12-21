@@ -102,7 +102,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-04 | Thu tiền thuê lô và phà | YC-09, YC-10 | CN-03 | A | chuc-nang/CN-04-thu-tien-thue-lo-va-pha/spec.md |
 | CN-05 | Xây nhà và khách sạn | YC-11, YC-13 | CN-04 | A | chuc-nang/CN-05-xay-nha-va-khach-san/spec.md |
 | CN-06 | Mất tín hiệu (tạm giam) | YC-14, YC-15 | CN-02, CN-04 | A | chuc-nang/CN-06-mat-tin-hieu-tam-giam/spec.md |
-| CN-07 | Thẻ sự kiện và phí hạ tầng | YC-16, YC-17 | CN-05, CN-06 | A | |
+| CN-07 | Thẻ sự kiện và phí hạ tầng | YC-16, YC-17 | CN-04, CN-05, CN-06 | A | chuc-nang/CN-07-the-su-kien-va-phi-ha-tang/spec.md |
 | CN-08 | Trả nợ, thế chấp, phá sản và kết thúc ván | YC-01, YC-19, YC-20 | CN-05 | A | |
 | CN-09 | Giao dịch giữa người chơi | YC-18 | CN-05 | A | |
 | CN-10 | Lưu ván và khôi phục sau khởi động lại | YC-22 | CN-08 | B | |
@@ -156,8 +156,8 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 | Q-01 | Bảng giá 15 lô và 2 phà (giá mua, thuê từ 0 nhà tới khách sạn, phí xây, giá thế chấp) lấy thế nào? A: bạn tự đặt; B: theo tỷ lệ bản C1009 rút về 5 khu, khu 1 rẻ nhất; C: Claude lập theo B rồi bạn duyệt. Đề xuất: C | Thiết kế chưa có bảng giá; mua, thuê, xây, nợ đều cần | — | Một phần (21-12-2026): C cho giá mua (spec CN-03 BR-CN03-01), thuê lô chưa có nhà (spec CN-04 BR-CN04-01), phí xây và thuê có nhà (spec CN-05 BR-CN05-01, -02). Giá thế chấp còn chờ |
 | Q-02 | Đủ cả khu mà chưa có nhà thì thuê tăng bao nhiêu? A: ×2 như C1009; B: ×1,5. Đề xuất: A | YC-09 nói "tăng" nhưng không nói bao nhiêu | — | A (21-12-2026): gấp đôi |
 | Q-03 | Thuê phà: A: 50 CR khi có 1 phà, 100 CR khi có 2; B: 25 / 50. Giá mua phà 200 CR. Đề xuất: A | Bản đồ chỉ có 2 phà, không dùng được bảng 4 ga | — | A (21-12-2026): giá mua phà 200 CR (spec CN-03); thuê 50 / 100 CR (spec CN-04) |
-| Q-04 | Phí hạ tầng ở ô 15 là bao nhiêu? A: 100 CR cố định; B: 10% tiền mặt; C: 20 CR mỗi nhà, 50 CR mỗi khách sạn. Đề xuất: A | YC-17 không có con số | — | |
-| Q-05 | Bộ thẻ có bao nhiêu lá? A: chỉ 3 lá mẫu, mỗi lá 2 bản (6 lá), hết thì xáo lại; B: viết thêm tới 12 lá. Đề xuất: A cho bản thử | YC-16 chỉ có 3 lá mẫu | — | |
+| Q-04 | Phí hạ tầng ở ô 15 là bao nhiêu? A: 100 CR cố định; B: 10% tiền mặt; C: 20 CR mỗi nhà, 50 CR mỗi khách sạn. Đề xuất: A | YC-17 không có con số | — | A (21-12-2026): 100 CR cố định (spec CN-07) |
+| Q-05 | Bộ thẻ có bao nhiêu lá? A: chỉ 3 lá mẫu, mỗi lá 2 bản (6 lá), hết thì xáo lại; B: viết thêm tới 12 lá. Đề xuất: A cho bản thử | YC-16 chỉ có 3 lá mẫu | — | A (21-12-2026): 3 lá mẫu × 2 bản, hết thì xáo lại (spec CN-07) |
 | Q-06 | Đấu giá kín: giá tối thiểu và thời gian bỏ giá? A: tối thiểu 10 CR, 20 giây, hết giờ tính là bỏ qua; B: không giới hạn thời gian, chờ đủ người. Đề xuất: A | Không có giờ thì một người làm treo đấu giá | — | A (21-12-2026): 10 CR, 20 giây, hết giờ tính bỏ qua |
 | Q-07 | Tung chọn người đi trước mà nhiều người cùng tổng cao nhất? A: chỉ những người đó tung lại; B: theo thứ tự vào phòng. Đề xuất: A | YC-05 không nói trường hợp bằng nhau | — | |
 | Q-08 | Xây, bán, thế chấp, chuộc, đề nghị giao dịch: A: chỉ trong lượt mình (và khi đang trả nợ); B: bất kỳ lúc nào. Đề xuất: A | C1009 cho làm bất kỳ lúc nào, nhưng qua mạng dễ tranh chấp thứ tự lệnh | — | A (21-12-2026): trong lượt mình, chốt khi lập spec CN-05 |
@@ -190,6 +190,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 21-12-2026: Trả lời Q-02 (A), Q-03 (A, thuê phà) và thêm phần thuê lô chưa có nhà của Q-01 khi lập spec CN-04; đúng phương án đề xuất nên không phải đổi yêu cầu.
 - 21-12-2026: Trả lời Q-08 (A), Q-09 (A) và thêm phí xây, thuê có nhà của Q-01 khi lập spec CN-05; đúng phương án đề xuất nên không phải đổi yêu cầu.
 - 21-12-2026: Lập spec CN-06; thêm CN-04 vào cột Phụ thuộc của CN-06 (lần trượt thứ ba thiếu tiền trả theo cách thu thuê của CN-04).
+- 21-12-2026: Trả lời Q-04 (A), Q-05 (A) khi lập spec CN-07, đúng phương án đề xuất nên không phải đổi yêu cầu; thêm CN-04 vào cột Phụ thuộc của CN-07 (thiếu tiền trả theo cách thu thuê).
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
