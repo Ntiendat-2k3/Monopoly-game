@@ -97,9 +97,9 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 **Interfaces:**
 - Tạo ra: `PROTOCOL_VERSION = 6`; người chơi trong `GameSnapshot` thêm `signalTries: number`; `SignalSnapshot = { player: string; reason: 'transfer' | 'triple-double' | 'paid' | 'double' | 'failed' | 'forced'; tries: number; paid: number; fee: number }`; `GameSnapshot.lastSignal: SignalSnapshot`.
 
-- [ ] **Bước 1: Viết code.** Các kiểu trên; lệnh `payJail` đã có.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm --filter @benden/protocol typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Commit.** `CN-06 P2.1: giao thức bản 6 (signalTries, lastSignal)`.
+- [x] **Bước 1: Viết code.** Các kiểu trên; lệnh `payJail` đã có.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm --filter @benden/protocol typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Commit.** `CN-06 P2.1: giao thức bản 6 (signalTries, lastSignal)`.
 
 ### Task P2.2: Trả phí và tung khi Mất tín hiệu ở máy chủ
 **Phủ:** — (AC-01 → 05, 07 → 18 phía máy chủ)
@@ -111,10 +111,10 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 - Dùng: `takeRoll` có `reason` và `payToLeave`, `rollWhileLost`, `SIGNAL_FEE` (P1.1); kiểu P2.1.
 - Tạo ra: `PlayerState.signalTries = t.uint8()`; schema con `SignalState { player: t.string(), reason: t.string(), tries: t.uint8(), paid: t.uint32(), fee: t.uint32() }`, `GameState.lastSignal` khởi tạo `player` rỗng; message `payJail` (`hasBase(payload, 'payJail')`).
 
-- [ ] **Bước 1: Viết code.** Bỏ dòng tạm xoá `signalLost` ở `roll`. `roll`: đang Mất tín hiệu thì `rollWhileLost`; chưa ra thì ghi `lastSignal` 'failed', `signalTries`, sang `end`; ra thì ghi `lastSignal` ('double' / 'forced'), `doubles` 0, `rollAgainAfterDecision` false, rồi xử lý ô như lần tung thường (bước mua, thu thuê, ô 22 qua cùng nhánh). Lần tung thường có `reason` từ `takeRoll` thì ghi `lastSignal` ('transfer' / 'triple-double'), `signalTries` 0. `payJail`: `checkTurn` → `pendingDecision` → bước khác `roll` thì `must-end-turn` → không Mất tín hiệu thì `not-signal-lost` → `payToLeave`; đạt thì trừ CR, bỏ Mất tín hiệu, `signalTries` 0, `lastSignal` 'paid', `stateVersion++`. Nên tách phần "xử lý ô sau khi đi" của `roll` thành một hàm dùng chung cho cả hai nhánh.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Chạy thử với hai client.** Script tạm trong `apps/web`, chạy bằng `../server/node_modules/.bin/tsx` (xoá sau khi chạy), máy chủ `pnpm --filter @benden/server start`: chơi nhiều lượt (mua mọi thứ, bỏ qua đấu giá) tới khi gặp đủ các lần vào ô 09 (ô 22, đôi lần ba); ở các lần Mất tín hiệu, xen kẽ trả phí và tung. Kiểm mỗi lần: vị trí, CR, `signalLost`, `signalTries`, `lastSignal`, `turnStep` theo Global Constraints; `payJail` khi không Mất tín hiệu → `not-signal-lost`, sau khi tung trượt → `must-end-turn`, người khác gửi → `not-your-turn`, gửi trùng chỉ trừ một lần; người Mất tín hiệu vẫn được thu thuê và xây (nếu đủ khu). Mong đợi: mọi mục đạt; chờ ~150 ms sau mỗi `commandResult` trước khi đọc state.
-- [ ] **Bước 4: Commit.** `CN-06 P2.2: trả phí và tung khi Mất tín hiệu ở máy chủ`.
+- [x] **Bước 1: Viết code.** Bỏ dòng tạm xoá `signalLost` ở `roll`. `roll`: đang Mất tín hiệu thì `rollWhileLost`; chưa ra thì ghi `lastSignal` 'failed', `signalTries`, sang `end`; ra thì ghi `lastSignal` ('double' / 'forced'), `doubles` 0, `rollAgainAfterDecision` false, rồi xử lý ô như lần tung thường (bước mua, thu thuê, ô 22 qua cùng nhánh). Lần tung thường có `reason` từ `takeRoll` thì ghi `lastSignal` ('transfer' / 'triple-double'), `signalTries` 0. `payJail`: `checkTurn` → `pendingDecision` → bước khác `roll` thì `must-end-turn` → không Mất tín hiệu thì `not-signal-lost` → `payToLeave`; đạt thì trừ CR, bỏ Mất tín hiệu, `signalTries` 0, `lastSignal` 'paid', `stateVersion++`. Nên tách phần "xử lý ô sau khi đi" của `roll` thành một hàm dùng chung cho cả hai nhánh.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Chạy thử với hai client.** Script tạm trong `apps/web`, chạy bằng `../server/node_modules/.bin/tsx` (xoá sau khi chạy), máy chủ `pnpm --filter @benden/server start`: chơi nhiều lượt (mua mọi thứ, bỏ qua đấu giá) tới khi gặp đủ các lần vào ô 09 (ô 22, đôi lần ba); ở các lần Mất tín hiệu, xen kẽ trả phí và tung. Kiểm mỗi lần: vị trí, CR, `signalLost`, `signalTries`, `lastSignal`, `turnStep` theo Global Constraints; `payJail` khi không Mất tín hiệu → `not-signal-lost`, sau khi tung trượt → `must-end-turn`, người khác gửi → `not-your-turn`, gửi trùng chỉ trừ một lần; người Mất tín hiệu vẫn được thu thuê và xây (nếu đủ khu). Mong đợi: mọi mục đạt; chờ ~150 ms sau mỗi `commandResult` trước khi đọc state.
+- [x] **Bước 4: Commit.** `CN-06 P2.2: trả phí và tung khi Mất tín hiệu ở máy chủ`.
 
 Cuối phase: `pnpm typecheck` và `pnpm build`; `pnpm --filter @benden/web e2e` (e2e cũ vẫn xanh khi có người Mất tín hiệu).
 

@@ -8,6 +8,9 @@ import {
   START_CREDITS,
   auctionPriority,
   checkBuild,
+  payToLeave,
+  rollWhileLost,
+  SIGNAL_FEE,
   payRent,
   priceOf,
   purchase,
@@ -45,6 +48,7 @@ export const PlayerState = schema(
     mustReroll: t.boolean(),
     doubles: t.uint8(),
     signalLost: t.boolean(),
+    signalTries: t.uint8(),
   },
   'PlayerState',
 )
@@ -97,6 +101,13 @@ export type RentState = SchemaType<typeof RentState>
 export const BankState = schema({ houses: t.uint8(), hotels: t.uint8() }, 'BankState')
 export type BankState = SchemaType<typeof BankState>
 
+/** Lần vào hay ra Mất tín hiệu gần nhất (CN-06); `player` rỗng là chưa có. */
+export const SignalState = schema(
+  { player: t.string(), reason: t.string(), tries: t.uint8(), paid: t.uint32(), fee: t.uint32() },
+  'SignalState',
+)
+export type SignalState = SchemaType<typeof SignalState>
+
 export const GameState = schema(
   {
     protocolVersion: t.uint16(),
@@ -114,6 +125,7 @@ export const GameState = schema(
     /** Mã ô → cấp 1–5; thiếu khoá là cấp 0 (CN-05). */
     levels: t.map('uint8'),
     bank: t.ref(BankState),
+    lastSignal: t.ref(SignalState),
   },
   'GameState',
 )
@@ -177,6 +189,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     lastRent: new RentState({ tile: -1, payer: '', owner: '', rent: 0, paid: 0, doubled: false, ferries: 0, level: 0 }),
     levels: new MapSchema<number>(),
     bank: new BankState({ houses: BANK_HOUSES, hotels: BANK_HOTELS }),
+    lastSignal: new SignalState({ player: '', reason: '', tries: 0, paid: 0, fee: 0 }),
   })
 
   /** Kết quả của các lệnh đã xử lý, theo mã lệnh (BR-02). */
@@ -202,6 +215,8 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.handle(client, payload, isBid(payload), (cmd) => this.submitBid(client, cmd as BidCommand)),
     passBid: (client: Client, payload: unknown) =>
       this.handle(client, payload, isPassBid(payload), (cmd) => this.submitBid(client, cmd as PassBidCommand)),
+    payJail: (client: Client, payload: unknown) =>
+      this.handle(client, payload, hasBase(payload, 'payJail'), (cmd) => this.payJail(client, cmd)),
     build: (client: Client, payload: unknown) =>
       this.handle(client, payload, isBuild(payload), (cmd) => this.build(client, cmd as BuildCommand)),
   }
@@ -304,27 +319,89 @@ export class GameRoom extends Room<{ state: GameState }> {
     const player = this.state.players.get(client.sessionId)
     if (!player) return { ok: false, reason: 'no-seat' }
 
-    // Tạm tới CN-06: người Mất tín hiệu tung như thường và trạng thái được xoá.
-    player.signalLost = false
     const dice: Dice = [rollDie(), rollDie()]
-    const r = takeRoll(player, dice)
-    player.position = r.position
-    player.credits = r.credits
-    player.doubles = r.doubles
-    player.signalLost = r.signalLost
     this.setLastRoll(dice)
-
-    this.rollAgainAfterDecision = r.rollAgain
-    // Lương đã cộng trong takeRoll, nên trả thuê sau lương. Lần đôi thứ ba vào ô 09: không xét gì.
-    const owner = this.state.owners.get(String(r.position))
-    const forSale = !r.signalLost && priceOf(r.position) !== null && owner === undefined
-    if (forSale) this.state.turnStep = 'buy' satisfies TurnStep
+    if (player.signalLost) this.rollWhileLost(client.sessionId, player, dice)
     else {
-      if (!r.signalLost && owner !== undefined && owner !== client.sessionId) this.collectRent(client.sessionId, r.position)
-      this.finishLanding()
+      const r = takeRoll(player, dice)
+      player.position = r.position
+      player.credits = r.credits
+      player.doubles = r.doubles
+      if (r.signalLost) {
+        // Đứng ô 22 hay đôi lần thứ ba: vào ô 09, hết lượt, không xét ô (BR-CN06-02).
+        this.enterSignalLost(client.sessionId, player, r.reason ?? 'transfer')
+      } else {
+        this.rollAgainAfterDecision = r.rollAgain
+        this.resolveLanding(client.sessionId, r.position)
+      }
     }
     this.state.stateVersion++
     return { ok: true }
+  }
+
+  /** Xử lý ô vừa đứng sau khi đi: chào mua lô vô chủ, hoặc thu thuê rồi xong ô. Lương đã cộng trước. */
+  private resolveLanding(playerId: string, tile: number) {
+    const owner = this.state.owners.get(String(tile))
+    if (priceOf(tile) !== null && owner === undefined) {
+      this.state.turnStep = 'buy' satisfies TurnStep
+      return
+    }
+    if (owner !== undefined && owner !== playerId) this.collectRent(playerId, tile)
+    this.finishLanding()
+  }
+
+  // ---------- Mất tín hiệu (CN-06) ----------
+
+  private enterSignalLost(playerId: string, player: PlayerState, reason: 'transfer' | 'triple-double') {
+    player.signalLost = true
+    player.signalTries = 0
+    this.rollAgainAfterDecision = false
+    this.setLastSignal(playerId, reason, 0, 0, 0)
+    this.state.turnStep = 'end' satisfies TurnStep
+  }
+
+  /** Tung khi Mất tín hiệu: ra đôi hay trượt lần 3 thì đi và xử lý ô, không tung tiếp; trượt lần 1, 2 thì hết lượt. */
+  private rollWhileLost(playerId: string, player: PlayerState, dice: Dice) {
+    const r = rollWhileLost({ position: player.position, credits: player.credits, tries: player.signalTries }, dice)
+    player.credits = r.credits
+    player.signalTries = r.tries
+    player.doubles = 0
+    this.rollAgainAfterDecision = false
+    if (!r.released) {
+      this.setLastSignal(playerId, 'failed', r.tries, 0, 0)
+      this.state.turnStep = 'end' satisfies TurnStep
+      return
+    }
+    player.signalLost = false
+    player.position = r.position
+    this.setLastSignal(playerId, r.reason, 0, r.paid, r.reason === 'forced' ? SIGNAL_FEE : 0)
+    this.resolveLanding(playerId, r.position)
+  }
+
+  private payJail(client: Client, cmd: Command): Result {
+    const denied = this.checkTurn(client, cmd) ?? this.pendingDecision()
+    if (denied) return denied
+    if (this.state.turnStep !== 'roll') return { ok: false, reason: 'must-end-turn' }
+    const player = this.state.players.get(client.sessionId)
+    if (!player) return { ok: false, reason: 'no-seat' }
+    if (!player.signalLost) return { ok: false, reason: 'not-signal-lost' }
+    const r = payToLeave(player.credits)
+    if (!r.ok) return { ok: false, reason: r.reason }
+    player.credits = r.credits
+    player.signalLost = false
+    player.signalTries = 0
+    this.setLastSignal(client.sessionId, 'paid', 0, SIGNAL_FEE, SIGNAL_FEE)
+    this.state.stateVersion++
+    return { ok: true }
+  }
+
+  private setLastSignal(player: string, reason: string, tries: number, paid: number, fee: number) {
+    const s = this.state.lastSignal
+    s.player = player
+    s.reason = reason
+    s.tries = tries
+    s.paid = paid
+    s.fee = fee
   }
 
   /** Máy chủ tự thu thuê: trừ người đứng (thiếu thì trả hết số đang có), cộng chủ (BR-CN04-04, -05). */
@@ -546,6 +623,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         mustReroll: tieRunning,
         doubles: 0,
         signalLost: false,
+        signalTries: 0,
       }),
     )
     this.state.stateVersion++
