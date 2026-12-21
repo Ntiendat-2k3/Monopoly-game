@@ -53,11 +53,11 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi ch
 - Dùng: `BOARD`, `lotsIn` (`board.ts`); `Levels`, `levelOf` (`build.ts`); `Owners` (`rent.ts`); `Mortgaged` (`debt.ts`); `cardKind` (`cards.ts`).
 - Tạo ra: `type TradeSide = { tiles: number[]; credits: number; cards: string[] }`; `type TradeOffer = { from: string; to: string; give: TradeSide; get: TradeSide }`; `type TradeAssets = { owners: Owners; levels: Levels; credits: Readonly<Record<string, number>>; cards: Readonly<Record<string, readonly string[]>>; active: readonly string[] }`; `checkTrade(offer: TradeOffer, a: TradeAssets): { ok: true } | { ok: false; reason: 'bad-trade' | 'not-owner' | 'has-buildings' | 'no-card' | 'not-enough-credits' }`; `applyTrade(offer: TradeOffer, a: TradeAssets): { owners: Record<string, string>; credits: Record<string, number>; cards: Record<string, string[]> }` (không kiểm, không đổi `levels`, `mortgaged`).
 
-- [ ] **Bước 1: Viết code.** Theo Global Constraints. `bad-trade` khi `from === to`, `to` không trong `active`, hai bên đều rỗng, ô trùng trong cả đề nghị, ô ngoài 0–23 hay không mua được, CR không phải số nguyên ≥ 0, thẻ không phải Thẻ thông hành hay trùng.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm --filter @benden/rules typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Viết test luồng chính.** Thay sáu dòng todo AC-01 → AC-06 bằng test thật, giá trị theo Then (AC-01: ô 08 của `muc`, ô 06 của `kinh`, CR 150 / 150; AC-03: `mortgaged` không đổi vì `applyTrade` không đụng; AC-04: thẻ sang `muc`, Kính +20, Mực −20).
-- [ ] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm --filter @benden/rules exec vitest run src/trade.test.ts`. Mong đợi: PASS.
-- [ ] **Bước 5: Commit.** `CN-09 P1.1: kiểm và áp đề nghị giao dịch`, thân `Phủ: AC-01, AC-02, AC-03, AC-04, AC-05, AC-06`.
+- [x] **Bước 1: Viết code.** Theo Global Constraints. `bad-trade` khi `from === to`, `to` không trong `active`, hai bên đều rỗng, ô trùng trong cả đề nghị, ô ngoài 0–23 hay không mua được, CR không phải số nguyên ≥ 0, thẻ không phải Thẻ thông hành hay trùng.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm --filter @benden/rules typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Viết test luồng chính.** Thay sáu dòng todo AC-01 → AC-06 bằng test thật, giá trị theo Then (AC-01: ô 08 của `muc`, ô 06 của `kinh`, CR 150 / 150; AC-03: `mortgaged` không đổi vì `applyTrade` không đụng; AC-04: thẻ sang `muc`, Kính +20, Mực −20).
+- [x] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm --filter @benden/rules exec vitest run src/trade.test.ts`. Mong đợi: PASS.
+- [x] **Bước 5: Commit.** `CN-09 P1.1: kiểm và áp đề nghị giao dịch`, thân `Phủ: AC-01, AC-02, AC-03, AC-04, AC-05, AC-06`.
 
 Cuối phase: `pnpm typecheck` và `pnpm build`.
 
