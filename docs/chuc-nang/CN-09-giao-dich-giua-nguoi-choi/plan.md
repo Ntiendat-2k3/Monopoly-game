@@ -105,9 +105,9 @@ Cuối phase: `pnpm typecheck`, `pnpm build`, `pnpm --filter @benden/web e2e`.
 - Dùng: `snapshot.trade`, `snapshot.lastTrade` (P2.1); `checkTrade` (P1.1).
 - Tạo ra: `useGame()` trả thêm `proposeTrade(offer)`, `acceptTrade(id)`, `declineTrade(id)`, `cancelTrade(id)`; component `TradePanel` trong `App.tsx`.
 
-- [ ] **Bước 1: Viết code.** Chữ và `data-testid` theo Global Constraints và mục 5 của spec. `TradePanel` hiện khi tới lượt mình, bước `roll`, `end`, `debt`, không có đề nghị chờ; ô thuộc khu còn công trình tắt kèm "Khu còn nhà"; nút gửi tắt kèm lý do khi `checkTrade` không đạt. Đồng hồ đếm theo `trade.deadline`.
-- [ ] **Bước 2: Typecheck và build.** Lệnh: `pnpm typecheck` rồi `pnpm build`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Commit.** `CN-09 P3.1: mục Giao dịch, dòng đề nghị và kết quả`.
+- [x] **Bước 1: Viết code.** Chữ và `data-testid` theo Global Constraints và mục 5 của spec. `TradePanel` hiện khi tới lượt mình, bước `roll`, `end`, `debt`, không có đề nghị chờ; ô thuộc khu còn công trình tắt kèm "Khu còn nhà"; nút gửi tắt kèm lý do khi `checkTrade` không đạt. Đồng hồ đếm theo `trade.deadline`.
+- [x] **Bước 2: Typecheck và build.** Lệnh: `pnpm typecheck` rồi `pnpm build`. Mong đợi: không lỗi.
+- [x] **Bước 3: Commit.** `CN-09 P3.1: mục Giao dịch, dòng đề nghị và kết quả`.
 
 ### Task P3.2: Kiểm tay luồng chính
 **Phủ:** AC-07

@@ -7,6 +7,7 @@ import {
   type CommandBase,
   type CommandResult,
   type GameSnapshot,
+  type TradeSideCommand,
 } from '@benden/protocol'
 
 const SERVER_URL = import.meta.env.VITE_SERVER_URL ?? `http://${location.hostname}:2567`
@@ -120,6 +121,13 @@ export function useGame(name: string) {
   const mortgage = useCallback((tile: number) => connection.send('mortgage', { tile }), [])
   const unmortgage = useCallback((tile: number) => connection.send('unmortgage', { tile }), [])
   const sellBuilding = useCallback((tile: number) => connection.send('sellBuilding', { tile }), [])
+  const proposeTrade = useCallback(
+    (offer: { to: string; give: TradeSideCommand; get: TradeSideCommand }) => connection.send('proposeTrade', offer),
+    [],
+  )
+  const acceptTrade = useCallback((tradeId: string) => connection.send('acceptTrade', { tradeId }), [])
+  const declineTrade = useCallback((tradeId: string) => connection.send('declineTrade', { tradeId }), [])
+  const cancelTrade = useCallback((tradeId: string) => connection.send('cancelTrade', { tradeId }), [])
   return {
     status: connection.status,
     snapshot: connection.snapshot,
@@ -138,5 +146,9 @@ export function useGame(name: string) {
     mortgage,
     unmortgage,
     sellBuilding,
+    proposeTrade,
+    acceptTrade,
+    declineTrade,
+    cancelTrade,
   }
 }
