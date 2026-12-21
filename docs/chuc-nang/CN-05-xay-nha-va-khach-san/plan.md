@@ -48,9 +48,9 @@ Chế độ Demo: các mục dưới đây đều đã có AC `Không (Demo)`; k
 - Dùng: `BOARD`, `lotsIn`, `HOTEL_LEVEL`, `MAX_HOUSES_PER_LOT`; `Owners` ở `rent.ts`.
 - Tạo ra: lô thêm `houseRent: readonly [number, number, number, number, number]`; `BUILD_COST: Record<DistrictId, number>`; trong `build.ts`: `type Levels = Readonly<Record<string, number>>`, `type Bank = { houses: number; hotels: number }`, `type BuildReason = 'not-a-lot' | 'not-owner' | 'need-district' | 'max-level' | 'uneven' | 'no-houses' | 'no-hotels' | 'not-enough-credits'`, `checkBuild(tileId: number, builder: string, credits: number, owners: Owners, levels: Levels, bank: Bank): { ok: true; cost: number; level: number; bank: Bank } | { ok: false; reason: BuildReason }`.
 
-- [ ] **Bước 1: Viết code.** Bảng theo Global Constraints. `checkBuild` kiểm đúng thứ tự `reason` ở Global Constraints; cấp thiếu khoá là 0; "xây đều" so với cấp nhỏ nhất của mọi lô trong khu; cấp 4 → 5 dùng kho khách sạn và trả 4 nhà.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Viết test luồng chính.** Thay hai dòng todo:
+- [x] **Bước 1: Viết code.** Bảng theo Global Constraints. `checkBuild` kiểm đúng thứ tự `reason` ở Global Constraints; cấp thiếu khoá là 0; "xây đều" so với cấp nhỏ nhất của mọi lô trong khu; cấp 4 → 5 dùng kho khách sạn và trả 4 nhà.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Viết test luồng chính.** Thay hai dòng todo:
 
 ```ts
 const KINH_DU_KHU = { '1': 'Kinh', '2': 'Kinh', '4': 'Kinh' }
@@ -65,9 +65,9 @@ it('CN-05/AC-02: cả khu cấp 4, xây ô 01 thì khách sạn, trả 50, kho 2
 })
 ```
 
-- [ ] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm test`. Mong đợi: PASS.
-- [ ] **Bước 5: Kiểm nhanh Review Focus 1–3** bằng `tsx` gọi `checkBuild` (không viết test, Demo): `{1:1}` xây 01 → `uneven`; `{1:5,2:4,4:4}` xây 02 → ok cấp 5; thiếu 04 → `need-district`; lô của Mực → `not-owner`; ô 06 → `not-a-lot`; kho `{0,12}` → `no-houses`; cả khu cấp 4, kho `{20,0}` → `no-hotels`; 40 CR → `not-enough-credits`.
-- [ ] **Bước 6: Commit.** `CN-05 P1.1: bảng phí, bảng thuê nhà, luật xây`, thân `Phủ: AC-01, AC-02`.
+- [x] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm test`. Mong đợi: PASS.
+- [x] **Bước 5: Kiểm nhanh Review Focus 1–3** bằng `tsx` gọi `checkBuild` (không viết test, Demo): `{1:1}` xây 01 → `uneven`; `{1:5,2:4,4:4}` xây 02 → ok cấp 5; thiếu 04 → `need-district`; lô của Mực → `not-owner`; ô 06 → `not-a-lot`; kho `{0,12}` → `no-houses`; cả khu cấp 4, kho `{20,0}` → `no-hotels`; 40 CR → `not-enough-credits`.
+- [x] **Bước 6: Commit.** `CN-05 P1.1: bảng phí, bảng thuê nhà, luật xây`, thân `Phủ: AC-01, AC-02`.
 
 ### Task P1.2: Thuê theo cấp
 **Phủ:** AC-03
