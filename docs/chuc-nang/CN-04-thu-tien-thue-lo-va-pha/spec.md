@@ -33,18 +33,18 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Mực chỉ có ô 02 Hẻm Ăng-ten trong khu Chợ Tín Hiệu; Kính 1.500 CR | Kính đứng ô 02 | Thuê 4 CR: Kính còn 1.496, Mực được cộng 4 | YC-09, Q-01 | Unit | |
-| AC-02 | Chính | Mực có đủ 01, 02, 04 (cả khu Chợ Tín Hiệu), chưa có nhà | Kính đứng ô 01 Sạp Linh Kiện | Thuê 4 CR (2 × 2) | YC-09, Q-02 | Unit | |
-| AC-03 | Chính | Mực có Phà Đông (06); lần sau Mực có cả 06 và 18 | Kính đứng ô 06 | Thuê 50 CR khi Mực có 1 phà; 100 CR khi Mực có 2 phà | YC-10, Q-03 | Unit | |
-| AC-04 | Chính | Hai trình duyệt Kính và Mực, mỗi bên mua mọi lô gặp được | Chơi tới khi một người đứng lô của người kia | Cả hai trang thấy `last-rent` cùng chữ "<người đứng> trả <chủ> <N> CR thuê <tên ô>"; dòng của chủ có tên ô đó trong `owned` | YC-09 | E2E | |
+| AC-01 | Chính | Mực chỉ có ô 02 Hẻm Ăng-ten trong khu Chợ Tín Hiệu; Kính 1.500 CR | Kính đứng ô 02 | Thuê 4 CR: Kính còn 1.496, Mực được cộng 4 | YC-09, Q-01 | Unit | Pass (21-12-2026) |
+| AC-02 | Chính | Mực có đủ 01, 02, 04 (cả khu Chợ Tín Hiệu), chưa có nhà | Kính đứng ô 01 Sạp Linh Kiện | Thuê 4 CR (2 × 2) | YC-09, Q-02 | Unit | Pass (21-12-2026) |
+| AC-03 | Chính | Mực có Phà Đông (06); lần sau Mực có cả 06 và 18 | Kính đứng ô 06 | Thuê 50 CR khi Mực có 1 phà; 100 CR khi Mực có 2 phà | YC-10, Q-03 | Unit | Pass (21-12-2026) |
+| AC-04 | Chính | Hai trình duyệt Kính và Mực, mỗi bên mua mọi lô gặp được | Chơi tới khi một người đứng lô của người kia | Cả hai trang thấy `last-rent` cùng chữ "<người đứng> trả <chủ> <N> CR thuê <tên ô>"; dòng của chủ có tên ô đó trong `owned` | YC-09 | E2E | Pass (21-12-2026) |
 | AC-05 | Ngoại lệ | Mực có đủ khu Thượng Tầng (19, 21, 23); Kính 30 CR | Kính đứng ô 23 Bến Bình Minh (thuê 44) | Kính còn 0, Mực được cộng 30; `last-rent` "Kính trả Mực 30 CR thuê Bến Bình Minh · thiếu 14 CR"; lượt đi tiếp như thường | BR-03, BR-CN04-04 | Không (Demo) | |
-| AC-06 | Ngoại lệ | Mực có 01, 02, thiếu 04 | Kính đứng ô 01 | Thuê 2 CR (chưa đủ khu, không gấp đôi) | YC-09 | Không (Demo) | |
-| AC-07 | Ngoại lệ | Mực có 06, Sóng có 18 | Kính đứng ô 06 | Thuê 50 CR (chỉ đếm phà cùng chủ) | YC-10 | Không (Demo) | |
-| AC-08 | Trạng thái | Kính có ô 05 | Kính đứng ô 05 | Không ai mất hay được CR; `last-rent` giữ nguyên; sang bước `end` | [Suy luận] | Không (Demo) | |
-| AC-09 | Trạng thái | Mực có ô 02, Mực đang mất kết nối hoặc đang Mất tín hiệu | Kính đứng ô 02 | Vẫn thu: Kính −4, Mực +4; Mực không cần gửi lệnh gì | YC-09, YC-14 | Không (Demo) | |
-| AC-10 | Trạng thái | Mực có ô 02, Kính ra đôi | Kính đứng ô 02 | Trả 4 CR rồi tung tiếp (bước `roll`) | YC-06, YC-09 | Không (Demo) | |
-| AC-11 | Trạng thái | Kính 10 CR ở ô 22, Mực có ô 01 | Kính tung 3 (qua ô 00, đứng ô 01) | Nhận lương trước rồi trả thuê: Kính 10 + 200 − 2 = 208, không thiếu | [Suy luận] | Không (Demo) | |
-| AC-12 | Ngoại lệ | Kính đứng lô của Mực | Kính gửi lại lệnh `roll` cùng `commandId` | Lần hai nhận kết quả cũ kèm `duplicate: true`; thuê chỉ trừ một lần | BR-02 | Không (Demo) | |
+| AC-06 | Ngoại lệ | Mực có 01, 02, thiếu 04 | Kính đứng ô 01 | Thuê 2 CR (chưa đủ khu, không gấp đôi) | YC-09 | Không (Demo) | Pass (21-12-2026) |
+| AC-07 | Ngoại lệ | Mực có 06, Sóng có 18 | Kính đứng ô 06 | Thuê 50 CR (chỉ đếm phà cùng chủ) | YC-10 | Không (Demo) | Pass (21-12-2026) |
+| AC-08 | Trạng thái | Kính có ô 05 | Kính đứng ô 05 | Không ai mất hay được CR; `last-rent` giữ nguyên; sang bước `end` | [Suy luận] | Không (Demo) | Pass (21-12-2026) |
+| AC-09 | Trạng thái | Mực có ô 02, Mực đang mất kết nối hoặc đang Mất tín hiệu | Kính đứng ô 02 | Vẫn thu: Kính −4, Mực +4; Mực không cần gửi lệnh gì | YC-09, YC-14 | Không (Demo) | Pass (21-12-2026) |
+| AC-10 | Trạng thái | Mực có ô 02, Kính ra đôi | Kính đứng ô 02 | Trả 4 CR rồi tung tiếp (bước `roll`) | YC-06, YC-09 | Không (Demo) | Pass (21-12-2026) |
+| AC-11 | Trạng thái | Kính 10 CR ở ô 22, Mực có ô 01 | Kính tung 3 (qua ô 00, đứng ô 01) | Nhận lương trước rồi trả thuê: Kính 10 + 200 − 2 = 208, không thiếu | [Suy luận] | Không (Demo) | Pass (21-12-2026) |
+| AC-12 | Ngoại lệ | Kính đứng lô của Mực | Kính gửi lại lệnh `roll` cùng `commandId` | Lần hai nhận kết quả cũ kèm `duplicate: true`; thuê chỉ trừ một lần | BR-02 | Không (Demo) | Pass (21-12-2026) |
 
 Không có lệnh mới: thu thuê do máy chủ tự làm (wiki mục Vai trò: "Máy chủ tự làm: … thu thuê"), nên không có case người không được phép gửi lệnh.
 
@@ -147,3 +147,4 @@ Phạm vi ảnh hưởng
 
 ## 9. Lịch sử thay đổi
 - 21-12-2026: Tạo spec. Ba quyết định để mở (bảng thuê đất trống Q-01, đủ khu và thuê phà Q-02/Q-03, thiếu tiền khi chưa có CN-08) chốt với người dùng.
+- 21-12-2026: Ghi kết quả. AC-05 để trống: `payRent(30, 44)` trả 30, còn 0 (hàm luật), nhưng chưa gặp trường hợp thiếu tiền qua máy chủ và chưa thấy chữ " · thiếu 14 CR" trên trình duyệt. AC-06, AC-07 kiểm ở hàm luật `rentOf` mà máy chủ dùng.
