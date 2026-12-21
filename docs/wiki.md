@@ -1,7 +1,7 @@
 # Wiki: Bến Đèn 3D · Cypherpunk
 
 > Chế độ: Demo
-> Nguồn: `ThietKe-CoTyPhu-3D-Cypherpunk.md` (20-12-2026), quyết định trong `CLAUDE.md` (21-12-2026) · Cập nhật: 21-12-2026
+> Nguồn: `ThietKe-CoTyPhu-3D-Cypherpunk.md` (20-12-2026), `ChuanBi-CongNghe.md` (20-12-2026, mục 7 chốt 21-12-2026), quyết định trong `CLAUDE.md` (21-12-2026) · Cập nhật: 21-12-2026
 
 <!--
 Dòng "Chế độ" áp cho cả dự án: `Thật` hoặc `Demo`. Demo: làm nhanh, chỉ test luồng chính. Đổi sang Thật theo /qt-spec mục 6.
@@ -12,7 +12,7 @@ Cách chạy, cấu trúc code, giao thức, quy ước kỹ thuật nằm ở d
 ## 1. Tổng quan
 Cờ tỷ phú 3D chạy trên trình duyệt PC và điện thoại, chủ đề thành phố cypherpunk "Bến Đèn". 2–4 người mở link, vào phòng riêng, mua lô, mở trạm NODE và khách sạn HOTEL, chơi đến khi chỉ còn một người chưa phá sản. Máy chủ giữ toàn quyền về luật và tiền để hai máy luôn thấy cùng một kết quả, kể cả khi mạng chập chờn.
 
-**Làm:** bàn 24 ô và luật đủ một ván (mua, đấu giá kín, thuê, xây, tạm giam, thẻ, nợ, phá sản, giao dịch); phòng nhiều người qua mạng, lưu và khôi phục ván; đăng nhập và link mời; chọn nhân vật 2D; công trình 3D theo khu; chạy được trên điện thoại tầm trung.
+**Làm:** bàn 24 ô và luật đủ một ván (mua, đấu giá kín, thuê, xây, tạm giam, thẻ, nợ, phá sản, giao dịch); phòng chờ, phòng nhiều người qua mạng, lưu và khôi phục ván; đăng nhập và link mời; chọn nhân vật 2D; đủ 17–18 mô hình 3D (công trình theo khu, phà, ô sự kiện, ô đặc biệt, bến cảng); hiệu ứng xúc xắc, quân đi và âm thanh; đưa game lên mạng để mở được bằng link; chạy được trên điện thoại tầm trung.
 
 **Không làm:**
 - Tiền thật, ví điện tử (YC-04: tiền là CR hư cấu).
@@ -33,6 +33,7 @@ Cờ tỷ phú 3D chạy trên trình duyệt PC và điện thoại, chủ đ�
 | Đồng ý Lưu và tạm dừng | ✓ | ✓ | | |
 | Xem bàn, nhật ký, thông tin ô | ✓ | ✓ | | |
 | Vào phòng qua link mời (khi còn ghế trống, ván chưa bắt đầu) | | | ✓ | |
+| Tạo phòng, bắt đầu ván khi đủ người | | | | ✓ (chờ Q-16) |
 | Bật bot thay tạm trước khi mở phòng | | | | ✓ (chờ Q-12) |
 
 Máy chủ tự làm: tung xúc xắc thật, rút thẻ, thu thuê, chốt giá đấu, xử lý phá sản. Người chơi chỉ gửi lựa chọn (BR-01).
@@ -79,6 +80,16 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-33 | "Sau khi thu nhỏ còn 64 px, người chơi vẫn nhận ra NODE … và HOTEL." / "Xoay bàn bốn hướng. Khi khách sạn che quân hoặc đè lên tên ô, tạm làm mờ tầng cao" | Mô hình nhận ra ở 64 px; xử lý che khuất khi xoay | Phi chức năng | Rõ | Thiết kế · 20-12-2026 | Hiệu lực |
 | YC-34 | "hướng tới 60 FPS trên PC và tối thiểu 30 FPS ở điện thoại tầm trung" / "Đo trên Safari iOS và Chrome Android với cả bàn đầy" / "Chạy thử ít nhất 30 phút" | Mục tiêu hiệu năng và cách đo | Phi chức năng | Rõ | Thiết kế · 20-12-2026 | Hiệu lực |
 | YC-35 | "Theo dõi số vòng giữa hai lần đổi chủ đất, số lượt chờ từ lúc người đầu tiên bị loại và tổng tiền lưu hành" | Ghi chỉ số cân bằng kinh tế của mỗi ván | Mong muốn ngầm | Rõ | Thiết kế · 20-12-2026 | Hiệu lực |
+| YC-36 | "Bến phà (06, 18): Một mẫu lật gương, hoặc Đông/Tây riêng" / "Trạm phong bì sự kiện (03, 12, 20): Dùng lại 3 lần" / "Ô đặc biệt 00, 09, 15, 22: Nhận lương, Mất tín hiệu, Phí hạ tầng, Điều chuyển" / "Bến cảng giữa bàn: Cảnh nền, tải sau cùng" | 7–8 GLB ngoài NODE/HOTEL, cùng quy ước đế, gốc, 3 vật liệu; tổng 17–18 GLB | Chức năng | Mơ hồ (phà một hay hai mẫu) | ChuanBi-CongNghe mục 7 · 21-12-2026 | Hiệu lực |
+| YC-37 | "Camera trực giao, lô đất, công trình, quân, hiệu ứng xúc xắc" / "gọi `invalidate()` suốt thời gian quân hay camera chuyển động" / "Ô đất, quân cờ huy hiệu và xúc xắc dựng bằng code" | Xúc xắc 3D lăn ra đúng kết quả máy chủ gửi; quân đi lần lượt từng ô tới đích; dựng bằng code, không cần GLB | Chức năng | Rõ | Thiết kế mục 3, 6 · 20-12-2026; ChuanBi-CongNghe mục 7 | Hiệu lực |
+| YC-38 | "`apps/web`: Phòng chờ, nhân vật, cảnh 3D, giao diện thao tác và âm thanh" | Có âm thanh trong game | Chức năng | Thiếu (gồm những âm nào) | Thiết kế mục 3 · 20-12-2026 | Hiệu lực |
+| YC-39 | "`apps/web`: Phòng chờ" / "Người chơi mở link, đăng nhập, chọn nhân vật 2D, vào phòng" | Phòng chờ trước ván: tạo phòng, thấy ghế và nhân vật của từng người, bắt đầu ván khi đủ 2–4 người | Chức năng | Mơ hồ (ai bắt đầu ván) | Thiết kế mục 3, đầu tài liệu · 20-12-2026 | Hiệu lực |
+| YC-40 | "Web tĩnh → Vercel; server Colyseus WebSocket lâu dài → Railway hợp hơn" / "Node.js, TypeScript, Colyseus qua WSS" / "GLB và ảnh có mã phiên bản ở kho tệp" | Game chạy trên mạng: web tĩnh qua HTTPS, máy chủ qua WSS, mô hình có mã phiên bản; người chơi mở được bằng link | Ràng buộc | Mơ hồ (nơi triển khai) | ChuanBi-CongNghe mục 3 · 20-12-2026; Thiết kế mục 3 | Hiệu lực |
+| YC-41 | "Tải cảnh bàn cơ bản trước, tải dần công trình và nhân vật. … thử Meshopt cho hình học, KTX2 cho texture lớn … Đo cả thời gian giải mã trước khi chọn" | Bàn chơi được trước khi mô hình tải xong; GLB nén Meshopt | Phi chức năng | Rõ | Thiết kế mục 6 · 20-12-2026 | Hiệu lực |
+| YC-42 | "Dừng hoạt ảnh nhân vật khi tab bị ẩn. Lúc trở lại, đồng bộ trạng thái trước khi phát tiếp." / "số lần mất ngữ cảnh WebGL" | Tab ẩn thì ngừng hoạt ảnh; quay lại thì lấy trạng thái mới nhất rồi mới phát; mất ngữ cảnh WebGL thì dựng lại bàn, không mất ván | Phi chức năng | Mơ hồ (cách phục hồi WebGL) [Suy luận] | Thiết kế mục 6 · 20-12-2026 | Hiệu lực |
+| YC-43 | "Ghi thời gian từ mở link đến khi bấm được, số byte tải ban đầu, thời gian khung hình p95, số lệnh vẽ, bộ nhớ và số lần mất ngữ cảnh WebGL" | Đo và ghi các chỉ số tải và khung hình trên thiết bị thật | Phi chức năng | Rõ | Thiết kế mục 6 · 20-12-2026 | Hiệu lực |
+| YC-44 | "Khi trúng đấu giá, huy hiệu nhân vật hiện trên mép ô" | Lô có chủ hiện huy hiệu của chủ trên mép ô, xuất hiện ngay khi chốt đấu giá hay mua | Chức năng | Rõ | Thiết kế mục 4 · 20-12-2026 | Hiệu lực |
+| YC-45 | "Tự tạo tranh lẫn rig và ghi nhận quyền của từng đầu vào" / "Tranh và rig đi kèm mặc định CC BY-NC-ND 4.0" | Hình nhân vật do dự án tự làm, không dùng tranh và rig đi kèm LangCore; ghi nguồn và quyền từng tài nguyên | Ràng buộc | Rõ | Thiết kế mục 4 · 20-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -98,10 +109,14 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-11 | Đăng nhập, link mời và Chơi tiếp | YC-26, YC-27 | CN-01 | B | |
 | CN-12 | Rớt mạng, chuyển thiết bị, Lưu và tạm dừng | YC-23, YC-24 | CN-10, CN-11 | B | |
 | CN-13 | Bot thay tạm | YC-25 | CN-12 | Chờ | |
-| CN-14 | Chọn nhân vật và chân dung 2D | YC-28, YC-29 | CN-11 | C | |
+| CN-14 | Chọn nhân vật và chân dung 2D | YC-28, YC-29, YC-44, YC-45 | CN-03, CN-20 | C | |
 | CN-15 | Thông tin ô, nhật ký tiền, bố cục điện thoại và PC | YC-30, YC-31, YC-32 | CN-04 | C | |
 | CN-16 | Công trình 3D theo khu | YC-13, YC-33 | CN-01 | C | |
-| CN-17 | Hiệu năng và chỉ số trên thiết bị thật | YC-34, YC-35 | CN-14, CN-15, CN-16 | D | |
+| CN-17 | Hiệu năng, tải dần và chỉ số trên thiết bị thật | YC-34, YC-35, YC-41, YC-42, YC-43 | CN-14, CN-15, CN-16, CN-18, CN-19, CN-21 | D | |
+| CN-18 | Mô hình phà, ô sự kiện, ô đặc biệt và bến cảng | YC-36 | CN-16 | C | |
+| CN-19 | Xúc xắc, quân đi từng ô và âm thanh | YC-37, YC-38 | CN-02 | C | |
+| CN-20 | Phòng chờ: tạo phòng, ghế, bắt đầu ván | YC-39 | CN-11 | B | |
+| CN-21 | Đưa game lên mạng | YC-40 | CN-01 | B | |
 
 ## 5. Quy tắc chung
 Chỉ ghi quy tắc dùng cho nhiều chức năng. Quy tắc riêng của một chức năng nằm trong spec của chức năng đó.
@@ -116,7 +131,9 @@ Chỉ ghi quy tắc dùng cho nhiều chức năng. Quy tắc riêng của một
 - **BR-09**: Lô đang thế chấp không sinh thuê; khu có lô thế chấp không xây được. (nguồn: YC-09, YC-11)
 - **BR-10**: Tên ô, số tiền, nút nằm ở lớp HTML; bật giảm chuyển động thì đổi trạng thái ngay, không hoạt ảnh. (nguồn: YC-31, YC-32)
 - **BR-11**: Nhân vật không có chỉ số ảnh hưởng luật. (nguồn: YC-28)
-- **BR-12**: Hoạt ảnh, chân dung, tải mô hình không bao giờ chặn lượt hay thao tác; tải lỗi thì dùng ảnh hay mô hình thay thế. (nguồn: YC-29, thiết kế mục 1 "Không để việc tải ảnh động chặn thao tác")
+- **BR-12**: Hoạt ảnh, chân dung, tải mô hình không bao giờ chặn lượt hay thao tác; tải lỗi thì dùng ảnh hay mô hình thay thế. (nguồn: YC-29, YC-41, thiết kế mục 1 "Không để việc tải ảnh động chặn thao tác")
+- **BR-13**: Hiệu ứng chỉ trình diễn kết quả máy chủ đã chốt: xúc xắc dừng đúng số máy chủ gửi, quân dừng đúng ô máy chủ gửi; không có vật lý hay ngẫu nhiên phía trình duyệt quyết định kết quả. (nguồn: [Suy luận] từ YC-21 và YC-37)
+- **BR-14**: Mọi tranh, rig, mô hình, âm thanh đưa vào game do dự án tự làm hoặc có quyền dùng rõ ràng, và được ghi nguồn. (nguồn: YC-45, thiết kế mục 5 "Kiểm tra điều khoản của mẫu")
 
 ## 6. Dữ liệu chính và phi chức năng
 | Thực thể | Trường quan trọng | Ghi chú (nguồn, thời gian lưu, ai được xem) |
@@ -151,19 +168,24 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 | Q-13 | Chân dung nhân vật: A: bộ ảnh tĩnh theo trạng thái trước, thay hoạt ảnh sau; B: đợi rig (LivLiv hoặc Cubism) rồi mới làm. Đề xuất: A | Thiết kế mục 4 cho phép ảnh tĩnh trước | — | |
 | Q-14 | Giao dịch được gồm gì? A: lô, phà, CR và Thẻ thông hành; B: chỉ lô, phà, CR. Có cho hứa trả sau không? Đề xuất: A, không hứa trả sau | YC-18 không nói thẻ và khoản hứa | — | |
 | Q-15 | Có nút Bỏ cuộc không? A: có, tính như phá sản với ngân hàng; B: không. Đề xuất: A | Không có thì người chán chỉ đóng tab, ván phải chờ 90 giây rồi tạm dừng | — | |
+| Q-16 | Phòng chờ: ai bắt đầu ván? A: người tạo phòng (chủ phòng) bấm Bắt đầu khi có ít nhất 2 người; B: mọi người bấm Sẵn sàng, đủ thì tự bắt đầu. Ván đã bắt đầu thì không nhận người mới. Đề xuất: A | YC-02, YC-39 không nói; câu trả lời cũng quyết định có "chủ phòng" hay không (Q-12) | — | |
+| Q-17 | Đưa game lên đâu? A: web trên Vercel, máy chủ trên Railway; B: cả hai trên Railway; C: máy chủ riêng (VPS) tự quản. Đề xuất: A, như `ChuanBi-CongNghe.md` | Cần link chạy thật để mời người chơi | — | |
+| Q-18 | Âm thanh gồm gì? A: vài tiếng hiệu ứng (tung xúc xắc, quân đi, mua, thu thuê, phá sản, thắng), có nút tắt và nhớ lựa chọn; B: thêm nhạc nền. Đề xuất: A | YC-38 chỉ ghi "âm thanh" | — | |
+| Q-19 | Phà làm một mẫu lật gương cho cả hai ô 06 và 18, hay hai mẫu Đông và Tây riêng? Đề xuất: một mẫu lật gương | Đổi số GLB và thời gian làm mô hình (YC-36) | — | |
 
 ## 8. Lộ trình theo đợt
 | Đợt | Chức năng | Ghi chú |
 | --- | --- | --- |
 | 0. Khung | CN-01 | Đã có code trước khi áp quy trình (bàn 3D, nạp GLB, web ↔ server, e2e 2 người). Chưa có spec: viết bù bằng `/qt-spec CN-01` khi cần sửa |
 | A. Luật | CN-02 → CN-03 → CN-04 → CN-05; CN-06 song song với CN-03 tới CN-05; rồi CN-07, CN-08, CN-09 | Luật trong `packages/rules`, nối vào máy chủ và giao diện tối thiểu. Xong A: chạy được một ván hai người tới phá sản |
-| B. Mạng | CN-11 song song với CN-10; rồi CN-12 | CN-11 làm sớm được vì chỉ cần CN-01 |
-| C. Hình ảnh | CN-16 làm song song với đợt A được; CN-14, CN-15 sau | CN-16 thay hai GLB thử bằng 10 mẫu NODE/HOTEL |
-| D. Tinh chỉnh | CN-17 | Phòng 4 người trên thiết bị thật |
+| B. Mạng | CN-21 và CN-11 song song với CN-10; rồi CN-20, CN-12 | CN-21 và CN-11 làm sớm được vì chỉ cần CN-01. Nên có CN-21 trước khi mời người khác chơi thử |
+| C. Hình ảnh | CN-16 rồi CN-18, làm song song với đợt A được; CN-19 sau CN-02; CN-14, CN-15 sau | CN-16 thay hai GLB thử bằng 10 mẫu NODE/HOTEL; CN-18 làm 7–8 mẫu còn lại |
+| D. Tinh chỉnh | CN-17 | Phòng 4 người trên thiết bị thật, đo tải và khung hình |
 | Chờ xác nhận | CN-13 | Bị chặn bởi Q-12 |
 
 ## 9. Lịch sử thay đổi
 - 21-12-2026: Bản đầu theo khuôn quy trình `qt-*`, lập từ thiết kế 20-12-2026. Chế độ Demo. Phần kỹ thuật của wiki cũ (cách chạy, kiến trúc, giao thức, máy chủ, web, mô hình 3D, công cụ AI, kiểm thử, xử lý sự cố, quy ước) chuyển sang `docs/code.md`.
+- 21-12-2026: Bổ sung YC-36 → YC-45 còn sót từ thiết kế và `ChuanBi-CongNghe.md` (mô hình phà, ô sự kiện, ô đặc biệt, bến cảng; xúc xắc và quân đi; âm thanh; phòng chờ; đưa lên mạng; tải dần; tab ẩn và mất ngữ cảnh WebGL; chỉ số đo; huy hiệu chủ trên mép ô; quyền hình nhân vật). Thêm CN-18 → CN-21, BR-13, BR-14, Q-16 → Q-19. Mở rộng CN-14 và CN-17. Không phải đổi yêu cầu: lấy từ cùng tài liệu gốc.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
