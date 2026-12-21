@@ -207,8 +207,8 @@ Cuối phase: `pnpm typecheck` và `pnpm build`; `pnpm --filter @benden/web e2e`
 
 **Files:** không đổi code.
 
-- [ ] **Bước 1: Kiểm tay AC-10** theo bước dưới bảng AC của spec: hai trang Edge (Playwright, `--use-angle=swiftshader`, script tạm trong `apps/web/e2e/`, xoá sau khi chạy), bấm nút thật: mua, xây, thế chấp, chuộc, bán; chơi tới khi có nợ, trả bằng thế chấp, rồi tới khi phá sản và có người thắng; chụp hai trang ở từng lúc; ảnh ở scratchpad.
-- [ ] **Bước 2: Chạy cuối CN.** Lệnh: `pnpm test`, `pnpm --filter @benden/web e2e`, `node scripts/quy-trinh/soat-ac.mjs CN-08`. Mong đợi: xanh, soát đạt.
+- [x] **Bước 1: Kiểm tay AC-10** theo bước dưới bảng AC của spec: hai trang Edge (Playwright, `--use-angle=swiftshader`, script tạm trong `apps/web/e2e/`, xoá sau khi chạy), bấm nút thật: mua, xây, thế chấp, chuộc, bán; chơi tới khi có nợ, trả bằng thế chấp, rồi tới khi phá sản và có người thắng; chụp hai trang ở từng lúc; ảnh ở scratchpad.
+- [x] **Bước 2: Chạy cuối CN.** Lệnh: `pnpm test`, `pnpm --filter @benden/web e2e`, `node scripts/quy-trinh/soat-ac.mjs CN-08`. Mong đợi: xanh, soát đạt.
 
 Cuối phase (cuối CN): ghi kết quả vào spec, sửa `docs/code.md` (`debt.ts`, giao thức bản 8, ba lệnh, bước `debt`, giai đoạn `ended`, `reason` và `data-testid` mới), commit `CN-08: hoàn tất`.
 

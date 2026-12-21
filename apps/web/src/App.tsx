@@ -116,9 +116,12 @@ function rentText(snapshot: GameSnapshot) {
     r.doubled ? 'đủ khu, gấp đôi' : '',
     r.ferries === 2 ? 'chủ có 2 phà' : '',
     levelText(r.level),
-    r.paid < r.rent ? `thiếu ${r.rent - r.paid} CR` : '',
   ].filter(Boolean)
-  const base = `${playerName(snapshot, r.payer)} trả ${playerName(snapshot, r.owner)} ${r.paid} CR thuê ${tileName(r.tile)}`
+  // Chưa trả (đang nợ hay đã phá sản, CN-08) thì ghi là nợ.
+  const base =
+    r.paid < r.rent
+      ? `${playerName(snapshot, r.payer)} nợ ${playerName(snapshot, r.owner)} ${r.rent} CR thuê ${tileName(r.tile)}`
+      : `${playerName(snapshot, r.payer)} trả ${playerName(snapshot, r.owner)} ${r.paid} CR thuê ${tileName(r.tile)}`
   return [base, ...notes].join(' · ')
 }
 
@@ -140,8 +143,7 @@ function signalText(snapshot: GameSnapshot) {
     case 'card':
       return `${who} dùng ${CARD_NAMES.pass}, ra khỏi Mất tín hiệu`
     case 'forced': {
-      const base = `${who} trượt lần thứ ba, trả ${s.paid} CR và đi tiếp`
-      return s.paid < s.fee ? `${base} · thiếu ${s.fee - s.paid} CR` : base
+      return s.paid < s.fee ? `${who} trượt lần thứ ba, nợ ${s.fee} CR và đi tiếp` : `${who} trượt lần thứ ba, trả ${s.paid} CR và đi tiếp`
     }
   }
 }
@@ -153,15 +155,14 @@ function cardText(snapshot: GameSnapshot) {
   const head = `${playerName(snapshot, c.player)} rút ${CARD_NAMES[kind]}: `
   if (kind === 'courier') return `${head}nhận ${c.amount} CR`
   if (kind === 'pass') return `${head}giữ để ra khỏi Mất tín hiệu`
-  const base = `${head}trả ${c.paid} CR`
-  return c.paid < c.amount ? `${base} · thiếu ${c.amount - c.paid} CR` : base
+  return c.paid < c.amount ? `${head}nợ ${c.amount} CR` : `${head}trả ${c.paid} CR`
 }
 
 /** Dòng Phí hạ tầng vừa trả (CN-07): "Mực trả 100 CR Phí hạ tầng". */
 function feeText(snapshot: GameSnapshot) {
   const f = snapshot.lastFee
-  const base = `${playerName(snapshot, f.player)} trả ${f.paid} CR Phí hạ tầng`
-  return f.paid < f.fee ? `${base} · thiếu ${f.fee - f.paid} CR` : base
+  const who = playerName(snapshot, f.player)
+  return f.paid < f.fee ? `${who} nợ ${f.fee} CR Phí hạ tầng` : `${who} trả ${f.paid} CR Phí hạ tầng`
 }
 
 /** Số giây còn lại tới `deadline` (giờ máy chủ), đếm lại mỗi nửa giây khi có đấu giá. */
@@ -336,6 +337,12 @@ const ASSET_BLOCK: Record<string, string> = {
   'not-enough-credits': 'Không đủ CR',
 }
 
+/** Nửa phí xây của khu: số CR nhận khi bán một cấp (BR-CN08-02). */
+function halfBuildCost(tile: number) {
+  const lot = BOARD[tile]
+  return lot?.kind === 'lot' ? BUILD_COST[lot.district] / 2 : 0
+}
+
 /** Mục "Tài sản" (CN-08): bán nhà, thế chấp, chuộc trong lượt mình, cả khi đang trả nợ. */
 function AssetPanel({
   snapshot,
@@ -381,7 +388,7 @@ function AssetPanel({
               </span>
               {level > 0 ? (
                 <button disabled={!online || !sell.ok} onClick={() => onSell(tile)} data-testid="sell-building">
-                  {level >= HOTEL_LEVEL ? 'Bán khách sạn' : 'Bán nhà'} (+{sell.ok ? sell.refund : 0} CR)
+                  {level >= HOTEL_LEVEL ? 'Bán khách sạn' : 'Bán nhà'} (+{sell.ok ? sell.refund : halfBuildCost(tile)} CR)
                 </button>
               ) : isMortgaged ? (
                 <button disabled={!online || inDebt || !redeem.ok} onClick={() => onUnmortgage(tile)} data-testid="unmortgage">
