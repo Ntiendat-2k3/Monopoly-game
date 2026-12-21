@@ -52,9 +52,9 @@ Chế độ Demo: các mục dưới đây đều có AC `Không (Demo)`; kiểm
 - Dùng: `payRent` (`rent.ts`).
 - Tạo ra: `INFRA_TILE = 15`, `INFRA_FEE = 100`, `EVENT_TILES = [3, 12, 20]`; `type CardKind = 'courier' | 'maintenance' | 'pass'`; `CARD_NAMES: Record<CardKind, string>`; `DECK_IDS: readonly string[]` (6 mã); `cardKind(id: string): CardKind`; `type Deck = { pile: string[]; used: string[] }`; `shuffle<T>(items: readonly T[], random: () => number): T[]`; `newDeck(random: () => number): Deck`; `draw(deck: Deck, random: () => number): { card: string; deck: Deck }`; `returnCard(deck: Deck, card: string): Deck`; `cardEffect(id: string, credits: number, ownedLevels: readonly number[]): { credits: number; amount: number; paid: number; keep: boolean }`; `usePass(held: readonly string[], cardId: string, deck: Deck): { ok: true; held: string[]; deck: Deck } | { ok: false; reason: 'no-card' }`; `payFee(credits: number): { credits: number; paid: number }`.
 
-- [ ] **Bước 1: Viết code.** Theo Global Constraints. `shuffle` là Fisher–Yates dùng `random()` trong [0, 1). `draw` lấy `pile[0]`; `pile` rỗng thì `pile = shuffle(used)`, `used = []` trước khi lấy. `cardEffect`: courier `amount` 80 `paid` 0; maintenance `amount` = 20 × số lô cấp 1–4 + 50 × số lô cấp 5, trả bằng `payRent`; pass `keep` true, CR không đổi. `usePass`: `cardId` không có trong `held` hoặc không phải lá `pass` thì `no-card`.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Viết test luồng chính.** Thay sáu dòng todo:
+- [x] **Bước 1: Viết code.** Theo Global Constraints. `shuffle` là Fisher–Yates dùng `random()` trong [0, 1). `draw` lấy `pile[0]`; `pile` rỗng thì `pile = shuffle(used)`, `used = []` trước khi lấy. `cardEffect`: courier `amount` 80 `paid` 0; maintenance `amount` = 20 × số lô cấp 1–4 + 50 × số lô cấp 5, trả bằng `payRent`; pass `keep` true, CR không đổi. `usePass`: `cardId` không có trong `held` hoặc không phải lá `pass` thì `no-card`.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Viết test luồng chính.** Thay sáu dòng todo:
 
 ```ts
 const identity = () => 0.999 // giữ nguyên thứ tự khi xáo
@@ -99,9 +99,9 @@ it('CN-07/AC-06: bộ mới 6 lá, mỗi lá mẫu 2 bản; rút lần 7 lấy t
 })
 ```
 
-- [ ] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm test`. Mong đợi: PASS.
-- [ ] **Bước 5: Kiểm nhanh Review Focus 1, 2** bằng `tsx` (không viết test, Demo): bộ `{ pile: [], used: 4 lá không phải pass }` rút được và `pile` mới 3 lá; `cardEffect('maintenance-1', 30, [5])` → `credits` 0, `paid` 30, `amount` 50; `cardEffect('maintenance-2', 1500, [])` → `amount` 0; `usePass(['pass-1'], 'pass-2', …)` → `no-card`; `payFee(60)` → `paid` 60.
-- [ ] **Bước 6: Commit.** `CN-07 P1.1: bộ thẻ, hiệu ứng lá, Thẻ thông hành, phí hạ tầng`, thân `Phủ: AC-01, AC-02, AC-03, AC-04, AC-05, AC-06`.
+- [x] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm test`. Mong đợi: PASS.
+- [x] **Bước 5: Kiểm nhanh Review Focus 1, 2** bằng `tsx` (không viết test, Demo): bộ `{ pile: [], used: 4 lá không phải pass }` rút được và `pile` mới 3 lá; `cardEffect('maintenance-1', 30, [5])` → `credits` 0, `paid` 30, `amount` 50; `cardEffect('maintenance-2', 1500, [])` → `amount` 0; `usePass(['pass-1'], 'pass-2', …)` → `no-card`; `payFee(60)` → `paid` 60.
+- [x] **Bước 6: Commit.** `CN-07 P1.1: bộ thẻ, hiệu ứng lá, Thẻ thông hành, phí hạ tầng`, thân `Phủ: AC-01, AC-02, AC-03, AC-04, AC-05, AC-06`.
 
 Cuối phase: `pnpm typecheck` và `pnpm build`.
 
