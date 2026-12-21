@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 7
+export const PROTOCOL_VERSION = 8
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -37,10 +37,10 @@ export const ROOM_NAME = 'game'
 export type CommandResult = { commandId: string; ok: boolean; reason?: string; duplicate?: boolean }
 export const COMMAND_RESULT = 'commandResult'
 
-/** Ván đang chọn người đi trước, hay đã chơi theo lượt. */
-export type GamePhase = 'order' | 'playing'
-/** Bước trong lượt: chờ tung, chờ quyết định mua, đang đấu giá, hay chờ Kết thúc lượt. */
-export type TurnStep = 'roll' | 'buy' | 'auction' | 'end'
+/** Ván đang chọn người đi trước, đang chơi theo lượt, hay đã kết thúc (CN-08). */
+export type GamePhase = 'order' | 'playing' | 'ended'
+/** Bước trong lượt: chờ tung, chờ quyết định mua, đang đấu giá, chờ Kết thúc lượt, hay đang trả nợ (CN-08). */
+export type TurnStep = 'roll' | 'buy' | 'auction' | 'end' | 'debt'
 
 /** Đấu giá đang chạy; `id` rỗng là không có. Giá kín không bao giờ nằm ở đây (BR-07). */
 export type AuctionSnapshot = {
@@ -102,6 +102,12 @@ export type CardSnapshot = { player: string; card: string; amount: number; paid:
 /** Phí hạ tầng vừa trả (CN-07); `player` rỗng là chưa có. `fee − paid` là phần thiếu. */
 export type FeeSnapshot = { player: string; fee: number; paid: number }
 
+/** Nợ đang chờ (CN-08); `debtor` rỗng là không nợ, `creditor` rỗng là ngân hàng. */
+export type DebtSnapshot = { debtor: string; creditor: string; amount: number; reason: '' | 'rent' | 'fee' | 'card' | 'signal' }
+
+/** Lần phá sản gần nhất (CN-08); `player` rỗng là chưa có, `creditor` rỗng là ngân hàng. */
+export type BankruptSnapshot = { player: string; creditor: string }
+
 /** Ảnh chụp trạng thái công khai (dạng JSON của GameState trên server). */
 export type PlayerSnapshot = {
   name: string
@@ -120,6 +126,8 @@ export type PlayerSnapshot = {
   signalTries: number
   /** Mã các lá đang giữ (Thẻ thông hành), CN-07. */
   cards: string[]
+  /** Đã phá sản, ra khỏi thứ tự lượt (CN-08). */
+  bankrupt: boolean
 }
 export type GameSnapshot = {
   protocolVersion: number
@@ -141,5 +149,11 @@ export type GameSnapshot = {
   lastSignal: SignalSnapshot
   lastCard: CardSnapshot
   lastFee: FeeSnapshot
+  /** Mã ô → đang thế chấp (CN-08) */
+  mortgaged: Record<string, boolean>
+  debt: DebtSnapshot
+  lastBankrupt: BankruptSnapshot
+  /** sessionId người thắng khi phase là 'ended'; rỗng là chưa có. */
+  winner: string
   players: Record<string, PlayerSnapshot>
 }
