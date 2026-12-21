@@ -54,11 +54,11 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi ch
 **Interfaces:**
 - Tạo ra: `SAVE_VERSION = 1`; `type SaveData` (Global Constraints); `encodeSave(input: { gameId: string; state: GameState; deck: Deck; bids: Map<string, number>; afterDebt: AfterDebt | null; rollAgainAfterDecision: boolean }): SaveData`; `stateFromSnapshot(s: GameSnapshot): GameState` (dựng schema mới, mọi ghế `connected = false`); `decodeSave(data: SaveData): { state: GameState; deck: Deck; bids: Map<string, number>; afterDebt: AfterDebt | null; rollAgainAfterDecision: boolean }`.
 
-- [ ] **Bước 1: Viết code.** Chuyển schema sang `state.ts`; viết `save.ts`. `encodeSave` dùng `state.toJSON()` cho phần công khai; `stateFromSnapshot` dựng từng `MapSchema`/`ArraySchema`/`t.ref` theo `GameSnapshot`.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Viết test luồng chính.** Thay todo AC-01: dựng ván theo Given của AC-01 (Kính 1250 CR ô 08, Mực 1410; ô 08 cấp 2; ô 11 thế chấp; bộ thẻ 4 lá; Kính giữ `pass-1`; đấu giá ô 06, giá kín Mực 120; đề nghị đang chờ; nợ 60 CR; `afterDebt` = `'finish'`; tung tiếp `true`), `decodeSave(JSON.parse(JSON.stringify(encodeSave(…))))`, so `state.toJSON()` (trừ `connected`), `deck`, `bids`, `afterDebt`, `rollAgainAfterDecision` với ban đầu.
-- [ ] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm --filter @benden/server test`. Mong đợi: PASS.
-- [ ] **Bước 5: Commit.** `CN-10 P1.1: tách schema, mã hoá và dựng lại bản lưu`, thân `Phủ: AC-01`.
+- [x] **Bước 1: Viết code.** Chuyển schema sang `state.ts`; viết `save.ts`. `encodeSave` dùng `state.toJSON()` cho phần công khai; `stateFromSnapshot` dựng từng `MapSchema`/`ArraySchema`/`t.ref` theo `GameSnapshot`.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Viết test luồng chính.** Thay todo AC-01: dựng ván theo Given của AC-01 (Kính 1250 CR ô 08, Mực 1410; ô 08 cấp 2; ô 11 thế chấp; bộ thẻ 4 lá; Kính giữ `pass-1`; đấu giá ô 06, giá kín Mực 120; đề nghị đang chờ; nợ 60 CR; `afterDebt` = `'finish'`; tung tiếp `true`), `decodeSave(JSON.parse(JSON.stringify(encodeSave(…))))`, so `state.toJSON()` (trừ `connected`), `deck`, `bids`, `afterDebt`, `rollAgainAfterDecision` với ban đầu.
+- [x] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm --filter @benden/server test`. Mong đợi: PASS.
+- [x] **Bước 5: Commit.** `CN-10 P1.1: tách schema, mã hoá và dựng lại bản lưu`, thân `Phủ: AC-01`.
 
 ### Task P1.2: Kho PostgreSQL, Docker và CI
 **Phủ:** AC-02, AC-03, AC-04
