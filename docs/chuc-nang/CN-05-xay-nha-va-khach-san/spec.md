@@ -28,20 +28,20 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Kính có 01, 02, 04 (chưa có nhà), 1.500 CR, kho 32 nhà | Kính xây ở ô 01 | Ô 01 cấp 1; Kính 1.450 CR (phí 50); kho 31 nhà | YC-11, Q-01 | Unit | |
-| AC-02 | Chính | 01, 02, 04 của Kính đều cấp 4; kho 20 nhà, 12 khách sạn | Kính xây ở ô 01 | Ô 01 cấp 5 (khách sạn); Kính trả 50; kho 24 nhà, 11 khách sạn | YC-11, YC-13 | Unit | |
-| AC-03 | Chính | Mực có ô 04 cấp 2; Mực có ô 23 cấp 5 | Kính đứng ô 04; Kính đứng ô 23 | Thuê 90 CR ở ô 04; 1.150 CR ở ô 23 | YC-09, YC-11, Q-01 | Unit | |
-| AC-04 | Chính | Hai trình duyệt, Kính có đủ một khu | Kính xây một nhà, rồi tới khách sạn ở một lô | Trên cả hai tab: lô đó có 1 nhà ở khe đầu dải trong; tới cấp 4 đủ 4 khe; cấp 5 thay 4 nhà bằng một khách sạn; kho trong bảng bên đổi đúng | YC-11, YC-13 | Tay | |
+| AC-01 | Chính | Kính có 01, 02, 04 (chưa có nhà), 1.500 CR, kho 32 nhà | Kính xây ở ô 01 | Ô 01 cấp 1; Kính 1.450 CR (phí 50); kho 31 nhà | YC-11, Q-01 | Unit | Pass (21-12-2026) |
+| AC-02 | Chính | 01, 02, 04 của Kính đều cấp 4; kho 20 nhà, 12 khách sạn | Kính xây ở ô 01 | Ô 01 cấp 5 (khách sạn); Kính trả 50; kho 24 nhà, 11 khách sạn | YC-11, YC-13 | Unit | Pass (21-12-2026) |
+| AC-03 | Chính | Mực có ô 04 cấp 2; Mực có ô 23 cấp 5 | Kính đứng ô 04; Kính đứng ô 23 | Thuê 90 CR ở ô 04; 1.150 CR ở ô 23 | YC-09, YC-11, Q-01 | Unit | Pass (21-12-2026) |
+| AC-04 | Chính | Hai trình duyệt, Kính có đủ một khu | Kính xây một nhà, rồi tới khách sạn ở một lô | Trên cả hai tab: lô đó có 1 nhà ở khe đầu dải trong; tới cấp 4 đủ 4 khe; cấp 5 thay 4 nhà bằng một khách sạn; kho trong bảng bên đổi đúng | YC-11, YC-13 | Tay | Pass (21-12-2026) |
 | AC-05 | Ngoại lệ | 01 cấp 1, 02 và 04 cấp 0 | Kính xây ở ô 01 | `reason` = `uneven`; dòng ô 01 tắt nút, chữ "Xây đều: xây Hẻm Ăng-ten trước" | YC-11 | Không (Demo) | |
 | AC-06 | Ngoại lệ | Kính có 01, 02, thiếu 04 | Kính xây ở ô 01 | `reason` = `need-district`; ô 01 không có trong mục "Xây" | YC-11 | Không (Demo) | |
 | AC-07 | Ngoại lệ | Kính đủ khu Thượng Tầng, 100 CR | Kính xây ở ô 19 (phí 150) | `reason` = `not-enough-credits`; nút tắt, chữ "Không đủ CR" | YC-11, BR-03 | Không (Demo) | |
 | AC-08 | Ngoại lệ | Kho 0 nhà; lần khác: kho 0 khách sạn, lô đủ cấp 4 | Kính xây | `reason` = `no-houses` / `no-hotels`; nút tắt, chữ "Hết nhà trong kho" / "Hết khách sạn trong kho" | YC-11, Q-09 | Không (Demo) | |
-| AC-09 | Ngoại lệ | Ô 01 cấp 5 | Kính xây ở ô 01 | `reason` = `max-level`; dòng ghi "Khách sạn", không có nút | YC-11 | Không (Demo) | |
-| AC-10 | Quyền | Tới lượt Kính; Mực có đủ khu | Mực xây | `reason` = `not-your-turn` | Q-08, Wiki mục Vai trò | Không (Demo) | |
+| AC-09 | Ngoại lệ | Ô 01 cấp 5 | Kính xây ở ô 01 | `reason` = `max-level`; dòng ghi "Khách sạn", không có nút | YC-11 | Không (Demo) | Pass (21-12-2026) |
+| AC-10 | Quyền | Tới lượt Kính; Mực có đủ khu | Mực xây | `reason` = `not-your-turn` | Q-08, Wiki mục Vai trò | Không (Demo) | Pass (21-12-2026) |
 | AC-11 | Quyền | Tới lượt Kính | Kính xây ở lô của Mực, ở lô vô chủ, ở ô phà 06 | `reason` = `not-owner` / `not-owner` / `not-a-lot` | YC-11 | Không (Demo) | |
 | AC-12 | Trạng thái | Bước `buy`; lần khác bước `auction` | Kính xây | `reason` = `must-decide` / `auction-running` | Q-08 | Không (Demo) | |
-| AC-13 | Trạng thái | Bước `roll` (chưa tung); lần khác bước `end` | Kính xây | Xây được; `turnStep` giữ nguyên | Q-08 | Không (Demo) | |
-| AC-14 | Ngoại lệ | Kính đủ khu | Gửi hai lần cùng `commandId` cho `build` | Lần hai nhận kết quả cũ kèm `duplicate: true`; chỉ trừ 50 và lấy 1 nhà một lần | BR-02 | Không (Demo) | |
+| AC-13 | Trạng thái | Bước `roll` (chưa tung); lần khác bước `end` | Kính xây | Xây được; `turnStep` giữ nguyên | Q-08 | Không (Demo) | Pass (21-12-2026) |
+| AC-14 | Ngoại lệ | Kính đủ khu | Gửi hai lần cùng `commandId` cho `build` | Lần hai nhận kết quả cũ kèm `duplicate: true`; chỉ trừ 50 và lấy 1 nhà một lần | BR-02 | Không (Demo) | Pass (21-12-2026) |
 | AC-15 | Trạng thái | Mực đủ khu Chợ Tín Hiệu, ô 01 cấp 1 | Kính đứng ô 01 | Thuê 10 CR (theo bảng nhà, không gấp đôi); `last-rent` "Kính trả Mực 10 CR thuê Sạp Linh Kiện · 1 nhà" | YC-09, BR-CN04-02 | Không (Demo) | |
 | AC-16 | Trạng thái | Kính có nhà ở ô 01 | Kính tải lại trang (nối lại) | Thấy đúng cấp của mọi lô và số nhà, khách sạn trong kho | BR-06 | Không (Demo) | |
 
@@ -157,3 +157,4 @@ Phạm vi ảnh hưởng
 
 ## 9. Lịch sử thay đổi
 - 21-12-2026: Tạo spec. Ba quyết định để mở (phí xây và thuê có nhà Q-01; khi nào xây và hết kho Q-08, Q-09; cách bấm xây) chốt với người dùng.
+- 21-12-2026: Kết quả lúc hoàn tất. AC-01 → 03 bằng Unit; AC-04 kiểm tay trên hai trang Edge (cấp 1, 4, 5, xoay bàn). AC-09, 10, 13, 14 thấy qua hai client thật (`max-level`, dòng "Khách sạn" không có nút, `not-your-turn`, xây ở bước `roll` và `end`, gửi trùng `commandId`). Chưa ghi: AC-05, 07, 08 (chưa thấy chữ lý do trên nút; `uneven`, `not-enough-credits` đã đúng ở máy chủ), AC-06 (`need-district` chỉ kiểm ở hàm luật), AC-11 (chưa thử lô vô chủ), AC-12 (chưa gặp `auction-running` khi xây), AC-15 (thuê có nhà đúng bảng, ví dụ ô 07 có 4 nhà thu 400 CR, nhưng chưa gặp đúng ô 01 có 1 nhà), AC-16 (chưa tải lại trang khi có nhà).

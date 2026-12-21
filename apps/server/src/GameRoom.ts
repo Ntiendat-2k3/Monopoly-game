@@ -2,9 +2,12 @@ import { Room, type Client, type Delayed } from 'colyseus'
 import { ArraySchema, MapSchema, schema, t, type SchemaType } from '@colyseus/schema'
 import {
   AUCTION_SECONDS,
+  BANK_HOTELS,
+  BANK_HOUSES,
   MIN_BID,
   START_CREDITS,
   auctionPriority,
+  checkBuild,
   payRent,
   priceOf,
   purchase,
@@ -84,10 +87,15 @@ export const RentState = schema(
     paid: t.uint32(),
     doubled: t.boolean(),
     ferries: t.uint8(),
+    level: t.uint8(),
   },
   'RentState',
 )
 export type RentState = SchemaType<typeof RentState>
+
+/** Kho chung còn lại (CN-05). */
+export const BankState = schema({ houses: t.uint8(), hotels: t.uint8() }, 'BankState')
+export type BankState = SchemaType<typeof BankState>
 
 export const GameState = schema(
   {
@@ -103,6 +111,9 @@ export const GameState = schema(
     auction: t.ref(AuctionState),
     lastAuction: t.ref(AuctionResultState),
     lastRent: t.ref(RentState),
+    /** Mã ô → cấp 1–5; thiếu khoá là cấp 0 (CN-05). */
+    levels: t.map('uint8'),
+    bank: t.ref(BankState),
   },
   'GameState',
 )
@@ -113,6 +124,7 @@ type BaseCommandType = 'orderRoll' | 'roll' | 'endTurn' | 'buy' | 'decline'
 type BaseCommand = Extract<Command, { type: BaseCommandType }>
 type BidCommand = Extract<Command, { type: 'bid' }>
 type PassBidCommand = Extract<Command, { type: 'passBid' }>
+type BuildCommand = Extract<Command, { type: 'build' }>
 type Result = Omit<CommandResult, 'commandId'>
 
 function hasBase(x: unknown, type: Command['type']): x is Command {
@@ -136,6 +148,11 @@ function isPassBid(x: unknown): x is PassBidCommand {
   return hasBase(x, 'passBid') && typeof (x as Partial<PassBidCommand>).auctionId === 'string'
 }
 
+function isBuild(x: unknown): x is BuildCommand {
+  const tile = (x as Partial<BuildCommand>).tile
+  return hasBase(x, 'build') && Number.isInteger(tile) && (tile as number) >= 0 && (tile as number) < 24
+}
+
 function rollDie(): number {
   return 1 + Math.floor(Math.random() * 6)
 }
@@ -157,7 +174,9 @@ export class GameRoom extends Room<{ state: GameState }> {
     owners: new MapSchema<string>(),
     auction: new AuctionState({ id: '', tile: 0, round: 0, deadline: 0 }),
     lastAuction: new AuctionResultState({ tile: -1, winner: '', price: 0 }),
-    lastRent: new RentState({ tile: -1, payer: '', owner: '', rent: 0, paid: 0, doubled: false, ferries: 0 }),
+    lastRent: new RentState({ tile: -1, payer: '', owner: '', rent: 0, paid: 0, doubled: false, ferries: 0, level: 0 }),
+    levels: new MapSchema<number>(),
+    bank: new BankState({ houses: BANK_HOUSES, hotels: BANK_HOTELS }),
   })
 
   /** Kết quả của các lệnh đã xử lý, theo mã lệnh (BR-02). */
@@ -183,6 +202,8 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.handle(client, payload, isBid(payload), (cmd) => this.submitBid(client, cmd as BidCommand)),
     passBid: (client: Client, payload: unknown) =>
       this.handle(client, payload, isPassBid(payload), (cmd) => this.submitBid(client, cmd as PassBidCommand)),
+    build: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isBuild(payload), (cmd) => this.build(client, cmd as BuildCommand)),
   }
 
   /** Kiểm hình dạng lệnh, chống trùng commandId, rồi chạy lệnh và trả kết quả. */
@@ -308,7 +329,7 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   /** Máy chủ tự thu thuê: trừ người đứng (thiếu thì trả hết số đang có), cộng chủ (BR-CN04-04, -05). */
   private collectRent(payerId: string, tile: number) {
-    const due = rentOf(tile, Object.fromEntries(this.state.owners.entries()))
+    const due = rentOf(tile, Object.fromEntries(this.state.owners.entries()), Object.fromEntries(this.state.levels.entries()))
     const payer = this.state.players.get(payerId)
     if (!due || !payer) return
     const owner = this.state.players.get(due.owner)
@@ -323,6 +344,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     last.paid = paid
     last.doubled = due.doubled
     last.ferries = due.ferries
+    last.level = due.level
   }
 
   /** Xong việc ở ô vừa đứng: ra đôi thì tung tiếp, không thì chờ Kết thúc lượt. */
@@ -342,6 +364,33 @@ export class GameRoom extends Room<{ state: GameState }> {
     const i = order.indexOf(this.state.turn)
     this.state.turn = order[(i + 1) % order.length] ?? ''
     this.state.turnStep = 'roll' satisfies TurnStep
+    this.state.stateVersion++
+    return { ok: true }
+  }
+
+  // ---------- Xây nhà và khách sạn (CN-05) ----------
+
+  /** Xây một cấp ở lô của mình, khi chưa tung hoặc đã tung xong; không đổi `turnStep` (BR-CN05-04). */
+  private build(client: Client, cmd: BuildCommand): Result {
+    const denied = this.checkTurn(client, cmd) ?? this.pendingDecision()
+    if (denied) return denied
+    const player = this.state.players.get(client.sessionId)
+    if (!player) return { ok: false, reason: 'no-seat' }
+
+    const bank = this.state.bank
+    const r = checkBuild(
+      cmd.tile,
+      client.sessionId,
+      player.credits,
+      Object.fromEntries(this.state.owners.entries()),
+      Object.fromEntries(this.state.levels.entries()),
+      { houses: bank.houses, hotels: bank.hotels },
+    )
+    if (!r.ok) return { ok: false, reason: r.reason }
+    player.credits -= r.cost
+    this.state.levels.set(String(cmd.tile), r.level)
+    bank.houses = r.bank.houses
+    bank.hotels = r.bank.hotels
     this.state.stateVersion++
     return { ok: true }
   }

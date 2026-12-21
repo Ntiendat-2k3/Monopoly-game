@@ -2,7 +2,9 @@ import { expect, type Browser, type Locator, type Page } from '@playwright/test'
 
 /** Bấm nút nếu đang có và đang bật; nút biến mất giữa chừng (state vừa đổi) thì bỏ qua. */
 export async function clickIfEnabled(button: Locator) {
-  if ((await button.count()) === 0 || !(await button.isEnabled())) return
+  if ((await button.count()) === 0) return
+  // Nút có thể biến mất ngay sau count(): không có thời hạn thì isEnabled chờ tới hết giờ của test.
+  if (!(await button.isEnabled({ timeout: 1_000 }).catch(() => false))) return
   await button.click({ timeout: 1_000 }).catch(() => {})
 }
 

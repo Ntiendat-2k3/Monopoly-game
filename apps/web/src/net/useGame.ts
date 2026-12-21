@@ -114,6 +114,7 @@ export function useGame(name: string) {
   const passBid = useCallback(() => connection.send('passBid', { auctionId: connection.auctionId }), [])
   const roll = useCallback(() => connection.send('roll'), [])
   const endTurn = useCallback(() => connection.send('endTurn'), [])
+  const build = useCallback((tile: number) => connection.send('build', { tile }), [])
   return {
     status: connection.status,
     snapshot: connection.snapshot,
@@ -126,5 +127,6 @@ export function useGame(name: string) {
     decline,
     bid,
     passBid,
+    build,
   }
 }
