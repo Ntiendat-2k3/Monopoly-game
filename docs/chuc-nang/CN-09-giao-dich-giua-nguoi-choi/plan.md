@@ -72,9 +72,9 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 **Interfaces:**
 - Tạo ra: theo dòng giao thức trong Global Constraints; `TradeSnapshot`, `LastTradeSnapshot`; thêm bốn lệnh vào `Command`.
 
-- [ ] **Bước 1: Viết code.**
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi (web có thể cần giá trị mặc định cho trường mới).
-- [ ] **Bước 3: Commit.** `CN-09 P2.1: giao thức bản 9 (giao dịch)`.
+- [x] **Bước 1: Viết code.**
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi (web có thể cần giá trị mặc định cho trường mới).
+- [x] **Bước 3: Commit.** `CN-09 P2.1: giao thức bản 9 (giao dịch)`.
 
 ### Task P2.2: Lệnh giao dịch ở máy chủ
 **Phủ:** — (AC-08 → AC-18 phía máy chủ)
