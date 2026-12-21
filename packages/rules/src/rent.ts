@@ -14,10 +14,12 @@ export type Rent = { owner: string; rent: number; doubled: boolean; ferries: num
  * Thuê phải trả khi đứng ô này; null khi ô không bán hoặc vô chủ.
  * Không biết ai đang đứng: bỏ qua lô của chính mình là việc của máy chủ.
  */
-export function rentOf(tileId: number, owners: Owners, levels: Levels = {}): Rent | null {
+export function rentOf(tileId: number, owners: Owners, levels: Levels = {}, mortgaged: Readonly<Record<string, boolean>> = {}): Rent | null {
   const tile = BOARD[tileId]
   const owner = owners[String(tileId)]
   if (!tile || !owner) return null
+  // Lô, phà đang thế chấp không sinh thuê (BR-09, BR-CN08-03).
+  if (mortgaged[String(tileId)]) return null
   if (tile.kind === 'ferry') {
     const ferries = BOARD.filter((t) => t.kind === 'ferry' && owners[String(t.id)] === owner).length
     return { owner, rent: FERRY_RENT[ferries] ?? FERRY_RENT[2], doubled: false, ferries, level: 0 }

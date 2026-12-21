@@ -16,6 +16,7 @@ export type BuildReason =
   | 'no-houses'
   | 'no-hotels'
   | 'not-enough-credits'
+  | 'mortgaged'
 
 export const levelOf = (levels: Levels, tileId: number) => levels[String(tileId)] ?? 0
 
@@ -30,12 +31,15 @@ export function checkBuild(
   owners: Owners,
   levels: Levels,
   bank: Bank,
+  mortgaged: Readonly<Record<string, boolean>> = {},
 ): { ok: true; cost: number; level: number; bank: Bank } | { ok: false; reason: BuildReason } {
   const tile = BOARD[tileId]
   if (!tile || tile.kind !== 'lot') return { ok: false, reason: 'not-a-lot' }
   if (owners[String(tileId)] !== builder) return { ok: false, reason: 'not-owner' }
   const district = lotsIn(tile.district)
   if (!district.every((t) => owners[String(t.id)] === builder)) return { ok: false, reason: 'need-district' }
+  // Khu có lô thế chấp không xây được (BR-09).
+  if (district.some((t) => mortgaged[String(t.id)])) return { ok: false, reason: 'mortgaged' }
   const level = levelOf(levels, tileId)
   if (level >= HOTEL_LEVEL) return { ok: false, reason: 'max-level' }
   const lowest = Math.min(...district.map((t) => levelOf(levels, t.id)))

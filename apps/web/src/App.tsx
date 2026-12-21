@@ -12,6 +12,11 @@ import {
   SIGNAL_FEE,
   TRANSFER_TILE,
   checkBuild,
+  checkMortgage,
+  checkSell,
+  checkUnmortgage,
+  mortgageValue,
+  redeemCost,
   levelOf,
   lotsIn,
   priceOf,
@@ -86,7 +91,7 @@ function ownedBy(snapshot: GameSnapshot, id: string) {
     .filter(([, owner]) => owner === id)
     .map(([tile]) => Number(tile))
     .sort((x, y) => x - y)
-    .map((tile) => tileName(tile) + levelNote(snapshot, tile))
+    .map((tile) => tileName(tile) + levelNote(snapshot, tile) + (snapshot.mortgaged[String(tile)] ? ' (thế chấp)' : ''))
 }
 
 function playerName(snapshot: GameSnapshot, id: string) {
@@ -111,9 +116,12 @@ function rentText(snapshot: GameSnapshot) {
     r.doubled ? 'đủ khu, gấp đôi' : '',
     r.ferries === 2 ? 'chủ có 2 phà' : '',
     levelText(r.level),
-    r.paid < r.rent ? `thiếu ${r.rent - r.paid} CR` : '',
   ].filter(Boolean)
-  const base = `${playerName(snapshot, r.payer)} trả ${playerName(snapshot, r.owner)} ${r.paid} CR thuê ${tileName(r.tile)}`
+  // Chưa trả (đang nợ hay đã phá sản, CN-08) thì ghi là nợ.
+  const base =
+    r.paid < r.rent
+      ? `${playerName(snapshot, r.payer)} nợ ${playerName(snapshot, r.owner)} ${r.rent} CR thuê ${tileName(r.tile)}`
+      : `${playerName(snapshot, r.payer)} trả ${playerName(snapshot, r.owner)} ${r.paid} CR thuê ${tileName(r.tile)}`
   return [base, ...notes].join(' · ')
 }
 
@@ -135,8 +143,7 @@ function signalText(snapshot: GameSnapshot) {
     case 'card':
       return `${who} dùng ${CARD_NAMES.pass}, ra khỏi Mất tín hiệu`
     case 'forced': {
-      const base = `${who} trượt lần thứ ba, trả ${s.paid} CR và đi tiếp`
-      return s.paid < s.fee ? `${base} · thiếu ${s.fee - s.paid} CR` : base
+      return s.paid < s.fee ? `${who} trượt lần thứ ba, nợ ${s.fee} CR và đi tiếp` : `${who} trượt lần thứ ba, trả ${s.paid} CR và đi tiếp`
     }
   }
 }
@@ -148,15 +155,14 @@ function cardText(snapshot: GameSnapshot) {
   const head = `${playerName(snapshot, c.player)} rút ${CARD_NAMES[kind]}: `
   if (kind === 'courier') return `${head}nhận ${c.amount} CR`
   if (kind === 'pass') return `${head}giữ để ra khỏi Mất tín hiệu`
-  const base = `${head}trả ${c.paid} CR`
-  return c.paid < c.amount ? `${base} · thiếu ${c.amount - c.paid} CR` : base
+  return c.paid < c.amount ? `${head}nợ ${c.amount} CR` : `${head}trả ${c.paid} CR`
 }
 
 /** Dòng Phí hạ tầng vừa trả (CN-07): "Mực trả 100 CR Phí hạ tầng". */
 function feeText(snapshot: GameSnapshot) {
   const f = snapshot.lastFee
-  const base = `${playerName(snapshot, f.player)} trả ${f.paid} CR Phí hạ tầng`
-  return f.paid < f.fee ? `${base} · thiếu ${f.fee - f.paid} CR` : base
+  const who = playerName(snapshot, f.player)
+  return f.paid < f.fee ? `${who} nợ ${f.fee} CR Phí hạ tầng` : `${who} trả ${f.paid} CR Phí hạ tầng`
 }
 
 /** Số giây còn lại tới `deadline` (giờ máy chủ), đếm lại mỗi nửa giây khi có đấu giá. */
@@ -311,10 +317,102 @@ function BuildPanel({
   )
 }
 
+/** Dòng nợ đang chờ (CN-08): "Kính đang trả nợ Mực 44 CR"; người nợ thấy thêm số CR đang có. */
+function debtText(snapshot: GameSnapshot, me: string | null) {
+  const d = snapshot.debt
+  const to = d.creditor ? playerName(snapshot, d.creditor) : 'ngân hàng'
+  const base = `${playerName(snapshot, d.debtor)} đang trả nợ ${to} ${d.amount} CR`
+  return d.debtor === me ? `${base} · đang có ${snapshot.players[d.debtor]?.credits ?? 0} CR` : base
+}
+
+/** Dòng phá sản gần nhất (CN-08). */
+function bankruptText(snapshot: GameSnapshot) {
+  const b = snapshot.lastBankrupt
+  return `${playerName(snapshot, b.player)} phá sản, tài sản về ${b.creditor ? playerName(snapshot, b.creditor) : 'ngân hàng'}`
+}
+
+const ASSET_BLOCK: Record<string, string> = {
+  'has-buildings': 'Khu còn nhà: bán hết nhà trước',
+  uneven: 'Bán đều: bán ở lô nhiều nhà nhất trước',
+  'not-enough-credits': 'Không đủ CR',
+}
+
+/** Nửa phí xây của khu: số CR nhận khi bán một cấp (BR-CN08-02). */
+function halfBuildCost(tile: number) {
+  const lot = BOARD[tile]
+  return lot?.kind === 'lot' ? BUILD_COST[lot.district] / 2 : 0
+}
+
+/** Mục "Tài sản" (CN-08): bán nhà, thế chấp, chuộc trong lượt mình, cả khi đang trả nợ. */
+function AssetPanel({
+  snapshot,
+  me,
+  online,
+  onMortgage,
+  onUnmortgage,
+  onSell,
+}: {
+  snapshot: GameSnapshot
+  me: string
+  online: boolean
+  onMortgage: (tile: number) => void
+  onUnmortgage: (tile: number) => void
+  onSell: (tile: number) => void
+}) {
+  const { owners, levels, mortgaged, bank } = snapshot
+  const mine = Object.keys(owners).filter((t) => owners[t] === me).map(Number).sort((x, y) => x - y)
+  if (mine.length === 0) return null
+  const credits = snapshot.players[me]?.credits ?? 0
+  const inDebt = snapshot.turnStep === 'debt'
+  return (
+    <div className="build" data-testid="asset-list">
+      <h2>Tài sản</h2>
+      <ul>
+        {mine.map((tile) => {
+          const level = levelOf(levels, tile)
+          const isMortgaged = !!mortgaged[String(tile)]
+          const sell = checkSell(tile, me, owners, levels, bank)
+          const mort = checkMortgage(tile, me, owners, levels, mortgaged)
+          const redeem = checkUnmortgage(tile, me, credits, owners, mortgaged)
+          const why = level > 0
+            ? sell.ok ? '' : ASSET_BLOCK[sell.reason] ?? 'Không bán được'
+            : isMortgaged
+              ? inDebt ? 'Đang trả nợ: chuộc sau' : redeem.ok ? '' : ASSET_BLOCK[redeem.reason] ?? 'Không chuộc được'
+              : mort.ok ? '' : ASSET_BLOCK[mort.reason] ?? 'Không thế chấp được'
+          return (
+            <li key={tile} data-testid="asset-row">
+              <span>
+                {tileName(tile)}
+                {level >= HOTEL_LEVEL ? ' · Khách sạn' : level > 0 ? ` · ${level} nhà` : ''}
+                {isMortgaged ? ' · thế chấp' : ''}
+              </span>
+              {level > 0 ? (
+                <button disabled={!online || !sell.ok} onClick={() => onSell(tile)} data-testid="sell-building">
+                  {level >= HOTEL_LEVEL ? 'Bán khách sạn' : 'Bán nhà'} (+{sell.ok ? sell.refund : halfBuildCost(tile)} CR)
+                </button>
+              ) : isMortgaged ? (
+                <button disabled={!online || inDebt || !redeem.ok} onClick={() => onUnmortgage(tile)} data-testid="unmortgage">
+                  Chuộc ({redeemCost(tile)} CR)
+                </button>
+              ) : (
+                <button disabled={!online || !mort.ok} onClick={() => onMortgage(tile)} data-testid="mortgage">
+                  Thế chấp (+{mortgageValue(tile)} CR)
+                </button>
+              )}
+              {why && <span className="why">{why}</span>}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
 function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | null }) {
   // Màu theo thứ tự ghế (khớp quân trên bàn); khi đang chơi thì xếp theo thứ tự lượt.
   const seats = Object.keys(snapshot.players)
-  const ids = snapshot.phase === 'playing' ? snapshot.order.filter((id) => snapshot.players[id]) : seats
+  // Phá sản thì xuống cuối danh sách (CN-08).
+  const ids = snapshot.phase === 'order' ? seats : [...snapshot.order, ...seats.filter((id) => !snapshot.order.includes(id))]
   return (
     <ul className="players" data-testid="players">
       {ids.map((id) => {
@@ -330,6 +428,7 @@ function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | n
               {p.signalLost ? ' · mất tín hiệu' : ''}
               {p.signalLost && p.signalTries > 0 ? ` · đã thử ${p.signalTries}/${MAX_SIGNAL_TRIES}` : ''}
               {p.cards.length === 1 ? ` · giữ ${CARD_NAMES.pass}` : p.cards.length > 1 ? ` · giữ ${p.cards.length} ${CARD_NAMES.pass}` : ''}
+              {p.bankrupt ? ' · phá sản' : ''}
               {!p.connected ? ' · mất kết nối' : ''}
             </span>
             <span className="credits" data-testid="position">
@@ -347,11 +446,13 @@ function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | n
 
 export default function App() {
   const [demoLevels, setDemoLevels] = useState<Levels>(DEMO_LEVELS)
-  const { status, snapshot, sessionId, lastResult, orderRoll, roll, endTurn, buy, decline, bid, passBid, build, payJail, playCard } =
+  const { status, snapshot, sessionId, lastResult, orderRoll, roll, endTurn, buy, decline, bid, passBid, build, payJail, playCard, mortgage, unmortgage, sellBuilding } =
     useGame(myName())
   const lots = BOARD.filter((t) => t.kind === 'lot')
   const online = status === 'online'
   const playing = snapshot?.phase === 'playing'
+  const ended = snapshot?.phase === 'ended'
+  const inGame = playing || ended
   const myTurn = !!snapshot && playing && snapshot.turn === sessionId
   const enoughPlayers = !!snapshot && Object.keys(snapshot.players).length >= 2
   const canOrderRoll = !!snapshot && enoughPlayers && mustOrderRoll(snapshot, sessionId)
@@ -361,7 +462,7 @@ export default function App() {
   const canPaySignal = (mine?.credits ?? 0) >= SIGNAL_FEE
   const myPass = mine?.cards.find((c) => cardKind(c) === 'pass')
   // Đang chơi: cấp nhà theo máy chủ (khoá chuỗi → số); trước ván: bàn mẫu trên máy này.
-  const levels: Levels = playing
+  const levels: Levels = inGame
     ? Object.fromEntries(Object.entries(snapshot.levels).map(([tile, level]) => [Number(tile), level]))
     : demoLevels
 
@@ -385,9 +486,10 @@ export default function App() {
         <p data-testid="status">{STATUS_TEXT[status]}</p>
         {snapshot && (
           <>
-            <p data-testid="phase">{playing ? 'Đang chơi' : 'Đang chọn người đi trước'}</p>
+            <p data-testid="phase">{playing ? 'Đang chơi' : ended ? 'Ván đã kết thúc' : 'Đang chọn người đi trước'}</p>
+            {ended && <p className="winner" data-testid="winner">{playerName(snapshot, snapshot.winner)} thắng ván</p>}
             <PlayersPanel snapshot={snapshot} me={sessionId} />
-            {!playing && (
+            {!inGame && (
               <button className="primary" disabled={!canOrderRoll || !online} onClick={orderRoll} data-testid="order-roll">
                 {!enoughPlayers ? 'Chờ thêm người' : canOrderRoll ? 'Tung chọn thứ tự' : 'Đã tung, chờ người khác'}
               </button>
@@ -434,7 +536,9 @@ export default function App() {
                   >
                     {!myTurn
                       ? 'Chờ lượt'
-                      : snapshot.turnStep === 'auction'
+                      : snapshot.turnStep === 'debt'
+                        ? 'Đang trả nợ'
+                        : snapshot.turnStep === 'auction'
                         ? 'Đang đấu giá'
                         : mine?.signalLost
                           ? `Tung tìm đôi (lần ${mine.signalTries + 1}/${MAX_SIGNAL_TRIES})`
@@ -445,6 +549,17 @@ export default function App() {
             {playing && snapshot.auction.id && (
               <AuctionPanel snapshot={snapshot} me={sessionId} online={online} onBid={bid} onPass={passBid} />
             )}
+            {playing && snapshot.debt.debtor && <p className="debt" data-testid="debt">{debtText(snapshot, sessionId)}</p>}
+            {myTurn && sessionId && ['roll', 'end', 'debt'].includes(snapshot.turnStep) && (
+              <AssetPanel
+                snapshot={snapshot}
+                me={sessionId}
+                online={online}
+                onMortgage={mortgage}
+                onUnmortgage={unmortgage}
+                onSell={sellBuilding}
+              />
+            )}
             {playing && <BuildPanel snapshot={snapshot} me={sessionId} online={online} onBuild={build} />}
             <p data-testid="bank">
               Kho: {snapshot.bank.houses} nhà · {snapshot.bank.hotels} khách sạn
@@ -454,13 +569,14 @@ export default function App() {
             {snapshot.lastSignal.player && <p data-testid="last-signal">{signalText(snapshot)}</p>}
             {snapshot.lastCard.player && <p data-testid="last-card">{cardText(snapshot)}</p>}
             {snapshot.lastFee.player && <p data-testid="last-fee">{feeText(snapshot)}</p>}
+            {snapshot.lastBankrupt.player && <p data-testid="last-bankrupt">{bankruptText(snapshot)}</p>}
             <p data-testid="last-roll">
               {snapshot.lastRoll.length ? `Lần tung gần nhất: ${snapshot.lastRoll.join(' + ')}` : 'Chưa ai tung'}
             </p>
             {lastResult && !lastResult.ok && <p className="warn">Lệnh bị từ chối: {lastResult.reason}</p>}
           </>
         )}
-        {!playing && (
+        {!inGame && (
           <>
             <h2>Xem thử nhà (chỉ trên máy này)</h2>
             <ul>
