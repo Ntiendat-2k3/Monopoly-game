@@ -39,3 +39,5 @@ test('tải lại trang giữ ghế cũ', async ({ browser }) => {
   await expect(page.getByText('Song (bạn)')).toBeVisible()
   await expect(page.getByTestId('player')).toHaveCount(before)
 })
+
+test.fixme('CN-02/AC-07: tung rồi Kết thúc lượt, lượt sang người kia, hai bên thấy cùng kết quả', async () => {})
