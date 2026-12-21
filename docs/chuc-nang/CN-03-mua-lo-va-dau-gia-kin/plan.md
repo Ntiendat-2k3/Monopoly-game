@@ -191,9 +191,9 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 **Interfaces:**
 - Tạo ra: `clickIfEnabled(button: Locator): Promise<void>`; `openTwoPlayers(browser): Promise<{ a: Page; b: Page }>` (hai trang Kinh, Muc, đã kết nối, thấy 2 người); `chooseOrder(a: Page, b: Page): Promise<{ mover: Page; other: Page }>` (tung chọn thứ tự tới "Đang chơi", trả trang tới lượt).
 
-- [ ] **Bước 1: Viết code.** Chuyển `clickIfEnabled` và phần chọn thứ tự của `two-players.spec.ts` sang `helpers.ts`. Vòng tung của CN-02/AC-07 thêm: thấy `decline` thì bấm; thấy `pass-bid` bật ở trang nào thì bấm (đấu giá không ai trả); tới khi có `end-turn`.
-- [ ] **Bước 2: Chạy.** Lệnh: `pnpm e2e`. Mong đợi: 2 passed.
-- [ ] **Bước 3: Commit.** `CN-03 P4.1: e2e dùng chung, CN-02 qua được bước mua`.
+- [x] **Bước 1: Viết code.** Chuyển `clickIfEnabled` và phần chọn thứ tự của `two-players.spec.ts` sang `helpers.ts`. Vòng tung của CN-02/AC-07 thêm: thấy `decline` thì bấm; thấy `pass-bid` bật ở trang nào thì bấm (đấu giá không ai trả); tới khi có `end-turn`.
+- [x] **Bước 2: Chạy.** Lệnh: `pnpm e2e`. Mong đợi: 2 passed.
+- [x] **Bước 3: Commit.** `CN-03 P4.1: e2e dùng chung, CN-02 qua được bước mua`.
 
 ### Task P4.2: E2E đấu giá hai người và kiểm tay
 **Phủ:** AC-03
