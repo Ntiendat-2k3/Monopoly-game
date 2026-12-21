@@ -198,9 +198,9 @@ Cuối phase: `pnpm typecheck` và `pnpm build`; `pnpm --filter @benden/web e2e`
 - Dùng: `snapshot.mortgaged`, `debt`, `lastBankrupt`, `winner`, `players[id].bankrupt` (P2.1); `checkMortgage`, `checkUnmortgage`, `checkSell`, `mortgageValue`, `redeemCost` (P1.1).
 - Tạo ra: `useGame()` trả thêm `mortgage(tile)`, `unmortgage(tile)`, `sellBuilding(tile)`; component `AssetPanel` trong `App.tsx`.
 
-- [ ] **Bước 1: Viết code.** Chữ và `data-testid` theo Global Constraints và mục 5 của spec. `AssetPanel` hiện khi tới lượt mình, bước `roll`, `end`, `debt`; nút tắt khi hàm luật trả `ok: false`. Khi `ended`: ẩn nút tung, Kết thúc lượt, hiện `winner`.
-- [ ] **Bước 2: Typecheck và build.** Lệnh: `pnpm typecheck` rồi `pnpm build`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Commit.** `CN-08 P3.1: mục Tài sản, dòng nợ, phá sản, người thắng`.
+- [x] **Bước 1: Viết code.** Chữ và `data-testid` theo Global Constraints và mục 5 của spec. `AssetPanel` hiện khi tới lượt mình, bước `roll`, `end`, `debt`; nút tắt khi hàm luật trả `ok: false`. Khi `ended`: ẩn nút tung, Kết thúc lượt, hiện `winner`.
+- [x] **Bước 2: Typecheck và build.** Lệnh: `pnpm typecheck` rồi `pnpm build`. Mong đợi: không lỗi.
+- [x] **Bước 3: Commit.** `CN-08 P3.1: mục Tài sản, dòng nợ, phá sản, người thắng`.
 
 ### Task P3.2: Kiểm tay luồng chính
 **Phủ:** AC-10

@@ -117,6 +117,9 @@ export function useGame(name: string) {
   const build = useCallback((tile: number) => connection.send('build', { tile }), [])
   const payJail = useCallback(() => connection.send('payJail'), [])
   const playCard = useCallback((cardId: string) => connection.send('useCard', { cardId }), [])
+  const mortgage = useCallback((tile: number) => connection.send('mortgage', { tile }), [])
+  const unmortgage = useCallback((tile: number) => connection.send('unmortgage', { tile }), [])
+  const sellBuilding = useCallback((tile: number) => connection.send('sellBuilding', { tile }), [])
   return {
     status: connection.status,
     snapshot: connection.snapshot,
@@ -132,5 +135,8 @@ export function useGame(name: string) {
     build,
     payJail,
     playCard,
+    mortgage,
+    unmortgage,
+    sellBuilding,
   }
 }
