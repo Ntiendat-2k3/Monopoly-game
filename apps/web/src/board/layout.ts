@@ -30,3 +30,16 @@ export const HOUSE_SLOT_WIDTH = 0.22
 export const STRIP_OFFSET = 0.3
 
 export const TILE_COUNT = BOARD.length
+
+/** Vạch chủ lô: nằm sát mép ngoài ô (đối diện dải nhà), chạy dọc theo cạnh bàn. */
+export const OWNER_STRIP_OFFSET = 0.42
+
+export function ownerStripPlacement(id: number): { x: number; z: number; rotationY: number } {
+  const p = tilePlacement(id)
+  return {
+    x: p.x - p.inX * OWNER_STRIP_OFFSET,
+    z: p.z - p.inZ * OWNER_STRIP_OFFSET,
+    // cạnh trên/dưới (hướng vào tâm theo Z) thì vạch nằm theo X, còn lại xoay 90°
+    rotationY: p.inZ !== 0 ? 0 : Math.PI / 2,
+  }
+}

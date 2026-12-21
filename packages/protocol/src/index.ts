@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 2
+export const PROTOCOL_VERSION = 3
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -39,8 +39,32 @@ export const COMMAND_RESULT = 'commandResult'
 
 /** Ván đang chọn người đi trước, hay đã chơi theo lượt. */
 export type GamePhase = 'order' | 'playing'
-/** Bước trong lượt: chờ tung, hay đã tung xong và chờ Kết thúc lượt. */
-export type TurnStep = 'roll' | 'end'
+/** Bước trong lượt: chờ tung, chờ quyết định mua, đang đấu giá, hay chờ Kết thúc lượt. */
+export type TurnStep = 'roll' | 'buy' | 'auction' | 'end'
+
+/** Đấu giá đang chạy; `id` rỗng là không có. Giá kín không bao giờ nằm ở đây (BR-07). */
+export type AuctionSnapshot = {
+  id: string
+  tile: number
+  /** 1, hoặc 2 khi nhóm bằng giá đấu lại */
+  round: number
+  /** Hết giờ, mili giây kể từ 1970 theo giờ máy chủ */
+  deadline: number
+  bidders: string[]
+  /** Những người đã gửi giá hoặc bỏ qua trong vòng này */
+  submitted: string[]
+  /** Thứ tự ưu tiên khi hoà ở vòng 2, công bố từ vòng 1 */
+  priority: string[]
+}
+
+/** Kết quả đấu giá gần nhất; `tile` -1 là chưa có, `winner` rỗng là không ai trả giá. */
+export type AuctionResultSnapshot = {
+  tile: number
+  winner: string
+  price: number
+  /** Giá của từng người, công bố sau khi chốt; 0 là bỏ qua */
+  bids: Record<string, number>
+}
 
 /** Ảnh chụp trạng thái công khai (dạng JSON của GameState trên server). */
 export type PlayerSnapshot = {
@@ -66,5 +90,9 @@ export type GameSnapshot = {
   /** sessionId theo thứ tự lượt, có khi phase là 'playing'. */
   order: string[]
   lastRoll: number[]
+  /** Mã ô → sessionId của chủ */
+  owners: Record<string, string>
+  auction: AuctionSnapshot
+  lastAuction: AuctionResultSnapshot
   players: Record<string, PlayerSnapshot>
 }

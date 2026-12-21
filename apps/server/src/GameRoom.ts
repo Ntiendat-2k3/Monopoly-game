@@ -1,6 +1,19 @@
-import { Room, type Client } from 'colyseus'
+import { Room, type Client, type Delayed } from 'colyseus'
 import { ArraySchema, MapSchema, schema, t, type SchemaType } from '@colyseus/schema'
-import { START_CREDITS, resolveOrder, takeRoll, turnOrder, type Dice } from '@benden/rules'
+import {
+  AUCTION_SECONDS,
+  MIN_BID,
+  START_CREDITS,
+  auctionPriority,
+  priceOf,
+  purchase,
+  resolveAuction,
+  resolveOrder,
+  takeRoll,
+  turnOrder,
+  type Bids,
+  type Dice,
+} from '@benden/rules'
 import {
   COMMAND_RESULT,
   PROTOCOL_VERSION,
@@ -32,6 +45,33 @@ export const PlayerState = schema(
 )
 export type PlayerState = SchemaType<typeof PlayerState>
 
+/** Đấu giá đang chạy; `id` rỗng là không có. Giá kín không nằm ở đây (BR-07). */
+export const AuctionState = schema(
+  {
+    id: t.string(),
+    tile: t.uint8(),
+    round: t.uint8(),
+    deadline: t.float64(),
+    bidders: t.array('string'),
+    submitted: t.array('string'),
+    priority: t.array('string'),
+  },
+  'AuctionState',
+)
+export type AuctionState = SchemaType<typeof AuctionState>
+
+/** Kết quả đấu giá gần nhất; `tile` -1 là chưa có, `winner` rỗng là không ai trả giá. */
+export const AuctionResultState = schema(
+  {
+    tile: t.int16(),
+    winner: t.string(),
+    price: t.uint32(),
+    bids: t.map('uint32'),
+  },
+  'AuctionResultState',
+)
+export type AuctionResultState = SchemaType<typeof AuctionResultState>
+
 export const GameState = schema(
   {
     protocolVersion: t.uint16(),
@@ -42,17 +82,23 @@ export const GameState = schema(
     order: t.array('string'),
     lastRoll: t.array('uint8'),
     players: t.map(PlayerState),
+    owners: t.map('string'),
+    auction: t.ref(AuctionState),
+    lastAuction: t.ref(AuctionResultState),
   },
   'GameState',
 )
 export type GameState = SchemaType<typeof GameState>
 
-/** Lệnh CN-02 xử lý; chỉ mang các trường của CommandBase. */
-type TurnCommandType = 'orderRoll' | 'roll' | 'endTurn'
-type TurnCommand = Extract<Command, { type: TurnCommandType }>
+/** Lệnh chỉ mang các trường của CommandBase. */
+type BaseCommandType = 'orderRoll' | 'roll' | 'endTurn' | 'buy' | 'decline'
+type BaseCommand = Extract<Command, { type: BaseCommandType }>
+type BidCommand = Extract<Command, { type: 'bid' }>
+type PassBidCommand = Extract<Command, { type: 'passBid' }>
+type Result = Omit<CommandResult, 'commandId'>
 
-function isCommand(x: unknown, type: TurnCommandType): x is TurnCommand {
-  const c = x as Partial<TurnCommand> | null
+function hasBase(x: unknown, type: Command['type']): x is Command {
+  const c = x as Partial<Command> | null
   return (
     !!c &&
     c.type === type &&
@@ -63,13 +109,22 @@ function isCommand(x: unknown, type: TurnCommandType): x is TurnCommand {
   )
 }
 
+function isBid(x: unknown): x is BidCommand {
+  const c = x as Partial<BidCommand>
+  return hasBase(x, 'bid') && typeof c.auctionId === 'string' && Number.isInteger(c.amount)
+}
+
+function isPassBid(x: unknown): x is PassBidCommand {
+  return hasBase(x, 'passBid') && typeof (x as Partial<PassBidCommand>).auctionId === 'string'
+}
+
 function rollDie(): number {
   return 1 + Math.floor(Math.random() * 6)
 }
 
 /**
- * Phòng một ván: chọn người đi trước rồi chơi theo lượt (CN-02).
- * Luật nằm trong @benden/rules; phòng tạo xúc xắc, gọi luật và giữ state.
+ * Phòng một ván: chọn người đi trước, chơi theo lượt (CN-02), mua lô và đấu giá kín (CN-03).
+ * Luật nằm trong @benden/rules; phòng tạo xúc xắc, giữ giá kín, hẹn giờ và giữ state.
  */
 export class GameRoom extends Room<{ state: GameState }> {
   maxClients = 4
@@ -81,32 +136,54 @@ export class GameRoom extends Room<{ state: GameState }> {
     turnStep: 'roll' satisfies TurnStep,
     order: new ArraySchema<string>(),
     players: new MapSchema<PlayerState>(),
+    owners: new MapSchema<string>(),
+    auction: new AuctionState({ id: '', tile: 0, round: 0, deadline: 0 }),
+    lastAuction: new AuctionResultState({ tile: -1, winner: '', price: 0 }),
   })
 
   /** Kết quả của các lệnh đã xử lý, theo mã lệnh (BR-02). */
   private handled = new Map<string, CommandResult>()
+  /** Đứng lô xong (mua, từ chối, đấu giá) thì tung tiếp hay chờ Kết thúc lượt. */
+  private rollAgainAfterDecision = false
+  /** Giá kín của vòng đấu giá đang chạy; chỉ ở máy chủ (BR-07). 0 là bỏ qua. */
+  private bids = new Map<string, number>()
+  private auctionTimer: Delayed | undefined
 
   messages = {
-    orderRoll: (client: Client, payload: unknown) => this.handle(client, payload, 'orderRoll', () => this.orderRoll(client)),
-    roll: (client: Client, payload: unknown) => this.handle(client, payload, 'roll', (cmd) => this.roll(client, cmd)),
-    endTurn: (client: Client, payload: unknown) => this.handle(client, payload, 'endTurn', (cmd) => this.endTurn(client, cmd)),
+    orderRoll: (client: Client, payload: unknown) =>
+      this.handle(client, payload, hasBase(payload, 'orderRoll'), () => this.orderRoll(client)),
+    roll: (client: Client, payload: unknown) =>
+      this.handle(client, payload, hasBase(payload, 'roll'), (cmd) => this.roll(client, cmd)),
+    endTurn: (client: Client, payload: unknown) =>
+      this.handle(client, payload, hasBase(payload, 'endTurn'), (cmd) => this.endTurn(client, cmd)),
+    buy: (client: Client, payload: unknown) =>
+      this.handle(client, payload, hasBase(payload, 'buy'), (cmd) => this.buy(client, cmd)),
+    decline: (client: Client, payload: unknown) =>
+      this.handle(client, payload, hasBase(payload, 'decline'), (cmd) => this.decline(client, cmd)),
+    bid: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isBid(payload), (cmd) => this.submitBid(client, cmd as BidCommand)),
+    passBid: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isPassBid(payload), (cmd) => this.submitBid(client, cmd as PassBidCommand)),
   }
 
   /** Kiểm hình dạng lệnh, chống trùng commandId, rồi chạy lệnh và trả kết quả. */
-  private handle(
-    client: Client,
-    payload: unknown,
-    type: TurnCommandType,
-    run: (cmd: TurnCommand) => Omit<CommandResult, 'commandId'>,
-  ) {
-    if (!isCommand(payload, type)) return this.reply(client, { commandId: '', ok: false, reason: 'bad-command' })
-    const seen = this.handled.get(payload.commandId)
+  private handle(client: Client, payload: unknown, valid: boolean, run: (cmd: Command) => Result) {
+    if (!valid) {
+      // Trả lại đúng mã lệnh nếu có, để người gửi ghép được kết quả với lệnh của mình.
+      const raw = (payload as { commandId?: unknown } | null)?.commandId
+      const commandId = typeof raw === 'string' && raw.length <= 64 ? raw : ''
+      return this.reply(client, { commandId, ok: false, reason: 'bad-command' })
+    }
+    const cmd = payload as Command
+    const seen = this.handled.get(cmd.commandId)
     if (seen) return this.reply(client, { ...seen, duplicate: true })
 
-    const result = { commandId: payload.commandId, ...run(payload) }
+    const result = { commandId: cmd.commandId, ...run(cmd) }
     this.remember(result)
     this.reply(client, result)
   }
+
+  // ---------- Chọn người đi trước (CN-02) ----------
 
   /** Những người đang phải tung chọn thứ tự: nhóm bằng tổng nếu có, không thì mọi ghế. */
   private contenders(): string[] {
@@ -115,7 +192,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     return tied.length > 0 ? tied : ids
   }
 
-  private orderRoll(client: Client): Omit<CommandResult, 'commandId'> {
+  private orderRoll(client: Client): Result {
     if (this.state.phase !== 'order') return { ok: false, reason: 'wrong-phase' }
     const player = this.state.players.get(client.sessionId)
     if (!player) return { ok: false, reason: 'no-seat' }
@@ -163,10 +240,26 @@ export class GameRoom extends Room<{ state: GameState }> {
     void this.lock()
   }
 
-  private roll(client: Client, cmd: TurnCommand): Omit<CommandResult, 'commandId'> {
+  // ---------- Lượt (CN-02) ----------
+
+  /** Kiểm chung cho lệnh của người tới lượt: đúng giai đoạn, đúng người, đúng phiên bản. */
+  private checkTurn(client: Client, cmd: Command): Result | null {
     if (this.state.phase !== 'playing') return { ok: false, reason: 'wrong-phase' }
     if (client.sessionId !== this.state.turn) return { ok: false, reason: 'not-your-turn' }
     if (cmd.stateVersion !== this.state.stateVersion) return { ok: false, reason: 'stale-state' }
+    return null
+  }
+
+  /** Bước `buy` / `auction` chặn tung và Kết thúc lượt (AC-14 của CN-03). */
+  private pendingDecision(): Result | null {
+    if (this.state.turnStep === 'buy') return { ok: false, reason: 'must-decide' }
+    if (this.state.turnStep === 'auction') return { ok: false, reason: 'auction-running' }
+    return null
+  }
+
+  private roll(client: Client, cmd: Command): Result {
+    const denied = this.checkTurn(client, cmd) ?? this.pendingDecision()
+    if (denied) return denied
     if (this.state.turnStep !== 'roll') return { ok: false, reason: 'must-end-turn' }
     const player = this.state.players.get(client.sessionId)
     if (!player) return { ok: false, reason: 'no-seat' }
@@ -180,15 +273,24 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.doubles = r.doubles
     player.signalLost = r.signalLost
     this.setLastRoll(dice)
-    this.state.turnStep = (r.rollAgain ? 'roll' : 'end') satisfies TurnStep
+
+    this.rollAgainAfterDecision = r.rollAgain
+    const forSale = !r.signalLost && priceOf(r.position) !== null && !this.state.owners.has(String(r.position))
+    if (forSale) this.state.turnStep = 'buy' satisfies TurnStep
+    else this.finishLanding()
     this.state.stateVersion++
     return { ok: true }
   }
 
-  private endTurn(client: Client, cmd: TurnCommand): Omit<CommandResult, 'commandId'> {
-    if (this.state.phase !== 'playing') return { ok: false, reason: 'wrong-phase' }
-    if (client.sessionId !== this.state.turn) return { ok: false, reason: 'not-your-turn' }
-    if (cmd.stateVersion !== this.state.stateVersion) return { ok: false, reason: 'stale-state' }
+  /** Xong việc ở ô vừa đứng: ra đôi thì tung tiếp, không thì chờ Kết thúc lượt. */
+  private finishLanding() {
+    this.state.turnStep = (this.rollAgainAfterDecision ? 'roll' : 'end') satisfies TurnStep
+    this.rollAgainAfterDecision = false
+  }
+
+  private endTurn(client: Client, cmd: Command): Result {
+    const denied = this.checkTurn(client, cmd) ?? this.pendingDecision()
+    if (denied) return denied
     if (this.state.turnStep !== 'end') return { ok: false, reason: 'must-roll' }
 
     const player = this.state.players.get(client.sessionId)
@@ -200,6 +302,126 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.state.stateVersion++
     return { ok: true }
   }
+
+  // ---------- Mua lô (CN-03) ----------
+
+  private buy(client: Client, cmd: Command): Result {
+    const denied = this.checkTurn(client, cmd)
+    if (denied) return denied
+    if (this.state.turnStep !== 'buy') return { ok: false, reason: 'no-offer' }
+    const player = this.state.players.get(client.sessionId)
+    if (!player) return { ok: false, reason: 'no-seat' }
+
+    const r = purchase(player.credits, player.position)
+    if (!r.ok) return { ok: false, reason: r.reason }
+    player.credits = r.credits
+    this.state.owners.set(String(player.position), client.sessionId)
+    this.finishLanding()
+    this.state.stateVersion++
+    return { ok: true }
+  }
+
+  private decline(client: Client, cmd: Command): Result {
+    const denied = this.checkTurn(client, cmd)
+    if (denied) return denied
+    if (this.state.turnStep !== 'buy') return { ok: false, reason: 'no-offer' }
+    const player = this.state.players.get(client.sessionId)
+    if (!player) return { ok: false, reason: 'no-seat' }
+
+    // Mọi ghế trong ván được đấu, kể cả người vừa từ chối (BR-CN03-04).
+    const order = [...this.state.order]
+    this.openAuction(player.position, order, 1, auctionPriority(order, this.state.turn))
+    this.state.stateVersion++
+    return { ok: true }
+  }
+
+  // ---------- Đấu giá kín (CN-03) ----------
+
+  private openAuction(tile: number, bidders: readonly string[], round: 1 | 2, priority: readonly string[]) {
+    this.auctionTimer?.clear()
+    this.bids.clear()
+    const a = this.state.auction
+    a.id = crypto.randomUUID()
+    a.tile = tile
+    a.round = round
+    a.deadline = Date.now() + AUCTION_SECONDS * 1000
+    a.bidders.clear()
+    a.bidders.push(...bidders)
+    a.submitted.clear()
+    a.priority.clear()
+    a.priority.push(...priority)
+    this.state.turnStep = 'auction' satisfies TurnStep
+    const id = a.id
+    this.auctionTimer = this.clock.setTimeout(() => this.closeAuction(id), AUCTION_SECONDS * 1000)
+  }
+
+  /** Bỏ giá kín (`bid`) hoặc bỏ qua (`passBid`). Không kiểm stateVersion, kiểm mã phiên đấu. */
+  private submitBid(client: Client, cmd: BidCommand | PassBidCommand): Result {
+    const a = this.state.auction
+    if (!a.id || cmd.auctionId !== a.id) return { ok: false, reason: 'no-auction' }
+    if (!a.bidders.includes(client.sessionId)) return { ok: false, reason: 'not-in-auction' }
+    if (this.bids.has(client.sessionId)) return { ok: false, reason: 'already-bid' }
+
+    let amount = 0
+    if (cmd.type === 'bid') {
+      const player = this.state.players.get(client.sessionId)
+      if (!player) return { ok: false, reason: 'no-seat' }
+      if (cmd.amount < MIN_BID) return { ok: false, reason: 'bid-too-low' }
+      if (cmd.amount > player.credits) return { ok: false, reason: 'not-enough-credits' }
+      amount = cmd.amount
+    }
+    this.bids.set(client.sessionId, amount)
+    a.submitted.push(client.sessionId)
+    if (a.bidders.every((id) => this.bids.has(id))) this.closeAuction(a.id)
+    this.state.stateVersion++
+    return { ok: true }
+  }
+
+  /** Chốt vòng đấu giá đúng một lần: hết giờ hoặc khi mọi người đã gửi. */
+  private closeAuction(id: string) {
+    const a = this.state.auction
+    if (!a.id || a.id !== id) return
+    this.auctionTimer?.clear()
+    this.auctionTimer = undefined
+
+    const bids: Bids = {}
+    for (const bidder of a.bidders) bids[bidder] = this.bids.get(bidder) ?? 0
+    const tile = a.tile
+    const outcome = resolveAuction(bids, a.round === 2 ? 2 : 1, [...a.priority])
+
+    if ('rebid' in outcome) {
+      this.openAuction(tile, outcome.rebid, 2, [...a.priority])
+      this.state.stateVersion++
+      return
+    }
+
+    const result = this.state.lastAuction
+    result.tile = tile
+    result.winner = ''
+    result.price = 0
+    result.bids.clear()
+    for (const [bidder, amount] of Object.entries(bids)) result.bids.set(bidder, amount)
+
+    if ('winner' in outcome) {
+      const winner = this.state.players.get(outcome.winner)
+      // Trong lúc đấu giá không ai đổi được CR; vẫn kiểm lại cho chắc (BR-03).
+      if (winner && winner.credits >= outcome.price) {
+        winner.credits -= outcome.price
+        this.state.owners.set(String(tile), outcome.winner)
+        result.winner = outcome.winner
+        result.price = outcome.price
+      }
+    }
+
+    a.id = ''
+    a.bidders.clear()
+    a.submitted.clear()
+    this.bids.clear()
+    this.finishLanding()
+    this.state.stateVersion++
+  }
+
+  // ---------- Chung ----------
 
   private setLastRoll(dice: Dice) {
     this.state.lastRoll.clear()
@@ -257,6 +479,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       return
     }
     // Đang chơi: không tự phá sản khi đóng tab. Tạm thời chỉ đánh dấu mất kết nối.
+    // Đang đấu giá thì người này hết giờ sẽ tính là bỏ qua (BR-CN03-04).
     const player = this.state.players.get(client.sessionId)
     if (player) player.connected = false
   }

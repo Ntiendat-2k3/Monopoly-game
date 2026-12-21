@@ -13,8 +13,8 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 .
 ├── apps/
 │   ├── web/                       @benden/web: Vite, React 19, R3F 9, three r187
-│   │   ├── src/App.tsx            bố cục trang, bảng người chơi, nút tung, danh sách "Xem thử nhà"
-│   │   ├── src/board/             cảnh 3D: layout.ts (toạ độ ô, màu khu, khe nhà), Board.tsx (ô, dải màu, nhà/khách sạn GLB, nhãn), Tokens.tsx (quân cờ)
+│   │   ├── src/App.tsx            bố cục trang, bảng người chơi, nút tung, bảng mua, khung đấu giá, danh sách "Xem thử nhà"
+│   │   ├── src/board/             cảnh 3D: layout.ts (toạ độ ô, màu khu, khe nhà), Board.tsx (ô, dải màu, nhà/khách sạn GLB, nhãn), Tokens.tsx (quân cờ), Owners.tsx (vạch chủ lô)
 │   │   ├── src/net/useGame.ts     kết nối Colyseus, nối lại, gửi lệnh
 │   │   ├── public/models/         GLB dùng trong game (cypherpunk/NhaPho.glb, KhachSan.glb)
 │   │   ├── e2e/                   Playwright, 2 người chơi
@@ -23,7 +23,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 │       ├── src/index.ts           defineServer + listen
 │       └── src/GameRoom.ts        state schema, xử lý lệnh, giữ ghế
 ├── packages/
-│   ├── rules/                     @benden/rules: luật thuần TS (BOARD, hằng số, advance), Vitest
+│   ├── rules/                     @benden/rules: luật thuần TS (BOARD, giá, lượt, đấu giá), Vitest
 │   └── protocol/                  @benden/protocol: Command, CommandResult, GameSnapshot, PROTOCOL_VERSION
 ├── art/
 │   ├── source/cypherpunk/         Cypherpunk.blend, ảnh render, README mô hình (không ghi đè)
@@ -45,14 +45,15 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 ## 2. Module ↔ chức năng
 | Module / thư mục | Chức năng (CN) | Ghi chú |
 | --- | --- | --- |
-| `packages/rules/src/board.ts` | CN-01, CN-02 | Bản đồ 24 ô, khu, hằng số kho nhà, `advance()`. Luật của CN-03 đến CN-09 sẽ thêm vào gói này |
+| `packages/rules/src/board.ts` | CN-01, CN-02, CN-03 | Bản đồ 24 ô, khu, giá mua, hằng số kho nhà, `advance()`, `purchase()`. Luật của CN-04 đến CN-09 sẽ thêm vào gói này |
+| `packages/rules/src/auction.ts` | CN-03 | Giá sàn, thời gian, chốt đấu giá kín, thứ tự ưu tiên khi hoà |
 | `packages/rules/src/turn.ts` | CN-02 | Tiền đầu, lương, chọn người đi trước, một lần tung trong lượt |
-| `packages/protocol/src/index.ts` | CN-01, CN-02 | Mọi CN có lệnh mới đều sửa file này |
-| `apps/server/src/GameRoom.ts` | CN-01, CN-02 | Lệnh `orderRoll`, `roll`, `endTurn`, chống trùng, giữ ghế 90 giây, khoá phòng khi vào ván |
-| `apps/web/src/net/useGame.ts` | CN-01, CN-02 | Nối lại bằng token trong `sessionStorage` |
-| `apps/web/src/App.tsx` | CN-01, CN-02, CN-16 | Danh sách "Xem thử nhà" là công cụ thử của CN-16, chỉ đổi trên máy mình |
-| `apps/web/src/board/` | CN-01, CN-16 | Khe nhà và GLB thuộc CN-16 |
-| `apps/web/e2e/` | CN-01, CN-02 | `two-players.spec.ts` |
+| `packages/protocol/src/index.ts` | CN-01, CN-02, CN-03 | Mọi CN có lệnh mới đều sửa file này |
+| `apps/server/src/GameRoom.ts` | CN-01, CN-02, CN-03 | Lệnh `orderRoll`, `roll`, `buy`, `decline`, `bid`, `passBid`, `endTurn`, hẹn giờ đấu giá, chống trùng, giữ ghế 90 giây, khoá phòng khi vào ván |
+| `apps/web/src/net/useGame.ts` | CN-01, CN-02, CN-03 | Nối lại bằng token trong `sessionStorage` |
+| `apps/web/src/App.tsx` | CN-01, CN-02, CN-03, CN-16 | Danh sách "Xem thử nhà" là công cụ thử của CN-16, chỉ đổi trên máy mình |
+| `apps/web/src/board/` | CN-01, CN-03, CN-16 | Khe nhà và GLB thuộc CN-16; `Owners.tsx` (CN-03) sẽ thay bằng huy hiệu ở CN-14 |
+| `apps/web/e2e/` | CN-01, CN-02, CN-03 | `helpers.ts` (mở hai trang, chọn thứ tự), `two-players.spec.ts`, `auction.spec.ts` |
 | `art/`, `apps/web/public/models/` | CN-16 | |
 | `scripts/quy-trinh/`, `.claude/quy-trinh/`, `.claude/skills/qt-*` | (chưa có CN) | Công cụ quy trình, không phải tính năng game |
 
@@ -79,19 +80,23 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `MAX_HOUSES_PER_LOT`, `HOTEL_LEVEL`, `BANK_HOUSES`, `BANK_HOTELS` | `packages/rules/src/board.ts` | Giới hạn công trình và kho |
 | `START_CREDITS`, `SALARY`, `MAX_DOUBLES`, `SIGNAL_LOST_TILE` | `packages/rules/src/turn.ts` | Tiền đầu, lương, luật đôi |
 | `resolveOrder()`, `turnOrder()`, `takeRoll(p, dice)` | `packages/rules/src/turn.ts` | Chọn người đi trước, xếp lượt, xử lý một lần tung |
+| `priceOf(tileId)`, `purchase(credits, tileId)` | `packages/rules/src/board.ts` | Giá mua lô, phà; mua không cho âm |
+| `MIN_BID`, `AUCTION_SECONDS`, `resolveAuction()`, `auctionPriority()` | `packages/rules/src/auction.ts` | Đấu giá kín: giá sàn 10, 20 giây, chốt, ưu tiên khi hoà |
 | `tilePlacement(id)` | `apps/web/src/board/layout.ts` | Toạ độ ô và hướng vào tâm bàn |
+| `ownerStripPlacement(id)` | `apps/web/src/board/layout.ts` | Chỗ đặt vạch chủ lô ở mép ngoài ô |
 | `DISTRICT_COLOR`, `HOUSE_SLOT_WIDTH`, `STRIP_OFFSET` | `apps/web/src/board/layout.ts` | Màu khu, kích thước khe nhà |
 | `TOKEN_COLORS` | `apps/web/src/board/Tokens.tsx` | Màu quân theo thứ tự ghế |
 | `useGame(name)` | `apps/web/src/net/useGame.ts` | Lấy snapshot, trạng thái kết nối, hàm gửi lệnh |
+| `openTwoPlayers()`, `chooseOrder()`, `clickIfEnabled()` | `apps/web/e2e/helpers.ts` | E2E: mở hai trang, tung chọn thứ tự, bấm nút nếu đang bật |
 
 ## 5. Vùng dùng chung
 Sửa một thứ ở đây thì nhiều module bị ảnh hưởng: việc chạm mục này ít nhất là làn Vừa.
 | Thứ dùng chung | File | Vì sao chung |
 | --- | --- | --- |
 | `Command`, `CommandResult`, `GameSnapshot`, `PROTOCOL_VERSION`, `ROOM_NAME` | `packages/protocol/src/index.ts` | contract: server, `useGame.ts`, `App.tsx`, `Tokens.tsx` |
-| State schema `PlayerState`, `GameState` | `apps/server/src/GameRoom.ts` | contract: web đọc qua đồng bộ Colyseus |
-| `BOARD`, hằng số công trình, luật lượt | `packages/rules/src/board.ts`, `turn.ts` | server (`takeRoll`, `START_CREDITS`), `App.tsx`, `Board.tsx`, `layout.ts` |
-| `tilePlacement` | `apps/web/src/board/layout.ts` | `Board.tsx`, `Tokens.tsx` |
+| State schema `PlayerState`, `AuctionState`, `AuctionResultState`, `GameState` | `apps/server/src/GameRoom.ts` | contract: web đọc qua đồng bộ Colyseus |
+| `BOARD` (kèm giá), hằng số công trình, luật lượt, đấu giá | `packages/rules/src/board.ts`, `turn.ts`, `auction.ts` | server (`takeRoll`, `START_CREDITS`), `App.tsx`, `Board.tsx`, `layout.ts` |
+| `tilePlacement` | `apps/web/src/board/layout.ts` | `Board.tsx`, `Tokens.tsx`, `Owners.tsx` |
 | Quy ước mô hình (đế, gốc, trục, 3 vật liệu) | `art/`, `apps/web/public/models/` | contract: Blender xuất, `Board.tsx` nạp và thu theo hệ số |
 | `data-testid` | `apps/web/src/App.tsx` | contract: e2e đọc |
 
@@ -105,7 +110,7 @@ Lập bằng graphify 0.9.130 (God Nodes trong code: `GameRoom`) cộng Grep nơ
 | Chạy web | `pnpm dev:web` (Vite, http://localhost:5173); mở hai tab `/?name=Kinh` và `/?name=Muc` |
 | Typecheck | `pnpm typecheck` |
 | Test luật | `pnpm test` (Vitest); một file: `pnpm --filter @benden/rules exec vitest run src/<file>.test.ts` |
-| E2E | `pnpm e2e` (Playwright, tự bật server và web) |
+| E2E | `pnpm e2e` (Playwright, tự bật server và web; chạy tuần tự vì mọi người vào chung phòng đang mở) |
 | Build | `pnpm build` |
 | Soát AC | `node scripts/quy-trinh/soat-ac.mjs [--plan \| --ma-tran] [CN-xx]` |
 | Đồ thị code | `graphify update .` (không commit `graphify-out/`) |
@@ -148,9 +153,9 @@ Trình duyệt (apps/web)                      Máy chủ (apps/server)
 | Dự kiến | Supabase Auth, PostgreSQL, gltf-transform | chưa tích hợp |
 
 ### Giao thức (`packages/protocol`)
-`PROTOCOL_VERSION = 2`. Phòng Colyseus tên `game` (`ROOM_NAME`). Đổi dạng lệnh hoặc state công khai thì tăng `PROTOCOL_VERSION`.
+`PROTOCOL_VERSION = 3`. Phòng Colyseus tên `game` (`ROOM_NAME`). Đổi dạng lệnh hoặc state công khai thì tăng `PROTOCOL_VERSION`.
 
-**Lệnh** (client → server), tên message trùng `type`: `{ type: 'orderRoll' | 'roll' | 'endTurn', gameId, commandId, stateVersion }`. `gameId` là `roomId`; `commandId` là UUID mỗi lần bấm; `stateVersion` là phiên bản client đang thấy. Đã khai báo, server chưa xử lý: `buy`, `decline`, `bid`, `passBid`, `build`, `sellBuilding`, `mortgage`, `unmortgage`, `payJail`, `useCard`. `orderRoll` không kiểm `stateVersion` (nhiều người tung cùng lúc).
+**Lệnh** (client → server), tên message trùng `type`: `{ type: 'orderRoll' | 'roll' | 'buy' | 'decline' | 'endTurn', gameId, commandId, stateVersion }`; `bid` thêm `{ auctionId, amount }` (số nguyên), `passBid` thêm `{ auctionId }`. `gameId` là `roomId`; `commandId` là UUID mỗi lần bấm; `stateVersion` là phiên bản client đang thấy. Đã khai báo, server chưa xử lý: `build`, `sellBuilding`, `mortgage`, `unmortgage`, `payJail`, `useCard`. `orderRoll`, `bid`, `passBid` không kiểm `stateVersion` (nhiều người gửi cùng lúc).
 
 **Kết quả** (message `commandResult`, chỉ gửi người gửi lệnh): `{ commandId, ok, reason?, duplicate? }`.
 
@@ -165,16 +170,25 @@ Trình duyệt (apps/web)                      Máy chủ (apps/server)
 | `already-rolled` | `orderRoll` khi đã có kết quả, hoặc không thuộc nhóm bằng tổng phải tung lại |
 | `must-roll` | `endTurn` khi chưa tung xong |
 | `must-end-turn` | `roll` khi đã tung xong, phải Kết thúc lượt |
+| `must-decide` | `roll`/`endTurn` khi đang ở bước mua |
+| `auction-running` | `roll`/`endTurn` khi đấu giá đang chạy |
+| `no-offer` | `buy`/`decline` khi không ở bước mua |
+| `not-enough-credits` | `buy` hoặc `bid` vượt số CR đang có |
+| `no-auction` | `bid`/`passBid` khi không có đấu giá, hoặc `auctionId` đã chốt |
+| `not-in-auction` | `bid`/`passBid` của người không thuộc vòng này (vòng 2 chỉ nhóm bằng giá) |
+| `already-bid` | Gửi giá lần hai trong một vòng |
+| `bid-too-low` | Giá dưới `MIN_BID` (10) |
 
 Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`. Server nhớ 500 mã gần nhất; sau này lưu PostgreSQL với khoá duy nhất (ván, mã lệnh).
 
-**State công khai** (`GameSnapshot`): `{ protocolVersion, stateVersion, phase: 'order' | 'playing', turn, turnStep: 'roll' | 'end', order: string[], lastRoll: number[], players: { [sessionId]: { name, position, credits, connected, orderRoll, mustReroll, doubles, signalLost } } }`. Mỗi thay đổi tăng `stateVersion`; `commandResult` tới trước gói state (gói state đi theo chu kỳ ~50 ms). Bộ thẻ sắp tới và giá đấu kín chỉ ở server.
+**State công khai** (`GameSnapshot`): `{ protocolVersion, stateVersion, phase: 'order' | 'playing', turn, turnStep: 'roll' | 'buy' | 'auction' | 'end', order: string[], lastRoll: number[], players: { [sessionId]: { name, position, credits, connected, orderRoll, mustReroll, doubles, signalLost } }, owners: { [tileId]: sessionId }, auction: { id, tile, round, deadline, bidders, submitted, priority }, lastAuction: { tile, winner, price, bids } }`. `auction.id` rỗng là không có đấu giá; `lastAuction.tile` −1 là chưa có, `winner` rỗng là không ai trúng (schema Colyseus không giữ `null` cho schema con). Mỗi thay đổi tăng `stateVersion`; `commandResult` tới trước gói state (gói state đi theo chu kỳ ~50 ms). Bộ thẻ sắp tới và giá đấu kín chỉ ở server.
 
 ### Máy chủ
 - Schema 5: `schema({...}, 'Name')` với `t.string()`, `t.uint8()`, `t.map(X)`, `t.array('uint8')`. Không dùng decorator.
 - Handler trong `messages = { roll: (client, payload) => ... }`; luôn kiểm dạng payload trước khi dùng.
 - Vòng đời: `onJoin` tạo ghế; `onDrop` đánh dấu mất kết nối và `allowReconnection(client, 90)`; `onReconnect` bật lại; `onLeave` khi đang chọn thứ tự thì bỏ ghế, khi đang chơi chỉ đánh dấu, không tự phá sản.
-- Ván: `phase` `order` (mọi ghế tung chọn thứ tự, bằng tổng thì nhóm đó tung lại) → `playing` và `lock()` phòng; lượt có `turnStep` `roll` → `end` → `endTurn` sang người kế trong `order`. Tạm tới CN-06: người Mất tín hiệu tung như thường và trạng thái được xoá.
+- Ván: `phase` `order` (mọi ghế tung chọn thứ tự, bằng tổng thì nhóm đó tung lại) → `playing` và `lock()` phòng; lượt có `turnStep` `roll` → (`buy` → `auction`) → `end` → `endTurn` sang người kế trong `order`. Đứng lô, phà vô chủ thì sang `buy`; `decline` mở đấu giá cho mọi ghế; ra đôi thì sau khi mua hay chốt quay về `roll`.
+- Đấu giá: giá kín chỉ ở `Map` riêng của room, state chỉ có `submitted`; chốt khi mọi người đã gửi hoặc `clock.setTimeout` hết 20 giây, chỉ chốt một lần theo `auction.id`. Tạm tới CN-06: người Mất tín hiệu tung như thường và trạng thái được xoá.
 
 ### Web
 - `useGame(name)` mở một kết nối dùng chung; StrictMode chạy effect hai lần nhưng không vào phòng hai lần.
@@ -182,7 +196,8 @@ Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`
 - Trạng thái kết nối: `connecting`, `online`, `reconnecting`, `offline`.
 - Bàn: vòng vuông 7×7, ô cạnh 1, camera trực giao, OrbitControls.
 - Nhà: 4 khe rộng 0,22 trên dải trong của ô; khách sạn chiếm cả dải.
-- `data-testid`: `status`, `phase`, `players`, `player`, `position`, `order-roll`, `roll`, `end-turn`, `last-roll`.
+- `data-testid`: `status`, `phase`, `players`, `player`, `position`, `owned`, `order-roll`, `roll`, `end-turn`, `last-roll`, `buy`, `decline`, `auction`, `auction-timer`, `bid-amount`, `bid`, `pass-bid`, `auction-result`.
+- Chủ lô: vạch mảnh màu quân của chủ ở mép ngoài ô (`Owners.tsx`), màu theo thứ tự ghế như quân và chấm trong bảng.
 
 ### Mô hình 3D
 - Gốc giữa đáy, Y lên, mặt tiền +Z (−Y trong Blender). Đế chuẩn 2,40 × 2,04. Trong game nhà thu theo `0,22 / 2,4`, khách sạn theo 0,34.

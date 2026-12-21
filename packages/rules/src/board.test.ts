@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOARD, DISTRICTS, advance, lotsIn } from './board'
+import { BOARD, DISTRICTS, advance, lotsIn, priceOf, purchase } from './board'
 
 describe('bản đồ 24 ô', () => {
   it('có 24 ô, mã ô trùng vị trí', () => {
@@ -25,5 +25,10 @@ describe('di chuyển', () => {
 
   it('đi trong vòng không qua điểm lương', () => {
     expect(advance(2, 5)).toEqual({ position: 7, passedSalary: false })
+  })
+
+  it('CN-03/AC-01: mua ô 01 giá 60 thì 1.500 còn 1.440', () => {
+    expect(priceOf(1)).toBe(60)
+    expect(purchase(1500, 1)).toEqual({ ok: true, credits: 1440, price: 60 })
   })
 })

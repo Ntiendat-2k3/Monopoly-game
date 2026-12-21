@@ -18,3 +18,8 @@ html, body, #root { margin: 0; height: 100%; }
 .panel button.primary { background: #10F5FF; color: #101326; font-weight: 700; text-align: center; border: 0; }
 .panel button:disabled { opacity: .45; cursor: default; }
 .warn { color: #FFCA34 !important; }
+.players .owned { grid-column: 2 / -1; font-size: 11px; opacity: .7; }
+.players .owned:empty { display: none; }
+.panel .buy, .panel .auction { display: grid; gap: 6px; margin: 8px 0; padding: 8px; border: 1px solid #FFCA3466; border-radius: 6px; }
+.panel .auction ul { gap: 2px; font-size: 12px; }
+.panel .auction input { width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid #10F5FF55; background: #101326; color: inherit; font-size: 13px; }
