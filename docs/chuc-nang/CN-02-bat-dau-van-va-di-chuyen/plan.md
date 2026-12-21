@@ -115,9 +115,9 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 **Interfaces:**
 - Tạo ra: `PROTOCOL_VERSION = 2`; `Command` thêm `(CommandBase & { type: 'orderRoll' })`; `type GamePhase = 'order' | 'playing'`; `type TurnStep = 'roll' | 'end'`; `PlayerSnapshot` thêm `orderRoll: number`, `mustReroll: boolean`, `doubles: number`, `signalLost: boolean`; `GameSnapshot` thêm `phase: GamePhase`, `turnStep: TurnStep`, `order: string[]`.
 
-- [ ] **Bước 1: Viết code.** Các kiểu trên.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: lỗi chỉ ở chỗ dùng `GameSnapshot` của web (sửa ở P3.1) hoặc không lỗi; ghi lại.
-- [ ] **Bước 3: Commit.** `CN-02 P2.1: giao thức bản 2 (orderRoll, endTurn, phase)`.
+- [x] **Bước 1: Viết code.** Các kiểu trên.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: lỗi chỉ ở chỗ dùng `GameSnapshot` của web (sửa ở P3.1) hoặc không lỗi; ghi lại.
+- [x] **Bước 3: Commit.** `CN-02 P2.1: giao thức bản 2 (orderRoll, endTurn, phase)`.
 
 ### Task P2.2: GameRoom chọn thứ tự, tung, kết thúc lượt
 **Phủ:** — (làm AC-01 → AC-16 ở phía máy chủ; AC-07 kiểm ở P3.2)
@@ -129,14 +129,14 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 - Dùng: `START_CREDITS`, `resolveOrder`, `turnOrder`, `takeRoll`, `type Dice` (P1); kiểu P2.1.
 - Tạo ra: message `orderRoll`, `roll`, `endTurn`; state theo `GameSnapshot` bản 2.
 
-- [ ] **Bước 1: Schema.** `PlayerState` thêm `orderRoll: t.uint8()`, `mustReroll: t.boolean()`, `doubles: t.uint8()`, `signalLost: t.boolean()`; `GameState` thêm `phase: t.string()` (đầu là `'order'`), `turnStep: t.string()`, `order: t.array('string')`. `onJoin` dùng `START_CREDITS`, không đặt `turn` nữa.
-- [ ] **Bước 2: `orderRoll`.** Kiểm theo spec 7.5 (`wrong-phase`, `no-seat`, `not-enough-players`, `already-rolled`). Giữ riêng `orderGroup: string[]` (đầu là mọi ghế; sau khi hoà là nhóm hoà). Khi mọi người trong nhóm có kết quả: `resolveOrder` trên nhóm; `reroll` thì đặt `mustReroll` cho nhóm đó, xoá `orderRoll` của họ; `first` thì `order = turnOrder(<ghế theo thứ tự vào phòng>, first)`, `turn = first`, `phase = 'playing'`, `turnStep = 'roll'`, gọi `this.lock()`. Người vào khi đang `order` được thêm vào `orderGroup` nếu chưa ai phải tung lại.
-- [ ] **Bước 3: `roll`.** Thêm kiểm `wrong-phase`, `must-end-turn` (khi `turnStep = 'end'`). Nếu `signalLost` thì xoá trước khi tung (tạm đến CN-06). Gọi `takeRoll` với xúc xắc tạo bằng `Math.random` ở máy chủ; ghi kết quả; `rollAgain` thì giữ `turnStep = 'roll'`, không thì `'end'`.
-- [ ] **Bước 4: `endTurn`.** Kiểm `not-your-turn`, `stale-state`, `must-roll` (khi `turnStep = 'roll'`). Đặt `doubles = 0`, `turn` = người kế trong `order`, `turnStep = 'roll'`.
-- [ ] **Bước 5: Rời phòng lúc chọn thứ tự.** `onLeave` khi `phase = 'order'`: xoá ghế khỏi `players` và `orderGroup`, rồi kiểm lại điều kiện chốt như bước 2. Khi `playing` giữ như CN-01.
-- [ ] **Bước 6: Mọi lệnh đi qua `handled`; mọi thay đổi tăng `stateVersion`.**
-- [ ] **Bước 7: Typecheck.** Lệnh: `pnpm --filter @benden/server typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 8: Commit.** `CN-02 P2.2: chọn thứ tự, tung theo lượt, kết thúc lượt ở máy chủ`.
+- [x] **Bước 1: Schema.** `PlayerState` thêm `orderRoll: t.uint8()`, `mustReroll: t.boolean()`, `doubles: t.uint8()`, `signalLost: t.boolean()`; `GameState` thêm `phase: t.string()` (đầu là `'order'`), `turnStep: t.string()`, `order: t.array('string')`. `onJoin` dùng `START_CREDITS`, không đặt `turn` nữa.
+- [x] **Bước 2: `orderRoll`.** Kiểm theo spec 7.5 (`wrong-phase`, `no-seat`, `not-enough-players`, `already-rolled`). Giữ riêng `orderGroup: string[]` (đầu là mọi ghế; sau khi hoà là nhóm hoà). Khi mọi người trong nhóm có kết quả: `resolveOrder` trên nhóm; `reroll` thì đặt `mustReroll` cho nhóm đó, xoá `orderRoll` của họ; `first` thì `order = turnOrder(<ghế theo thứ tự vào phòng>, first)`, `turn = first`, `phase = 'playing'`, `turnStep = 'roll'`, gọi `this.lock()`. Người vào khi đang `order` được thêm vào `orderGroup` nếu chưa ai phải tung lại.
+- [x] **Bước 3: `roll`.** Thêm kiểm `wrong-phase`, `must-end-turn` (khi `turnStep = 'end'`). Nếu `signalLost` thì xoá trước khi tung (tạm đến CN-06). Gọi `takeRoll` với xúc xắc tạo bằng `Math.random` ở máy chủ; ghi kết quả; `rollAgain` thì giữ `turnStep = 'roll'`, không thì `'end'`.
+- [x] **Bước 4: `endTurn`.** Kiểm `not-your-turn`, `stale-state`, `must-roll` (khi `turnStep = 'roll'`). Đặt `doubles = 0`, `turn` = người kế trong `order`, `turnStep = 'roll'`.
+- [x] **Bước 5: Rời phòng lúc chọn thứ tự.** `onLeave` khi `phase = 'order'`: xoá ghế khỏi `players` và `orderGroup`, rồi kiểm lại điều kiện chốt như bước 2. Khi `playing` giữ như CN-01.
+- [x] **Bước 6: Mọi lệnh đi qua `handled`; mọi thay đổi tăng `stateVersion`.**
+- [x] **Bước 7: Typecheck.** Lệnh: `pnpm --filter @benden/server typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 8: Commit.** `CN-02 P2.2: chọn thứ tự, tung theo lượt, kết thúc lượt ở máy chủ`.
 
 Cuối phase: `pnpm typecheck` và `pnpm build`.
 
