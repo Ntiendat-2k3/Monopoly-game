@@ -83,9 +83,9 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 **Interfaces:**
 - Tạo ra: `PROTOCOL_VERSION = 4`; `RentSnapshot = { tile: number; payer: string; owner: string; rent: number; paid: number; doubled: boolean; ferries: number }` (`tile` −1 = chưa có); `GameSnapshot` thêm `lastRent: RentSnapshot`.
 
-- [ ] **Bước 1: Viết code.** Các kiểu trên.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi (server chưa có `lastRent` thì báo ở chỗ ép kiểu snapshot nếu có; sửa ở P2.2).
-- [ ] **Bước 3: Commit.** `CN-04 P2.1: giao thức bản 4 (lastRent)`.
+- [x] **Bước 1: Viết code.** Các kiểu trên.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi (server chưa có `lastRent` thì báo ở chỗ ép kiểu snapshot nếu có; sửa ở P2.2).
+- [x] **Bước 3: Commit.** `CN-04 P2.1: giao thức bản 4 (lastRent)`.
 
 ### Task P2.2: Thu thuê trong lượt
 **Phủ:** — (AC-01 → 03, 05 → 12 phía máy chủ)
@@ -97,10 +97,10 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 - Dùng: `rentOf`, `payRent` (P1.1); `RentSnapshot` (P2.1); `finishLanding()` có sẵn.
 - Tạo ra: schema con `RentState` (`tile` `t.int16()`, `payer`, `owner` `t.string()`, `rent`, `paid` `t.uint32()`, `doubled` `t.boolean()`, `ferries` `t.uint8()`), khởi tạo `tile = -1`; `GameState.lastRent = t.ref(RentState)`; hàm riêng `collectRent(payerId: string, tile: number): void`.
 
-- [ ] **Bước 1: Viết code.** Trong `roll()` sau `takeRoll` (lương đã cộng): nếu không `signalLost`, `rentOf(position, owners)` khác null và `owner !== người đứng` thì `collectRent` (trừ người đứng bằng `payRent`, cộng chủ `paid`, ghi `lastRent`) rồi `finishLanding()`. Thứ tự nhánh: vô chủ bán được → `buy`; có chủ khác → thu rồi `finishLanding()`; còn lại → `finishLanding()`. Chủ không cần đang kết nối.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Chạy thử với hai client.** Script tạm trong `apps/web` (như CN-03, xoá sau khi chạy) với máy chủ `pnpm --filter @benden/server start`: hai người mua mọi lô gặp được, chơi tới khi có `lastRent.tile ≥ 0`; kiểm CR của người đứng giảm đúng `paid`, chủ tăng đúng `paid`, `paid = rent` khi đủ tiền. Mong đợi: đạt; chờ ~150 ms sau mỗi `commandResult` trước khi đọc state.
-- [ ] **Bước 4: Commit.** `CN-04 P2.2: thu thuê trong lượt`.
+- [x] **Bước 1: Viết code.** Trong `roll()` sau `takeRoll` (lương đã cộng): nếu không `signalLost`, `rentOf(position, owners)` khác null và `owner !== người đứng` thì `collectRent` (trừ người đứng bằng `payRent`, cộng chủ `paid`, ghi `lastRent`) rồi `finishLanding()`. Thứ tự nhánh: vô chủ bán được → `buy`; có chủ khác → thu rồi `finishLanding()`; còn lại → `finishLanding()`. Chủ không cần đang kết nối.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Chạy thử với hai client.** Script tạm trong `apps/web` (như CN-03, xoá sau khi chạy) với máy chủ `pnpm --filter @benden/server start`: hai người mua mọi lô gặp được, chơi tới khi có `lastRent.tile ≥ 0`; kiểm CR của người đứng giảm đúng `paid`, chủ tăng đúng `paid`, `paid = rent` khi đủ tiền. Mong đợi: đạt; chờ ~150 ms sau mỗi `commandResult` trước khi đọc state.
+- [x] **Bước 4: Commit.** `CN-04 P2.2: thu thuê trong lượt`.
 
 Cuối phase: `pnpm typecheck` và `pnpm build`.
 

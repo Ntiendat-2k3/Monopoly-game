@@ -5,8 +5,10 @@ import {
   MIN_BID,
   START_CREDITS,
   auctionPriority,
+  payRent,
   priceOf,
   purchase,
+  rentOf,
   resolveAuction,
   resolveOrder,
   takeRoll,
@@ -72,6 +74,21 @@ export const AuctionResultState = schema(
 )
 export type AuctionResultState = SchemaType<typeof AuctionResultState>
 
+/** Lần thu thuê gần nhất (CN-04); `tile` -1 là chưa có. */
+export const RentState = schema(
+  {
+    tile: t.int16(),
+    payer: t.string(),
+    owner: t.string(),
+    rent: t.uint32(),
+    paid: t.uint32(),
+    doubled: t.boolean(),
+    ferries: t.uint8(),
+  },
+  'RentState',
+)
+export type RentState = SchemaType<typeof RentState>
+
 export const GameState = schema(
   {
     protocolVersion: t.uint16(),
@@ -85,6 +102,7 @@ export const GameState = schema(
     owners: t.map('string'),
     auction: t.ref(AuctionState),
     lastAuction: t.ref(AuctionResultState),
+    lastRent: t.ref(RentState),
   },
   'GameState',
 )
@@ -139,6 +157,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     owners: new MapSchema<string>(),
     auction: new AuctionState({ id: '', tile: 0, round: 0, deadline: 0 }),
     lastAuction: new AuctionResultState({ tile: -1, winner: '', price: 0 }),
+    lastRent: new RentState({ tile: -1, payer: '', owner: '', rent: 0, paid: 0, doubled: false, ferries: 0 }),
   })
 
   /** Kết quả của các lệnh đã xử lý, theo mã lệnh (BR-02). */
@@ -275,11 +294,35 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.setLastRoll(dice)
 
     this.rollAgainAfterDecision = r.rollAgain
-    const forSale = !r.signalLost && priceOf(r.position) !== null && !this.state.owners.has(String(r.position))
+    // Lương đã cộng trong takeRoll, nên trả thuê sau lương. Lần đôi thứ ba vào ô 09: không xét gì.
+    const owner = this.state.owners.get(String(r.position))
+    const forSale = !r.signalLost && priceOf(r.position) !== null && owner === undefined
     if (forSale) this.state.turnStep = 'buy' satisfies TurnStep
-    else this.finishLanding()
+    else {
+      if (!r.signalLost && owner !== undefined && owner !== client.sessionId) this.collectRent(client.sessionId, r.position)
+      this.finishLanding()
+    }
     this.state.stateVersion++
     return { ok: true }
+  }
+
+  /** Máy chủ tự thu thuê: trừ người đứng (thiếu thì trả hết số đang có), cộng chủ (BR-CN04-04, -05). */
+  private collectRent(payerId: string, tile: number) {
+    const due = rentOf(tile, Object.fromEntries(this.state.owners.entries()))
+    const payer = this.state.players.get(payerId)
+    if (!due || !payer) return
+    const owner = this.state.players.get(due.owner)
+    const { credits, paid } = payRent(payer.credits, due.rent)
+    payer.credits = credits
+    if (owner) owner.credits += paid
+    const last = this.state.lastRent
+    last.tile = tile
+    last.payer = payerId
+    last.owner = due.owner
+    last.rent = due.rent
+    last.paid = paid
+    last.doubled = due.doubled
+    last.ferries = due.ferries
   }
 
   /** Xong việc ở ô vừa đứng: ra đôi thì tung tiếp, không thì chờ Kết thúc lượt. */
