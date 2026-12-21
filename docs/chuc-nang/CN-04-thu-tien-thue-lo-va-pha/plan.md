@@ -49,9 +49,9 @@ Chế độ Demo: các mục dưới đây đều đã có AC `Không (Demo)`; k
 - Dùng: `BOARD`, `lotsIn(district)` ở `board.ts`.
 - Tạo ra: kiểu `Tile` lô thêm `rent: number`; `FERRY_RENT = [0, 50, 100] as const`; `type Owners = Readonly<Record<string, string>>` (mã ô dạng chuỗi → sessionId); `rentOf(tileId: number, owners: Owners): { owner: string; rent: number; doubled: boolean; ferries: number } | null` (null khi ô không bán hoặc vô chủ; `ferries` = 0 với lô); `payRent(credits: number, rent: number): { credits: number; paid: number }`.
 
-- [ ] **Bước 1: Viết code.** Thuê theo Global Constraints; đủ khu xét mọi lô trong `lotsIn(district)` có cùng chủ; phà đếm ô `ferry` có cùng chủ. `payRent`: `paid = min(credits, rent)`. `rentOf` không biết ai đang đứng: bỏ qua "đứng lô của mình" là việc của máy chủ (P2.2).
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Viết test luồng chính.** Thay ba dòng todo:
+- [x] **Bước 1: Viết code.** Thuê theo Global Constraints; đủ khu xét mọi lô trong `lotsIn(district)` có cùng chủ; phà đếm ô `ferry` có cùng chủ. `payRent`: `paid = min(credits, rent)`. `rentOf` không biết ai đang đứng: bỏ qua "đứng lô của mình" là việc của máy chủ (P2.2).
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Viết test luồng chính.** Thay ba dòng todo:
 
 ```ts
 it('CN-04/AC-01: Mực chỉ có ô 02, Kính 1.500 đứng ô 02 thì trả 4, còn 1.496', () => {
@@ -67,8 +67,8 @@ it('CN-04/AC-03: thuê phà 50 khi chủ có 1 phà, 100 khi có 2', () => {
 })
 ```
 
-- [ ] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm test`. Mong đợi: PASS, gồm `board.test.ts`, `turn.test.ts`, `auction.test.ts`.
-- [ ] **Bước 5: Commit.** `CN-04 P1.1: bảng thuê, tính thuê, trả thuê`, thân `Phủ: AC-01, AC-02, AC-03`.
+- [x] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm test`. Mong đợi: PASS, gồm `board.test.ts`, `turn.test.ts`, `auction.test.ts`.
+- [x] **Bước 5: Commit.** `CN-04 P1.1: bảng thuê, tính thuê, trả thuê`, thân `Phủ: AC-01, AC-02, AC-03`.
 
 Cuối phase: `pnpm typecheck` và `pnpm build`.
 
