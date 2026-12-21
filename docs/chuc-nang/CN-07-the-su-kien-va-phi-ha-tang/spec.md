@@ -1,0 +1,154 @@
+# CN-07 · Thẻ sự kiện và phí hạ tầng: Spec
+
+> Wiki: ../../wiki.md › CN-07 · Plan: plan.md · Chế độ: Demo
+> Loại: Đầy đủ (xử lý lệnh `useCard` đã khai báo, đổi state công khai và `PROTOCOL_VERSION`; chạm 4 module: rules, protocol, server, web)
+
+## 1. Mục tiêu và phạm vi
+Xong chức năng này, ai đứng ô 03, 12, 20 thì rút một phong bì từ bộ thẻ chung 6 lá do máy chủ xáo, và lá đó có hiệu lực ngay: nhận 80 CR, trả tiền bảo trì theo công trình, hoặc giữ Thẻ thông hành để ra khỏi Mất tín hiệu. Ai đứng ô 15 thì trả 100 CR Phí hạ tầng cho ngân hàng. Mọi người thấy lá vừa rút và khoản phí vừa trả.
+- **Nguồn:** YC-16, YC-17; YC-14 (dùng thẻ để ra khỏi Mất tín hiệu, phần CN-06 để lại); BR-01, BR-02, BR-03, BR-04, BR-06, BR-07, BR-08; Q-04, Q-05
+- **Phụ thuộc:** CN-05 (cấp công trình cho lá Bảo trì máy phát), CN-06 (Mất tín hiệu, `lastSignal`), CN-04 (trả hết số đang có khi thiếu)
+- **Không làm:**
+  - Thiếu tiền khi trả phí hay bảo trì thì vào bảng trả nợ, bán tài sản (thiết kế: "Máy chủ chốt số tiền trước khi mở giao diện bán tài sản"): CN-08. Tạm tới đó: trả hết số đang có, phần thiếu bỏ qua (như CN-04).
+  - Lá đi chuyển quân, lá ngoài ba lá mẫu: Q-05 đã chốt 6 lá từ ba lá mẫu.
+  - Giao dịch Thẻ thông hành giữa người chơi: CN-09 (Q-14).
+  - Hoạt ảnh lật phong bì, nhật ký đầy đủ: CN-19, CN-15. CN-07 hiện một dòng cho lá gần nhất và một dòng cho phí gần nhất.
+
+## 2. Luồng chính
+1. Kính đứng ô 03 Phong bì. Máy chủ lấy lá trên cùng của bộ thẻ (thứ tự chỉ máy chủ biết) và áp ngay.
+2. Lá Thư chuyển phát nhanh: Kính nhận 80 CR. Lá Bảo trì máy phát: Kính trả 20 CR cho mỗi lô có nhà (cấp 1–4) và 50 CR cho mỗi lô có khách sạn. Lá Thẻ thông hành: Kính giữ lá, dòng của Kính ghi "· giữ Thẻ thông hành".
+3. Mọi người thấy dòng `last-card`, ví dụ "Kính rút Thư chuyển phát nhanh: nhận 80 CR". Lá đã dùng nằm dưới bộ; rút hết bộ thì máy chủ xáo lại các lá đã dùng.
+4. Lượt sau, Kính đang Mất tín hiệu và giữ Thẻ thông hành: bảng bên có nút "Dùng Thẻ thông hành". Bấm thì hết Mất tín hiệu, lá về cuối bộ, Kính tung như thường.
+5. Mực đứng ô 15 Phí hạ tầng: trả 100 CR cho ngân hàng; mọi người thấy dòng `last-fee` "Mực trả 100 CR Phí hạ tầng".
+
+## 3. Case nghiệm thu
+Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bảng này**, tên test mang mã `CN-07/AC-yy`. Test Unit gọi hàm luật thuần (BR-04); thứ tự xáo truyền vào.
+
+| Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| AC-01 | Chính | Kính 1.500 CR | Kính đứng ô 15 | Trả 100: còn 1.400 CR | YC-17, Q-04 | Unit | |
+| AC-02 | Chính | Kính 1.500 CR; lá trên cùng là Thư chuyển phát nhanh | Kính đứng ô 03 | Nhận 80: 1.580 CR; lá về cuối bộ | YC-16 | Unit | |
+| AC-03 | Chính | Kính 1.500 CR, có ô 01 cấp 2 và ô 02 cấp 5; lá trên cùng là Bảo trì máy phát | Kính đứng ô 12 | Trả 70 (20 + 50): còn 1.430 CR | YC-16 | Unit | |
+| AC-04 | Chính | Lá trên cùng là Thẻ thông hành | Kính đứng ô 20 | Kính giữ lá đó; CR không đổi; bộ còn 5 lá, không có lá đó | YC-16 | Unit | |
+| AC-05 | Chính | Kính Mất tín hiệu, giữ Thẻ thông hành, bước `roll`, bộ còn 5 lá | Kính dùng thẻ | Hết Mất tín hiệu, số lần thử 0; Kính không còn giữ lá; lá nằm cuối bộ (bộ 6 lá); CR không đổi | YC-14, YC-16 | Unit | |
+| AC-06 | Chính | Bộ mới | Tạo bộ; rút 6 lần (không ai giữ Thẻ thông hành) rồi rút tiếp | Bộ đầu có 6 lá: mỗi lá mẫu 2 bản, mã lá khác nhau; lần rút thứ 7 lấy từ các lá đã dùng được xáo lại | YC-16, Q-05 | Unit | |
+| AC-07 | Chính | Hai trình duyệt | Chơi tới khi có người rút thẻ, đứng ô 15, giữ Thẻ thông hành rồi dùng nó khi Mất tín hiệu | Cả hai tab: `last-card` và `last-fee` đúng chữ; dòng người giữ thẻ có "· giữ Thẻ thông hành"; tab người đó có `use-card` "Dùng Thẻ thông hành" khi Mất tín hiệu; dùng xong `last-signal` "Kính dùng Thẻ thông hành, ra khỏi Mất tín hiệu" | YC-14, YC-16, YC-17 | Tay | |
+| AC-08 | Ngoại lệ | Kính 60 CR | Kính đứng ô 15 | Trả 60, còn 0; `last-fee` "Kính trả 60 CR Phí hạ tầng · thiếu 40 CR" | YC-17, BR-03 | Không (Demo) | |
+| AC-09 | Ngoại lệ | Kính 30 CR, có ô 01 cấp 5; lá trên cùng là Bảo trì máy phát | Kính rút | Trả 30, còn 0; `last-card` kèm " · thiếu 20 CR" | YC-16, BR-03 | Không (Demo) | |
+| AC-10 | Trạng thái | Kính không có công trình; lá trên cùng là Bảo trì máy phát | Kính rút | Trả 0 CR; `last-card` "Kính rút Bảo trì máy phát: trả 0 CR" | YC-16 | Không (Demo) | |
+| AC-11 | Ngoại lệ | Kính giữ Thẻ thông hành, không Mất tín hiệu | Kính dùng thẻ | `reason` = `not-signal-lost`; không có nút `use-card` | YC-14 | Không (Demo) | |
+| AC-12 | Ngoại lệ | Kính Mất tín hiệu, không giữ lá có mã gửi lên | Kính dùng thẻ | `reason` = `no-card` | YC-14, BR-01 | Không (Demo) | |
+| AC-13 | Trạng thái | Kính Mất tín hiệu, giữ thẻ, đã tung trượt (bước `end`); lần khác bước `buy` | Kính dùng thẻ | `reason` = `must-end-turn` / `must-decide` | YC-14 | Không (Demo) | |
+| AC-14 | Quyền | Tới lượt Kính; Mực Mất tín hiệu và giữ thẻ | Mực dùng thẻ | `reason` = `not-your-turn` | Wiki mục Vai trò | Không (Demo) | |
+| AC-15 | Ngoại lệ | Kính gửi `roll` và đứng ô 03 | Gửi lại `roll` cùng `commandId` | Lần hai nhận kết quả cũ kèm `duplicate: true`; chỉ rút một lá, tiền đổi một lần | BR-02, YC-16 | Không (Demo) | |
+| AC-16 | Trạng thái | Ván đang chơi | Đọc state công khai | Không có thứ tự bộ thẻ; chỉ có lá đang giữ của từng người và lá vừa rút | BR-07 | Không (Demo) | |
+| AC-17 | Trạng thái | Kính và Mực mỗi người giữ một Thẻ thông hành; bộ rút hết | Rút tiếp | Bộ xáo lại chỉ gồm 4 lá đã dùng, không có lá đang bị giữ | YC-16 | Không (Demo) | |
+| AC-18 | Trạng thái | Kính tung đôi, đứng ô 03 | Rút xong | Vẫn được tung tiếp | YC-16 | Không (Demo) | |
+| AC-19 | Trạng thái | Kính giữ Thẻ thông hành | Kính tải lại trang (nối lại) | Thấy "· giữ Thẻ thông hành", `last-card` như cũ | BR-06 | Không (Demo) | |
+
+**Kiểm tay AC-07** (rút thẻ phụ thuộc xúc xắc và thứ tự xáo): chạy `pnpm dev:server`, `pnpm dev:web`, mở hai tab `?name=Kinh` và `?name=Muc`, chơi tới khi gặp ba lá và ô 15 (mỗi lượt khoảng 1/4 khả năng đứng ô sự kiện). Trên cả hai tab: chữ `last-card` và `last-fee` đúng; người giữ Thẻ thông hành có "· giữ Thẻ thông hành". Khi người đó Mất tín hiệu và tới lượt: có nút "Dùng Thẻ thông hành"; bấm thì hai tab cùng thấy hết Mất tín hiệu.
+
+## 4. Quy tắc riêng
+- **BR-CN07-01**: Ô 15 Phí hạ tầng: trả 100 CR cho ngân hàng. (nguồn: Q-04 A, chốt 21-12-2026)
+- **BR-CN07-02**: Bộ thẻ 6 lá, mỗi lá mẫu 2 bản, mỗi bản một mã riêng: `courier-1`, `courier-2` (Thư chuyển phát nhanh: ngân hàng trả 80 CR); `maintenance-1`, `maintenance-2` (Bảo trì máy phát: trả 20 CR mỗi lô có nhà cấp 1–4, 50 CR mỗi lô có khách sạn); `pass-1`, `pass-2` (Thẻ thông hành: giữ đến khi dùng). (nguồn: YC-16, Q-05 A, chốt 21-12-2026)
+- **BR-CN07-03**: Máy chủ xáo bộ đầu ván; rút lá trên cùng; lá đã áp về cuối bộ, lá Thẻ thông hành ở với người giữ tới khi dùng rồi về cuối bộ. Hết lá chưa dùng thì xáo lại các lá đã dùng (không gồm lá đang bị giữ). (nguồn: YC-16, BR-04, BR-07)
+- **BR-CN07-04**: Dùng Thẻ thông hành: người tới lượt, đang Mất tín hiệu, bước `roll`; hết Mất tín hiệu, số lần thử 0, rồi tung như thường. (nguồn: YC-14, thiết kế "Xóa trạng thái Mất tín hiệu ở đầu lượt, trả thẻ về cuối bộ rồi tung như thường")
+- **BR-CN07-05**: Thiếu tiền khi trả phí hay bảo trì: trả hết số đang có, phần thiếu bỏ qua, tạm tới CN-08. (nguồn: BR-03; [Suy luận] theo cách CN-04 đã chốt)
+
+## 5. Màn hình
+| Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
+| --- | --- | --- | --- | --- |
+| Dòng `last-card` | Mọi người | "Kính rút Thư chuyển phát nhanh: nhận 80 CR", "Kính rút Bảo trì máy phát: trả 70 CR" (thêm " · thiếu N CR"), "Kính rút Thẻ thông hành: giữ để ra khỏi Mất tín hiệu" | — | AC-02 → AC-04, AC-07, AC-09, AC-10 |
+| Dòng `last-fee` | Mọi người | "Mực trả 100 CR Phí hạ tầng" (thêm " · thiếu N CR") | — | AC-01, AC-07, AC-08 |
+| Dòng người chơi (`player`) | Mọi người | Thêm " · giữ Thẻ thông hành" (hai lá thì " · giữ 2 Thẻ thông hành") | — | AC-07, AC-19 |
+| Nút `use-card` | Người tới lượt đang Mất tín hiệu, giữ thẻ, bước `roll` | "Dùng Thẻ thông hành", cạnh "Trả 50 CR" | Gửi `useCard` với mã lá đang giữ | AC-05, AC-07, AC-11 |
+| Dòng `last-signal` | Mọi người | Thêm chữ "Kính dùng Thẻ thông hành, ra khỏi Mất tín hiệu" | — | AC-07 |
+
+`data-testid` mới: `last-card`, `last-fee`, `use-card`.
+
+## 6. Chốt chỗ còn mơ hồ
+| Mã (Q-xx / [Giả định] / BR) | Mơ hồ ở đâu | Chốt |
+| --- | --- | --- |
+| Q-04 | Phí ô 15 | A: 100 CR cố định, người dùng chốt 21-12-2026 (BR-CN07-01) |
+| Q-05 | Số lá | A: 3 lá mẫu × 2 bản = 6 lá, hết thì xáo lại, người dùng chốt 21-12-2026 (BR-CN07-02) |
+| YC-16 | "20 CR cho mỗi lô có NODE và 50 CR cho mỗi HOTEL" tính theo lô hay theo nhà | Theo lô, đúng chữ thiết kế: lô cấp 1–4 tính 20 dù có mấy nhà, lô cấp 5 tính 50 (quyết định của Claude) |
+| YC-16 | "Mỗi lá có mã riêng … giao dịch chỉ xảy ra một lần" | Lá áp ngay trong lệnh `roll` (hoặc lệnh mua, đấu giá đưa tới ô); chống trùng bằng `commandId` (BR-02); mỗi bản lá có mã để `useCard` chỉ đúng lá đang giữ (quyết định của Claude) |
+| — | Rút thẻ khi ra khỏi Mất tín hiệu bằng đôi hay trượt lần ba rồi đứng ô sự kiện | Rút như thường: xử lý ô dùng chung `resolveLanding` (quyết định của Claude) |
+| — | Thứ tự nút khi Mất tín hiệu | "Trả 50 CR", "Dùng Thẻ thông hành", rồi nút tung (quyết định của Claude) |
+| — | Tên `reason` mới | `no-card` (quyết định của Claude) |
+| — | Kiểm luồng chính trên trình duyệt | `Tay` như AC-06 của CN-06: phụ thuộc xúc xắc và xáo (quyết định của Claude) |
+
+## 7. Thiết kế kỹ thuật
+Theo cấu trúc ở `docs/code.md`. Hai quyết định để mở trùng Q-04 và Q-05, người dùng chốt ngày 21-12-2026 khi lập spec:
+
+**Quyết định 1: phí hạ tầng (Q-04).**
+- Đã chọn: 100 CR cố định.
+- Không chọn: 10% tiền mặt (khó đoán trước), 20 CR mỗi nhà, 50 CR mỗi khách sạn (trùng ý với lá Bảo trì máy phát, đầu ván gần như miễn phí).
+
+**Quyết định 2: bộ thẻ (Q-05).**
+- Đã chọn: ba lá mẫu, mỗi lá 2 bản, hết thì xáo lại.
+- Không chọn: viết thêm tới 12 lá (phải đặt thêm 9 lá để duyệt, CN dài hơn). Bộ thẻ nằm trong `packages/rules`, thêm lá sau được.
+
+### 7.1 Gói, tầng, chiều phụ thuộc
+`packages/rules` (bộ thẻ, xáo, rút, áp lá, phí) ← `apps/server` (giữ bộ riêng, áp khi xử lý ô, lệnh `useCard`) → đồng bộ → `apps/web` (dòng lá, dòng phí, thẻ đang giữ, nút dùng thẻ). Không có chiều phụ thuộc mới.
+
+### 7.2 Lệnh và sự kiện (`packages/protocol`)
+`PROTOCOL_VERSION` tăng lên **7**. `useCard` đã khai báo, nay xử lý.
+
+| Lệnh | Payload | `reason` | Phục vụ (AC) |
+| --- | --- | --- | --- |
+| `useCard` | `CommandBase & { cardId: string }` | `bad-command`, `wrong-phase`, `not-your-turn`, `stale-state`, `must-decide`, `auction-running`, `must-end-turn`, `not-signal-lost`, `no-card` | AC-05, AC-11 → AC-14 |
+
+Người chơi trong `GameSnapshot` thêm `cards: string[]` (mã lá đang giữ). `GameSnapshot` thêm `lastCard: { player: string; card: string; amount: number; paid: number }` (`card` là mã lá; `amount` là số CR lá đòi hay trả; `player` rỗng là chưa có) và `lastFee: { player: string; fee: number; paid: number }`. `SignalSnapshot.reason` thêm `'card'`. Thứ tự bộ thẻ không có trong state công khai (BR-07).
+
+### 7.3 Luật (`packages/rules`)
+File mới `src/cards.ts`:
+- `INFRA_FEE = 100`, `INFRA_TILE = 15`; `CARD_KINDS` với tên hiển thị và hiệu ứng; `DECK_IDS` 6 mã theo BR-CN07-02; `cardKind(id): 'courier' | 'maintenance' | 'pass'`.
+- `shuffle<T>(items: readonly T[], random: () => number): T[]` (Fisher–Yates, `random` do máy chủ truyền vào, BR-04).
+- `draw(deck: { pile: string[]; used: string[] }, random: () => number): { card: string; deck: { pile; used } }`: `pile` rỗng thì xáo `used` thành `pile` mới.
+- `cardEffect(id, credits, ownedLevels: number[]): { credits: number; amount: number; paid: number; keep: boolean }` (courier +80; maintenance theo BR-CN07-02, thiếu thì trả hết; pass `keep` true).
+- `payFee(credits)`: dùng `payRent(credits, INFRA_FEE)`.
+
+### 7.4 State và lưu trữ
+Schema `PlayerState` thêm `cards: t.array('string')`. Schema con mới `CardState { player, card: t.string(), amount, paid: t.uint32() }`, `FeeState { player: t.string(), fee, paid: t.uint32() }`; `GameState.lastCard`, `GameState.lastFee` khởi tạo `player` rỗng. Bộ thẻ (`pile`, `used`) là trường riêng của phòng, không nằm trong schema (BR-07), xáo khi vào ván. Chưa lưu PostgreSQL (CN-10).
+
+### 7.5 Quyền và chống trùng
+`useCard`: kiểm dạng (`cardId` chuỗi 1–32 ký tự), `checkTurn`, `pendingDecision`, bước khác `roll` thì `must-end-turn`, không Mất tín hiệu thì `not-signal-lost`, không giữ đúng lá thì `no-card`. Rút thẻ và trả phí nằm trong `resolveLanding`, nên đi theo lệnh đưa quân tới ô và được bảng `handled` chống trùng (BR-02).
+
+### 7.6 Giao diện và 3D
+- `useGame`: thêm `useCard(cardId: string)`.
+- `App.tsx`: dòng `last-card`, `last-fee`, " · giữ Thẻ thông hành", nút `use-card`, chữ `last-signal` cho `card`, theo mục 5.
+- Bàn 3D: không đổi. Skill chuyên môn: không cần.
+
+### 7.7 Thư viện mới
+Không.
+
+### 7.8 Chỗ dễ sai
+- Ô sự kiện và ô 15 đều xử lý trong `resolveLanding`, sau khi đi và sau lương; đứng ô sự kiện không mở bước mua.
+- Lá Thẻ thông hành không về `used` khi rút, chỉ về cuối `pile` khi dùng.
+- Xáo lại khi `pile` rỗng: chỉ dùng `used`. Lá đang bị giữ tối đa 2 (chỉ có 2 Thẻ thông hành), nên `pile` và `used` luôn còn ít nhất 4 lá.
+- Bảo trì tính theo `levels` của các lô người rút sở hữu, không tính phà.
+- `random` chỉ ở máy chủ; test truyền hàm cố định.
+
+## 8. Hiện trạng code, phạm vi ảnh hưởng và rủi ro
+Thứ đã có sẽ dùng lại: `resolveLanding` ở `apps/server/src/GameRoom.ts:343` (gọi từ `roll` `:335` và `rollWhileLost` `:378`); `payJail`, `setLastSignal` ở `apps/server/src/GameRoom.ts:381`; `payRent` ở `packages/rules/src/rent.ts`; `levelOf` ở `packages/rules/src/build.ts`; ô sự kiện và ô 15 đã có trong `BOARD` (`packages/rules/src/board.ts:34`, `:43`, `:46`, `:51`); lệnh `useCard` đã khai báo ở `packages/protocol/src/index.ts:28`; `signalText` và nút `pay-signal` ở `apps/web/src/App.tsx:119`, `:396`.
+
+```
+Phạm vi ảnh hưởng
+- Điểm sửa: packages/rules/src/cards.ts (mới), packages/rules/src/index.ts, packages/protocol/src/index.ts (GameSnapshot, SignalSnapshot, PROTOCOL_VERSION), apps/server/src/GameRoom.ts (PlayerState, resolveLanding :343, messages, bộ thẻ), apps/web/src/net/useGame.ts, apps/web/src/App.tsx
+- Vùng ảnh hưởng: 8 file, 4 module (rules, protocol, server, web)
+- CN bị ảnh hưởng: CN-01, CN-02, CN-03, CN-04, CN-05, CN-06, CN-16
+- Vùng dùng chung: Command/GameSnapshot/PROTOCOL_VERSION; state schema GameRoom; data-testid
+- Contract: xử lý lệnh useCard, reason mới no-card; người chơi thêm cards; GameSnapshot thêm lastCard, lastFee; SignalSnapshot.reason thêm card; PROTOCOL_VERSION 6 → 7
+- Test sẽ chạy: packages/rules/src/turn.test.ts, packages/rules/src/signal.test.ts, packages/rules/src/rent.test.ts, packages/rules/src/build.test.ts, packages/rules/src/auction.test.ts, packages/rules/src/board.test.ts, apps/web/e2e/two-players.spec.ts, apps/web/e2e/auction.spec.ts, apps/web/e2e/rent.spec.ts
+- Đo bằng: graphify
+```
+
+| Thay đổi | Nơi bị ảnh hưởng (file:dòng) | Rủi ro (Thấp / Vừa / Cao) | Cách giảm |
+| --- | --- | --- | --- |
+| `resolveLanding` thêm ô sự kiện và ô 15 | `apps/server/src/GameRoom.ts:335` (`roll`), `:378` (`rollWhileLost`) | Vừa | Luật trong `cards.ts` thuần; chạy thử hai client như CN-06 |
+| Bộ thẻ riêng trong phòng | `apps/server/src/GameRoom.ts` | Vừa | Không đưa vào schema; AC-16 kiểm state công khai |
+| Thêm trường vào state công khai | `apps/web/src/net/useGame.ts`, `apps/web/src/App.tsx`, `apps/web/src/main.tsx` | Vừa | `PROTOCOL_VERSION` 7; `pnpm typecheck` |
+| e2e cũ gặp ô sự kiện, ô 15 | `apps/web/e2e/rent.spec.ts`, `auction.spec.ts` | Thấp | Không thêm bước chờ mới trong lượt; chạy e2e cuối phase |
+
+## 9. Lịch sử thay đổi
+- 21-12-2026: Tạo spec. Hai quyết định để mở (Q-04 phí hạ tầng, Q-05 bộ thẻ) chốt với người dùng.
