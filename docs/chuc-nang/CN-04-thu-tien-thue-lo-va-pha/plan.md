@@ -116,9 +116,9 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 - Dùng: `snapshot.lastRent` (P2.1); `tileName`, `playerName` có sẵn trong `App.tsx`.
 - Tạo ra: `rentText(snapshot: GameSnapshot): string`; `<p data-testid="last-rent">` hiện khi `lastRent.tile >= 0`, đặt cạnh `auction-result`.
 
-- [ ] **Bước 1: Viết code.** Chữ theo Global Constraints.
-- [ ] **Bước 2: Typecheck và build.** Lệnh: `pnpm typecheck` rồi `pnpm build`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Commit.** `CN-04 P3.1: dòng thu thuê`.
+- [x] **Bước 1: Viết code.** Chữ theo Global Constraints.
+- [x] **Bước 2: Typecheck và build.** Lệnh: `pnpm typecheck` rồi `pnpm build`. Mong đợi: không lỗi.
+- [x] **Bước 3: Commit.** `CN-04 P3.1: dòng thu thuê`.
 
 ### Task P3.2: E2E thu thuê hai người và kiểm tay
 **Phủ:** AC-04

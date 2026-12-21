@@ -77,6 +77,18 @@ function auctionResultText(snapshot: GameSnapshot) {
   return `${playerName(snapshot, r.winner)} trúng ${tile} với ${r.price} CR · ${bids}`
 }
 
+/** Dòng thu thuê gần nhất (CN-04): "Kính trả Mực 4 CR thuê Hẻm Ăng-ten" kèm ghi chú gấp đôi, 2 phà, thiếu. */
+function rentText(snapshot: GameSnapshot) {
+  const r = snapshot.lastRent
+  const notes = [
+    r.doubled ? 'đủ khu, gấp đôi' : '',
+    r.ferries === 2 ? 'chủ có 2 phà' : '',
+    r.paid < r.rent ? `thiếu ${r.rent - r.paid} CR` : '',
+  ].filter(Boolean)
+  const base = `${playerName(snapshot, r.payer)} trả ${playerName(snapshot, r.owner)} ${r.paid} CR thuê ${tileName(r.tile)}`
+  return [base, ...notes].join(' · ')
+}
+
 /** Số giây còn lại tới `deadline` (giờ máy chủ), đếm lại mỗi nửa giây khi có đấu giá. */
 function useSecondsLeft(deadline: number, running: boolean) {
   const [now, setNow] = useState(() => Date.now())
@@ -259,6 +271,7 @@ export default function App() {
               <AuctionPanel snapshot={snapshot} me={sessionId} online={online} onBid={bid} onPass={passBid} />
             )}
             {snapshot.lastAuction.tile >= 0 && <p data-testid="auction-result">{auctionResultText(snapshot)}</p>}
+            {snapshot.lastRent.tile >= 0 && <p data-testid="last-rent">{rentText(snapshot)}</p>}
             <p data-testid="last-roll">
               {snapshot.lastRoll.length ? `Lần tung gần nhất: ${snapshot.lastRoll.join(' + ')}` : 'Chưa ai tung'}
             </p>
