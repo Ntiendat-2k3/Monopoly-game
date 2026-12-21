@@ -106,7 +106,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-07 | Thẻ sự kiện và phí hạ tầng | YC-16, YC-17 | CN-04, CN-05, CN-06 | A | chuc-nang/CN-07-the-su-kien-va-phi-ha-tang/spec.md |
 | CN-08 | Trả nợ, thế chấp, phá sản và kết thúc ván | YC-01, YC-19, YC-46 | CN-05, CN-07 | A | chuc-nang/CN-08-tra-no-the-chap-pha-san-va-ket-thuc-van/spec.md |
 | CN-09 | Giao dịch giữa người chơi | YC-18 | CN-05, CN-07, CN-08 | A | chuc-nang/CN-09-giao-dich-giua-nguoi-choi/spec.md |
-| CN-10 | Lưu ván và khôi phục sau khởi động lại | YC-22 | CN-08 | B | |
+| CN-10 | Lưu ván và khôi phục sau khởi động lại | YC-22 | CN-08 | B | chuc-nang/CN-10-luu-van-va-khoi-phuc-sau-khoi-dong-lai/spec.md |
 | CN-11 | Đăng nhập, link mời và Chơi tiếp | YC-26, YC-27 | CN-01 | B | |
 | CN-12 | Rớt mạng, chuyển thiết bị, Lưu và tạm dừng | YC-23, YC-24 | CN-10, CN-11 | B | |
 | CN-13 | Bot thay tạm | YC-25 | CN-12 | Chờ | |
@@ -193,8 +193,8 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 21-12-2026: Lập spec CN-06; thêm CN-04 vào cột Phụ thuộc của CN-06 (lần trượt thứ ba thiếu tiền trả theo cách thu thuê của CN-04).
 - 21-12-2026: Trả lời Q-04 (A), Q-05 (A) khi lập spec CN-07, đúng phương án đề xuất nên không phải đổi yêu cầu; thêm CN-04 vào cột Phụ thuộc của CN-07 (thiếu tiền trả theo cách thu thuê).
 - 21-12-2026: Lập spec CN-08: trả lời phần giá thế chấp của Q-01 (nửa giá mua); DY-02 sửa YC-20 → YC-46 (nợ ngân hàng thì tài sản về vô chủ, không đấu giá); thêm CN-07 vào cột Phụ thuộc của CN-08.
-
 - 21-12-2026: Lập spec CN-09: trả lời Q-14 (A), đúng phương án đề xuất nên không phải đổi yêu cầu; thêm CN-07, CN-08 vào cột Phụ thuộc của CN-09 (Thẻ thông hành, thế chấp, nợ).
+- 22-12-2026: Lập spec CN-10: chốt PostgreSQL chạy bằng Docker cục bộ (CI dùng service container), lưu ảnh chụp ván mỗi lệnh, đồng hồ đấu giá và giao dịch đếm lại đủ giờ sau khôi phục, lấy lại ghế theo tên tới khi có CN-11.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
