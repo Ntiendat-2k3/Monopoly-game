@@ -99,7 +99,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-01 | Nền móng: phòng, bàn 24 ô, tung theo lượt, chống lệnh trùng | YC-02, YC-03, YC-04, YC-21 | — | 0 | |
 | CN-02 | Bắt đầu ván và di chuyển | YC-05, YC-06 | CN-01 | A | chuc-nang/CN-02-bat-dau-van-va-di-chuyen/spec.md |
 | CN-03 | Mua lô và đấu giá kín | YC-07, YC-08 | CN-02 | A | chuc-nang/CN-03-mua-lo-va-dau-gia-kin/spec.md |
-| CN-04 | Thu tiền thuê lô và phà | YC-09, YC-10 | CN-03 | A | |
+| CN-04 | Thu tiền thuê lô và phà | YC-09, YC-10 | CN-03 | A | chuc-nang/CN-04-thu-tien-thue-lo-va-pha/spec.md |
 | CN-05 | Xây nhà và khách sạn | YC-11, YC-13 | CN-04 | A | |
 | CN-06 | Mất tín hiệu (tạm giam) | YC-14, YC-15 | CN-02 | A | |
 | CN-07 | Thẻ sự kiện và phí hạ tầng | YC-16, YC-17 | CN-05, CN-06 | A | |
@@ -153,9 +153,9 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 ## 7. Câu hỏi cho chủ dự án
 | Mã | Câu hỏi | Vì sao cần | Chặn CN | Trả lời |
 | --- | --- | --- | --- | --- |
-| Q-01 | Bảng giá 15 lô và 2 phà (giá mua, thuê từ 0 nhà tới khách sạn, phí xây, giá thế chấp) lấy thế nào? A: bạn tự đặt; B: theo tỷ lệ bản C1009 rút về 5 khu, khu 1 rẻ nhất; C: Claude lập theo B rồi bạn duyệt. Đề xuất: C | Thiết kế chưa có bảng giá; mua, thuê, xây, nợ đều cần | — | Một phần (21-12-2026): C cho giá mua, bảng ở spec CN-03 BR-CN03-01. Thuê, phí xây, thế chấp còn chờ |
-| Q-02 | Đủ cả khu mà chưa có nhà thì thuê tăng bao nhiêu? A: ×2 như C1009; B: ×1,5. Đề xuất: A | YC-09 nói "tăng" nhưng không nói bao nhiêu | — | |
-| Q-03 | Thuê phà: A: 50 CR khi có 1 phà, 100 CR khi có 2; B: 25 / 50. Giá mua phà 200 CR. Đề xuất: A | Bản đồ chỉ có 2 phà, không dùng được bảng 4 ga | — | Một phần (21-12-2026): giá mua phà 200 CR (spec CN-03). Thuê phà còn chờ |
+| Q-01 | Bảng giá 15 lô và 2 phà (giá mua, thuê từ 0 nhà tới khách sạn, phí xây, giá thế chấp) lấy thế nào? A: bạn tự đặt; B: theo tỷ lệ bản C1009 rút về 5 khu, khu 1 rẻ nhất; C: Claude lập theo B rồi bạn duyệt. Đề xuất: C | Thiết kế chưa có bảng giá; mua, thuê, xây, nợ đều cần | — | Một phần (21-12-2026): C cho giá mua (spec CN-03 BR-CN03-01) và thuê lô chưa có nhà (spec CN-04 BR-CN04-01). Thuê theo nhà, phí xây, thế chấp còn chờ |
+| Q-02 | Đủ cả khu mà chưa có nhà thì thuê tăng bao nhiêu? A: ×2 như C1009; B: ×1,5. Đề xuất: A | YC-09 nói "tăng" nhưng không nói bao nhiêu | — | A (21-12-2026): gấp đôi |
+| Q-03 | Thuê phà: A: 50 CR khi có 1 phà, 100 CR khi có 2; B: 25 / 50. Giá mua phà 200 CR. Đề xuất: A | Bản đồ chỉ có 2 phà, không dùng được bảng 4 ga | — | A (21-12-2026): giá mua phà 200 CR (spec CN-03); thuê 50 / 100 CR (spec CN-04) |
 | Q-04 | Phí hạ tầng ở ô 15 là bao nhiêu? A: 100 CR cố định; B: 10% tiền mặt; C: 20 CR mỗi nhà, 50 CR mỗi khách sạn. Đề xuất: A | YC-17 không có con số | — | |
 | Q-05 | Bộ thẻ có bao nhiêu lá? A: chỉ 3 lá mẫu, mỗi lá 2 bản (6 lá), hết thì xáo lại; B: viết thêm tới 12 lá. Đề xuất: A cho bản thử | YC-16 chỉ có 3 lá mẫu | — | |
 | Q-06 | Đấu giá kín: giá tối thiểu và thời gian bỏ giá? A: tối thiểu 10 CR, 20 giây, hết giờ tính là bỏ qua; B: không giới hạn thời gian, chờ đủ người. Đề xuất: A | Không có giờ thì một người làm treo đấu giá | — | A (21-12-2026): 10 CR, 20 giây, hết giờ tính bỏ qua |
@@ -187,6 +187,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 21-12-2026: Bản đầu theo khuôn quy trình `qt-*`, lập từ thiết kế 20-12-2026. Chế độ Demo. Phần kỹ thuật của wiki cũ (cách chạy, kiến trúc, giao thức, máy chủ, web, mô hình 3D, công cụ AI, kiểm thử, xử lý sự cố, quy ước) chuyển sang `docs/code.md`.
 - 21-12-2026: Bổ sung YC-36 → YC-45 còn sót từ thiết kế và `ChuanBi-CongNghe.md` (mô hình phà, ô sự kiện, ô đặc biệt, bến cảng; xúc xắc và quân đi; âm thanh; phòng chờ; đưa lên mạng; tải dần; tab ẩn và mất ngữ cảnh WebGL; chỉ số đo; huy hiệu chủ trên mép ô; quyền hình nhân vật). Thêm CN-18 → CN-21, BR-13, BR-14, Q-16 → Q-19. Mở rộng CN-14 và CN-17. Không phải đổi yêu cầu: lấy từ cùng tài liệu gốc.
 - 21-12-2026: Trả lời Q-06 (A) và một phần Q-01, Q-03 (giá mua) khi lập spec CN-03; đúng phương án đề xuất nên không phải đổi yêu cầu.
+- 21-12-2026: Trả lời Q-02 (A), Q-03 (A, thuê phà) và thêm phần thuê lô chưa có nhà của Q-01 khi lập spec CN-04; đúng phương án đề xuất nên không phải đổi yêu cầu.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
