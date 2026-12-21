@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.blend1
+.playwright-mcp/
+coverage/
+test-results/
+playwright-report/
+graphify-out/

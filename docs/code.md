@@ -1,0 +1,214 @@
+# Cấu trúc code: Bến Đèn 3D · Cypherpunk
+
+> Cập nhật: 21-12-2026 bởi `/qt-code-md`. Ai thêm module thì sửa file này trong cùng nhánh.
+
+<!--
+`/qt-code-md` viết lại phần ngoài khối tay khi làm mới.
+Khối tay nằm giữa hai dòng chú thích HTML "tay" và "/tay" (mục 7): phần người dùng viết tay, skill giữ nguyên, không ghi đè.
+Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
+-->
+
+## 1. Cây thư mục
+```
+.
+├── apps/
+│   ├── web/                       @benden/web: Vite, React 19, R3F 9, three r187
+│   │   ├── src/App.tsx            bố cục trang, bảng người chơi, nút tung, danh sách "Xem thử nhà"
+│   │   ├── src/board/             cảnh 3D: layout.ts (toạ độ ô, màu khu, khe nhà), Board.tsx (ô, dải màu, nhà/khách sạn GLB, nhãn), Tokens.tsx (quân cờ)
+│   │   ├── src/net/useGame.ts     kết nối Colyseus, nối lại, gửi lệnh
+│   │   ├── public/models/         GLB dùng trong game (cypherpunk/NhaPho.glb, KhachSan.glb)
+│   │   ├── e2e/                   Playwright, 2 người chơi
+│   │   └── playwright.config.ts   tự bật server và web, dùng Edge
+│   └── server/                    @benden/server: Colyseus 0.18
+│       ├── src/index.ts           defineServer + listen
+│       └── src/GameRoom.ts        state schema, xử lý lệnh, giữ ghế
+├── packages/
+│   ├── rules/                     @benden/rules: luật thuần TS (BOARD, hằng số, advance), Vitest
+│   └── protocol/                  @benden/protocol: Command, CommandResult, GameSnapshot, PROTOCOL_VERSION
+├── art/
+│   ├── source/cypherpunk/         Cypherpunk.blend, ảnh render, README mô hình (không ghi đè)
+│   └── export/cypherpunk/         GLB xuất từ Blender
+├── docs/
+│   ├── wiki.md                    yêu cầu: YC, CN, BR, Q-xx, lộ trình
+│   ├── code.md                    file này
+│   └── chuc-nang/CN-xx-<slug>/    spec.md, plan.md của từng chức năng
+├── scripts/quy-trinh/             soat-ac.mjs (soát AC), ten-branch.mjs (tên branch)
+├── .claude/
+│   ├── quy-trinh.json             cấu hình quy trình: nhánh gốc, loại kiểm tự động, mẫu todo, lệnh
+│   ├── quy-trinh/                 quy-tac-chung.md, mau/ (khuôn wiki, spec, plan, code.md, tóm tắt nhánh)
+│   ├── skills/qt-*/               skill quy trình: qt-wiki, qt-code-md, qt-spec, qt-plan, qt-code
+│   └── settings.json              plugin skill: web-engines, router
+├── .github/workflows/kiem-tra.yml CI: typecheck, test, build, soát AC
+└── .mcp.json                      MCP dùng chung: blender, playwright
+```
+
+## 2. Module ↔ chức năng
+| Module / thư mục | Chức năng (CN) | Ghi chú |
+| --- | --- | --- |
+| `packages/rules/src/board.ts` | CN-01, CN-02 | Bản đồ 24 ô, khu, hằng số kho nhà, `advance()`. Luật của CN-02 đến CN-09 sẽ thêm vào gói này |
+| `packages/protocol/src/index.ts` | CN-01 | Mọi CN có lệnh mới đều sửa file này |
+| `apps/server/src/GameRoom.ts` | CN-01 | Lệnh `roll`, chống trùng, giữ ghế 90 giây |
+| `apps/web/src/net/useGame.ts` | CN-01 | Nối lại bằng token trong `sessionStorage` |
+| `apps/web/src/App.tsx` | CN-01, CN-16 | Danh sách "Xem thử nhà" là công cụ thử của CN-16, chỉ đổi trên máy mình |
+| `apps/web/src/board/` | CN-01, CN-16 | Khe nhà và GLB thuộc CN-16 |
+| `apps/web/e2e/` | CN-01 | `two-players.spec.ts` |
+| `art/`, `apps/web/public/models/` | CN-16 | |
+| `scripts/quy-trinh/`, `.claude/quy-trinh/`, `.claude/skills/qt-*` | (chưa có CN) | Công cụ quy trình, không phải tính năng game |
+
+## 3. Quy ước đặt file
+| Loại | Đặt ở | Ví dụ |
+| --- | --- | --- |
+| Luật | `packages/rules/src/<chủ đề>.ts`, xuất lại ở `src/index.ts` | `board.ts` |
+| Test luật | Cạnh file luật, `<chủ đề>.test.ts`, Vitest `describe` / `it` | `packages/rules/src/board.test.ts` |
+| Kiểu lệnh, sự kiện, state công khai | `packages/protocol/src/index.ts` | `Command`, `GameSnapshot` |
+| Xử lý lệnh | `apps/server/src/GameRoom.ts`, trong `messages = { <type>: … }` | `roll` |
+| Cảnh 3D | `apps/web/src/board/*.tsx` | `Board.tsx`, `Tokens.tsx` |
+| Hằng số bố cục bàn | `apps/web/src/board/layout.ts` | `HOUSE_SLOT_WIDTH` |
+| Kết nối mạng phía web | `apps/web/src/net/` | `useGame.ts` |
+| E2E | `apps/web/e2e/<luồng>.spec.ts`, Playwright | `two-players.spec.ts` |
+| GLB | `apps/web/public/models/<bộ>/<Tên>.glb` | `cypherpunk/NhaPho.glb` |
+| Spec, plan | `docs/chuc-nang/CN-xx-<slug>/` | |
+| Tên test làn Vừa, Lớn | Chứa `CN-xx/AC-yy` | `it('CN-02/AC-01: qua ô 00 nhận 200 CR', …)` |
+
+## 4. Helper dùng lại được
+| Helper | File | Dùng khi |
+| --- | --- | --- |
+| `BOARD`, `DISTRICTS`, `lotsIn()` | `packages/rules/src/board.ts` | Cần danh sách ô, khu, lô trong khu |
+| `advance(position, steps)` | `packages/rules/src/board.ts` | Đi quân, biết có qua ô nhận lương không |
+| `MAX_HOUSES_PER_LOT`, `HOTEL_LEVEL`, `BANK_HOUSES`, `BANK_HOTELS` | `packages/rules/src/board.ts` | Giới hạn công trình và kho |
+| `tilePlacement(id)` | `apps/web/src/board/layout.ts` | Toạ độ ô và hướng vào tâm bàn |
+| `DISTRICT_COLOR`, `HOUSE_SLOT_WIDTH`, `STRIP_OFFSET` | `apps/web/src/board/layout.ts` | Màu khu, kích thước khe nhà |
+| `TOKEN_COLORS` | `apps/web/src/board/Tokens.tsx` | Màu quân theo thứ tự ghế |
+| `useGame(name)` | `apps/web/src/net/useGame.ts` | Lấy snapshot, trạng thái kết nối, hàm gửi lệnh |
+
+## 5. Vùng dùng chung
+Sửa một thứ ở đây thì nhiều module bị ảnh hưởng: việc chạm mục này ít nhất là làn Vừa.
+| Thứ dùng chung | File | Vì sao chung |
+| --- | --- | --- |
+| `Command`, `CommandResult`, `GameSnapshot`, `PROTOCOL_VERSION`, `ROOM_NAME` | `packages/protocol/src/index.ts` | contract: server, `useGame.ts`, `App.tsx`, `Tokens.tsx` |
+| State schema `PlayerState`, `GameState` | `apps/server/src/GameRoom.ts` | contract: web đọc qua đồng bộ Colyseus |
+| `BOARD`, hằng số công trình | `packages/rules/src/board.ts` | server (`advance`), `App.tsx`, `Board.tsx`, `layout.ts` |
+| `tilePlacement` | `apps/web/src/board/layout.ts` | `Board.tsx`, `Tokens.tsx` |
+| Quy ước mô hình (đế, gốc, trục, 3 vật liệu) | `art/`, `apps/web/public/models/` | contract: Blender xuất, `Board.tsx` nạp và thu theo hệ số |
+| `data-testid` | `apps/web/src/App.tsx` | contract: e2e đọc |
+
+Lập bằng graphify 0.9.130 (God Nodes trong code: `GameRoom`) cộng Grep nơi import.
+
+## 6. Lệnh chạy và test
+| Việc | Lệnh |
+| --- | --- |
+| Cài | `pnpm install` |
+| Chạy server | `pnpm dev:server` (Colyseus, ws://localhost:2567) |
+| Chạy web | `pnpm dev:web` (Vite, http://localhost:5173); mở hai tab `/?name=Kinh` và `/?name=Muc` |
+| Typecheck | `pnpm typecheck` |
+| Test luật | `pnpm test` (Vitest); một file: `pnpm --filter @benden/rules exec vitest run src/<file>.test.ts` |
+| E2E | `pnpm e2e` (Playwright, tự bật server và web) |
+| Build | `pnpm build` |
+| Soát AC | `node scripts/quy-trinh/soat-ac.mjs [--plan \| --ma-tran] [CN-xx]` |
+| Đồ thị code | `graphify update .` (không commit `graphify-out/`) |
+
+| Biến môi trường | Mặc định | Dùng ở |
+| --- | --- | --- |
+| `PORT` | `2567` | `apps/server` |
+| `VITE_SERVER_URL` | `http://<hostname>:2567` | `apps/web` |
+| `PW_CHANNEL` | `msedge` | Playwright (`chrome` nếu muốn) |
+
+Cần có: Node.js ≥ 22, pnpm 10, Edge hoặc Chrome cho e2e. Làm mô hình thì thêm Blender 5.3 và uv.
+
+## 7. Ghi chú kỹ thuật
+<!-- tay -->
+### Kiến trúc
+
+```
+Trình duyệt (apps/web)                      Máy chủ (apps/server)
+┌──────────────────────────┐   WebSocket   ┌──────────────────────────┐
+│ React UI (HTML: tiền, nút)│ ───lệnh────▶ │ GameRoom (Colyseus 0.18)  │
+│ R3F Canvas: bàn, nhà, quân│ ◀──state──── │ kiểm tra lượt, xúc xắc,   │
+│ net/useGame.ts            │  + kết quả   │ chống lệnh trùng          │
+└───────────┬──────────────┘              └───────────┬──────────────┘
+            └──────── packages/rules ─────────────────┘   luật thuần TS
+            └──────── packages/protocol ──────────────┘   kiểu lệnh, sự kiện
+```
+
+1. **Máy chủ giữ quyền.** Trình duyệt chỉ gửi lựa chọn. Không bao giờ gửi kết quả xúc xắc, số dư hay vị trí mới.
+2. **Luật tách khỏi mạng và đồ hoạ.** Luật là hàm thuần trong `packages/rules`: nhận trạng thái và lệnh, trả trạng thái mới và sự kiện. Không dùng `Math.random` trong luật: server truyền kết quả ngẫu nhiên vào.
+3. **Chữ và số ở lớp HTML**, không vẽ trong WebGL.
+4. **Bàn yên thì không vẽ lại.** Canvas dùng `frameloop="demand"`, gọi `invalidate()` khi trạng thái đổi.
+5. Các gói trong workspace import thẳng mã nguồn TS (`exports: ./src/index.ts`), không build trước.
+
+| Phần | Công nghệ | Phiên bản |
+|---|---|---|
+| Web | Vite, React, TypeScript | 8.4 / 19.3 / 7.0 |
+| 3D | three.js, @react-three/fiber, @react-three/drei | r187 / 9.8 / 10.7 |
+| Mạng | colyseus, @colyseus/sdk, @colyseus/schema | 0.18 / 0.18 / 5.0 |
+| Kiểm thử | Vitest, @playwright/test | 5.1 / 1.66 |
+| Dự kiến | Supabase Auth, PostgreSQL, gltf-transform | chưa tích hợp |
+
+### Giao thức (`packages/protocol`)
+`PROTOCOL_VERSION = 1`. Phòng Colyseus tên `game` (`ROOM_NAME`). Đổi dạng lệnh hoặc state công khai thì tăng `PROTOCOL_VERSION`.
+
+**Lệnh** (client → server), tên message trùng `type`: `{ type: 'roll', gameId, commandId, stateVersion }`. `gameId` là `roomId`; `commandId` là UUID mỗi lần bấm; `stateVersion` là phiên bản client đang thấy. Đã khai báo, server chưa xử lý: `buy`, `decline`, `bid`, `passBid`, `build`, `sellBuilding`, `mortgage`, `unmortgage`, `payJail`, `useCard`, `endTurn`.
+
+**Kết quả** (message `commandResult`, chỉ gửi người gửi lệnh): `{ commandId, ok, reason?, duplicate? }`.
+
+| `reason` | Khi nào |
+|---|---|
+| `bad-command` | Payload sai dạng |
+| `not-your-turn` | Không phải lượt người gửi |
+| `stale-state` | `stateVersion` khác server |
+| `no-seat` | Không có ghế trong phòng |
+
+Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`. Server nhớ 500 mã gần nhất; sau này lưu PostgreSQL với khoá duy nhất (ván, mã lệnh).
+
+**State công khai** (`GameSnapshot`): `{ protocolVersion, stateVersion, turn, lastRoll: number[], players: { [sessionId]: { name, position, credits, connected } } }`. Mỗi thay đổi tăng `stateVersion`. Bộ thẻ sắp tới và giá đấu kín chỉ ở server.
+
+### Máy chủ
+- Schema 5: `schema({...}, 'Name')` với `t.string()`, `t.uint8()`, `t.map(X)`, `t.array('uint8')`. Không dùng decorator.
+- Handler trong `messages = { roll: (client, payload) => ... }`; luôn kiểm dạng payload trước khi dùng.
+- Vòng đời: `onJoin` tạo ghế; `onDrop` đánh dấu mất kết nối và `allowReconnection(client, 90)`; `onReconnect` bật lại; `onLeave` chỉ đánh dấu, không tự phá sản.
+- Tạm thời: tiền khởi đầu 1.500 CR và lương 200 CR đặt trong server (sẽ chuyển vào rules); người vào đầu đi trước.
+
+### Web
+- `useGame(name)` mở một kết nối dùng chung; StrictMode chạy effect hai lần nhưng không vào phòng hai lần.
+- Token nối lại ở `sessionStorage['benden.reconnectionToken']`: tải lại trang dùng `client.reconnect(token)`, lỗi thì vào phòng mới.
+- Trạng thái kết nối: `connecting`, `online`, `reconnecting`, `offline`.
+- Bàn: vòng vuông 7×7, ô cạnh 1, camera trực giao, OrbitControls.
+- Nhà: 4 khe rộng 0,22 trên dải trong của ô; khách sạn chiếm cả dải.
+- `data-testid`: `status`, `players`, `player`, `position`, `roll`, `last-roll`.
+
+### Mô hình 3D
+- Gốc giữa đáy, Y lên, mặt tiền +Z (−Y trong Blender). Đế chuẩn 2,40 × 2,04. Trong game nhà thu theo `0,22 / 2,4`, khách sạn theo 0,34.
+- Ba vật liệu chung `Palette` (màu đỉnh), `Signal` (xanh, phát sáng), `Pulse` (hồng, phát sáng). Không texture ngoài.
+- Ngân sách: NODE ≤ 1.200 tam giác, HOTEL ≤ 5.000. Bàn đầy 32 nhà + 12 khách sạn ≈ 100.000 tam giác, ~30 lệnh vẽ với InstancedMesh.
+- Quy trình: ảnh mẫu 3 góc → Tripo hoặc Meshy → Blender MCP (đưa về đế chuẩn, giảm mặt, gán 3 vật liệu) → `art/export/` → nén Meshopt → `apps/web/public/models/` → thử ở 64 px, xoay bốn hướng.
+- Không ghi đè file trong `art/source`; mỗi lần chỉnh sao chép collection ra bản mới.
+- Đang thấy: `KhachSan.glb` ở hệ số 0,34 tràn sang ô cạnh và che nhãn; `NhaPho.glb` (3.356 tam giác) quá chi tiết cho khe 0,22.
+
+### Công cụ AI
+| Loại | Tên | Ghi chú |
+|---|---|---|
+| MCP | `blender` (`uvx mcp-for-blender`) | Blender 5.3 → N → BlenderMCP → Start MCP Server. Cổng 9876 |
+| MCP | `playwright` | Lái trình duyệt, chụp màn hình |
+| Skill | `router`, `threejs-*`, `web-game-playtest` | Plugin `web-engines`, `router` |
+| Skill | `qt-wiki`, `qt-code-md`, `qt-spec`, `qt-plan`, `qt-code` | Quy trình làm việc, xem `CLAUDE.md` |
+| Skill | superpowers | Được các skill `qt-*` gọi ở đúng bước |
+| CLI | graphify | Đo phạm vi ảnh hưởng |
+
+Lần đầu mở `claude` trong thư mục cần duyệt các MCP trong `.mcp.json`; kiểm bằng `/mcp`.
+
+### Xử lý sự cố
+| Hiện tượng | Nguyên nhân / cách xử lý |
+|---|---|
+| `seat reservation expired` (524) ngay khi vào phòng | Hai bản `@colyseus/core` trong `node_modules/.pnpm`. `pnpm install --force`, kiểm chỉ còn một thư mục `@colyseus+core@*` |
+| `EADDRINUSE :::2567` hoặc `:5173` | Server hay Vite cũ còn chạy. Trên Windows, dừng `pnpm` bằng `timeout` không dừng tiến trình con `tsx`: dừng tiến trình giữ cổng |
+| Web báo "Không kết nối được máy chủ" | Chưa chạy `pnpm dev:server`, hoặc `VITE_SERVER_URL` sai |
+| "Attempted to synchronously unmount a root…" | Từ nhãn `<Html>` của drei. Bàn vẫn đúng; sửa khi làm lớp nhãn chính thức |
+| "THREE.Clock … deprecated" | R3F 9 dùng `Clock` với three r187. Vô hại |
+| Không xoá được `node_modules/.pnpm` (busy) | Shell hay tiến trình đang đứng trong đó. Dùng `pnpm install --force` |
+| Blender MCP không phản hồi | Chưa Start MCP Server, hoặc addon chưa bật |
+
+### Quy ước code
+- TypeScript `strict` và `noUncheckedIndexedAccess`. Không `any` ở ranh giới giao thức.
+- Tên ô, chữ hiển thị, comment bằng tiếng Việt; định danh code bằng tiếng Anh.
+- GLB và ảnh lưu dạng nhị phân (`.gitattributes`). Không commit `.env`, `*.blend1`, `graphify-out/`.
+<!-- /tay -->

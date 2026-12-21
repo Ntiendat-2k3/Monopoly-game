@@ -1,0 +1,6 @@
+{
+  "enabledPlugins": {
+    "web-engines@awesome-gamedev-agent-skills": true,
+    "router@awesome-gamedev-agent-skills": true
+  }
+}

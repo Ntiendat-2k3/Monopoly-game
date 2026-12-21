@@ -1,0 +1,32 @@
+import { BOARD, type DistrictId } from '@benden/rules'
+
+/** 24 ô xếp thành vòng vuông 7×7, mỗi cạnh 6 bước. Ô cạnh 1 đơn vị. */
+const SIDE = 6
+const HALF = SIDE / 2
+
+export type TilePlacement = { x: number; z: number; /** hướng vào tâm bàn */ inX: number; inZ: number }
+
+export function tilePlacement(id: number): TilePlacement {
+  const side = Math.floor(id / SIDE)
+  const k = id % SIDE
+  switch (side) {
+    case 0: return { x: HALF - k, z: HALF, inX: 0, inZ: -1 }
+    case 1: return { x: -HALF, z: HALF - k, inX: 1, inZ: 0 }
+    case 2: return { x: -HALF + k, z: -HALF, inX: 0, inZ: 1 }
+    default: return { x: HALF, z: -HALF + k, inX: -1, inZ: 0 }
+  }
+}
+
+export const DISTRICT_COLOR: Record<DistrictId, string> = {
+  'cho-tin-hieu': '#FFCA34',
+  'pho-bi-danh': '#FF177F',
+  'ben-cap': '#10F5FF',
+  'khu-chuyen-tiep': '#8C7CFF',
+  'thuong-tang': '#E3EFF9',
+}
+
+/** 4 khe nhà nằm trên dải phía trong ô (mục 7 ChuanBi-CongNghe.md). */
+export const HOUSE_SLOT_WIDTH = 0.22
+export const STRIP_OFFSET = 0.3
+
+export const TILE_COUNT = BOARD.length

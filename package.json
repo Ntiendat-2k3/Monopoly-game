@@ -1,0 +1,15 @@
+{
+  "name": "ben-den",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev:web": "pnpm --filter @benden/web dev",
+    "dev:server": "pnpm --filter @benden/server dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "e2e": "pnpm --filter @benden/web e2e"
+  }
+}

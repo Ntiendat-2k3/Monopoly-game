@@ -1,0 +1,59 @@
+/** Bản đồ thử 24 ô của Bến Đèn (mục 2 thiết kế). Giá chưa cân bằng. */
+
+export type DistrictId = 'cho-tin-hieu' | 'pho-bi-danh' | 'ben-cap' | 'khu-chuyen-tiep' | 'thuong-tang'
+
+export type Tile =
+  | { id: number; kind: 'lot'; name: string; district: DistrictId }
+  | { id: number; kind: 'ferry'; name: string }
+  | { id: number; kind: 'event'; name: string }
+  | { id: number; kind: 'salary' | 'signalLost' | 'fee' | 'transfer'; name: string }
+
+export const DISTRICTS: readonly DistrictId[] = [
+  'cho-tin-hieu',
+  'pho-bi-danh',
+  'ben-cap',
+  'khu-chuyen-tiep',
+  'thuong-tang',
+]
+
+export const BOARD: readonly Tile[] = [
+  { id: 0, kind: 'salary', name: 'Nhận lương' },
+  { id: 1, kind: 'lot', name: 'Sạp Linh Kiện', district: 'cho-tin-hieu' },
+  { id: 2, kind: 'lot', name: 'Hẻm Ăng-ten', district: 'cho-tin-hieu' },
+  { id: 3, kind: 'event', name: 'Phong bì' },
+  { id: 4, kind: 'lot', name: 'Chợ Đêm', district: 'cho-tin-hieu' },
+  { id: 5, kind: 'lot', name: 'Tiệm Mặt Nạ', district: 'pho-bi-danh' },
+  { id: 6, kind: 'ferry', name: 'Phà Đông' },
+  { id: 7, kind: 'lot', name: 'Ngõ Mực Tím', district: 'pho-bi-danh' },
+  { id: 8, kind: 'lot', name: 'Phòng Thư', district: 'pho-bi-danh' },
+  { id: 9, kind: 'signalLost', name: 'Mất tín hiệu' },
+  { id: 10, kind: 'lot', name: 'Kho Dây', district: 'ben-cap' },
+  { id: 11, kind: 'lot', name: 'Cầu Quang', district: 'ben-cap' },
+  { id: 12, kind: 'event', name: 'Phong bì' },
+  { id: 13, kind: 'lot', name: 'Xưởng Nổi', district: 'ben-cap' },
+  { id: 14, kind: 'lot', name: 'Trạm Sóng', district: 'khu-chuyen-tiep' },
+  { id: 15, kind: 'fee', name: 'Phí hạ tầng' },
+  { id: 16, kind: 'lot', name: 'Đài Rơ-le', district: 'khu-chuyen-tiep' },
+  { id: 17, kind: 'lot', name: 'Mái Kính', district: 'khu-chuyen-tiep' },
+  { id: 18, kind: 'ferry', name: 'Phà Tây' },
+  { id: 19, kind: 'lot', name: 'Vườn Trên Mây', district: 'thuong-tang' },
+  { id: 20, kind: 'event', name: 'Phong bì' },
+  { id: 21, kind: 'lot', name: 'Tháp Vọng', district: 'thuong-tang' },
+  { id: 22, kind: 'transfer', name: 'Điều chuyển' },
+  { id: 23, kind: 'lot', name: 'Bến Bình Minh', district: 'thuong-tang' },
+]
+
+/** Luật xây: tối đa 4 nhà mỗi lô, cấp 5 là khách sạn. Kho chung 32 nhà, 12 khách sạn. */
+export const MAX_HOUSES_PER_LOT = 4
+export const HOTEL_LEVEL = 5
+export const BANK_HOUSES = 32
+export const BANK_HOTELS = 12
+
+export function lotsIn(district: DistrictId): Tile[] {
+  return BOARD.filter((t) => t.kind === 'lot' && t.district === district)
+}
+
+export function advance(position: number, steps: number): { position: number; passedSalary: boolean } {
+  const raw = position + steps
+  return { position: raw % BOARD.length, passedSalary: raw >= BOARD.length }
+}

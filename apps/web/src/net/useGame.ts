@@ -1,0 +1,108 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Client, type Room } from '@colyseus/sdk'
+import {
+  COMMAND_RESULT,
+  ROOM_NAME,
+  type CommandResult,
+  type GameSnapshot,
+} from '@benden/protocol'
+
+const SERVER_URL = import.meta.env.VITE_SERVER_URL ?? `http://${location.hostname}:2567`
+const TOKEN_KEY = 'benden.reconnectionToken'
+
+export type ConnectionStatus = 'connecting' | 'online' | 'reconnecting' | 'offline'
+
+type Listener = () => void
+
+/**
+ * Một kết nối dùng chung cho cả trang (StrictMode gọi effect hai lần,
+ * không được vào phòng hai lần).
+ */
+class GameConnection {
+  room: Room | null = null
+  snapshot: GameSnapshot | null = null
+  status: ConnectionStatus = 'connecting'
+  lastResult: CommandResult | null = null
+  private listeners = new Set<Listener>()
+  private started = false
+
+  start(name: string) {
+    if (this.started) return
+    this.started = true
+    void this.connect(name)
+  }
+
+  private async connect(name: string) {
+    const client = new Client(SERVER_URL)
+    const token = sessionStorage.getItem(TOKEN_KEY)
+    let room: Room
+    try {
+      room = token ? await client.reconnect(token) : await client.joinOrCreate(ROOM_NAME, { name })
+    } catch {
+      sessionStorage.removeItem(TOKEN_KEY)
+      try {
+        room = await client.joinOrCreate(ROOM_NAME, { name })
+      } catch {
+        this.set({ status: 'offline' })
+        return
+      }
+    }
+    this.room = room
+    sessionStorage.setItem(TOKEN_KEY, room.reconnectionToken)
+
+    room.onStateChange((state) => this.set({ snapshot: (state as { toJSON(): GameSnapshot }).toJSON() }))
+    room.onMessage(COMMAND_RESULT, (r: CommandResult) => this.set({ lastResult: r }))
+    room.onDrop(() => this.set({ status: 'reconnecting' }))
+    room.onReconnect(() => {
+      sessionStorage.setItem(TOKEN_KEY, room.reconnectionToken)
+      this.set({ status: 'online' })
+    })
+    room.onLeave(() => {
+      sessionStorage.removeItem(TOKEN_KEY)
+      this.set({ status: 'offline' })
+    })
+    this.set({ status: 'online' })
+  }
+
+  roll() {
+    if (!this.room || !this.snapshot) return
+    this.room.send('roll', {
+      type: 'roll',
+      gameId: this.room.roomId,
+      commandId: crypto.randomUUID(),
+      stateVersion: this.snapshot.stateVersion,
+    })
+  }
+
+  subscribe(fn: Listener) {
+    this.listeners.add(fn)
+    return () => this.listeners.delete(fn)
+  }
+
+  private set(patch: Partial<Pick<GameConnection, 'snapshot' | 'status' | 'lastResult'>>) {
+    Object.assign(this, patch)
+    this.listeners.forEach((fn) => fn())
+  }
+}
+
+const connection = new GameConnection()
+
+export function useGame(name: string) {
+  const [, force] = useState(0)
+  useEffect(() => {
+    const unsubscribe = connection.subscribe(() => force((n) => n + 1))
+    connection.start(name)
+    return () => {
+      unsubscribe()
+    }
+  }, [name])
+
+  const roll = useCallback(() => connection.roll(), [])
+  return {
+    status: connection.status,
+    snapshot: connection.snapshot,
+    sessionId: connection.room?.sessionId ?? null,
+    lastResult: connection.lastResult,
+    roll,
+  }
+}
