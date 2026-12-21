@@ -130,9 +130,9 @@ Cuối phase: `pnpm typecheck` và `pnpm build`; `pnpm --filter @benden/web e2e`
 - Dùng: `snapshot.players[id].signalTries`, `snapshot.lastSignal` (P2.1); `SIGNAL_FEE`, `MAX_SIGNAL_TRIES` (P1.1).
 - Tạo ra: `useGame()` trả thêm `payJail(): void`; hàm `signalText(snapshot): string` trong `App.tsx`.
 
-- [ ] **Bước 1: Viết code.** Chữ theo Global Constraints. Nút `pay-signal` chỉ hiện khi tới lượt mình, đang Mất tín hiệu, bước `roll`; đặt trước nút `roll`. Dòng `last-signal` hiện khi `lastSignal.player` khác rỗng, sau dòng `last-rent`.
-- [ ] **Bước 2: Typecheck và build.** Lệnh: `pnpm typecheck` rồi `pnpm build`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Commit.** `CN-06 P3.1: nút trả phí, chữ nút tung, dòng lý do`.
+- [x] **Bước 1: Viết code.** Chữ theo Global Constraints. Nút `pay-signal` chỉ hiện khi tới lượt mình, đang Mất tín hiệu, bước `roll`; đặt trước nút `roll`. Dòng `last-signal` hiện khi `lastSignal.player` khác rỗng, sau dòng `last-rent`.
+- [x] **Bước 2: Typecheck và build.** Lệnh: `pnpm typecheck` rồi `pnpm build`. Mong đợi: không lỗi.
+- [x] **Bước 3: Commit.** `CN-06 P3.1: nút trả phí, chữ nút tung, dòng lý do`.
 
 ### Task P3.2: Kiểm tay luồng chính
 **Phủ:** AC-06

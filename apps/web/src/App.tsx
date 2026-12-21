@@ -1,7 +1,20 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls, OrthographicCamera } from '@react-three/drei'
-import { BOARD, BUILD_COST, HOTEL_LEVEL, MIN_BID, checkBuild, levelOf, lotsIn, priceOf, type BuildReason } from '@benden/rules'
+import {
+  BOARD,
+  BUILD_COST,
+  HOTEL_LEVEL,
+  MAX_SIGNAL_TRIES,
+  MIN_BID,
+  SIGNAL_FEE,
+  TRANSFER_TILE,
+  checkBuild,
+  levelOf,
+  lotsIn,
+  priceOf,
+  type BuildReason,
+} from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { Board, type Levels } from './board/Board'
 import { TOKEN_COLORS, Tokens } from './board/Tokens'
@@ -100,6 +113,28 @@ function rentText(snapshot: GameSnapshot) {
   ].filter(Boolean)
   const base = `${playerName(snapshot, r.payer)} trả ${playerName(snapshot, r.owner)} ${r.paid} CR thuê ${tileName(r.tile)}`
   return [base, ...notes].join(' · ')
+}
+
+/** Dòng vào hay ra Mất tín hiệu gần nhất (CN-06), ghi lý do quân đổi vị trí (BR-08). */
+function signalText(snapshot: GameSnapshot) {
+  const s = snapshot.lastSignal
+  const who = playerName(snapshot, s.player)
+  switch (s.reason) {
+    case 'transfer':
+      return `${who} vào Mất tín hiệu: đứng ô ${tileName(TRANSFER_TILE)}`
+    case 'triple-double':
+      return `${who} vào Mất tín hiệu: đôi lần thứ ba`
+    case 'paid':
+      return `${who} trả ${s.paid} CR, ra khỏi Mất tín hiệu`
+    case 'double':
+      return `${who} tung đôi, ra khỏi Mất tín hiệu`
+    case 'failed':
+      return `${who} chưa ra được (đã thử ${s.tries}/${MAX_SIGNAL_TRIES})`
+    case 'forced': {
+      const base = `${who} trượt lần thứ ba, trả ${s.paid} CR và đi tiếp`
+      return s.paid < s.fee ? `${base} · thiếu ${s.fee - s.paid} CR` : base
+    }
+  }
 }
 
 /** Số giây còn lại tới `deadline` (giờ máy chủ), đếm lại mỗi nửa giây khi có đấu giá. */
@@ -271,6 +306,7 @@ function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | n
               {id === me ? ' (bạn)' : ''}
               {snapshot.phase === 'order' ? orderNote(p) : ''}
               {p.signalLost ? ' · mất tín hiệu' : ''}
+              {p.signalLost && p.signalTries > 0 ? ` · đã thử ${p.signalTries}/${MAX_SIGNAL_TRIES}` : ''}
               {!p.connected ? ' · mất kết nối' : ''}
             </span>
             <span className="credits" data-testid="position">
@@ -288,7 +324,7 @@ function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | n
 
 export default function App() {
   const [demoLevels, setDemoLevels] = useState<Levels>(DEMO_LEVELS)
-  const { status, snapshot, sessionId, lastResult, orderRoll, roll, endTurn, buy, decline, bid, passBid, build } =
+  const { status, snapshot, sessionId, lastResult, orderRoll, roll, endTurn, buy, decline, bid, passBid, build, payJail } =
     useGame(myName())
   const lots = BOARD.filter((t) => t.kind === 'lot')
   const online = status === 'online'
@@ -298,6 +334,8 @@ export default function App() {
   const canOrderRoll = !!snapshot && enoughPlayers && mustOrderRoll(snapshot, sessionId)
   const offerPrice = snapshot ? (priceOf(myPosition(snapshot)) ?? 0) : 0
   const canAfford = !!snapshot && !!sessionId && (snapshot.players[sessionId]?.credits ?? 0) >= offerPrice
+  const mine = snapshot && sessionId ? snapshot.players[sessionId] : undefined
+  const canPaySignal = (mine?.credits ?? 0) >= SIGNAL_FEE
   // Đang chơi: cấp nhà theo máy chủ (khoá chuỗi → số); trước ván: bàn mẫu trên máy này.
   const levels: Levels = playing
     ? Object.fromEntries(Object.entries(snapshot.levels).map(([tile, level]) => [Number(tile), level]))
@@ -353,14 +391,27 @@ export default function App() {
                   </button>
                 </div>
               ) : (
-                <button
-                  className="primary"
-                  disabled={!myTurn || !online || snapshot.turnStep !== 'roll'}
-                  onClick={roll}
-                  data-testid="roll"
-                >
-                  {!myTurn ? 'Chờ lượt' : snapshot.turnStep === 'auction' ? 'Đang đấu giá' : 'Tung xúc xắc'}
-                </button>
+                <>
+                  {myTurn && mine?.signalLost && snapshot.turnStep === 'roll' && (
+                    <button disabled={!online || !canPaySignal} onClick={payJail} data-testid="pay-signal">
+                      {canPaySignal ? `Trả ${SIGNAL_FEE} CR` : 'Không đủ CR'}
+                    </button>
+                  )}
+                  <button
+                    className="primary"
+                    disabled={!myTurn || !online || snapshot.turnStep !== 'roll'}
+                    onClick={roll}
+                    data-testid="roll"
+                  >
+                    {!myTurn
+                      ? 'Chờ lượt'
+                      : snapshot.turnStep === 'auction'
+                        ? 'Đang đấu giá'
+                        : mine?.signalLost
+                          ? `Tung tìm đôi (lần ${mine.signalTries + 1}/${MAX_SIGNAL_TRIES})`
+                          : 'Tung xúc xắc'}
+                  </button>
+                </>
               ))}
             {playing && snapshot.auction.id && (
               <AuctionPanel snapshot={snapshot} me={sessionId} online={online} onBid={bid} onPass={passBid} />
@@ -371,6 +422,7 @@ export default function App() {
             </p>
             {snapshot.lastAuction.tile >= 0 && <p data-testid="auction-result">{auctionResultText(snapshot)}</p>}
             {snapshot.lastRent.tile >= 0 && <p data-testid="last-rent">{rentText(snapshot)}</p>}
+            {snapshot.lastSignal.player && <p data-testid="last-signal">{signalText(snapshot)}</p>}
             <p data-testid="last-roll">
               {snapshot.lastRoll.length ? `Lần tung gần nhất: ${snapshot.lastRoll.join(' + ')}` : 'Chưa ai tung'}
             </p>
