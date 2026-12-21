@@ -50,9 +50,9 @@ Chế độ Demo: các mục dưới đây đều có AC `Không (Demo)`; kiểm
 - Dùng: `advance`, `SIGNAL_LOST_TILE`, `Dice` (`turn.ts`); `payRent` (`rent.ts`).
 - Tạo ra: trong `signal.ts`: `SIGNAL_FEE = 50`, `MAX_SIGNAL_TRIES = 3`, `TRANSFER_TILE = 22`; `payToLeave(credits: number): { ok: true; credits: number } | { ok: false; reason: 'not-enough-credits' }`; `type SignalRoll = { released: boolean; reason: 'double' | 'failed' | 'forced'; position: number; credits: number; tries: number; paid: number; passedSalary: boolean }`; `rollWhileLost(p: { position: number; credits: number; tries: number }, dice: Dice): SignalRoll`. `TurnRoll` thêm `reason?: 'transfer' | 'triple-double'` (chỉ có khi bị đưa vào ô 09).
 
-- [ ] **Bước 1: Viết code.** `takeRoll`: sau khi đi, đứng `TRANSFER_TILE` thì `position` 9, `signalLost` true, `rollAgain` false, `reason` 'transfer', lương chỉ cộng nếu thật sự qua ô 00 trên đường tới 22 (không xảy ra trên bàn 24 ô); đôi lần ba thêm `reason` 'triple-double'. `rollWhileLost`: theo Global Constraints; đi bằng `advance`; trượt lần 3 dùng `payRent(credits, SIGNAL_FEE)`. `TRANSFER_TILE` khai báo ở `turn.ts` hay `signal.ts` miễn không vòng import (`signal.ts` import `turn.ts`, không ngược lại: hằng số ô 22 đặt ở `turn.ts`, `signal.ts` xuất lại).
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Viết test luồng chính.** Thay năm dòng todo:
+- [x] **Bước 1: Viết code.** `takeRoll`: sau khi đi, đứng `TRANSFER_TILE` thì `position` 9, `signalLost` true, `rollAgain` false, `reason` 'transfer', lương chỉ cộng nếu thật sự qua ô 00 trên đường tới 22 (không xảy ra trên bàn 24 ô); đôi lần ba thêm `reason` 'triple-double'. `rollWhileLost`: theo Global Constraints; đi bằng `advance`; trượt lần 3 dùng `payRent(credits, SIGNAL_FEE)`. `TRANSFER_TILE` khai báo ở `turn.ts` hay `signal.ts` miễn không vòng import (`signal.ts` import `turn.ts`, không ngược lại: hằng số ô 22 đặt ở `turn.ts`, `signal.ts` xuất lại).
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Viết test luồng chính.** Thay năm dòng todo:
 
 ```ts
 it('CN-06/AC-01: ô 17 tung 2+3 tới ô 22 thì vào ô 09 Mất tín hiệu, 1.500 CR, không tung tiếp', () => {
@@ -80,9 +80,9 @@ it('CN-06/AC-05: đã thử 2 lần, tung 2+5 thì trả 50 (1.450), ra, tới �
 })
 ```
 
-- [ ] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm test`. Mong đợi: PASS, gồm test CN-02 không sửa.
-- [ ] **Bước 5: Kiểm nhanh Review Focus 1, 2, 4, 5** bằng `tsx` gọi hàm (không viết test, Demo): ô 16 đôi 3+3 (đã 1 đôi) → ô 09, `rollAgain` false; ô 03 tung 3+3 → ô 09, `signalLost` false, `rollAgain` true; đã thử 2 lần, 30 CR, tung 2+5 → `credits` 0, `paid` 30; `payToLeave(40)` → `not-enough-credits`.
-- [ ] **Bước 6: Commit.** `CN-06 P1.1: ô Điều chuyển, trả phí, tung tìm đôi`, thân `Phủ: AC-01, AC-02, AC-03, AC-04, AC-05`.
+- [x] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm test`. Mong đợi: PASS, gồm test CN-02 không sửa.
+- [x] **Bước 5: Kiểm nhanh Review Focus 1, 2, 4, 5** bằng `tsx` gọi hàm (không viết test, Demo): ô 16 đôi 3+3 (đã 1 đôi) → ô 09, `rollAgain` false; ô 03 tung 3+3 → ô 09, `signalLost` false, `rollAgain` true; đã thử 2 lần, 30 CR, tung 2+5 → `credits` 0, `paid` 30; `payToLeave(40)` → `not-enough-credits`.
+- [x] **Bước 6: Commit.** `CN-06 P1.1: ô Điều chuyển, trả phí, tung tìm đôi`, thân `Phủ: AC-01, AC-02, AC-03, AC-04, AC-05`.
 
 Cuối phase: `pnpm typecheck` và `pnpm build`.
 
