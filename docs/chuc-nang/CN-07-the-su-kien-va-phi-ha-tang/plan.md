@@ -158,8 +158,8 @@ Cuối phase: `pnpm typecheck` và `pnpm build`; `pnpm --filter @benden/web e2e`
 
 **Files:** không đổi code.
 
-- [ ] **Bước 1: Kiểm tay AC-07** theo bước dưới bảng AC của spec: hai trang Edge (Playwright, `--use-angle=swiftshader`, script tạm trong `apps/web/e2e/`, xoá sau khi chạy), chơi bằng nút thật tới khi gặp ba lá, ô 15, và một người giữ Thẻ thông hành bị Mất tín hiệu rồi bấm "Dùng Thẻ thông hành"; chụp hai trang ở từng lần; ảnh lưu ở scratchpad.
-- [ ] **Bước 2: Chạy cuối CN.** Lệnh: `pnpm test`, `pnpm --filter @benden/web e2e`, `node scripts/quy-trinh/soat-ac.mjs CN-07`. Mong đợi: xanh, soát đạt.
+- [x] **Bước 1: Kiểm tay AC-07** theo bước dưới bảng AC của spec: hai trang Edge (Playwright, `--use-angle=swiftshader`, script tạm trong `apps/web/e2e/`, xoá sau khi chạy), chơi bằng nút thật tới khi gặp ba lá, ô 15, và một người giữ Thẻ thông hành bị Mất tín hiệu rồi bấm "Dùng Thẻ thông hành"; chụp hai trang ở từng lần; ảnh lưu ở scratchpad.
+- [x] **Bước 2: Chạy cuối CN.** Lệnh: `pnpm test`, `pnpm --filter @benden/web e2e`, `node scripts/quy-trinh/soat-ac.mjs CN-07`. Mong đợi: xanh, soát đạt.
 
 Cuối phase (cuối CN): ghi kết quả vào spec, sửa `docs/code.md` (`cards.ts`, giao thức bản 7, `useCard`, `reason` và `data-testid` mới), commit `CN-07: hoàn tất`.
 
