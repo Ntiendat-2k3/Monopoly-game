@@ -107,9 +107,9 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 **Interfaces:**
 - Tạo ra: `PROTOCOL_VERSION = 5`; `BankSnapshot = { houses: number; hotels: number }`; `GameSnapshot` thêm `levels: Record<string, number>`, `bank: BankSnapshot`; `RentSnapshot` thêm `level: number`.
 
-- [ ] **Bước 1: Viết code.** Các kiểu trên; lệnh `build { tile }` đã có.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm --filter @benden/protocol typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Commit.** `CN-05 P2.1: giao thức bản 5 (levels, bank)`.
+- [x] **Bước 1: Viết code.** Các kiểu trên; lệnh `build { tile }` đã có.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm --filter @benden/protocol typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Commit.** `CN-05 P2.1: giao thức bản 5 (levels, bank)`.
 
 ### Task P2.2: Lệnh xây ở máy chủ
 **Phủ:** — (AC-01, 02, 05 → 16 phía máy chủ)
@@ -121,10 +121,10 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 - Dùng: `checkBuild` (P1.1), `rentOf(tile, owners, levels)` (P1.2), kiểu P2.1, `BANK_HOUSES`, `BANK_HOTELS`.
 - Tạo ra: schema `GameState.levels = t.map('uint8')`, schema con `BankState { houses: t.uint8(), hotels: t.uint8() }` khởi tạo 32 / 12, `RentState.level = t.uint8()`; message `build`; validator `isBuild(payload)` (`tile` số nguyên 0–23).
 
-- [ ] **Bước 1: Viết code.** `build`: `checkTurn` → `pendingDecision` → `checkBuild(tile, sessionId, credits, owners, levels, bank)`; đạt thì trừ CR, ghi `levels[tile]`, ghi kho, `stateVersion++`. `collectRent` truyền `levels` và ghi `lastRent.level`.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Chạy thử với hai client.** Script tạm trong `apps/web`, chạy bằng `apps/server/node_modules/.bin/tsx` (như CN-04, xoá sau khi chạy), máy chủ `pnpm --filter @benden/server start`: hai người mua mọi lô tới khi một người đủ khu (không có thì mở ván mới); người đó xây lần lượt tới khách sạn ở một lô qua cả bước `roll` và `end`; kiểm CR, `levels`, `bank` sau mỗi lần; kiểm `uneven`, `not-owner`, `not-a-lot`, `not-your-turn`, gửi trùng `build`; cho người kia đứng lô có nhà thì `lastRent.rent` theo bảng nhà và `level` đúng. Mong đợi: mọi mục đạt; chờ ~150 ms sau mỗi `commandResult` trước khi đọc state.
-- [ ] **Bước 4: Commit.** `CN-05 P2.2: lệnh xây ở máy chủ`.
+- [x] **Bước 1: Viết code.** `build`: `checkTurn` → `pendingDecision` → `checkBuild(tile, sessionId, credits, owners, levels, bank)`; đạt thì trừ CR, ghi `levels[tile]`, ghi kho, `stateVersion++`. `collectRent` truyền `levels` và ghi `lastRent.level`.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Chạy thử với hai client.** Script tạm trong `apps/web`, chạy bằng `apps/server/node_modules/.bin/tsx` (như CN-04, xoá sau khi chạy), máy chủ `pnpm --filter @benden/server start`: hai người mua mọi lô tới khi một người đủ khu (không có thì mở ván mới); người đó xây lần lượt tới khách sạn ở một lô qua cả bước `roll` và `end`; kiểm CR, `levels`, `bank` sau mỗi lần; kiểm `uneven`, `not-owner`, `not-a-lot`, `not-your-turn`, gửi trùng `build`; cho người kia đứng lô có nhà thì `lastRent.rent` theo bảng nhà và `level` đúng. Mong đợi: mọi mục đạt; chờ ~150 ms sau mỗi `commandResult` trước khi đọc state.
+- [x] **Bước 4: Commit.** `CN-05 P2.2: lệnh xây ở máy chủ`.
 
 Cuối phase: `pnpm typecheck` và `pnpm build`; `pnpm e2e` (thuê và đấu giá vẫn xanh sau khi đổi `rentOf`).
 
