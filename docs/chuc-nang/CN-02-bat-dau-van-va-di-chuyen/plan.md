@@ -162,14 +162,14 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 **Files:**
 - Sửa: `apps/web/e2e/two-players.spec.ts` (thay test đầu; giữ test "tải lại trang giữ ghế cũ")
 
-- [ ] **Bước 1: Viết test luồng chính.** Thay dòng `test.fixme('CN-02/AC-07: …')` và test đầu cũ bằng `test('CN-02/AC-07: tung rồi Kết thúc lượt, lượt sang người kia, hai bên thấy cùng kết quả', …)`:
+- [x] **Bước 1: Viết test luồng chính.** Thay dòng `test.fixme('CN-02/AC-07: …')` và test đầu cũ bằng `test('CN-02/AC-07: tung rồi Kết thúc lượt, lượt sang người kia, hai bên thấy cùng kết quả', …)`:
   - hai trang `?name=Kinh`, `?name=Muc`, chờ `status` "Đã kết nối" và 2 `player`;
   - lặp: trang nào có `order-roll` bật thì bấm, tới khi cả hai trang thấy `roll` (hết `phase` "Đang chọn người đi trước"); xúc xắc ngẫu nhiên nên có thể hoà và phải tung lại;
   - người tới lượt (trang có `roll` bật) bấm `roll`; nếu `end-turn` chưa hiện (ra đôi) thì bấm `roll` tiếp; rồi bấm `end-turn`;
   - kiểm: `last-roll` hai trang giống nhau; `position` hai trang giống nhau; `roll` của trang kia bật; `roll` của trang vừa đi tắt và có chữ "Chờ lượt".
-- [ ] **Bước 2: Chạy, thấy pass.** Lệnh: `pnpm e2e`. Mong đợi: 2 passed.
-- [ ] **Bước 3: Kiểm tay** năm mục Review Focus với `pnpm dev:server`, `pnpm dev:web` và hai, ba tab; ghi kết quả vào bản tóm tắt nhánh.
-- [ ] **Bước 4: Commit.** `CN-02 P3.2: e2e hai người chọn thứ tự và kết thúc lượt`, thân `Phủ: AC-07`.
+- [x] **Bước 2: Chạy, thấy pass.** Lệnh: `pnpm e2e`. Mong đợi: 2 passed.
+- [x] **Bước 3: Kiểm tay** năm mục Review Focus với `pnpm dev:server`, `pnpm dev:web` và hai, ba tab; ghi kết quả vào bản tóm tắt nhánh.
+- [x] **Bước 4: Commit.** `CN-02 P3.2: e2e hai người chọn thứ tự và kết thúc lượt`, thân `Phủ: AC-07`.
 
 Cuối phase (cuối CN): `pnpm test`, `pnpm e2e`, `node scripts/quy-trinh/soat-ac.mjs CN-02`.
 
