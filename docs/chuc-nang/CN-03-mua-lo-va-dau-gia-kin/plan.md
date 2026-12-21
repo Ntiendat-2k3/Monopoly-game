@@ -157,9 +157,9 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 - Dùng: `GameSnapshot` bản 3; `BOARD` (tên, giá).
 - Tạo ra: `useGame()` trả thêm `buy(): void`, `decline(): void`, `bid(amount: number): void`, `passBid(): void`. `bid`, `passBid` gửi `auctionId = snapshot.auction.id`.
 
-- [ ] **Bước 1: Viết code.** Theo spec mục 5 và chữ ở Global Constraints. Đồng hồ: một `useEffect` đếm lại mỗi giây từ `auction.deadline` khi có đấu giá (`frameloop="demand"` không liên quan, đây là HTML). Ô số `bid-amount` mặc định 10, `min` 10, `max` CR của mình. Dòng người chơi thêm `<span data-testid="owned">` liệt kê tên lô theo `owners`.
-- [ ] **Bước 2: Typecheck và build.** Lệnh: `pnpm typecheck` rồi `pnpm build`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Commit.** `CN-03 P3.1: giao diện mua và đấu giá kín`.
+- [x] **Bước 1: Viết code.** Theo spec mục 5 và chữ ở Global Constraints. Đồng hồ: một `useEffect` đếm lại mỗi giây từ `auction.deadline` khi có đấu giá (`frameloop="demand"` không liên quan, đây là HTML). Ô số `bid-amount` mặc định 10, `min` 10, `max` CR của mình. Dòng người chơi thêm `<span data-testid="owned">` liệt kê tên lô theo `owners`.
+- [x] **Bước 2: Typecheck và build.** Lệnh: `pnpm typecheck` rồi `pnpm build`. Mong đợi: không lỗi.
+- [x] **Bước 3: Commit.** `CN-03 P3.1: giao diện mua và đấu giá kín`.
 
 ### Task P3.2: Vạch chủ lô trên bàn 3D
 **Phủ:** AC-20 (kiểm tay cuối CN)

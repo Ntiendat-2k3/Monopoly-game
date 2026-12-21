@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls, OrthographicCamera } from '@react-three/drei'
-import { BOARD, HOTEL_LEVEL } from '@benden/rules'
+import { BOARD, HOTEL_LEVEL, MIN_BID, priceOf } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { Board, type Levels } from './board/Board'
 import { TOKEN_COLORS, Tokens } from './board/Tokens'
@@ -17,7 +17,7 @@ const STATUS_TEXT = {
   offline: 'Không kết nối được máy chủ',
 } as const
 
-function playerName() {
+function myName() {
   const fromUrl = new URLSearchParams(location.search).get('name')
   return (fromUrl ?? 'Kính').slice(0, 24)
 }
@@ -43,6 +43,113 @@ function mustOrderRoll(snapshot: GameSnapshot, me: string | null) {
   return !tieRunning || mine.mustReroll
 }
 
+/** Ô người tới lượt đang đứng (ô đang được chào mua). */
+function myPosition(snapshot: GameSnapshot) {
+  return snapshot.players[snapshot.turn]?.position ?? 0
+}
+
+function tileName(id: number) {
+  return BOARD[id]?.name ?? `ô ${id}`
+}
+
+/** Tên các lô, phà người này đang sở hữu, theo thứ tự ô. */
+function ownedBy(snapshot: GameSnapshot, id: string) {
+  return Object.entries(snapshot.owners)
+    .filter(([, owner]) => owner === id)
+    .map(([tile]) => Number(tile))
+    .sort((x, y) => x - y)
+    .map(tileName)
+}
+
+function playerName(snapshot: GameSnapshot, id: string) {
+  return snapshot.players[id]?.name ?? '?'
+}
+
+/** Dòng kết quả đấu giá gần nhất; giá của mọi người chỉ công bố sau khi chốt (BR-07). */
+function auctionResultText(snapshot: GameSnapshot) {
+  const r = snapshot.lastAuction
+  const tile = tileName(r.tile)
+  if (!r.winner) return `Không ai trả giá, ${tile} vẫn vô chủ`
+  const bids = Object.entries(r.bids)
+    .map(([id, amount]) => `${playerName(snapshot, id)} ${amount > 0 ? amount : 'bỏ qua'}`)
+    .join(', ')
+  return `${playerName(snapshot, r.winner)} trúng ${tile} với ${r.price} CR · ${bids}`
+}
+
+/** Số giây còn lại tới `deadline` (giờ máy chủ), đếm lại mỗi nửa giây khi có đấu giá. */
+function useSecondsLeft(deadline: number, running: boolean) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!running) return
+    const timer = setInterval(() => setNow(Date.now()), 500)
+    return () => clearInterval(timer)
+  }, [running])
+  return Math.max(0, Math.ceil((deadline - now) / 1000))
+}
+
+function AuctionPanel({
+  snapshot,
+  me,
+  online,
+  onBid,
+  onPass,
+}: {
+  snapshot: GameSnapshot
+  me: string | null
+  online: boolean
+  onBid: (amount: number) => void
+  onPass: () => void
+}) {
+  const a = snapshot.auction
+  const [amount, setAmount] = useState(MIN_BID)
+  useEffect(() => setAmount(MIN_BID), [a.id])
+  const seconds = useSecondsLeft(a.deadline, !!a.id)
+  const myCredits = me ? (snapshot.players[me]?.credits ?? 0) : 0
+  const inAuction = !!me && a.bidders.includes(me)
+  const sent = !!me && a.submitted.includes(me)
+  const canSend = online && inAuction && !sent
+
+  return (
+    <div className="auction" data-testid="auction">
+      <p>
+        Đấu giá {tileName(a.tile)} · vòng {a.round}
+      </p>
+      <p data-testid="auction-timer">còn {seconds} giây</p>
+      <p>Ưu tiên khi hoà: {a.priority.map((id) => playerName(snapshot, id)).join(' → ')}</p>
+      <ul>
+        {a.bidders.map((id) => (
+          <li key={id}>
+            {playerName(snapshot, id)}: {a.submitted.includes(id) ? 'đã gửi' : 'chưa gửi'}
+          </li>
+        ))}
+      </ul>
+      {!inAuction ? (
+        <p>Chỉ nhóm bằng giá đấu lại</p>
+      ) : sent ? (
+        <p>Đã gửi, chờ người khác</p>
+      ) : (
+        <>
+          <input
+            type="number"
+            min={MIN_BID}
+            max={myCredits}
+            step={1}
+            value={amount}
+            onChange={(e) => setAmount(Math.floor(Number(e.target.value)))}
+            data-testid="bid-amount"
+          />
+          <button className="primary" disabled={!canSend} onClick={() => onBid(amount)} data-testid="bid">
+            Bỏ giá kín
+          </button>
+          <button disabled={!canSend} onClick={onPass} data-testid="pass-bid">
+            Bỏ qua
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
+
 function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | null }) {
   // Màu theo thứ tự ghế (khớp quân trên bàn); khi đang chơi thì xếp theo thứ tự lượt.
   const seats = Object.keys(snapshot.players)
@@ -65,6 +172,9 @@ function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | n
             <span className="credits" data-testid="position">
               ô {String(p.position).padStart(2, '0')} · {p.credits} CR
             </span>
+            <span className="owned" data-testid="owned">
+              {ownedBy(snapshot, id).join(', ')}
+            </span>
           </li>
         )
       })}
@@ -74,13 +184,16 @@ function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | n
 
 export default function App() {
   const [levels, setLevels] = useState<Levels>(DEMO_LEVELS)
-  const { status, snapshot, sessionId, lastResult, orderRoll, roll, endTurn } = useGame(playerName())
+  const { status, snapshot, sessionId, lastResult, orderRoll, roll, endTurn, buy, decline, bid, passBid } =
+    useGame(myName())
   const lots = BOARD.filter((t) => t.kind === 'lot')
   const online = status === 'online'
   const playing = snapshot?.phase === 'playing'
   const myTurn = !!snapshot && playing && snapshot.turn === sessionId
   const enoughPlayers = !!snapshot && Object.keys(snapshot.players).length >= 2
   const canOrderRoll = !!snapshot && enoughPlayers && mustOrderRoll(snapshot, sessionId)
+  const offerPrice = snapshot ? (priceOf(myPosition(snapshot)) ?? 0) : 0
+  const canAfford = !!snapshot && !!sessionId && (snapshot.players[sessionId]?.credits ?? 0) >= offerPrice
 
   return (
     <div className="app">
@@ -108,16 +221,42 @@ export default function App() {
                 {!enoughPlayers ? 'Chờ thêm người' : canOrderRoll ? 'Tung chọn thứ tự' : 'Đã tung, chờ người khác'}
               </button>
             )}
+            {playing && snapshot.turnStep === 'buy' && !myTurn && (
+              <p>
+                {playerName(snapshot, snapshot.turn)} đang quyết định mua {tileName(myPosition(snapshot))}
+              </p>
+            )}
             {playing &&
               (myTurn && snapshot.turnStep === 'end' ? (
                 <button className="primary" disabled={!online} onClick={endTurn} data-testid="end-turn">
                   Kết thúc lượt
                 </button>
+              ) : myTurn && snapshot.turnStep === 'buy' ? (
+                <div className="buy">
+                  <p>
+                    Mua {tileName(myPosition(snapshot))} · {offerPrice} CR
+                  </p>
+                  <button className="primary" disabled={!online || !canAfford} onClick={buy} data-testid="buy">
+                    {canAfford ? 'Mua' : 'Không đủ CR'}
+                  </button>
+                  <button disabled={!online} onClick={decline} data-testid="decline">
+                    Không mua
+                  </button>
+                </div>
               ) : (
-                <button className="primary" disabled={!myTurn || !online} onClick={roll} data-testid="roll">
-                  {myTurn ? 'Tung xúc xắc' : 'Chờ lượt'}
+                <button
+                  className="primary"
+                  disabled={!myTurn || !online || snapshot.turnStep !== 'roll'}
+                  onClick={roll}
+                  data-testid="roll"
+                >
+                  {!myTurn ? 'Chờ lượt' : snapshot.turnStep === 'auction' ? 'Đang đấu giá' : 'Tung xúc xắc'}
                 </button>
               ))}
+            {playing && snapshot.auction.id && (
+              <AuctionPanel snapshot={snapshot} me={sessionId} online={online} onBid={bid} onPass={passBid} />
+            )}
+            {snapshot.lastAuction.tile >= 0 && <p data-testid="auction-result">{auctionResultText(snapshot)}</p>}
             <p data-testid="last-roll">
               {snapshot.lastRoll.length ? `Lần tung gần nhất: ${snapshot.lastRoll.join(' + ')}` : 'Chưa ai tung'}
             </p>

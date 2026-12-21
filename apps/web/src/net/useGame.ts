@@ -4,6 +4,7 @@ import {
   COMMAND_RESULT,
   ROOM_NAME,
   type Command,
+  type CommandBase,
   type CommandResult,
   type GameSnapshot,
 } from '@benden/protocol'
@@ -65,16 +66,22 @@ class GameConnection {
     this.set({ status: 'online' })
   }
 
-  /** Gửi một lệnh không có tham số riêng; máy chủ tự tính kết quả. */
-  send(type: 'orderRoll' | 'roll' | 'endTurn') {
+  /** Gửi một lệnh kèm trường riêng của nó (nếu có); máy chủ tự tính kết quả. */
+  send<T extends Command['type']>(type: T, extra?: Omit<Extract<Command, { type: T }>, keyof CommandBase | 'type'>) {
     if (!this.room || !this.snapshot) return
-    const command: Command = {
+    const command = {
+      ...extra,
       type,
       gameId: this.room.roomId,
       commandId: crypto.randomUUID(),
       stateVersion: this.snapshot.stateVersion,
-    }
+    } as Command
     this.room.send(type, command)
+  }
+
+  /** Mã phiên đấu giá đang chạy; rỗng là không có. */
+  get auctionId() {
+    return this.snapshot?.auction.id ?? ''
   }
 
   subscribe(fn: Listener) {
@@ -101,6 +108,10 @@ export function useGame(name: string) {
   }, [name])
 
   const orderRoll = useCallback(() => connection.send('orderRoll'), [])
+  const buy = useCallback(() => connection.send('buy'), [])
+  const decline = useCallback(() => connection.send('decline'), [])
+  const bid = useCallback((amount: number) => connection.send('bid', { auctionId: connection.auctionId, amount }), [])
+  const passBid = useCallback(() => connection.send('passBid', { auctionId: connection.auctionId }), [])
   const roll = useCallback(() => connection.send('roll'), [])
   const endTurn = useCallback(() => connection.send('endTurn'), [])
   return {
@@ -111,5 +122,9 @@ export function useGame(name: string) {
     orderRoll,
     roll,
     endTurn,
+    buy,
+    decline,
+    bid,
+    passBid,
   }
 }
