@@ -67,13 +67,13 @@
 **Phủ:** AC-10, AC-11, AC-12, AC-13, AC-14, AC-15
 
 **Files:**
-- Mới: `apps/web/src/settings.ts`, `apps/web/src/board/View.tsx`; sửa `board/Board.tsx`, `board/layout.ts`
+- Mới: `apps/web/src/settings.ts`, `apps/web/src/board/View.tsx`, `board/Labels.tsx`; sửa `board/Board.tsx`, `board/layout.ts`
 
 **Interfaces:**
-- Tạo ra: `useReduceMotion(): [boolean, (v: boolean) => void]`, `<View fitKey reduced onZoom />`, `<Board levels owners selected buildable compact reduced onSelect />`
+- Tạo ra: `useReduceMotion(): [boolean, (v: boolean) => void]`, `<View fitKey reduced onZoom />`, `<Board levels selected buildable reduced onSelect />`, `<LabelLayer layer ownerBadge compact />`, `<LabelTracker layer />`
 
-- [ ] **Bước 1: Viết code**
-- [ ] **Bước 2: `pnpm typecheck`** không lỗi.
+- [x] **Bước 1: Viết code**
+- [x] **Bước 2: `pnpm typecheck`** không lỗi.
 
 ### Task P2.2: Bảng thông tin ô, nhật ký, bố cục
 **Phủ:** AC-16
@@ -81,8 +81,8 @@
 **Files:**
 - Mới: `apps/web/src/TilePanel.tsx`, `LogPanel.tsx`; sửa `App.tsx`, `index.css`, `index.html`
 
-- [ ] **Bước 1: Viết code**
-- [ ] **Bước 2: `pnpm typecheck`, `pnpm build`** không lỗi.
+- [x] **Bước 1: Viết code**
+- [x] **Bước 2: `pnpm typecheck`, `pnpm build`** không lỗi.
 
 ### Task P2.3: E2E và đi tay
 **Phủ:** AC-05, AC-06, AC-07
@@ -90,9 +90,9 @@
 **Files:**
 - Mới: `apps/web/e2e/layout.spec.ts`
 
-- [ ] **Bước 1: Viết test**, chạy cả bộ e2e.
-- [ ] **Bước 2: Chụp màn hình** PC và điện thoại, soát AC-10 đến AC-16.
-- [ ] **Bước 3: Commit** `CN-15 P2: …`, ghi kết quả vào spec, sửa `docs/code.md`.
+- [x] **Bước 1: Viết test**, chạy cả bộ e2e.
+- [x] **Bước 2: Chụp màn hình** PC và điện thoại, soát AC-10 đến AC-16.
+- [x] **Bước 3: Commit** `CN-15 P2: …`, ghi kết quả vào spec, sửa `docs/code.md`.
 
 ## Phạm vi ảnh hưởng
 Như khối ở mục 8 của spec.
