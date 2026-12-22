@@ -48,7 +48,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-12 | Trạng thái | Hai người đang tung chọn người đi trước | Một người rời hẳn | Phòng về `lobby`, người còn lại chưa sẵn sàng; người mới vào được | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
 | AC-13 | Trạng thái | Ván `ended`, một người đã đóng tab hẳn | Người còn lại bấm "Chơi ván mới" | Ghế của người đã rời bị bỏ; link mời cũ vào được phòng chờ | YC-39 | Không (Demo) | Pass (22-12-2026) |
 | AC-14 | Trạng thái | Ván mới bắt đầu trong cùng phòng, máy chủ khởi động lại | Người chơi mở lại link | Khôi phục đúng ván mới, không phải ván cũ | YC-22 | Không (Demo) | Pass (22-12-2026) |
-| AC-15 | Trạng thái | Kinh chọn Lụa, Muc chọn Kính, ván đang chơi | Nhìn bàn và bảng người chơi | Quân, vạch chủ lô và huy hiệu theo nhân vật: Lụa tam giác trắng, Kính thoi xanh; không theo thứ tự ghế | YC-39 | Không (Demo) | |
+| AC-15 | Trạng thái | Kinh chọn Lụa, Muc chọn Kính, ván đang chơi | Nhìn bàn và bảng người chơi | Quân, vạch chủ lô và huy hiệu theo nhân vật: Lụa tam giác trắng, Kính thoi xanh; không theo thứ tự ghế | YC-39 | Không (Demo) | Pass (22-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN20-01**: Ván bắt đầu ngay khi phòng có từ 2 ghế và mọi ghế đều sẵn sàng, đang kết nối. Không có chủ phòng. (nguồn: Q-16, YC-02)
@@ -147,3 +147,4 @@ Phạm vi ảnh hưởng
 ## 9. Lịch sử thay đổi
 - 22-12-2026: Tạo spec. Người dùng chốt 3 quyết định ở mục 7 (Q-16 phương án B; chọn bí danh, màu, huy hiệu; ván mới ở cùng phòng).
 - 22-12-2026: Pass AC-01 → 14: Unit, e2e, và chạy thử hai, ba client với PostgreSQL (gồm ghi lỗi ngay lần đầu của ván mới và dựng lại ván từ bản lưu). AC-11: phần quá 90 giây chưa chờ thật, dùng chung đường `onLeave` với AC-10. AC-13: kiểm ở máy chủ, chưa xem nút trên trang vì cần chơi tới hết ván. AC-15: ảnh chụp cho thấy quân và huy hiệu đúng nhân vật; chưa xem vạch chủ lô nên chưa ghi Pass.
+- 22-12-2026: Pass AC-15 và nút Chơi ván mới của AC-13: thấy trên trang khi làm CN-12.

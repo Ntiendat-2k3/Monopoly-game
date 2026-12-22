@@ -33,27 +33,27 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Ván đang chạy, hoặc `absent`, hoặc `saved` | `pauseAfter(reason, absent)` với danh sách ghế vắng | Đang chạy, vắng `[s2]`: `absent`. `absent`, vắng `[]`: đang chạy (rỗng). `absent`, vắng `[s3]`: `absent`. `saved`, vắng `[]` hay `[s2]`: vẫn `saved` | YC-23, YC-24 | Unit | |
-| AC-02 | Chính | Phiếu có người đồng ý `agreed` và người được bỏ phiếu `voters` | `voteResult(agreed, voters)` | `[a]` trên `[a, b]`: `open`. `[a, b]` trên `[a, b]`: `passed`. `[a, b]` trên `[a]` (b vừa rớt): `passed`. `[a]` trên `[]`: `cancelled` | YC-24, Q-11 | Unit | |
-| AC-03 | Chính | Ghế `s1` của `u-kinh` đang kết nối | `u-kinh` vào từ kết nối mới; `u-tom` vào | `decideJoin` trả ghế `s1` cho `u-kinh`; `u-tom` nhận `no-seat` khi ván đang chơi | YC-23, YC-26 | Unit | |
-| AC-04 | Chính | Kinh và Muc đang chơi | Kinh mở ván ở trình duyệt khác | Trang mới thấy "Đã kết nối" và "Kinh (bạn)"; trang cũ thấy "Ghế của bạn đang được dùng ở nơi khác" và nút "Chơi ở đây"; vẫn 2 người trong ván | YC-23 | E2E | |
-| AC-05 | Chính | Kinh và Muc đang chơi | Kinh bấm "Lưu và tạm dừng"; Muc bấm "Đồng ý"; rồi Muc bấm "Chơi tiếp" | Muc thấy phiếu của Kinh; sau khi đồng ý, cả hai trang thấy "Ván đã lưu và tạm dừng", nút tung không bấm được; sau Chơi tiếp, cả hai thấy "Đang chơi" và lượt vẫn của người cũ | YC-24, Q-11 | E2E | |
-| AC-06 | Chính | Kinh và Muc đang chơi | Kinh bấm "Bỏ cuộc", rồi bấm "Bỏ cuộc thật" | Cả hai trang thấy "Ván đã kết thúc" và "Muc thắng ván" | YC-47, Q-15 | E2E | |
-| AC-07 | Trạng thái | Đang chơi, Muc mất kết nối | Sau 90 giây | `pause.reason` `absent`; trang ghi "Tạm dừng: chờ Muc vào lại"; lượt, bước, CR không đổi; mọi lệnh chơi nhận `paused` | YC-23, BR-06 | Không (Demo) | |
-| AC-08 | Trạng thái | Muc mất kết nối 20 giây | Muc vào lại | Ván không tạm dừng; hẹn 90 giây cũ không dừng ván về sau | YC-23 | Không (Demo) | |
-| AC-09 | Trạng thái | Đang `absent` vì Muc và Tom | Muc vào lại, rồi Tom vào lại | Sau Muc: vẫn chờ Tom. Sau Tom: ván tự chạy tiếp đúng bước cũ | YC-23 | Không (Demo) | |
-| AC-10 | Trạng thái | Đấu giá còn 12 giây, hoặc đề nghị giao dịch đang chờ | Ván tạm dừng rồi chạy tiếp | Đồng hồ đứng khi tạm dừng, chạy tiếp với đúng thời gian còn lại (ít nhất 5 giây); giá kín đã gửi vẫn giữ | YC-23, YC-24 | Không (Demo) | |
-| AC-11 | Trạng thái | Ván `saved`, mọi người đóng trang | Vào lại bằng link hay "Chơi tiếp" ở trang chủ, kể cả sau khi máy chủ khởi động lại | Phòng còn, vẫn `saved`, đúng ghế; đủ mặt rồi bấm "Chơi tiếp" thì chạy | YC-24 | Không (Demo) | |
-| AC-12 | Ngoại lệ | Ván `saved`, Tom chưa vào lại | Bấm "Chơi tiếp" | Nút tắt, ghi "Chờ đủ người: Tom"; gửi lệnh thì nhận `seat-absent` | YC-24 | Không (Demo) | |
-| AC-13 | Ngoại lệ | Phiếu tạm dừng đang mở | Một người bấm "Không" | Phiếu đóng, ván chạy tiếp; ai cũng mở phiếu mới được | YC-24 | Không (Demo) | |
-| AC-14 | Ngoại lệ | Ba người chơi, phiếu tạm dừng còn chờ Tom | Tom rớt mạng | Phiếu tính lại trên người đang kết nối, đủ thì tạm dừng ngay | Q-11 | Không (Demo) | |
-| AC-15 | Chính | Ghế `s2` vắng quá 90 giây, ghế `s3` còn trong 90 giây, ghế `s4` phá sản | `canRemove(seat)` của từng ghế | `s2`: ok. `s3`: `not-absent`. `s4`: `bankrupt` | YC-47 | Unit | |
-| AC-16 | Trạng thái | Kinh, Muc, Tom chơi; ván `absent` vì Tom | Kinh bấm "Cho rời ván", Muc đồng ý | Tom bị loại, lô về vô chủ, ván tự chạy tiếp giữa Kinh và Muc. Tom vào lại trước khi đủ phiếu thì phiếu đóng, ván chạy tiếp đủ ba người | YC-47, BR-06 | Không (Demo) | |
-| AC-17 | Trạng thái | Muc đang ở lượt của mình, đang trả nợ, hay đang đấu giá | Kinh (không tới lượt) bỏ cuộc, còn từ 2 người | Lượt, nợ và quyền tung tiếp của Muc không đổi; đấu giá bỏ Kinh ra và vẫn chốt được; nợ Muc đang nợ Kinh chuyển thành nợ ngân hàng | YC-47 | Không (Demo) | |
-| AC-18 | Trạng thái | Kinh đang tới lượt, ở bước mua, đấu giá hay nợ Muc | Kinh bỏ cuộc, còn từ 2 người | Bước mua: lô để vô chủ, lượt sang người kế. Đấu giá: đấu xong rồi người kế tung. Nợ Muc: tài sản về Muc như CN-08 | YC-47, YC-46 | Không (Demo) | |
-| AC-19 | Quyền | Người đã phá sản, hoặc ván chưa vào `playing` | Gửi `requestPause`, `requestRemove`, `answerVote`, `resume`, `surrender` | `bankrupt`, hoặc `wrong-phase`; ván không đổi. Người phá sản đóng trang thì ván không tạm dừng | BR-01 | Không (Demo) | |
-| AC-20 | Trạng thái | Kinh vừa chơi ở máy mới | Kết nối của tab cũ rớt hẳn sau đó; tab cũ bấm "Chơi ở đây" | Ghế ở máy mới vẫn kết nối, không bị đánh dấu vắng; bấm thì ghế về tab cũ, máy mới bị ngắt | YC-23 | Không (Demo) | |
-| AC-21 | Trạng thái | Ván đang chơi lưu bằng bản 3 (trước CN-12) | Máy chủ mới khởi động | Ván khôi phục được; ai không vào lại trong 90 giây thì ván tạm dừng chờ | YC-22, YC-23 | Unit | |
+| AC-01 | Chính | Ván đang chạy, hoặc `absent`, hoặc `saved` | `pauseAfter(reason, absent)` với danh sách ghế vắng | Đang chạy, vắng `[s2]`: `absent`. `absent`, vắng `[]`: đang chạy (rỗng). `absent`, vắng `[s3]`: `absent`. `saved`, vắng `[]` hay `[s2]`: vẫn `saved` | YC-23, YC-24 | Unit | Pass (22-12-2026) |
+| AC-02 | Chính | Phiếu có người đồng ý `agreed` và người được bỏ phiếu `voters` | `voteResult(agreed, voters)` | `[a]` trên `[a, b]`: `open`. `[a, b]` trên `[a, b]`: `passed`. `[a, b]` trên `[a]` (b vừa rớt): `passed`. `[a]` trên `[]`: `cancelled` | YC-24, Q-11 | Unit | Pass (22-12-2026) |
+| AC-03 | Chính | Ghế `s1` của `u-kinh` đang kết nối | `u-kinh` vào từ kết nối mới; `u-tom` vào | `decideJoin` trả ghế `s1` cho `u-kinh`; `u-tom` nhận `no-seat` khi ván đang chơi | YC-23, YC-26 | Unit | Pass (22-12-2026) |
+| AC-04 | Chính | Kinh và Muc đang chơi | Kinh mở ván ở trình duyệt khác | Trang mới thấy "Đã kết nối" và "Kinh (bạn)"; trang cũ thấy "Ghế của bạn đang được dùng ở nơi khác" và nút "Chơi ở đây"; vẫn 2 người trong ván | YC-23 | E2E | Pass (22-12-2026) |
+| AC-05 | Chính | Kinh và Muc đang chơi | Kinh bấm "Lưu và tạm dừng"; Muc bấm "Đồng ý"; rồi Muc bấm "Chơi tiếp" | Muc thấy phiếu của Kinh; sau khi đồng ý, cả hai trang thấy "Ván đã lưu và tạm dừng", nút tung không bấm được; sau Chơi tiếp, cả hai thấy "Đang chơi" và lượt vẫn của người cũ | YC-24, Q-11 | E2E | Pass (22-12-2026) |
+| AC-06 | Chính | Kinh và Muc đang chơi | Kinh bấm "Bỏ cuộc", rồi bấm "Bỏ cuộc thật" | Cả hai trang thấy "Ván đã kết thúc" và "Muc thắng ván" | YC-47, Q-15 | E2E | Pass (22-12-2026) |
+| AC-07 | Trạng thái | Đang chơi, Muc mất kết nối | Sau 90 giây | `pause.reason` `absent`; trang ghi "Tạm dừng: chờ Muc vào lại"; lượt, bước, CR không đổi; mọi lệnh chơi nhận `paused` | YC-23, BR-06 | Không (Demo) | Pass (22-12-2026) |
+| AC-08 | Trạng thái | Muc mất kết nối 20 giây | Muc vào lại | Ván không tạm dừng; hẹn 90 giây cũ không dừng ván về sau | YC-23 | Không (Demo) | Pass (22-12-2026) |
+| AC-09 | Trạng thái | Đang `absent` vì Muc và Tom | Muc vào lại, rồi Tom vào lại | Sau Muc: vẫn chờ Tom. Sau Tom: ván tự chạy tiếp đúng bước cũ | YC-23 | Không (Demo) | Pass (22-12-2026) |
+| AC-10 | Trạng thái | Đấu giá còn 12 giây, hoặc đề nghị giao dịch đang chờ | Ván tạm dừng rồi chạy tiếp | Đồng hồ đứng khi tạm dừng, chạy tiếp với đúng thời gian còn lại (ít nhất 5 giây); giá kín đã gửi vẫn giữ | YC-23, YC-24 | Không (Demo) | Pass (22-12-2026) |
+| AC-11 | Trạng thái | Ván `saved`, mọi người đóng trang | Vào lại bằng link hay "Chơi tiếp" ở trang chủ, kể cả sau khi máy chủ khởi động lại | Phòng còn, vẫn `saved`, đúng ghế; đủ mặt rồi bấm "Chơi tiếp" thì chạy | YC-24 | Không (Demo) | Pass (22-12-2026) |
+| AC-12 | Ngoại lệ | Ván `saved`, Tom chưa vào lại | Bấm "Chơi tiếp" | Nút tắt, ghi "Chờ đủ người: Tom"; gửi lệnh thì nhận `seat-absent` | YC-24 | Không (Demo) | Pass (22-12-2026) |
+| AC-13 | Ngoại lệ | Phiếu tạm dừng đang mở | Một người bấm "Không" | Phiếu đóng, ván chạy tiếp; ai cũng mở phiếu mới được | YC-24 | Không (Demo) | Pass (22-12-2026) |
+| AC-14 | Ngoại lệ | Ba người chơi, phiếu tạm dừng còn chờ Tom | Tom rớt mạng | Phiếu tính lại trên người đang kết nối, đủ thì tạm dừng ngay | Q-11 | Không (Demo) | Pass (22-12-2026) |
+| AC-15 | Chính | Ghế `s2` vắng quá 90 giây, ghế `s3` còn trong 90 giây, ghế `s4` phá sản | `canRemove(seat)` của từng ghế | `s2`: ok. `s3`: `not-absent`. `s4`: `bankrupt` | YC-47 | Unit | Pass (22-12-2026) |
+| AC-16 | Trạng thái | Kinh, Muc, Tom chơi; ván `absent` vì Tom | Kinh bấm "Cho rời ván", Muc đồng ý | Tom bị loại, lô về vô chủ, ván tự chạy tiếp giữa Kinh và Muc. Tom vào lại trước khi đủ phiếu thì phiếu đóng, ván chạy tiếp đủ ba người | YC-47, BR-06 | Không (Demo) | Pass (22-12-2026) |
+| AC-17 | Trạng thái | Muc đang ở lượt của mình, đang trả nợ, hay đang đấu giá | Kinh (không tới lượt) bỏ cuộc, còn từ 2 người | Lượt, nợ và quyền tung tiếp của Muc không đổi; đấu giá bỏ Kinh ra và vẫn chốt được; nợ Muc đang nợ Kinh chuyển thành nợ ngân hàng | YC-47 | Không (Demo) | Pass (22-12-2026) |
+| AC-18 | Trạng thái | Kinh đang tới lượt, ở bước mua, đấu giá hay nợ Muc | Kinh bỏ cuộc, còn từ 2 người | Bước mua: lô để vô chủ, lượt sang người kế. Đấu giá: đấu xong rồi người kế tung. Nợ Muc: tài sản về Muc như CN-08 | YC-47, YC-46 | Không (Demo) | Pass (22-12-2026) |
+| AC-19 | Quyền | Người đã phá sản, hoặc ván chưa vào `playing` | Gửi `requestPause`, `requestRemove`, `answerVote`, `resume`, `surrender` | `bankrupt`, hoặc `wrong-phase`; ván không đổi. Người phá sản đóng trang thì ván không tạm dừng | BR-01 | Không (Demo) | Pass (22-12-2026) |
+| AC-20 | Trạng thái | Kinh vừa chơi ở máy mới | Kết nối của tab cũ rớt hẳn sau đó; tab cũ bấm "Chơi ở đây" | Ghế ở máy mới vẫn kết nối, không bị đánh dấu vắng; bấm thì ghế về tab cũ, máy mới bị ngắt | YC-23 | Không (Demo) | Pass (22-12-2026) |
+| AC-21 | Trạng thái | Ván đang chơi lưu bằng bản 3 (trước CN-12) | Máy chủ mới khởi động | Ván khôi phục được; ai không vào lại trong 90 giây thì ván tạm dừng chờ | YC-22, YC-23 | Unit | Pass (22-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN12-01**: Mất kết nối vì bất cứ lý do gì đều có 90 giây để vào lại. Hết giờ mà ván đang chơi và người đó chưa phá sản thì ghế là "vắng", ván tạm dừng. (nguồn: YC-23)
@@ -157,3 +157,4 @@ Phạm vi ảnh hưởng
 
 ## 9. Lịch sử thay đổi
 - 22-12-2026: Tạo spec. Người dùng chốt Q-11 A, Q-15 A, cho rời ván khi mọi người có mặt đồng ý (DY-03: thêm YC-47, sửa BR-06).
+- 22-12-2026: Pass AC-01 → 21: Unit, e2e, và chạy thử 2–4 client với PostgreSQL (thời gian vắng rút xuống dưới 1 giây để thử; chưa chờ đủ 90 giây thật). Chữ trên dải "chờ <tên> vào lại" và nút "Cho rời ván" kiểm ở máy chủ, chưa chụp màn hình.

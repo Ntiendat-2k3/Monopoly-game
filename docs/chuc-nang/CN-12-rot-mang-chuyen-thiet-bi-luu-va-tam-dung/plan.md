@@ -91,19 +91,19 @@ Chế độ Demo: kiểm bằng lần chạy thử nhiều client với PostgreS
 - Sửa: `apps/web/src/{App,Home}.tsx`, `apps/web/src/net/useGame.ts`, `apps/web/src/index.css`
 - Test: `apps/web/e2e/pause.spec.ts`
 
-- [ ] **Bước 1: Viết code** theo mục 5 và 7.6 của spec.
-- [ ] **Bước 2: Viết test** AC-04, AC-05, AC-06.
-- [ ] **Bước 3: Chạy.** `pnpm --filter @benden/web e2e` → tất cả PASS.
-- [ ] **Bước 4: Commit.** `CN-12 P3.1: giao diện tạm dừng`.
+- [x] **Bước 1: Viết code** theo mục 5 và 7.6 của spec.
+- [x] **Bước 2: Viết test** AC-04, AC-05, AC-06.
+- [x] **Bước 3: Chạy.** `pnpm --filter @benden/web e2e` → tất cả PASS.
+- [x] **Bước 4: Commit.** `CN-12 P3.1: giao diện tạm dừng`.
 
 ### Task P3.2: Soi màn hình, cập nhật tài liệu
 **Phủ:** —
 
-- [ ] **Bước 1: Chụp dải tạm dừng, phiếu, màn kết thúc.**
-- [ ] **Bước 2: Ghi kết quả AC; sửa `docs/code.md`.**
-- [ ] **Bước 3: Commit.** `CN-12: hoàn tất`.
+- [x] **Bước 1: Chụp dải tạm dừng, phiếu, màn kết thúc.**
+- [x] **Bước 2: Ghi kết quả AC; sửa `docs/code.md`.**
+- [x] **Bước 3: Commit.** `CN-12: hoàn tất`.
 
-- [ ] **Cuối phase:** `pnpm typecheck`, `pnpm test`, `pnpm build`, `node scripts/quy-trinh/soat-ac.mjs CN-12`.
+- [x] **Cuối phase:** `pnpm typecheck`, `pnpm test`, `pnpm build`, `node scripts/quy-trinh/soat-ac.mjs CN-12`.
 
 ## Phạm vi ảnh hưởng
 Như mục 8 của spec.
