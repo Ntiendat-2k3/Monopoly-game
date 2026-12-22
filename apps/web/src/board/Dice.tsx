@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import { Matrix4, Quaternion, Vector3, type Group, type InstancedMesh } from 'three'
-import { DICE_MS, FACES, restingFace, type Roll } from './motion'
+import { DICE_MS, type Roll } from './motion'
+import { FACES, restingFace } from './pose'
 
 /** Lần tung đang diễn; `start` theo `performance.now()`. */
 export type Playing = Roll & { start: number }

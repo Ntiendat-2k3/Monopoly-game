@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
 import type { GameSnapshot, LogReason, PlayerSnapshot } from '@benden/protocol'
 import { Quaternion, Vector3 } from 'three'
-import { DICE_MS, FACES, STEP_MS, compare, cues, placeMoving, restingFace } from '../src/board/motion'
+import { DICE_MS, STEP_MS, compare, cues } from '../src/board/motion'
+import { FACES, placeMoving, restingFace } from '../src/board/pose'
 import { tokenPlacement } from '../src/board/layout'
 
 const PLAYER = {

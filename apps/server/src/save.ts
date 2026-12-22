@@ -1,12 +1,13 @@
 import { ArraySchema, MapSchema } from '@colyseus/schema'
 import type { Deck } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
+import type { EconomyLog } from './economy'
 import { LogState, PlayerState, newGameState, type AfterDebt, type GameState } from './state'
 
 /** Dạng bản lưu; đổi cấu trúc `SaveData` thì tăng số này. */
-export const SAVE_VERSION = 5
+export const SAVE_VERSION = 6
 
-/** Bản lưu đọc được: bản hiện tại, bản 4 (trước CN-15) và bản 3 (trước CN-12), vì trường thiếu lấy giá trị ban đầu. */
+/** Bản lưu đọc được: bản hiện tại, bản 5 (trước CN-17), bản 4 (trước CN-15) và bản 3 (trước CN-12), vì trường thiếu lấy giá trị ban đầu. */
 export function readableSave(version: number): boolean {
   return version >= 3 && version <= SAVE_VERSION
 }
@@ -25,6 +26,8 @@ export type SaveData = {
   rollAgainAfterDecision: boolean
   /** Ghế → tài khoản (CN-11, từ bản 2). */
   accounts: Record<string, string>
+  /** Chỉ số kinh tế (CN-17, từ bản 6). */
+  economy?: EconomyLog
 }
 
 /** Phần ván phòng giữ ngoài state công khai. */

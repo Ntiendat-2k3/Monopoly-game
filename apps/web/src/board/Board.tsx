@@ -1,8 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
-import type { MeshBasicMaterial } from 'three'
+import { Matrix4, type InstancedMesh, type MeshBasicMaterial, type Vector3 } from 'three'
 import { BOARD } from '@benden/rules'
-import type { Vector3 } from 'three'
 import { Buildings } from './Buildings'
 import { Scenery } from './Scenery'
 import { DISTRICT_COLOR, STRIP_OFFSET, tilePlacement } from './layout'
@@ -37,6 +36,52 @@ function Outline({ color, half, pulse }: { color: string; half: number; pulse: b
   )
 }
 
+/** Mặt ô và dải màu của mỗi ô, dưới dạng khối đơn vị đã co và dời. */
+const TILE_BASES = BOARD.map((tile) => {
+  const p = tilePlacement(tile.id)
+  return { tile: tile.id, matrix: new Matrix4().makeScale(0.96, 0.1, 0.96).setPosition(p.x, -0.05, p.z) }
+})
+const TILE_STRIPS = BOARD.map((tile) => {
+  const p = tilePlacement(tile.id)
+  // Dải dài theo cạnh bàn, vuông góc với hướng vào tâm.
+  const matrix = new Matrix4()
+    .makeScale(p.inZ !== 0 ? 0.96 : 0.3, 0.01, p.inX !== 0 ? 0.96 : 0.3)
+    .setPosition(p.x + p.inX * STRIP_OFFSET, 0.005, p.z + p.inZ * STRIP_OFFSET)
+  return { tile: tile.id, matrix, color: tile.kind === 'lot' ? DISTRICT_COLOR[tile.district] : '#2D3652' }
+})
+const STRIP_COLORS = [...new Set(TILE_STRIPS.map((s) => s.color))]
+
+type Pick = (e: ThreeEvent<MouseEvent>, tile: number) => void
+
+/** Nhiều khối cùng vật liệu vẽ trong một lệnh (CN-17/AC-06). */
+function Slabs({ items, color, strip, onPick }: { items: { tile: number; matrix: Matrix4 }[]; color: string; strip: boolean; onPick: Pick }) {
+  const mesh = useRef<InstancedMesh>(null)
+  useLayoutEffect(() => {
+    items.forEach((s, i) => mesh.current!.setMatrixAt(i, s.matrix))
+    mesh.current!.instanceMatrix.needsUpdate = true
+    mesh.current!.computeBoundingSphere()
+  }, [items])
+  return (
+    <instancedMesh
+      ref={mesh}
+      args={[undefined, undefined, items.length]}
+      frustumCulled={false}
+      onClick={(e) => {
+        const hit = e.instanceId === undefined ? undefined : items[e.instanceId]
+        if (hit) onPick(e, hit.tile)
+      }}
+    >
+      <boxGeometry />
+      {strip ? (
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.25} />
+      ) : (
+        <meshStandardMaterial color={color} metalness={0.4} roughness={0.6} />
+      )}
+    </instancedMesh>
+  )
+}
+const STRIP_GROUPS = STRIP_COLORS.map((color) => ({ color, items: TILE_STRIPS.filter((s) => s.color === color) }))
+
 const NO_TOKENS: readonly Vector3[] = []
 
 export function Board({
@@ -68,33 +113,16 @@ export function Board({
     <group>
       <Buildings levels={levels} live={live} reduced={reduced} tokens={tokens} onPick={pick} />
       <Scenery tokens={tokens} onPick={pick} />
-      {BOARD.map((tile) => {
-        const p = tilePlacement(tile.id)
-        const color = tile.kind === 'lot' ? DISTRICT_COLOR[tile.district] : '#2D3652'
-        // trục dọc theo cạnh, vuông góc với hướng vào tâm
-        const alongX = p.inZ !== 0 ? 1 : 0
-        const alongZ = p.inX !== 0 ? 1 : 0
-        const sx = p.x + p.inX * STRIP_OFFSET
-        const sz = p.z + p.inZ * STRIP_OFFSET
+      <Slabs items={TILE_BASES} color="#101326" strip={false} onPick={pick} />
+      {STRIP_GROUPS.map((g) => (
+        <Slabs key={g.color} items={g.items} color={g.color} strip onPick={pick} />
+      ))}
+      {BOARD.filter((t) => selected === t.id || buildable.includes(t.id)).map((t) => {
+        const p = tilePlacement(t.id)
         return (
-          <group
-            key={tile.id}
-            onClick={(e: ThreeEvent<MouseEvent>) => pick(e, tile.id)}
-          >
-            {(selected === tile.id || buildable.includes(tile.id)) && (
-              <group position={[p.x, 0, p.z]}>
-                {selected === tile.id && <Outline color={SELECTED_COLOR} half={0.49} pulse={!reduced} />}
-                {buildable.includes(tile.id) && <Outline color={BUILDABLE_COLOR} half={0.43} pulse={false} />}
-              </group>
-            )}
-            <mesh position={[p.x, -0.05, p.z]} receiveShadow>
-              <boxGeometry args={[0.96, 0.1, 0.96]} />
-              <meshStandardMaterial color="#101326" metalness={0.4} roughness={0.6} />
-            </mesh>
-            <mesh position={[sx, 0.005, sz]}>
-              <boxGeometry args={[alongX ? 0.96 : 0.3, 0.01, alongZ ? 0.96 : 0.3]} />
-              <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.25} />
-            </mesh>
+          <group key={t.id} position={[p.x, 0, p.z]}>
+            {selected === t.id && <Outline color={SELECTED_COLOR} half={0.49} pulse={!reduced} />}
+            {buildable.includes(t.id) && <Outline color={BUILDABLE_COLOR} half={0.43} pulse={false} />}
           </group>
         )
       })}

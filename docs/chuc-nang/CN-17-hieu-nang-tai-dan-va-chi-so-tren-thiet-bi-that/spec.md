@@ -23,18 +23,18 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Phần 3D và mọi GLB bị giữ lại, chưa tải xong | Hai người vào phòng, Sẵn sàng, chọn thứ tự, tung | Chỗ bàn ghi "Đang tải bàn…"; ván vào "Đang chơi" và lần tung có kết quả; thả ra thì bàn hiện | YC-41, BR-12 | E2E | |
-| AC-02 | Chính | Ván hai người, A đi trước | A mua lô ở vòng 1, hết vòng 4 B mua lô, B phá sản ở lượt sau đó | `turns` đếm đúng số lượt đã hết; `ownerChanges` là vòng `[1, 4]`; tiền lưu hành ghi mỗi vòng, bằng tổng CR của người chưa phá sản; `firstOutTurn` là lượt B bị loại | YC-35 | Unit | |
-| AC-03 | Chính | Đang ở phòng, bàn đã hiện | Trình duyệt lấy mất ngữ cảnh WebGL, rồi trả lại; lần khác thì không trả | Hiện "Đang dựng lại bàn…", nút vẫn bấm được; cả hai trường hợp bàn vẽ lại, chữ đó biến mất, không tải lại trang | YC-42, BR-12 | E2E | |
-| AC-04 | Chính | Mở phòng với `?do=1` | Bấm Đo 10 giây | Có thời gian tới khi bấm được, số KB đã tải, FPS, khung hình p95 (ms), số lệnh vẽ, bộ nhớ, số lần mất ngữ cảnh; Chép số đo ra cùng nội dung | YC-43 | E2E | |
-| AC-05 | Trạng thái | Mở trang ở màn đầu, bản build thật | Đo JS phải tải trước khi màn đầu bấm được | Không quá 250 KB sau nén (trước CN-17: 482 KB) | YC-41, YC-43 | Không (Demo) | |
-| AC-06 | Trạng thái | Bàn đầy: 15 lô có công trình | Đếm lệnh vẽ | Không quá 90 lệnh mỗi khung | YC-34 | Không (Demo) | |
+| AC-01 | Chính | Phần 3D và mọi GLB bị giữ lại, chưa tải xong | Hai người vào phòng, Sẵn sàng, chọn thứ tự, tung | Chỗ bàn ghi "Đang tải bàn…"; ván vào "Đang chơi" và lần tung có kết quả; thả ra thì bàn hiện | YC-41, BR-12 | E2E | Pass (23-12-2026) |
+| AC-02 | Chính | Ván hai người, A đi trước | A mua lô ở vòng 1, hết vòng 4 B mua lô, B phá sản ở lượt sau đó | `turns` đếm đúng số lượt đã hết; `ownerChanges` là vòng `[1, 4]`; tiền lưu hành ghi mỗi vòng, bằng tổng CR của người chưa phá sản; `firstOutTurn` là lượt B bị loại | YC-35 | Unit | Pass (23-12-2026) |
+| AC-03 | Chính | Đang ở phòng, bàn đã hiện | Trình duyệt lấy mất ngữ cảnh WebGL, rồi trả lại; lần khác thì không trả | Hiện "Đang dựng lại bàn…", nút vẫn bấm được; cả hai trường hợp bàn vẽ lại, chữ đó biến mất, không tải lại trang | YC-42, BR-12 | E2E | Pass (23-12-2026) |
+| AC-04 | Chính | Mở phòng với `?do=1` | Bấm Đo 10 giây | Có thời gian tới khi bấm được, số KB đã tải, FPS, khung hình p95 (ms), số lệnh vẽ, bộ nhớ, số lần mất ngữ cảnh; Chép số đo ra cùng nội dung | YC-43 | E2E | Pass (23-12-2026) |
+| AC-05 | Trạng thái | Mở trang ở màn đầu, bản build thật | Đo JS phải tải trước khi màn đầu bấm được | Không quá 250 KB sau nén (trước CN-17: 482 KB) | YC-41, YC-43 | Không (Demo) | Pass (23-12-2026) |
+| AC-06 | Trạng thái | Bàn đầy: 15 lô có công trình | Đếm lệnh vẽ | Không quá 90 lệnh mỗi khung | YC-34 | Không (Demo) | Pass (23-12-2026) |
 | AC-07 | Trạng thái | Điện thoại tầm trung thật, `?do=1`, bàn đầy | Đo 10 giây, rồi Đo 30 phút | FPS từ 30 trở lên, p95 không quá 33,3 ms; phút cuối không kém phút đầu quá 20%; không mất ngữ cảnh | YC-34 | Không (Demo) | |
-| AC-08 | Trạng thái | Máy tính, `?do=1`, bàn đầy | Đo 10 giây | 60 FPS (bằng tần số màn hình nếu thấp hơn) | YC-34 | Không (Demo) | |
-| AC-09 | Trạng thái | Tab bị ẩn | Người khác đi vài lượt, rồi mở lại tab | Lúc ẩn không vẽ bàn, không nhún chân dung, không có tiếng; mở lại thì quân ở đúng chỗ mới nhất, không diễn lại lượt cũ | YC-42 | Không (Demo) | |
-| AC-10 | Ngoại lệ | Trình duyệt không cho WebGL, hay phần 3D tải lỗi | Vào phòng | Chỗ bàn ghi "Không vẽ được bàn 3D. Ván vẫn chơi được bằng bảng này."; có nút Thử lại; mọi nút của ván dùng được | YC-41, YC-42, BR-12 | Không (Demo) | |
-| AC-11 | Trạng thái | Ván kết thúc rồi chơi ván mới trong cùng phòng, máy chủ bật lại giữa chừng | Đọc bản lưu của phòng | Chỉ số đang ghi không mất khi bật lại; chỉ số các ván đã xong của phòng vẫn còn; bản lưu 5 đọc được, chỉ số bắt đầu từ lúc đó | YC-35 | Không (Demo) | |
-| AC-12 | Quyền | Người chơi bất kỳ | Xem state công khai, mở trang không có `?do=1` | Không có chỉ số kinh tế trong state; không có bảng đo | YC-35, YC-43 | Không (Demo) | |
+| AC-08 | Trạng thái | Máy tính, `?do=1`, bàn đầy | Đo 10 giây | 60 FPS (bằng tần số màn hình nếu thấp hơn) | YC-34 | Không (Demo) | Pass (23-12-2026) |
+| AC-09 | Trạng thái | Tab bị ẩn | Người khác đi vài lượt, rồi mở lại tab | Lúc ẩn không vẽ bàn, không nhún chân dung, không có tiếng; mở lại thì quân ở đúng chỗ mới nhất, không diễn lại lượt cũ | YC-42 | Không (Demo) | Pass (23-12-2026) |
+| AC-10 | Ngoại lệ | Trình duyệt không cho WebGL, hay phần 3D tải lỗi | Vào phòng | Chỗ bàn ghi "Không vẽ được bàn 3D. Ván vẫn chơi được bằng bảng này."; có nút Thử lại; mọi nút của ván dùng được | YC-41, YC-42, BR-12 | Không (Demo) | Pass (23-12-2026) |
+| AC-11 | Trạng thái | Ván kết thúc rồi chơi ván mới trong cùng phòng, máy chủ bật lại giữa chừng | Đọc bản lưu của phòng | Chỉ số đang ghi không mất khi bật lại; chỉ số các ván đã xong của phòng vẫn còn; bản lưu 5 đọc được, chỉ số bắt đầu từ lúc đó | YC-35 | Không (Demo) | Pass (23-12-2026) |
+| AC-12 | Quyền | Người chơi bất kỳ | Xem state công khai, mở trang không có `?do=1` | Không có chỉ số kinh tế trong state; không có bảng đo | YC-35, YC-43 | Không (Demo) | Pass (23-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN17-01**: Một lượt tính xong khi quyền đi chuyển sang người khác hoặc ván kết thúc. Một vòng tính xong khi quyền đi quay lại người đứng trước hay chính người vừa đi trong thứ tự lượt. Vòng đầu là 1. (quyết định của Claude)
@@ -109,3 +109,4 @@ Phạm vi ảnh hưởng
 
 ## 9. Lịch sử thay đổi
 - 23-12-2026: Tạo spec.
+- 23-12-2026: Đo sau khi làm: JS trước màn đầu 136 KB sau nén (AC-05); bàn đầy 70 lệnh vẽ (AC-06); máy tính phát triển 93 FPS, p95 15,9 ms (AC-08). AC-07 chờ chủ dự án đo trên điện thoại.
