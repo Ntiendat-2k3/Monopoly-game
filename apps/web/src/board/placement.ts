@@ -1,4 +1,4 @@
-import { BOARD, HOTEL_LEVEL, MAX_HOUSES_PER_LOT, type DistrictId } from '@benden/rules'
+import { BOARD, HOTEL_LEVEL, MAX_HOUSES_PER_LOT, type DistrictId, type Tile } from '@benden/rules'
 import { HOUSE_SLOT_WIDTH, STRIP_OFFSET, tilePlacement } from './layout'
 
 /** Cấp công trình mỗi lô: 0 trống, 1–4 nhà, 5 khách sạn. */
@@ -45,5 +45,51 @@ export function placeBuildings(levels: Levels): PlacedBuilding[] {
         z: base.z + (p.inX !== 0 ? offset : 0),
       }
     })
+  })
+}
+
+/** Mẫu của các ô không phải lô (YC-36). */
+export type TileModel = 'pha' | 'phong-bi' | 'nhan-luong' | 'mat-tin-hieu' | 'phi-ha-tang' | 'dieu-chuyen'
+
+const TILE_MODEL: Record<Exclude<Tile['kind'], 'lot'>, TileModel> = {
+  ferry: 'pha',
+  event: 'phong-bi',
+  salary: 'nhan-luong',
+  signalLost: 'mat-tin-hieu',
+  fee: 'phi-ha-tang',
+  transfer: 'dieu-chuyen',
+}
+
+/** Nhỏ hơn khách sạn và lùi vào trong: ở góc bàn không chồng khách sạn ô bên, phía ngoài còn chỗ cho quân. */
+const TILE_MODEL_SCALE = 0.24
+const TILE_MODEL_OFFSET = 0.34
+/** Phà Tây là Phà Đông lật gương (Q-19). */
+const MIRRORED_TILE = 18
+
+export type PlacedTileModel = {
+  tile: number
+  model: TileModel
+  mirrored: boolean
+  x: number
+  z: number
+  yaw: number
+  scale: number
+}
+
+export function placeTileModels(): PlacedTileModel[] {
+  return BOARD.flatMap((tile): PlacedTileModel[] => {
+    if (tile.kind === 'lot') return []
+    const p = tilePlacement(tile.id)
+    return [
+      {
+        tile: tile.id,
+        model: TILE_MODEL[tile.kind],
+        mirrored: tile.id === MIRRORED_TILE,
+        x: p.x + p.inX * TILE_MODEL_OFFSET,
+        z: p.z + p.inZ * TILE_MODEL_OFFSET,
+        yaw: Math.atan2(-p.inX, -p.inZ),
+        scale: TILE_MODEL_SCALE,
+      },
+    ]
   })
 }

@@ -4,6 +4,7 @@ import type { MeshBasicMaterial } from 'three'
 import { BOARD } from '@benden/rules'
 import type { Vector3 } from 'three'
 import { Buildings } from './Buildings'
+import { Scenery } from './Scenery'
 import { DISTRICT_COLOR, STRIP_OFFSET, tilePlacement } from './layout'
 import type { Levels } from './placement'
 
@@ -66,6 +67,7 @@ export function Board({
   return (
     <group>
       <Buildings levels={levels} live={live} reduced={reduced} tokens={tokens} onPick={pick} />
+      <Scenery tokens={tokens} onPick={pick} />
       {BOARD.map((tile) => {
         const p = tilePlacement(tile.id)
         const color = tile.kind === 'lot' ? DISTRICT_COLOR[tile.district] : '#2D3652'
