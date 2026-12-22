@@ -112,7 +112,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-11 | Đăng nhập, link mời và Chơi tiếp | YC-26, YC-27 | CN-01 | B | chuc-nang/CN-11-dang-nhap-link-moi-va-choi-tiep/spec.md |
 | CN-12 | Rớt mạng, chuyển thiết bị, Lưu và tạm dừng | YC-23, YC-24, YC-47 | CN-10, CN-11, CN-03, CN-08, CN-09 | B | chuc-nang/CN-12-rot-mang-chuyen-thiet-bi-luu-va-tam-dung/spec.md |
 | CN-13 | Bot thay tạm | YC-25 | CN-12 | Chờ | |
-| CN-14 | Chọn nhân vật và chân dung 2D | YC-28, YC-29, YC-44, YC-45 | CN-03, CN-20 | C | |
+| CN-14 | Chọn nhân vật và chân dung 2D | YC-28, YC-29, YC-44, YC-45 | CN-03, CN-04, CN-08, CN-15, CN-19, CN-20 | C | chuc-nang/CN-14-chon-nhan-vat-va-chan-dung-2d/spec.md |
 | CN-15 | Thông tin ô, nhật ký tiền, bố cục điện thoại và PC | YC-30, YC-31, YC-32 | CN-04, CN-05, CN-08, CN-10, CN-20 | C | chuc-nang/CN-15-thong-tin-o-nhat-ky-tien-bo-cuc-dien-thoai-va-pc/spec.md |
 | CN-16 | Công trình 3D theo khu | YC-13, YC-33 | CN-01, CN-05, CN-15 | C | chuc-nang/CN-16-cong-trinh-3d-theo-khu/spec.md |
 | CN-17 | Hiệu năng, tải dần và chỉ số trên thiết bị thật | YC-34, YC-35, YC-41, YC-42, YC-43 | CN-14, CN-15, CN-16, CN-18, CN-19, CN-21 | D | |
@@ -168,7 +168,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 | Q-10 | Đăng nhập bằng gì? A: Supabase Auth (email hoặc Google); B: chỉ đặt tên, nhớ trong máy; C: Supabase đăng nhập ẩn danh trước, liên kết email sau. Đề xuất: C | YC-26 cần xác minh để gắn ghế; B không khôi phục được khi đổi máy | — | A: Supabase Auth, Google hoặc email (22-12-2026, khi lập spec CN-11) |
 | Q-11 | Lưu và tạm dừng cần ai đồng ý? A: mọi người đang kết nối; B: mọi người có ghế, kể cả người mất kết nối. Đề xuất: A | Người mất kết nối không bấm được, ván treo | — | A (22-12-2026): mọi người đang kết nối (spec CN-12) |
 | Q-12 | Bot thay tạm làm gì? A: chỉ tung, trả nợ tối thiểu, không mua, không xây, không giao dịch; B: chơi đủ theo luật đơn giản. Ai bật: chủ phòng hay mọi người bỏ phiếu? | Quyết định phạm vi, chưa có ai là "chủ phòng" trong code | CN-13 | |
-| Q-13 | Chân dung nhân vật: A: bộ ảnh tĩnh theo trạng thái trước, thay hoạt ảnh sau; B: đợi rig (LivLiv hoặc Cubism) rồi mới làm. Đề xuất: A | Thiết kế mục 4 cho phép ảnh tĩnh trước | — | |
+| Q-13 | Chân dung nhân vật: A: bộ ảnh tĩnh theo trạng thái trước, thay hoạt ảnh sau; B: đợi rig (LivLiv hoặc Cubism) rồi mới làm. Đề xuất: A | Thiết kế mục 4 cho phép ảnh tĩnh trước | — | A (22-12-2026): ảnh tĩnh theo trạng thái trước, vẽ vector trong code (spec CN-14) |
 | Q-14 | Giao dịch được gồm gì? A: lô, phà, CR và Thẻ thông hành; B: chỉ lô, phà, CR. Có cho hứa trả sau không? Đề xuất: A, không hứa trả sau | YC-18 không nói thẻ và khoản hứa | — | A (21-12-2026): lô, phà, CR, Thẻ thông hành; không hứa trả sau (spec CN-09) |
 | Q-15 | Có nút Bỏ cuộc không? A: có, tính như phá sản với ngân hàng; B: không. Đề xuất: A | Không có thì người chán chỉ đóng tab, ván phải chờ 90 giây rồi tạm dừng | — | A (22-12-2026): có, tính như phá sản; đang nợ người chơi thì tài sản về chủ nợ (spec CN-12) |
 | Q-16 | Phòng chờ: ai bắt đầu ván? A: người tạo phòng (chủ phòng) bấm Bắt đầu khi có ít nhất 2 người; B: mọi người bấm Sẵn sàng, đủ thì tự bắt đầu. Ván đã bắt đầu thì không nhận người mới. Đề xuất: A | YC-02, YC-39 không nói; câu trả lời cũng quyết định có "chủ phòng" hay không (Q-12) | — | B (22-12-2026): mọi người bấm Sẵn sàng, đủ thì tự bắt đầu; ván đã bắt đầu thì không nhận người mới (spec CN-20) |
@@ -205,6 +205,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 22-12-2026: Lập spec CN-16. Thêm CN-05, CN-15 vào cột Phụ thuộc của CN-16.
 - 22-12-2026: Lập spec CN-18. Trả lời Q-19: một mẫu lật gương. Thêm YC-33 vào cột YC nguồn, CN-15 vào cột Phụ thuộc của CN-18.
 - 22-12-2026: Lập spec CN-19. Trả lời Q-18: A. Thêm CN-06, CN-15 vào cột Phụ thuộc của CN-19.
+- 22-12-2026: Lập spec CN-14. Trả lời Q-13: A. Thêm CN-04, CN-08, CN-15, CN-19 vào cột Phụ thuộc của CN-14.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
