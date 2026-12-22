@@ -51,6 +51,9 @@ jobs:
           DATABASE_URL: postgres://benden:benden@localhost:5432/benden
       - name: Build
         run: pnpm build
+        # Build bản thật bắt buộc có địa chỉ máy chủ (CN-21); CI chỉ kiểm build chạy được.
+        env:
+          VITE_SERVER_URL: https://ci.invalid
 
       - name: Soát AC
         run: node scripts/quy-trinh/soat-ac.mjs

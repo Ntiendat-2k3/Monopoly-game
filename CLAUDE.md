@@ -7,7 +7,7 @@ For any game-development task, load the `router` skill first and follow the skil
 - Máy chủ giữ quyền: trình duyệt chỉ gửi lệnh (mã lệnh, phiên bản trạng thái), không gửi kết quả xúc xắc hay số dư.
 - Luật mới viết test trước trong `packages/rules`. Lệnh: `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm dev:web`, `pnpm dev:server`, `pnpm --filter @benden/web e2e` (Playwright, 2 người chơi; dùng Edge có sẵn, tự bật server).
 - Công trình: mỗi lô tối đa 4 nhà riêng (4 khe trên dải trong của ô), cấp 5 là khách sạn; mỗi khu một mẫu NODE và một mẫu HOTEL. Gốc giữa đáy, Y lên, mặt tiền +Z, 3 vật liệu chung `Palette`/`Signal`/`Pulse`.
-- File gốc Blender ở `art/source`, GLB xuất ở `art/export`, bản dùng trong web ở `apps/web/public/models`. Không ghi đè file nguồn trong `art/source`.
+- File gốc Blender ở `art/source`, GLB xuất ở `art/export`, bản dùng trong web ở `apps/web/src/assets/models` (nạp bằng `?url` để có mã băm). Không ghi đè file nguồn trong `art/source`.
 - Blender MCP: mở Blender 5.3, trong sidebar (N) tab BlenderMCP bấm Start MCP Server trước khi dùng.
 
 ## Quy trình làm việc (`qt-*`)
