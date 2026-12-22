@@ -1,6 +1,6 @@
 # Cấu trúc code: Bến Đèn 3D · Cypherpunk
 
-> Cập nhật: 22-12-2026 (CN-19). Ai thêm module thì sửa file này trong cùng nhánh.
+> Cập nhật: 23-12-2026 (CN-14). Ai thêm module thì sửa file này trong cùng nhánh.
 
 <!--
 `/qt-code-md` viết lại phần ngoài khối tay khi làm mới.
@@ -14,11 +14,12 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 ├── apps/
 │   ├── web/                       @benden/web: Vite, React 19, R3F 9, three r187
 │   │   ├── src/App.tsx            chọn màn (đăng nhập, màn đầu, bàn), bố cục trang, bảng người chơi, nút tung, bảng mua, khung đấu giá, danh sách "Xem thử nhà"
-│   │   ├── src/board/             cảnh 3D: layout.ts (toạ độ ô, nhãn, quân, màu khu, khe nhà), placement.ts (cấp lô → chỗ đứng công trình), Buildings.tsx (nhà, khách sạn vẽ gộp, hiệu ứng), Scenery.tsx (mô hình ô, bến cảng), fade.ts (làm mờ khi che quân), Fallback.tsx (khối thay khi tải lỗi), Board.tsx (ô, dải màu, viền chọn), Labels.tsx (nhãn ô HTML), View.tsx (góc nhìn, vừa khung), Tokens.tsx (quân cờ, đi từng ô), Dice.tsx (xúc xắc), motion.ts (so hai trạng thái ra lần tung, đường đi, tiếng cần phát), Owners.tsx (vạch chủ lô)
+│   │   ├── src/board/             cảnh 3D: layout.ts (toạ độ ô, nhãn, quân, màu khu, khe nhà), placement.ts (cấp lô → chỗ đứng công trình), Buildings.tsx (nhà, khách sạn vẽ gộp, hiệu ứng), Scenery.tsx (mô hình ô, bến cảng), fade.ts (làm mờ khi che quân), Fallback.tsx (khối thay khi tải lỗi), Board.tsx (ô, dải màu, viền chọn), Labels.tsx (nhãn ô HTML), View.tsx (góc nhìn, vừa khung), Tokens.tsx (quân cờ, đi từng ô), Dice.tsx (xúc xắc), motion.ts (so hai trạng thái ra lần tung, đường đi, tiếng cần phát), Owners.tsx (vạch và huy hiệu chủ lô)
 │   │   ├── src/Home.tsx           màn đăng nhập, màn đầu (Chơi tiếp, Tạo phòng mới), chữ lỗi vào phòng
 │   │   ├── src/TilePanel.tsx      thông tin ô đang chọn, danh sách chọn ô
 │   │   ├── src/LogPanel.tsx       nhật ký tiền
 │   │   ├── src/settings.ts        tùy chọn trên máy này (giảm chuyển động, âm thanh)
+│   │   ├── src/Portrait.tsx       chân dung vẽ SVG; face.ts (nét vẽ của bảy trạng thái), moods.ts (việc trong ván → nét mặt, tiền bay)
 │   │   ├── src/sound.ts           tiếng hiệu ứng tổng hợp bằng Web Audio, không có file âm thanh
 │   │   ├── src/Pause.tsx          dải tạm dừng, phiếu, Lưu và tạm dừng, Bỏ cuộc
 │   │   ├── src/Lobby.tsx          phòng chờ: ghế, chọn nhân vật, Sẵn sàng
@@ -90,8 +91,9 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `apps/web/src/App.tsx` | CN-01, CN-02, CN-03, CN-04, CN-11, CN-16 | Danh sách "Xem thử nhà" là công cụ thử của CN-16, chỉ đổi trên máy mình |
 | `apps/server/src/env.ts`, `railway.json`, `vercel.json` | CN-21 | Kiểm biến bản thật, cấu hình triển khai |
 | `apps/web/src/sound.ts` | CN-19 | Thêm tiếng mới: thêm vào `Sound` ở `motion.ts`, rồi vào `schedule` |
-| `apps/web/src/board/` | CN-01, CN-03, CN-16, CN-18, CN-19 | Khe nhà và GLB công trình thuộc CN-16; `Scenery.tsx` thuộc CN-18; `Owners.tsx` (CN-03) sẽ thay bằng huy hiệu ở CN-14 |
-| `apps/web/e2e/` | CN-01 → CN-06 | `helpers.ts` (mở hai trang, chọn thứ tự), `two-players.spec.ts`, `auction.spec.ts`, `rent.spec.ts`; `buildings.spec.ts` (CN-16), `scenery.spec.ts` (CN-18) không mở trình duyệt, đọc GLB qua `glb.ts`; `motion.spec.ts` (CN-19) cũng không mở trình duyệt |
+| `apps/web/src/Portrait.tsx`, `face.ts`, `moods.ts` | CN-14 | Việc mới cần nét mặt: thêm vào `PAYER_MOOD` ở `moods.ts`. Tài nguyên mới: ghi vào `docs/tai-nguyen.md` |
+| `apps/web/src/board/` | CN-01, CN-03, CN-14, CN-16, CN-18, CN-19 | Khe nhà và GLB công trình thuộc CN-16; `Scenery.tsx` thuộc CN-18; `Owners.tsx` thuộc CN-03 và CN-14 |
+| `apps/web/e2e/` | CN-01 → CN-06 | `helpers.ts` (mở hai trang, chọn thứ tự), `two-players.spec.ts`, `auction.spec.ts`, `rent.spec.ts`; `buildings.spec.ts` (CN-16), `scenery.spec.ts` (CN-18) không mở trình duyệt, đọc GLB qua `glb.ts`; `motion.spec.ts` (CN-19) cũng không mở trình duyệt; `portraits.spec.ts` (CN-14) chỉ mở cho AC-01 |
 | `art/`, `apps/web/src/assets/models/` | CN-16, CN-18 | |
 | `scripts/quy-trinh/`, `.claude/quy-trinh/`, `.claude/skills/qt-*` | (chưa có CN) | Công cụ quy trình, không phải tính năng game |
 
@@ -127,7 +129,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `checkTrade`, `applyTrade`, `TradeOffer`, `TradeSide`, `TradeAssets`, `TRADE_TIMEOUT_MS` | `packages/rules/src/trade.ts` | Giao dịch (CN-09); server kiểm khi gửi và khi đồng ý, web dùng lại để tắt nút Gửi đề nghị |
 | `checkBuild(tileId, builder, credits, owners, levels, bank, mortgaged = {})`, `levelOf(levels, tileId)`, `BUILD_COST` | `packages/rules/src/build.ts`, `board.ts` | Xây một cấp: trả cấp mới, phí, kho sau khi xây, hoặc `reason`; web dùng lại để hiện lý do tắt nút |
 | `tilePlacement(id)` | `apps/web/src/board/layout.ts` | Toạ độ ô và hướng vào tâm bàn |
-| `ownerStripPlacement(id)` | `apps/web/src/board/layout.ts` | Chỗ đặt vạch chủ lô ở mép ngoài ô |
+| `ownerStripPlacement(id)` | `apps/web/src/board/layout.ts` | Chỗ đặt vạch chủ lô ở mép ngoài ô; huy hiệu ở `ownerBadgePlacement(id)` |
 | `DISTRICT_COLOR`, `HOUSE_SLOT_WIDTH`, `STRIP_OFFSET` | `apps/web/src/board/layout.ts` | Màu khu, kích thước khe nhà |
 | `TOKEN_COLORS` | `apps/web/src/board/Tokens.tsx` | Màu quân theo thứ tự ghế |
 | `encodeSave`, `decodeSave`, `stateFromSnapshot`, `applySnapshot`, `SaveData`, `SAVE_VERSION` | `apps/server/src/save.ts` | Ghi cả ván kèm phần chỉ máy chủ giữ; dựng lại hay đè state tại chỗ |
@@ -292,7 +294,7 @@ Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`
 - Bố cục (CN-15): PC là bàn và cột bên hiện mọi phần; màn hình dọc rộng tối đa 720 thì bàn ở trên, ba thẻ (`data-tab`: `play`, `assets`, `log`). Thứ đang chờ người chơi bấm phải đặt trong `.actions`, không đặt trong thẻ.
 - Nhà: 4 khe rộng 0,22 trên dải trong của ô; khách sạn chiếm cả dải.
 - `data-testid`: `tile-info`, `tile-select`, `tile-close`, `log`, `log-row`, `tab-play`, `tab-assets`, `tab-log`, `fit-board`, `reduce-motion`, `actions`, `pause-banner`, `resume`, `remove-<ghế>`, `vote`, `vote-yes`, `vote-no`, `request-pause`, `surrender`, `surrender-confirm`, `seat-moved`, `take-back`, `rejoin`, `empty-seat`, `pick-<nhân vật>`, `ready`, `lobby-hint`, `new-game`, `login`, `home`, `continue`, `create-room`, `display-name`, `join-error`, `invite-link`, `copy-invite`, `logout`, `status`, `phase`, `players`, `player`, `position`, `owned`, `order-roll`, `roll`, `end-turn`, `last-roll`, `buy`, `decline`, `auction`, `auction-timer`, `bid-amount`, `bid`, `pass-bid`, `auction-result`, `last-rent`, `build-list`, `build-row`, `build`, `bank`, `pay-signal`, `last-signal`, `use-card`, `last-card`, `last-fee`. Bàn 3D khi đang chơi vẽ theo `levels` của server; danh sách "Xem thử nhà" chỉ hiện trước khi vào ván.
-- Chủ lô: vạch mảnh màu quân của chủ ở mép ngoài ô (`Owners.tsx`), màu theo nhân vật (`characterStyle`) như quân và huy hiệu trong bảng.
+- Chủ lô: vạch màu và huy hiệu của chủ ở mép ngoài ô (`Owners.tsx`, vẽ gộp theo hình), màu theo nhân vật (`characterStyle`) như quân và huy hiệu trong bảng.
 
 ### Bản chạy trên mạng (CN-21)
 | Phần | Nơi chạy | Biến môi trường (đặt trên trang quản trị) |

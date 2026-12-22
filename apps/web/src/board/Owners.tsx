@@ -1,25 +1,60 @@
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { Color, Object3D, type InstancedMesh } from 'three'
 import type { GameSnapshot } from '@benden/protocol'
-import { ownerStripPlacement } from './layout'
-import { characterStyle } from '../characters'
+import type { BadgeShape } from '../characters'
+import { OWNER_BADGE_RADIUS, OWNER_STRIP_LENGTH } from './layout'
+import { ownerMarks } from './placement'
 
-/**
- * Vạch mảnh màu quân của chủ ở mép ngoài mỗi ô có chủ (CN-03, AC-20).
- * CN-14 sẽ thay bằng huy hiệu chủ đất trên mép ô (YC-44).
- */
+type Spot = { x: number; z: number; rotationY: number; color: string }
+
+/** Nhiều khối cùng hình, mỗi khối một màu, vẽ trong một lệnh. */
+function Marks({ spots, y, children }: { spots: Spot[]; y: number; children: ReactNode }) {
+  const mesh = useRef<InstancedMesh>(null)
+  useLayoutEffect(() => {
+    const at = new Object3D()
+    const color = new Color()
+    spots.forEach((s, i) => {
+      at.position.set(s.x, y, s.z)
+      at.rotation.y = s.rotationY
+      at.updateMatrix()
+      mesh.current!.setMatrixAt(i, at.matrix)
+      mesh.current!.setColorAt(i, color.set(s.color))
+    })
+    mesh.current!.instanceMatrix.needsUpdate = true
+    if (mesh.current!.instanceColor) mesh.current!.instanceColor.needsUpdate = true
+  })
+  return (
+    <instancedMesh ref={mesh} args={[undefined, undefined, spots.length]} frustumCulled={false}>
+      {children}
+      <meshBasicMaterial toneMapped={false} />
+    </instancedMesh>
+  )
+}
+
+/** Số cạnh của lăng trụ; góc quay để nhìn từ góc ban đầu thì đúng dáng huy hiệu, không theo cạnh ô. */
+const PRISM: Record<BadgeShape, { sides: number; turn: number }> = {
+  diamond: { sides: 4, turn: Math.PI / 4 },
+  square: { sides: 4, turn: 0 },
+  circle: { sides: 24, turn: 0 },
+  triangle: { sides: 3, turn: (-3 * Math.PI) / 4 },
+}
+
+/** Vạch màu và huy hiệu của chủ trên mép ngoài mỗi ô có chủ (CN-03/AC-20, YC-44). */
 export function Owners({ snapshot }: { snapshot: GameSnapshot }) {
+  const marks = ownerMarks(snapshot.owners, snapshot.players)
+  if (marks.length === 0) return null
   return (
     <group>
-      {Object.entries(snapshot.owners).map(([tile, owner]) => {
-        const player = snapshot.players[owner]
-        if (!player) return null
-        // Màu theo nhân vật, khớp quân trên bàn và huy hiệu trong bảng người chơi (CN-20).
-        const { color } = characterStyle(player.character)
-        const s = ownerStripPlacement(Number(tile))
+      <Marks key={marks.length} y={0.012} spots={marks.map((m) => ({ ...m.strip, color: m.color }))}>
+        <boxGeometry args={[OWNER_STRIP_LENGTH, 0.02, 0.05]} />
+      </Marks>
+      {(Object.keys(PRISM) as BadgeShape[]).map((shape) => {
+        const spots = marks.filter((m) => m.shape === shape).map((m) => ({ ...m.badge, rotationY: PRISM[shape].turn, color: m.color }))
+        if (spots.length === 0) return null
         return (
-          <mesh key={tile} position={[s.x, 0.012, s.z]} rotation={[0, s.rotationY, 0]}>
-            <boxGeometry args={[0.9, 0.02, 0.06]} />
-            <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.6} />
-          </mesh>
+          <Marks key={`${shape}-${spots.length}`} y={0.02} spots={spots}>
+            <cylinderGeometry args={[OWNER_BADGE_RADIUS, OWNER_BADGE_RADIUS, 0.03, PRISM[shape].sides]} />
+          </Marks>
         )
       })}
     </group>

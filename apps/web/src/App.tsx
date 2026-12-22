@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import { OrthographicCamera } from '@react-three/drei'
 import {
@@ -39,7 +39,8 @@ import { useReduceMotion, useSound } from './settings'
 import { play, silence } from './sound'
 import { useGame, type GameTarget } from './net/useGame'
 import { displayName, useSession } from './net/auth'
-import { Badge } from './characters'
+import { reactions, restingMood, REACTION_MS, type Reaction } from './moods'
+import { Portrait } from './Portrait'
 import { Lobby } from './Lobby'
 import { LeaveControls, PauseBanner, VotePanel } from './Pause'
 import { Home, JOIN_ERROR_TEXT, Login, logout, pageUrl } from './Home'
@@ -113,10 +114,18 @@ function Invalidate({ deps }: { deps: unknown }) {
   return null
 }
 
-/** Diễn lại việc máy chủ vừa chốt (CN-19): trả lần tung đang diễn trên bàn, và phát tiếng. */
+/** Diễn lại việc máy chủ vừa chốt (CN-19, CN-14): trả lần tung đang diễn trên bàn và phản ứng của chân dung, phát tiếng. */
 function usePlayback(snapshot: GameSnapshot | null, reduced: boolean, sound: boolean) {
   const playing = useRef<Playing | null>(null)
   const last = useRef<GameSnapshot | null>(null)
+  const [reaction, setReaction] = useState<Reaction | null>(null)
+  const timers = useRef<number[]>([])
+  const stopReaction = useCallback(() => {
+    timers.current.forEach(clearTimeout)
+    timers.current = []
+    setReaction(null)
+  }, [])
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
   useLayoutEffect(() => {
     const prev = last.current
     last.current = snapshot
@@ -125,12 +134,17 @@ function usePlayback(snapshot: GameSnapshot | null, reduced: boolean, sound: boo
     if (change === 'same') return
     if (change === 'missed' || !prev) {
       playing.current = null
+      stopReaction()
       return
     }
     if (change.roll) playing.current = reduced ? null : { ...change.roll, start: performance.now() }
     if (sound) play(cues(prev, snapshot, change.roll, reduced))
-  }, [snapshot, reduced, sound])
-  return playing
+    const react = reactions(prev, snapshot, change.roll, reduced)
+    if (!react) return
+    stopReaction()
+    timers.current = [window.setTimeout(() => setReaction(react), react.at), window.setTimeout(stopReaction, react.at + REACTION_MS)]
+  }, [snapshot, reduced, sound, stopReaction])
+  return { playing, reaction }
 }
 
 /** Chữ cạnh tên khi đang chọn người đi trước. */
@@ -706,18 +720,63 @@ function TradePanel({
   )
 }
 
-function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | null }) {
+/** Tiền thuê bay từ chân dung người trả sang người nhận (YC-29); danh sách đang ẩn thì thôi. */
+function FlyingMoney({ reaction, list }: { reaction: Reaction; list: RefObject<HTMLUListElement | null> }) {
+  const notes = useRef<(HTMLSpanElement | null)[]>([])
+  useLayoutEffect(() => {
+    const spot = (id: string) => {
+      const el = list.current?.querySelector<HTMLElement>(`[data-seat="${CSS.escape(id)}"] .portrait`)
+      return el?.offsetParent ? `translate(${el.offsetLeft}px, ${el.offsetTop + el.offsetHeight / 2 - 10}px)` : null
+    }
+    const flights = reaction.transfers.map((t, i) => {
+      const from = spot(t.from)
+      const to = spot(t.to)
+      if (!from || !to) return null
+      return notes.current[i]?.animate(
+        [
+          { transform: from, opacity: 0 },
+          { transform: from, opacity: 1, offset: 0.15 },
+          { transform: to, opacity: 1, offset: 0.8 },
+          { transform: to, opacity: 0 },
+        ],
+        { duration: 1000, easing: 'ease-in-out' },
+      )
+    })
+    return () => flights.forEach((f) => f?.cancel())
+  }, [reaction, list])
+  return reaction.transfers.map((t, i) => (
+    <span
+      key={i}
+      className="flying"
+      aria-hidden="true"
+      data-testid="flying"
+      ref={(el) => {
+        notes.current[i] = el
+      }}
+    >
+      {t.amount} CR
+    </span>
+  ))
+}
+
+function PlayersPanel({ snapshot, me, reaction, reduced }: { snapshot: GameSnapshot; me: string | null; reaction: Reaction | null; reduced: boolean }) {
+  const list = useRef<HTMLUListElement>(null)
   // Khi đang chơi thì xếp theo thứ tự lượt.
   const seats = Object.keys(snapshot.players)
   // Phá sản thì xuống cuối danh sách (CN-08).
   const ids = snapshot.phase === 'order' ? seats : [...snapshot.order, ...seats.filter((id) => !snapshot.order.includes(id))]
   return (
-    <ul className="players" data-testid="players">
+    <ul className="players" data-testid="players" ref={list}>
       {ids.map((id) => {
         const p = snapshot.players[id]!
         return (
-          <li key={id} className={id === snapshot.turn ? 'turn' : undefined} data-testid="player">
-            <Badge character={p.character} />
+          <li key={id} className={id === snapshot.turn ? 'turn' : undefined} data-testid="player" data-seat={id}>
+            <Portrait
+              character={p.character}
+              mood={reaction?.moods[id] ?? restingMood(snapshot, id)}
+              size={40}
+              hop={!reduced && reaction?.lead === id}
+            />
             <span>
               {p.name}
               {id === me ? ' (bạn)' : ''}
@@ -737,6 +796,7 @@ function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | n
           </li>
         )
       })}
+      {reaction && !reduced && <FlyingMoney reaction={reaction} list={list} />}
     </ul>
   )
 }
@@ -761,7 +821,7 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
   const onZoom = useCallback((zoom: number) => setCompact(zoom < COMPACT_ZOOM), [])
   const { status, snapshot, sessionId, lastResult, joinError, moved, roomId, leave, pickCharacter, setReady, newGame, requestPause, requestRemove, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, bid, passBid, build, payJail, playCard, mortgage, unmortgage, sellBuilding, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
     useGame(target, name)
-  const playing3d = usePlayback(snapshot, reduced, sound)
+  const { playing: playing3d, reaction } = usePlayback(snapshot, reduced, sound)
   const lots = BOARD.filter((t) => t.kind === 'lot')
   const connected = status === 'online'
   const paused = !!snapshot?.pause.reason
@@ -828,6 +888,16 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
     )
   }
   const inviteLink = roomId ? `${location.origin}/?room=${roomId}` : ''
+  const invite = inviteLink && (
+    <div className="invite">
+      <p>
+        Link mời: <span data-testid="invite-link">{inviteLink}</span>
+      </p>
+      <button data-testid="copy-invite" onClick={() => void navigator.clipboard?.writeText(inviteLink)}>
+        Chép link mời
+      </button>
+    </div>
+  )
 
   return (
     <div className="app">
@@ -902,23 +972,14 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
           <section className="tab-play">
             <h1>Bến Đèn</h1>
             <p data-testid="status">{STATUS_TEXT[status]}</p>
-            {inviteLink && (
-              <div className="invite">
-                <p>
-                  Link mời: <span data-testid="invite-link">{inviteLink}</span>
-                </p>
-                <button data-testid="copy-invite" onClick={() => void navigator.clipboard?.writeText(inviteLink)}>
-                  Chép link mời
-                </button>
-              </div>
-            )}
+            {!inGame && invite}
             {snapshot && (
               <>
                 <p data-testid="phase">{lobby ? 'Phòng chờ' : playing ? 'Đang chơi' : ended ? 'Ván đã kết thúc' : 'Đang chọn người đi trước'}</p>
                 {lobby ? (
                   <Lobby snapshot={snapshot} me={sessionId} online={online} onPick={pickCharacter} onReady={setReady} />
                 ) : (
-                  <PlayersPanel snapshot={snapshot} me={sessionId} />
+                  <PlayersPanel snapshot={snapshot} me={sessionId} reaction={reaction} reduced={reduced} />
                 )}
                 {playing && mine && !mine.bankrupt && (
                   <LeaveControls
@@ -951,6 +1012,8 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
                 </ul>
               </>
             )}
+            {/* Đang chơi thì danh sách người chơi lên trước: màn điện thoại thấp. */}
+            {inGame && invite}
             <button className="logout" data-testid="logout" onClick={() => void logout(leave)}>
               Đăng xuất
             </button>

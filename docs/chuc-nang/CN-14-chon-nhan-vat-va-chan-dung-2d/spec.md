@@ -22,18 +22,18 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Kinh và Mực ở phòng chờ | Mực bấm thẻ Sóng | Bốn thẻ có bốn chân dung khác nhau; hai trang thấy ghế của Mực có chân dung `song` | YC-28 | E2E | |
-| AC-02 | Chính | Đang chơi | Tới lượt; đang nợ; mất tín hiệu; phá sản; thắng; còn lại | Nét mặt lần lượt là `turn`, `trouble`, `trouble`, `trouble`, `win`, `idle`; mỗi nhân vật có đủ bảy nét khác nhau | YC-29 | E2E | |
-| AC-03 | Chính | Kinh đi 3 ô tới lô của Mực | Kinh trả 10 CR tiền thuê | Kinh `pay`, Mực `collect`, có một khoản 10 CR bay từ Kinh sang Mực, bắt đầu khi quân tới nơi (1280 ms) | YC-29 | E2E | |
-| AC-04 | Chính | Đang chơi | Mua lô, trúng đấu giá, trả phí; xây nhà, nhận lương; vào lại ván | Mua và trúng đấu giá: `buy`. Trả phí: `pay`, không có tiền bay. Xây, nhận lương: không đổi nét. Vào lại hay lỡ lệnh: không diễn lại | YC-29, BR-12 | E2E | |
-| AC-05 | Chính | Lô 01 của Kính, lô 07 của Sóng, lô 13 của Mực, lô 19 của Lụa | Vẽ bàn | Mỗi lô có huy hiệu đúng hình và màu của chủ, nằm trọn trong mép ngoài ô, không chạm dải nhà và chỗ đứng của quân | YC-44 | E2E | |
-| AC-06 | Trạng thái | Vừa mua lô hoặc trúng đấu giá | Máy chủ chốt | Huy hiệu hiện trên mép ô ngay, không chờ hoạt ảnh | YC-44, BR-12 | Không (Demo) | |
-| AC-07 | Trạng thái | Chân dung đang phản ứng | Bấm Mua, Kết thúc lượt; có việc mới | Lệnh gửi được ngay; phản ứng mới thay phản ứng cũ; hết việc thì sau 2 giây về nét thường | YC-29, BR-12 | Không (Demo) | |
-| AC-08 | Trạng thái | Bật giảm chuyển động | Trả tiền thuê | Nét mặt đổi ngay, không có tiền bay, không nhún | BR-10 | Không (Demo) | |
-| AC-09 | Trạng thái | Điện thoại dọc 390 × 844 | Trả tiền thuê | Cùng lúc chỉ một chân dung nhún; danh sách người chơi không tràn ngang | YC-29 | Không (Demo) | |
-| AC-10 | Ngoại lệ | Đang ở thẻ Tài sản hoặc Nhật ký trên điện thoại | Trả tiền thuê | Không có tiền bay lạc chỗ, không báo lỗi | BR-12 | Không (Demo) | |
-| AC-11 | Quyền | Chọn nhân vật bất kỳ | Chơi | Giá, tiền thuê, xác suất không đổi: `packages/rules` không đọc nhân vật khi tính tiền | YC-28 | Không (Demo) | |
-| AC-12 | Trạng thái | Tranh nhân vật đã có trong game | Đọc `docs/tai-nguyen.md` | Có dòng ghi nguồn và quyền của chân dung, âm thanh và từng nhóm mô hình | YC-45, BR-14 | Không (Demo) | |
+| AC-01 | Chính | Kinh và Mực ở phòng chờ | Mực bấm thẻ Sóng | Bốn thẻ có bốn chân dung khác nhau; hai trang thấy ghế của Mực có chân dung `song` | YC-28 | E2E | Pass (23-12-2026) |
+| AC-02 | Chính | Đang chơi | Tới lượt; đang nợ; mất tín hiệu; phá sản; thắng; còn lại | Nét mặt lần lượt là `turn`, `trouble`, `trouble`, `trouble`, `win`, `idle`; mỗi nhân vật có đủ bảy nét khác nhau | YC-29 | E2E | Pass (23-12-2026) |
+| AC-03 | Chính | Kinh đi 3 ô tới lô của Mực | Kinh trả 10 CR tiền thuê | Kinh `pay`, Mực `collect`, có một khoản 10 CR bay từ Kinh sang Mực, bắt đầu khi quân tới nơi (1280 ms) | YC-29 | E2E | Pass (23-12-2026) |
+| AC-04 | Chính | Đang chơi | Mua lô, trúng đấu giá, trả phí; xây nhà, nhận lương; vào lại ván | Mua và trúng đấu giá: `buy`. Trả phí: `pay`, không có tiền bay. Xây, nhận lương: không đổi nét. Vào lại hay lỡ lệnh: không diễn lại | YC-29, BR-12 | E2E | Pass (23-12-2026) |
+| AC-05 | Chính | Lô 01 của Kính, lô 07 của Sóng, lô 13 của Mực, lô 19 của Lụa | Vẽ bàn | Mỗi lô có huy hiệu đúng hình và màu của chủ, nằm trọn trong mép ngoài ô, không chạm dải nhà và chỗ đứng của quân | YC-44 | E2E | Pass (23-12-2026) |
+| AC-06 | Trạng thái | Vừa mua lô hoặc trúng đấu giá | Máy chủ chốt | Huy hiệu hiện trên mép ô ngay, không chờ hoạt ảnh | YC-44, BR-12 | Không (Demo) | Pass (23-12-2026) |
+| AC-07 | Trạng thái | Chân dung đang phản ứng | Bấm Mua, Kết thúc lượt; có việc mới | Lệnh gửi được ngay; phản ứng mới thay phản ứng cũ; hết việc thì sau 2 giây về nét thường | YC-29, BR-12 | Không (Demo) | Pass (23-12-2026) |
+| AC-08 | Trạng thái | Bật giảm chuyển động | Trả tiền thuê | Nét mặt đổi ngay, không có tiền bay, không nhún | BR-10 | Không (Demo) | Pass (23-12-2026) |
+| AC-09 | Trạng thái | Điện thoại dọc 390 × 844 | Trả tiền thuê | Cùng lúc chỉ một chân dung nhún; danh sách người chơi không tràn ngang | YC-29 | Không (Demo) | Pass (23-12-2026) |
+| AC-10 | Ngoại lệ | Đang ở thẻ Tài sản hoặc Nhật ký trên điện thoại | Trả tiền thuê | Không có tiền bay lạc chỗ, không báo lỗi | BR-12 | Không (Demo) | Pass (23-12-2026) |
+| AC-11 | Quyền | Chọn nhân vật bất kỳ | Chơi | Giá, tiền thuê, xác suất không đổi: `packages/rules` không đọc nhân vật khi tính tiền | YC-28 | Không (Demo) | Pass (23-12-2026) |
+| AC-12 | Trạng thái | Tranh nhân vật đã có trong game | Đọc `docs/tai-nguyen.md` | Có dòng ghi nguồn và quyền của chân dung, âm thanh và từng nhóm mô hình | YC-45, BR-14 | Không (Demo) | Pass (23-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN14-01**: Bảy nét mặt: `idle`, `turn`, `buy`, `collect`, `pay`, `trouble`, `win`. Việc không có nét riêng thì giữ nét thường. (nguồn: YC-29)
@@ -54,7 +54,8 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | YC-28 | "Dùng ảnh WebP cho danh sách" | Vẽ bằng SVG trong code: nhẹ hơn, nét ở mọi cỡ, không có gì để tải lỗi (chủ dự án đồng ý vẽ vector, 22-12-2026) |
 | YC-29 | "Trên điện thoại chỉ một chân dung chạy hoạt ảnh" | Mọi máy đều chỉ một chân dung nhún: người nhận tiền, hoặc người mua (quyết định của Claude) |
 | YC-29 | "chuyển số CR rồi cập nhật nhật ký" | Nhật ký và số dư đổi ngay theo máy chủ, tiền bay chỉ để nhìn (BR-CN19-01) |
-| YC-44 | Huy hiệu thay hay thêm vào vạch chủ lô | Giữ vạch, đặt huy hiệu ở giữa vạch: nhìn xa thấy màu, nhìn gần thấy hình (quyết định của Claude) |
+| YC-44 | Huy hiệu thay hay thêm vào vạch chủ lô | Giữ vạch, đặt huy hiệu ở đầu vạch, chỗ quân không đứng tới: nhìn xa thấy màu, nhìn gần thấy hình (quyết định của Claude) |
+| AC-09 | Link mời đẩy chân dung khỏi màn điện thoại | Đang chơi thì link mời nằm dưới danh sách người chơi (quyết định của Claude) |
 
 ## 7. Thiết kế kỹ thuật
 Không có quyết định thiết kế để mở.
@@ -62,7 +63,8 @@ Không có quyết định thiết kế để mở.
 ### 7.1 Gói, tầng, chiều phụ thuộc
 - `apps/web/src/moods.ts` (mới), thuần: `restingMood`, `reactions` từ hai ảnh chụp trạng thái, dùng `compare` và `arrivalMs` của `board/motion.ts`.
 - `apps/web/src/Portrait.tsx` (mới): bốn nhân vật, bảy nét, SVG.
-- Sửa `App.tsx` (danh sách người chơi, tiền bay), `Lobby.tsx`, `board/Owners.tsx`, `board/layout.ts`.
+- `apps/web/src/face.ts` (mới): nét vẽ của bảy trạng thái.
+- Sửa `App.tsx` (danh sách người chơi, tiền bay), `Lobby.tsx`, `characters.tsx`, `board/Owners.tsx`, `board/layout.ts`, `board/placement.ts`.
 
 ### 7.2 Lệnh và sự kiện (`packages/protocol`)
 Không đổi.

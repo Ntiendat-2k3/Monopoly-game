@@ -1,5 +1,6 @@
 import { BOARD, HOTEL_LEVEL, MAX_HOUSES_PER_LOT, type DistrictId, type Tile } from '@benden/rules'
-import { HOUSE_SLOT_WIDTH, STRIP_OFFSET, tilePlacement } from './layout'
+import { characterStyle, type BadgeShape } from '../characters'
+import { HOUSE_SLOT_WIDTH, STRIP_OFFSET, ownerBadgePlacement, ownerStripPlacement, tilePlacement } from './layout'
 
 /** Cấp công trình mỗi lô: 0 trống, 1–4 nhà, 5 khách sạn. */
 export type Levels = Record<number, number>
@@ -91,5 +92,24 @@ export function placeTileModels(): PlacedTileModel[] {
         scale: TILE_MODEL_SCALE,
       },
     ]
+  })
+}
+
+export type OwnerMark = {
+  tile: number
+  color: string
+  shape: BadgeShape
+  strip: ReturnType<typeof ownerStripPlacement>
+  badge: ReturnType<typeof ownerBadgePlacement>
+}
+
+/** Vạch và huy hiệu cho mỗi ô có chủ (YC-44), hình và màu theo nhân vật của chủ. */
+export function ownerMarks(owners: Record<string, string>, players: Record<string, { character: string }>): OwnerMark[] {
+  return Object.entries(owners).flatMap(([id, owner]): OwnerMark[] => {
+    const player = players[owner]
+    if (!player) return []
+    const { color, shape } = characterStyle(player.character)
+    const tile = Number(id)
+    return [{ tile, color, shape, strip: ownerStripPlacement(tile), badge: ownerBadgePlacement(tile) }]
   })
 }

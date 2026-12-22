@@ -14,14 +14,14 @@ html, body, #root { margin: 0; height: 100%; }
 .panel button { width: 100%; text-align: left; padding: 8px; border: 1px solid #10F5FF55; border-radius: 6px; background: #101326; color: inherit; cursor: pointer; font-size: 13px; }
 .tile-label { font-size: 10px; white-space: nowrap; pointer-events: none; color: #E3EFF9; }
 .panel h2 { font-size: 14px; margin: 16px 0 6px; color: #FF177F; }
-.players { margin-bottom: 8px !important; }
-.players li { display: grid; grid-template-columns: 12px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px; font-size: 13px; }
+.players { margin-bottom: 8px !important; position: relative; }
+.players li { display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px; font-size: 13px; }
 .players li.turn { outline: 1px solid #10F5FF; }
 .players .empty { opacity: .45; }
 .players .ready { color: #10F5FF; }
 .players .waiting { opacity: .7; }
 .panel .characters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
-.panel .characters button { display: flex; align-items: center; gap: 8px; }
+.panel .characters button { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .panel .characters button[aria-pressed='true'] { outline: 2px solid #10F5FF; opacity: 1; }
 .panel .lobby p { margin-top: 8px; }
 .players .credits { font-variant-numeric: tabular-nums; opacity: .85; }
@@ -99,3 +99,12 @@ html, body, #root { margin: 0; height: 100%; }
 }
 /* Điện thoại ngang: cột bên hẹp hơn. */
 @media (max-height: 480px) { .app { grid-template-columns: minmax(0, 1fr) 260px; } }
+
+/* Chân dung (CN-14). */
+.portrait { position: relative; display: inline-block; flex: none; }
+.portrait svg:first-child { display: block; border-radius: 22%; }
+.portrait .badge { position: absolute; right: -3px; bottom: -3px; overflow: visible; stroke: #101326; stroke-width: 1.5px; paint-order: stroke; }
+.players li > .portrait { grid-row: 1 / span 2; }
+.portrait.hop { animation: hop .5s ease-out 2; }
+@keyframes hop { 40% { transform: translateY(-5px) scale(1.06); } }
+.players .flying { position: absolute; top: 0; left: 0; z-index: 1; opacity: 0; pointer-events: none; padding: 1px 6px; border-radius: 10px; background: #FFCA34; color: #101326; font-size: 12px; font-weight: 700; white-space: nowrap; }
