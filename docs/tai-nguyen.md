@@ -1,0 +1,12 @@
+# Nguồn và quyền của tài nguyên
+
+Mọi tranh, mô hình, âm thanh đưa vào game đều ghi ở đây (YC-45, BR-14). Thêm tài nguyên mới thì thêm một dòng trong cùng nhánh.
+
+| Tài nguyên | Nằm ở | Nguồn | Quyền |
+| --- | --- | --- | --- |
+| Chân dung Kính, Mực, Sóng, Lụa (4 nhân vật × 7 nét) và huy hiệu | `apps/web/src/Portrait.tsx`, `face.ts`, `characters.tsx` | Vẽ vector bằng code cho dự án (CN-14). Không dùng tranh, rig hay mẫu của LangCore, LivLiv, Live2D | Của dự án |
+| Công trình NODE, HOTEL theo khu (10 GLB) | `apps/web/src/assets/models/buildings`, nguồn `art/source/buildings` | Dựng bằng script Blender của dự án (CN-16) | Của dự án |
+| Phà, ô sự kiện, ô đặc biệt, bến cảng (7 GLB) | `apps/web/src/assets/models/scenery`, nguồn `art/source/scenery` | Dựng bằng script Blender của dự án (CN-18) | Của dự án |
+| Xúc xắc, quân cờ, vạch và huy hiệu chủ lô | `apps/web/src/board` | Hình khối dựng bằng code | Của dự án |
+| Tiếng hiệu ứng | `apps/web/src/sound.ts` | Tổng hợp bằng Web Audio (CN-19), không có file âm thanh | Của dự án |
+| Hai mẫu Cypherpunk ban đầu (Nhà phố, Khách sạn) | `art/source/cypherpunk`, `art/export/cypherpunk` | Đi kèm gói thiết kế `BenDen-Cypherpunk-3D.zip` | Chưa có ghi chú về quyền trong gói; bản web không dùng |

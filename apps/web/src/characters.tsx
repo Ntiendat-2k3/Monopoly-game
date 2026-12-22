@@ -2,7 +2,7 @@ import { CHARACTERS, type CharacterId } from '@benden/rules'
 
 export type BadgeShape = 'diamond' | 'square' | 'circle' | 'triangle'
 
-/** Màu và hình huy hiệu của từng nhân vật (YC-28, YC-32); tranh chân dung là CN-14. */
+/** Màu và hình huy hiệu của từng nhân vật (YC-28, YC-32); tranh ở `Portrait.tsx`. */
 const STYLES: Record<CharacterId, { color: string; shape: BadgeShape }> = {
   kinh: { color: '#10F5FF', shape: 'diamond' },
   muc: { color: '#FF177F', shape: 'square' },
@@ -11,7 +11,8 @@ const STYLES: Record<CharacterId, { color: string; shape: BadgeShape }> = {
 }
 
 export function characterStyle(id: string) {
-  return STYLES[id as CharacterId] ?? STYLES.kinh
+  const known: CharacterId = id in STYLES ? (id as CharacterId) : 'kinh'
+  return { id: known, ...STYLES[known] }
 }
 
 export function characterName(id: string) {

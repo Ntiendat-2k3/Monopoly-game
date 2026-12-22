@@ -1,6 +1,7 @@
 import { CHARACTERS, MIN_PLAYERS } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
-import { Badge, characterName } from './characters'
+import { characterName } from './characters'
+import { Portrait } from './Portrait'
 
 const SEATS = 4
 
@@ -26,7 +27,7 @@ export function Lobby({
       <ul className="players" data-testid="players">
         {seats.map(([id, p]) => (
           <li key={id} data-testid="player">
-            <Badge character={p.character} />
+            <Portrait character={p.character} mood={p.ready ? 'turn' : 'idle'} size={36} />
             <span>
               {p.name}
               {id === me ? ' (bạn)' : ''} · {characterName(p.character)}
@@ -57,7 +58,7 @@ export function Lobby({
                   disabled={!online || taken || mine.ready}
                   onClick={() => onPick(c.id)}
                 >
-                  <Badge character={c.id} size={18} />
+                  <Portrait character={c.id} mood={mine.character === c.id ? 'turn' : 'idle'} size={64} />
                   {c.name}
                 </button>
               )

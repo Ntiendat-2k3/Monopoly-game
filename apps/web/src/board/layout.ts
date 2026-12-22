@@ -51,15 +51,29 @@ export const STRIP_OFFSET = 0.3
 
 export const TILE_COUNT = BOARD.length
 
-/** Vạch chủ lô: nằm sát mép ngoài ô (đối diện dải nhà), chạy dọc theo cạnh bàn. */
+/** Vạch và huy hiệu của chủ lô: sát mép ngoài ô (đối diện dải nhà), huy hiệu ở đầu vạch, chỗ quân không đứng tới. */
 export const OWNER_STRIP_OFFSET = 0.42
+export const OWNER_STRIP_LENGTH = 0.72
+export const OWNER_BADGE_RADIUS = 0.095
+const OWNER_BADGE_OFFSET = 0.4
 
 export function ownerStripPlacement(id: number): { x: number; z: number; rotationY: number } {
   const p = tilePlacement(id)
+  // cạnh trên/dưới (hướng vào tâm theo Z) thì vạch nằm theo X, còn lại xoay 90°
+  const alongX = p.inZ !== 0
+  const shift = -0.09
   return {
-    x: p.x - p.inX * OWNER_STRIP_OFFSET,
-    z: p.z - p.inZ * OWNER_STRIP_OFFSET,
-    // cạnh trên/dưới (hướng vào tâm theo Z) thì vạch nằm theo X, còn lại xoay 90°
-    rotationY: p.inZ !== 0 ? 0 : Math.PI / 2,
+    x: p.x - p.inX * OWNER_STRIP_OFFSET + (alongX ? shift : 0),
+    z: p.z - p.inZ * OWNER_STRIP_OFFSET + (alongX ? 0 : shift),
+    rotationY: alongX ? 0 : Math.PI / 2,
+  }
+}
+
+export function ownerBadgePlacement(id: number): { x: number; z: number } {
+  const p = tilePlacement(id)
+  const alongX = p.inZ !== 0
+  return {
+    x: p.x - p.inX * OWNER_BADGE_OFFSET + (alongX ? OWNER_BADGE_OFFSET : 0),
+    z: p.z - p.inZ * OWNER_BADGE_OFFSET + (alongX ? 0 : OWNER_BADGE_OFFSET),
   }
 }
