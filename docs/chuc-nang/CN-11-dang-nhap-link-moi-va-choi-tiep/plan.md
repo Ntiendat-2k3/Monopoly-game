@@ -122,12 +122,12 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi ch
 - Dùng: `GameRoom.verifier`, `gameOf(uid)` (P2.2), `MY_GAMES_PATH`, `MyGamesResponse` (P2.1).
 - Tạo ra: đường `GET /games/mine` qua `defineServer({ express: (app) => … })`: đọc `Authorization: Bearer`, chế độ thử đọc `?name=`; duyệt các phòng `ROOM_NAME` đang chạy (`matchMaker.query` + `matchMaker.getLocalRoomById`), gộp `gameOf(uid)`, bỏ `ended`, xếp `updatedAt` giảm dần. CORS cho mọi origin (web chạy cổng khác).
 
-- [ ] **Bước 1: Viết code.** Như Interfaces; sai token trả 401 `{ "error": "auth-failed" }`.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Chạy thử.** `curl "http://localhost:2600/games/mine?name=Kinh"` khi Kinh đang có ghế → `{"games":[{"gameId":"…","phase":"playing"}]}`; `?name=Tom` → `{"games":[]}`. Bật `SUPABASE_URL` giả: không header → 401.
-- [ ] **Bước 4: Commit.** `CN-11 P2.3: đường HTTP ván của tôi`.
+- [x] **Bước 1: Viết code.** Như Interfaces; sai token trả 401 `{ "error": "auth-failed" }`.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Chạy thử.** `curl "http://localhost:2600/games/mine?name=Kinh"` khi Kinh đang có ghế → `{"games":[{"gameId":"…","phase":"playing"}]}`; `?name=Tom` → `{"games":[]}`. Bật `SUPABASE_URL` giả: không header → 401.
+- [x] **Bước 4: Commit.** `CN-11 P2.3: đường HTTP ván của tôi`.
 
-- [ ] **Cuối phase:** `pnpm typecheck`, `pnpm build`.
+- [x] **Cuối phase:** `pnpm typecheck`, `pnpm build`.
 
 ## Phase 3 · Web: đăng nhập, màn đầu, link mời
 
