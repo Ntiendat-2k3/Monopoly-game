@@ -69,7 +69,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-21 | "Trình duyệt gửi hành động với mã ván, mã lệnh duy nhất, phiên bản trạng thái đang xem và lựa chọn. Không gửi đáp số xúc xắc hay số dư mới. … Nếu mã lệnh đã xử lý, trả kết quả cũ" | Máy chủ giữ quyền; lệnh có `commandId`, `stateVersion`; lệnh trùng không xử lý lần hai | Ràng buộc | Rõ | Thiết kế · 20-12-2026 | Hiệu lực |
 | YC-22 | "Ghi kết quả ngẫu nhiên, giao dịch, phiên bản mới và trạng thái khôi phục trong cùng một giao dịch cơ sở dữ liệu. Khoá duy nhất theo ván và mã lệnh. Chỉ phát kết quả sau khi ghi thành công" + danh sách cần lưu ở mục 3 thiết kế | Lưu ván vào PostgreSQL trong một giao dịch mỗi lệnh; khôi phục được sau khi máy chủ khởi động lại | Chức năng | Rõ | Thiết kế · 20-12-2026 | Hiệu lực |
 | YC-23 | "Rớt mạng thì giữ ghế, cho nối lại trong 90 giây, sau đó tạm dừng ở bước chưa xử lý. … Không tự phá sản khi đóng tab." / "Ngắt quyền điều khiển của tab cũ khi chuyển thiết bị" | Giữ ghế 90 giây; quá hạn thì ván tạm dừng chờ người đó; một ghế chỉ một tab điều khiển | Chức năng | Rõ | Thiết kế · 20-12-2026 | Hiệu lực |
-| YC-24 | "phòng bạn bè có nút Lưu và tạm dừng khi tất cả đồng ý" | Bỏ phiếu tạm dừng; ván lưu lại, mở tiếp sau | Chức năng | Mơ hồ (người mất kết nối) | Thiết kế · 20-12-2026 | Hiệu lực |
+| YC-24 | "phòng bạn bè có nút Lưu và tạm dừng khi tất cả đồng ý" | Bỏ phiếu tạm dừng; ván lưu lại, mở tiếp sau | Chức năng | Rõ | Thiết kế · 20-12-2026 | Hiệu lực |
 | YC-25 | "Có thể chọn trước khi mở phòng chế độ bot thay tạm để tránh một người làm treo ván" | Bot đánh thay ghế đang mất kết nối | Chức năng | Thiếu (bot làm gì) | Thiết kế · 20-12-2026 | Hiệu lực |
 | YC-26 | "Người chơi mở link, đăng nhập" / "Giữ mã phòng qua bước đăng nhập" / "Link mời không tự cấp quyền điều khiển ghế" | Link mời mang mã phòng; đăng nhập xong quay lại đúng phòng; ghế gắn với tài khoản do máy chủ xác minh | Chức năng | Mơ hồ (cách đăng nhập) | Thiết kế · 20-12-2026 | Hiệu lực |
 | YC-27 | "Nếu đã có ghế trong ván đang chơi, đưa nút Chơi tiếp lên trước màn chọn nhân vật" | Người có ghế vào thẳng nút Chơi tiếp | Chức năng | Rõ | Thiết kế · 20-12-2026 | Hiệu lực |
@@ -92,6 +92,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-44 | "Khi trúng đấu giá, huy hiệu nhân vật hiện trên mép ô" | Lô có chủ hiện huy hiệu của chủ trên mép ô, xuất hiện ngay khi chốt đấu giá hay mua | Chức năng | Rõ | Thiết kế mục 4 · 20-12-2026 | Hiệu lực |
 | YC-45 | "Tự tạo tranh lẫn rig và ghi nhận quyền của từng đầu vào" / "Tranh và rig đi kèm mặc định CC BY-NC-ND 4.0" | Hình nhân vật do dự án tự làm, không dùng tranh và rig đi kèm LangCore; ghi nguồn và quyền từng tài nguyên | Ràng buộc | Rõ | Thiết kế mục 4 · 20-12-2026 | Hiệu lực |
 | YC-46 | "Không thể trả nợ thì bị loại. Nợ người chơi thì chuyển tài sản còn lại cho chủ nợ" (thiết kế) + "Trả về ngân hàng, vô chủ" (trả lời khi lập spec CN-08) | Phá sản: nợ người chơi thì tài sản về chủ nợ; nợ ngân hàng thì xoá thế chấp, lô và phà về vô chủ, không đấu giá; người cuối cùng còn lại thắng | Chức năng | Rõ | DY-02 · trả lời khi lập spec CN-08 · 21-12-2026 | Hiệu lực |
+| YC-47 | "Có, như phá sản" (nút Bỏ cuộc); "Những người còn lại cho rời ván" (người vắng quá 90 giây) | Nút Bỏ cuộc tính như phá sản; người vắng làm ván tạm dừng thì những người có mặt cùng đồng ý là cho rời ván được | Chức năng | Rõ | DY-03 · trả lời khi lập spec CN-12 · 22-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -109,7 +110,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-09 | Giao dịch giữa người chơi | YC-18 | CN-05, CN-07, CN-08 | A | chuc-nang/CN-09-giao-dich-giua-nguoi-choi/spec.md |
 | CN-10 | Lưu ván và khôi phục sau khởi động lại | YC-22 | CN-08 | B | chuc-nang/CN-10-luu-van-va-khoi-phuc-sau-khoi-dong-lai/spec.md |
 | CN-11 | Đăng nhập, link mời và Chơi tiếp | YC-26, YC-27 | CN-01 | B | chuc-nang/CN-11-dang-nhap-link-moi-va-choi-tiep/spec.md |
-| CN-12 | Rớt mạng, chuyển thiết bị, Lưu và tạm dừng | YC-23, YC-24 | CN-10, CN-11 | B | |
+| CN-12 | Rớt mạng, chuyển thiết bị, Lưu và tạm dừng | YC-23, YC-24, YC-47 | CN-10, CN-11, CN-03, CN-08, CN-09 | B | chuc-nang/CN-12-rot-mang-chuyen-thiet-bi-luu-va-tam-dung/spec.md |
 | CN-13 | Bot thay tạm | YC-25 | CN-12 | Chờ | |
 | CN-14 | Chọn nhân vật và chân dung 2D | YC-28, YC-29, YC-44, YC-45 | CN-03, CN-20 | C | |
 | CN-15 | Thông tin ô, nhật ký tiền, bố cục điện thoại và PC | YC-30, YC-31, YC-32 | CN-04 | C | |
@@ -127,7 +128,7 @@ Chỉ ghi quy tắc dùng cho nhiều chức năng. Quy tắc riêng của một
 - **BR-03**: Tiền là CR hư cấu, số nguyên, không âm. (nguồn: YC-04; "số nguyên, không âm" là [Suy luận]: mọi giá trong thiết kế là số nguyên, thiếu tiền thì vào bảng trả nợ chứ không âm)
 - **BR-04**: Luật là hàm thuần trong `packages/rules`; kết quả ngẫu nhiên (xúc xắc, xáo thẻ) do máy chủ tạo rồi truyền vào. (nguồn: [Suy luận] từ thiết kế mục 3 "Hàm luật thuần TypeScript, kiểm thử độc lập với đồ hoạ")
 - **BR-05**: Khi còn nợ chưa xử lý, lượt không chuyển sang người tiếp theo. (nguồn: YC-19)
-- **BR-06**: Đóng tab hay rớt mạng không bao giờ làm người chơi phá sản. (nguồn: YC-23)
+- **BR-06**: Đóng tab hay rớt mạng không bao giờ tự làm người chơi phá sản. Người vắng chỉ rời ván khi mọi người đang có mặt cùng đồng ý. (nguồn: YC-23, YC-47)
 - **BR-07**: Thứ tự bộ thẻ và giá đấu kín chỉ ở máy chủ, không đưa vào state công khai hay bản lưu gửi trình duyệt. (nguồn: YC-08, YC-22)
 - **BR-08**: Mọi biến động tiền và mọi lần quân đổi vị trí ngoài bước đi thường đều ghi nhật ký kèm lý do. (nguồn: YC-15, YC-31)
 - **BR-09**: Lô đang thế chấp không sinh thuê; khu có lô thế chấp không xây được. (nguồn: YC-09, YC-11)
@@ -165,11 +166,11 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 | Q-08 | Xây, bán, thế chấp, chuộc, đề nghị giao dịch: A: chỉ trong lượt mình (và khi đang trả nợ); B: bất kỳ lúc nào. Đề xuất: A | C1009 cho làm bất kỳ lúc nào, nhưng qua mạng dễ tranh chấp thứ tự lệnh | — | A (21-12-2026): trong lượt mình, chốt khi lập spec CN-05 |
 | Q-09 | Hết nhà trong kho thì sao? A: không xây được tới khi có nhà trả về; B: đấu giá nhà khan hiếm như C1009. Đề xuất: A | Kho 32 nhà có thể hết khi 4 người | — | A (21-12-2026): chờ có nhà trả về |
 | Q-10 | Đăng nhập bằng gì? A: Supabase Auth (email hoặc Google); B: chỉ đặt tên, nhớ trong máy; C: Supabase đăng nhập ẩn danh trước, liên kết email sau. Đề xuất: C | YC-26 cần xác minh để gắn ghế; B không khôi phục được khi đổi máy | — | A: Supabase Auth, Google hoặc email (22-12-2026, khi lập spec CN-11) |
-| Q-11 | Lưu và tạm dừng cần ai đồng ý? A: mọi người đang kết nối; B: mọi người có ghế, kể cả người mất kết nối. Đề xuất: A | Người mất kết nối không bấm được, ván treo | — | |
+| Q-11 | Lưu và tạm dừng cần ai đồng ý? A: mọi người đang kết nối; B: mọi người có ghế, kể cả người mất kết nối. Đề xuất: A | Người mất kết nối không bấm được, ván treo | — | A (22-12-2026): mọi người đang kết nối (spec CN-12) |
 | Q-12 | Bot thay tạm làm gì? A: chỉ tung, trả nợ tối thiểu, không mua, không xây, không giao dịch; B: chơi đủ theo luật đơn giản. Ai bật: chủ phòng hay mọi người bỏ phiếu? | Quyết định phạm vi, chưa có ai là "chủ phòng" trong code | CN-13 | |
 | Q-13 | Chân dung nhân vật: A: bộ ảnh tĩnh theo trạng thái trước, thay hoạt ảnh sau; B: đợi rig (LivLiv hoặc Cubism) rồi mới làm. Đề xuất: A | Thiết kế mục 4 cho phép ảnh tĩnh trước | — | |
 | Q-14 | Giao dịch được gồm gì? A: lô, phà, CR và Thẻ thông hành; B: chỉ lô, phà, CR. Có cho hứa trả sau không? Đề xuất: A, không hứa trả sau | YC-18 không nói thẻ và khoản hứa | — | A (21-12-2026): lô, phà, CR, Thẻ thông hành; không hứa trả sau (spec CN-09) |
-| Q-15 | Có nút Bỏ cuộc không? A: có, tính như phá sản với ngân hàng; B: không. Đề xuất: A | Không có thì người chán chỉ đóng tab, ván phải chờ 90 giây rồi tạm dừng | — | |
+| Q-15 | Có nút Bỏ cuộc không? A: có, tính như phá sản với ngân hàng; B: không. Đề xuất: A | Không có thì người chán chỉ đóng tab, ván phải chờ 90 giây rồi tạm dừng | — | A (22-12-2026): có, tính như phá sản; đang nợ người chơi thì tài sản về chủ nợ (spec CN-12) |
 | Q-16 | Phòng chờ: ai bắt đầu ván? A: người tạo phòng (chủ phòng) bấm Bắt đầu khi có ít nhất 2 người; B: mọi người bấm Sẵn sàng, đủ thì tự bắt đầu. Ván đã bắt đầu thì không nhận người mới. Đề xuất: A | YC-02, YC-39 không nói; câu trả lời cũng quyết định có "chủ phòng" hay không (Q-12) | — | B (22-12-2026): mọi người bấm Sẵn sàng, đủ thì tự bắt đầu; ván đã bắt đầu thì không nhận người mới (spec CN-20) |
 | Q-17 | Đưa game lên đâu? A: web trên Vercel, máy chủ trên Railway; B: cả hai trên Railway; C: máy chủ riêng (VPS) tự quản. Đề xuất: A, như `ChuanBi-CongNghe.md` | Cần link chạy thật để mời người chơi | — | A: web Vercel, máy chủ Railway, Postgres trên Railway (22-12-2026, khi lập spec CN-21) |
 | Q-18 | Âm thanh gồm gì? A: vài tiếng hiệu ứng (tung xúc xắc, quân đi, mua, thu thuê, phá sản, thắng), có nút tắt và nhớ lựa chọn; B: thêm nhạc nền. Đề xuất: A | YC-38 chỉ ghi "âm thanh" | — | |
@@ -199,6 +200,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 22-12-2026: Lập spec CN-11. Trả lời Q-10: A (Supabase Auth, Google hoặc email). Không có mã phòng thì tạo phòng mới và hiện link mời.
 - 22-12-2026: Lập spec CN-21. Trả lời Q-17: A (Vercel, Railway, Railway Postgres). Thêm CN-10, CN-11 vào cột Phụ thuộc của CN-21.
 - 22-12-2026: Lập spec CN-20. Trả lời Q-16: B (mọi người Sẵn sàng thì tự bắt đầu), nên không có vai chủ phòng; Q-12 cần tính lại ai bật bot. Thêm CN-08, CN-10 vào cột Phụ thuộc của CN-20.
+- 22-12-2026: Lập spec CN-12. Trả lời Q-11: A, Q-15: A; DY-03 thêm YC-47, sửa BR-06. Thêm CN-03, CN-08, CN-09 vào cột Phụ thuộc của CN-12.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -207,3 +209,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | --- | --- | --- | --- | --- | --- | --- |
 | DY-01 | 21-12-2026 | "mỗi lô tối đa 4 nhà riêng (4 khe trên dải trong của ô), cấp 5 là khách sạn; mỗi khu một mẫu NODE và một mẫu HOTEL" | sửa YC-12 → YC-13 | CN-05 · chưa spec, CN-16 · chưa spec | — | Không cần gì: spec viết theo YC-13 |
 | DY-02 | 21-12-2026 | "Trả về ngân hàng, vô chủ" (phá sản vì nợ ngân hàng, trả lời khi lập spec CN-08) | sửa YC-20 → YC-46 | CN-08 · chưa spec | — | Không cần gì: spec CN-08 viết theo YC-46 |
+| DY-03 | 22-12-2026 | "Những người còn lại cho rời ván" (người vắng không quay lại, trả lời khi lập spec CN-12) | thêm YC-47; sửa BR-06 | CN-12 · chưa spec | — | Không cần gì: spec CN-12 viết theo YC-47 |
