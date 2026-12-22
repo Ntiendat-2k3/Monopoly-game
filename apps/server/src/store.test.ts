@@ -12,7 +12,7 @@ function saveOf(gameId: string, stateVersion: number, phase = 'playing', credits
   state.stateVersion = stateVersion
   state.phase = phase
   state.lastAuction.price = credits
-  return encodeSave({ gameId, state, deck: { pile: [], used: [] }, bids: new Map(), afterDebt: null, rollAgainAfterDecision: false })
+  return encodeSave({ gameId, state, deck: { pile: [], used: [] }, bids: new Map(), afterDebt: null, rollAgainAfterDecision: false, accounts: new Map() })
 }
 
 /** Mã ván riêng cho mỗi lần chạy, để test không đụng dữ liệu cũ. */

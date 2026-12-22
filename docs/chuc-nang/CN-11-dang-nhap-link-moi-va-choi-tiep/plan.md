@@ -104,13 +104,13 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi ch
 
 **Interfaces:**
 - Dùng: `createVerifier`, `AuthError` (P1.1); `decideJoin`, `MAX_SEATS` (P1.2); `JOIN_ERROR_CODES`, `JoinOptions` (P2.1).
-- Tạo ra: `static verifier` trên `GameRoom` (đặt từ `index.ts`, mặc định `createVerifier(process.env)`); `private accounts = new Map<string, string>()`; `private holds = new Map<string, Deferred>()` (seat → lượt giữ của kết nối cũ); `gamesOf(uid: string): { gameId: string; phase: 'order' | 'playing'; updatedAt: number } | undefined` (P2.3 dùng).
+- Tạo ra: `static verifier` trên `GameRoom` (đặt từ `index.ts`, mặc định `createVerifier(process.env)`); `private accounts = new Map<string, string>()`; `private holds = new Map<string, Deferred>()` (seat → lượt giữ của kết nối cũ); `gameOf(uid: string): { gameId: string; phase: 'order' | 'playing'; updatedAt: number } | undefined` (P2.3 dùng).
 
-- [ ] **Bước 1: Viết code.** `onAuth(client, options, context)`: chạy trong `enqueue`; `verify(context.token, options?.name)`, `AuthError` → `ServerError(4401, 'auth-failed')`; `decideJoin` với `connected` = ghế có trong `seats.values()`; `reject` → `ServerError(code, reason)`; trả `{ uid, seat? }`. Bỏ nhánh theo tên của ván khôi phục (BR-CN11-05). `onJoin`: có `seat` thì dùng ghế đó, huỷ `holds.get(seat)?.reject()`, chuyển `seats` sang phiên mới; không thì tạo ghế như cũ và `accounts.set(sessionId, uid)`. `onDrop`: lưu deferred vào `holds`. `onLeave`: chỉ đổi ghế khi `seats.get(client.sessionId)` còn trỏ tới ghế đó và không phiên nào khác giữ ghế; xoá ghế lúc `order` thì xoá cả `accounts`. Bỏ `void this.lock()`. `snapshotSave`/`restoreFrom` mang `accounts`.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Chạy test máy chủ.** Lệnh: `pnpm --filter @benden/server test` (có `DATABASE_URL` thì chạy cả `store.test.ts`). Mong đợi: PASS.
-- [ ] **Bước 4: Chạy thử hai client chế độ thử** trên cổng riêng (`PORT=2600`): Kinh `create`, Muc `joinById` → 2 ghế; ván vào `playing`; Tom `joinById` → `no-seat`; Kinh trang thứ hai → `seat-taken`; Kinh rớt mạng rồi vào lại bằng `joinById` trong 90 giây → đúng ghế cũ, không có ghế mới. Có PostgreSQL: tắt bật máy chủ, Kinh vào lại đúng ghế, `dev:Tom` đặt tên Kinh → `no-seat`.
-- [ ] **Bước 5: Commit.** `CN-11 P2.2: phòng nhận ghế theo tài khoản, bản lưu 2`.
+- [x] **Bước 1: Viết code.** `onAuth(client, options, context)`: chạy trong `enqueue`; `verify(context.token, options?.name)`, `AuthError` → `ServerError(4401, 'auth-failed')`; `decideJoin` với `connected` = ghế có trong `seats.values()`; `reject` → `ServerError(code, reason)`; trả `{ uid, seat? }`. Bỏ nhánh theo tên của ván khôi phục (BR-CN11-05). `onJoin`: có `seat` thì dùng ghế đó, huỷ `holds.get(seat)?.reject()`, chuyển `seats` sang phiên mới; không thì tạo ghế như cũ và `accounts.set(sessionId, uid)`. `onDrop`: lưu deferred vào `holds`. `onLeave`: chỉ đổi ghế khi `seats.get(client.sessionId)` còn trỏ tới ghế đó và không phiên nào khác giữ ghế; xoá ghế lúc `order` thì xoá cả `accounts`. Bỏ `void this.lock()`. `snapshotSave`/`restoreFrom` mang `accounts`.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Chạy test máy chủ.** Lệnh: `pnpm --filter @benden/server test` (có `DATABASE_URL` thì chạy cả `store.test.ts`). Mong đợi: PASS.
+- [x] **Bước 4: Chạy thử hai client chế độ thử** trên cổng riêng (`PORT=2600`): Kinh `create`, Muc `joinById` → 2 ghế; ván vào `playing`; Tom `joinById` → `no-seat`; Kinh trang thứ hai → `seat-taken`; Kinh rớt mạng rồi vào lại bằng `joinById` trong 90 giây → đúng ghế cũ, không có ghế mới. Có PostgreSQL: tắt bật máy chủ, Kinh vào lại đúng ghế, `dev:Tom` đặt tên Kinh → `no-seat`.
+- [x] **Bước 5: Commit.** `CN-11 P2.2: phòng nhận ghế theo tài khoản, bản lưu 2`.
 
 ### Task P2.3: `GET /games/mine`
 **Phủ:** —
@@ -119,8 +119,8 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi ch
 - Sửa: `apps/server/src/index.ts`
 
 **Interfaces:**
-- Dùng: `GameRoom.verifier`, `gamesOf(uid)` (P2.2), `MY_GAMES_PATH`, `MyGamesResponse` (P2.1).
-- Tạo ra: đường `GET /games/mine` qua `defineServer({ express: (app) => … })`: đọc `Authorization: Bearer`, chế độ thử đọc `?name=`; duyệt các phòng `ROOM_NAME` đang chạy (`matchMaker.query` + `matchMaker.getLocalRoomById`), gộp `gamesOf(uid)`, bỏ `ended`, xếp `updatedAt` giảm dần. CORS cho mọi origin (web chạy cổng khác).
+- Dùng: `GameRoom.verifier`, `gameOf(uid)` (P2.2), `MY_GAMES_PATH`, `MyGamesResponse` (P2.1).
+- Tạo ra: đường `GET /games/mine` qua `defineServer({ express: (app) => … })`: đọc `Authorization: Bearer`, chế độ thử đọc `?name=`; duyệt các phòng `ROOM_NAME` đang chạy (`matchMaker.query` + `matchMaker.getLocalRoomById`), gộp `gameOf(uid)`, bỏ `ended`, xếp `updatedAt` giảm dần. CORS cho mọi origin (web chạy cổng khác).
 
 - [ ] **Bước 1: Viết code.** Như Interfaces; sai token trả 401 `{ "error": "auth-failed" }`.
 - [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.

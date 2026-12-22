@@ -1,4 +1,6 @@
-import { Room, ServerError, type Client, type Delayed } from 'colyseus'
+import { Room, ServerError, type AuthContext, type Client, type Delayed, type Deferred } from 'colyseus'
+import { AuthError, createVerifier, type Verifier } from './auth'
+import { decideJoin, type JoinDecision } from './seats'
 import { ArraySchema, MapSchema } from '@colyseus/schema'
 import { PlayerState, newGameState, type AfterDebt, type GameState } from './state'
 import { applySnapshot, encodeSave, type SaveData } from './save'
@@ -47,6 +49,8 @@ import {
 import {
   COMMAND_RESULT,
   SEAT,
+  JOIN_ERROR_CODES,
+  type JoinOptions,
   type SeatMessage,
   type Command,
   type CommandResult,
@@ -171,8 +175,14 @@ export class GameRoom extends Room<{ state: GameState }> {
   /** Bản lưu đã ghi thành công gần nhất; ghi lỗi thì ván quay về đây (BR-CN10-03). */
   private lastSaved: SaveData | null = null
 
-  /** Ván dựng lại từ bản lưu sau khi máy chủ bật lại (CN-10). */
-  private restored = false
+  /** Xác minh tài khoản; `index.ts` có thể thay (CN-11). */
+  static verifier: Verifier = createVerifier(process.env)
+  /** Ghế → tài khoản Supabase (hay `dev:<tên>`); chỉ ở máy chủ, lưu cùng ván (CN-11). */
+  private accounts = new Map<string, string>()
+  /** Ghế đang giữ 90 giây cho kết nối đã rớt; huỷ khi chủ ghế vào lại bằng kết nối mới (CN-11). */
+  private holds = new Map<string, Deferred<Client>>()
+  /** Lúc ván có lệnh hay người vào gần nhất, để xếp nút Chơi tiếp (CN-11). */
+  private lastActivity = Date.now()
 
   async onCreate(options?: { restore?: SaveData }) {
     // Phát state bằng tay sau khi ghi xong, không theo chu kỳ (BR-CN10-01).
@@ -181,7 +191,6 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (!save) return
     // Giữ mã ván cũ để `gameId` trang gửi vẫn khớp; phòng không tự huỷ khi chưa ai vào lại.
     this.roomId = save.gameId
-    this.restored = true
     this.autoDispose = false
     this.restoreFrom(save, true)
     this.lastSaved = save
@@ -189,16 +198,41 @@ export class GameRoom extends Room<{ state: GameState }> {
   }
 
   /**
-   * Ván khôi phục: vào lại bằng đúng tên của một ghế đang mất kết nối (BR-CN10-06, tạm tới CN-11).
-   * Ván mới: ai cũng vào được như trước.
+   * Xác minh tài khoản rồi xét ghế (BR-CN11-01, BR-CN11-02). Ghế thật được chốt lại trong `onJoin`,
+   * trong hàng đợi, vì hai lần vào cùng lúc có thể cùng qua bước này.
    */
-  onAuth(client: Client, options?: { name?: string }) {
-    if (!this.restored) return true
-    const name = options?.name?.slice(0, 24) || 'Ẩn danh'
-    const seat = [...this.state.players.entries()].find(([, p]) => p.name === name)
-    if (!seat) throw new ServerError(4404, 'no-seat')
-    if ([...this.seats.values()].includes(seat[0])) throw new ServerError(4409, 'seat-taken')
-    return { seat: seat[0] }
+  async onAuth(_client: Client, options: Partial<JoinOptions> | undefined, context: AuthContext) {
+    let uid: string
+    try {
+      uid = (await GameRoom.verifier.verify(context.token, options?.name)).uid
+    } catch (err) {
+      if (err instanceof AuthError) throw new ServerError(JOIN_ERROR_CODES['auth-failed'], 'auth-failed')
+      throw err
+    }
+    this.rejectIfRefused(this.decide(uid))
+    return { uid }
+  }
+
+  private decide(uid: string): JoinDecision {
+    const connected = new Set([...this.state.players.entries()].filter(([, p]) => p.connected).map(([id]) => id))
+    return decideJoin({
+      phase: this.state.phase as GamePhase,
+      accounts: this.accounts,
+      connected,
+      seatCount: this.state.players.size,
+      uid,
+    })
+  }
+
+  private rejectIfRefused(d: JoinDecision) {
+    if (d.kind === 'reject') throw new ServerError(JOIN_ERROR_CODES[d.reason], d.reason)
+  }
+
+  /** Ván chưa kết thúc mà tài khoản có ghế, cho `GET /games/mine` (CN-11). */
+  gameOf(uid: string): { gameId: string; phase: 'order' | 'playing'; updatedAt: number } | undefined {
+    const phase = this.state.phase as GamePhase
+    if (phase === 'ended' || ![...this.accounts.values()].includes(uid)) return undefined
+    return { gameId: this.roomId, phase, updatedAt: this.lastActivity }
   }
 
   private seatOf(client: Client): string {
@@ -220,6 +254,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       bids: this.bids,
       afterDebt: this.afterDebt,
       rollAgainAfterDecision: this.rollAgainAfterDecision,
+      accounts: this.accounts,
     })
   }
 
@@ -228,6 +263,7 @@ export class GameRoom extends Room<{ state: GameState }> {
    * thì ván quay về bản đã lưu (BR-CN10-02, BR-CN10-03). Ván đang chọn thứ tự thì không lưu (BR-CN10-04).
    */
   private async commit(commandId: string, result: CommandResult): Promise<CommandResult> {
+    this.lastActivity = Date.now()
     if (this.state.phase === ('order' satisfies GamePhase)) {
       this.broadcastPatch()
       return result
@@ -266,6 +302,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.bids = new Map(Object.entries(save.bids))
     this.afterDebt = save.afterDebt
     this.rollAgainAfterDecision = save.rollAgainAfterDecision
+    this.accounts = new Map(Object.entries(save.accounts))
 
     const now = Date.now()
     const left = (deadline: number, full: number) => (fresh ? full : Math.max(deadline - now, 1000))
@@ -428,8 +465,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.state.turnStep = 'roll' satisfies TurnStep
     this.state.phase = 'playing' satisfies GamePhase
     this.deck = newDeck(Math.random)
-    // Ván đã bắt đầu: người mới vào sẽ sang phòng khác (CN-20 thay bằng phòng chờ).
-    void this.lock()
+    // Không khoá phòng: người đã có ghế vẫn vào lại bằng link mời; người mới bị `decideJoin` từ chối (CN-11).
   }
 
   // ---------- Lượt (CN-02) ----------
@@ -1119,18 +1155,26 @@ export class GameRoom extends Room<{ state: GameState }> {
     client.send(COMMAND_RESULT, result)
   }
 
-  onJoin(client: Client, options?: { name?: string }) {
-    return this.enqueue(() => {
-      if (this.restored) {
-        const seat = (client.auth as { seat: string }).seat
-        this.seats.set(client.sessionId, seat)
-        const player = this.state.players.get(seat)
-        if (player) player.connected = true
-        client.send(SEAT, { seat } satisfies SeatMessage)
-        this.broadcastPatch()
+  /**
+   * Chốt ghế trong hàng đợi (BR-CN11-02): ghế cũ của tài khoản thì chuyển sang kết nối mới
+   * (huỷ lượt giữ 90 giây nếu có), chưa có thì tạo ghế mới. Bị từ chối thì ném lỗi cho trang.
+   */
+  async onJoin(client: Client, options?: Partial<JoinOptions>) {
+    let refused: unknown
+    await this.enqueue(() => {
+      const uid = (client.auth as { uid: string }).uid
+      const d = this.decide(uid)
+      if (d.kind === 'reject') {
+        refused = new ServerError(JOIN_ERROR_CODES[d.reason], d.reason)
+        return
+      }
+      this.lastActivity = Date.now()
+      if (d.kind === 'seat') {
+        this.takeSeat(client, d.seat)
         return
       }
       this.seats.set(client.sessionId, client.sessionId)
+      this.accounts.set(client.sessionId, uid)
       // Vào lúc nhóm bằng tổng đang tung lại thì cũng tung cùng nhóm đó.
       const tieRunning = [...this.state.players.values()].some((p) => p.mustReroll)
       this.state.players.set(
@@ -1153,12 +1197,29 @@ export class GameRoom extends Room<{ state: GameState }> {
       client.send(SEAT, { seat: client.sessionId } satisfies SeatMessage)
       this.broadcastPatch()
     })
+    if (refused) throw refused
+  }
+
+  /** Giao ghế cũ cho kết nối mới của đúng tài khoản; kết nối cũ (nếu còn được giữ) bị bỏ. */
+  private takeSeat(client: Client, seat: string) {
+    for (const [session, s] of this.seats) if (s === seat) this.seats.delete(session)
+    const hold = this.holds.get(seat)
+    this.holds.delete(seat)
+    hold?.reject(new Error('seat-reclaimed'))
+    this.seats.set(client.sessionId, seat)
+    const player = this.state.players.get(seat)
+    if (player) player.connected = true
+    client.send(SEAT, { seat } satisfies SeatMessage)
+    this.broadcastPatch()
   }
 
   onDrop(client: Client) {
-    this.allowReconnection(client, RECONNECT_SECONDS)
+    const seat = this.seatOf(client)
+    const hold = this.allowReconnection(client, RECONNECT_SECONDS)
+    this.holds.set(seat, hold)
     void this.enqueue(() => {
-      const player = this.state.players.get(this.seatOf(client))
+      if (this.seats.get(client.sessionId) !== seat) return
+      const player = this.state.players.get(seat)
       if (player) player.connected = false
       this.broadcastPatch()
     })
@@ -1166,21 +1227,28 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   onReconnect(client: Client) {
     void this.enqueue(() => {
-      const player = this.state.players.get(this.seatOf(client))
+      const seat = this.seats.get(client.sessionId)
+      if (seat === undefined) return
+      this.holds.delete(seat)
+      const player = this.state.players.get(seat)
       if (player) player.connected = true
       // Tải lại trang khi ghế còn giữ: trang mới cần biết lại mã ghế (CN-10).
-      client.send(SEAT, { seat: this.seatOf(client) } satisfies SeatMessage)
+      client.send(SEAT, { seat } satisfies SeatMessage)
       this.broadcastPatch()
     })
   }
 
   onLeave(client: Client) {
     return this.enqueue(() => {
-      const seat = this.seatOf(client)
+      // Ghế đã sang kết nối mới của cùng tài khoản thì kết nối cũ rời không đổi gì (CN-11).
+      const seat = this.seats.get(client.sessionId)
+      if (seat === undefined) return
       this.seats.delete(client.sessionId)
+      if (this.holds.get(seat)) this.holds.delete(seat)
       if (this.state.phase === 'order') {
         // Đang chọn thứ tự: bỏ ghế để ván không treo, rồi kiểm lại điều kiện chốt.
         this.state.players.delete(seat)
+        this.accounts.delete(seat)
         this.settleOrder()
         this.state.stateVersion++
       } else {
