@@ -1,4 +1,4 @@
-import { expect, type Browser, type Locator, type Page } from '@playwright/test'
+import { expect, type Browser, type BrowserContextOptions, type Locator, type Page } from '@playwright/test'
 
 /** Bấm nút nếu đang có và đang bật; nút biến mất giữa chừng (state vừa đổi) thì bỏ qua. */
 export async function clickIfEnabled(button: Locator) {
@@ -18,9 +18,13 @@ export async function createRoom(page: Page, name: string): Promise<string> {
 }
 
 /** Hai trang (mặc định Kinh và Muc) cùng phòng (Muc vào bằng link mời), đã kết nối, thấy đủ 2 người. */
-export async function openTwoPlayers(browser: Browser, names: [string, string] = ['Kinh', 'Muc']): Promise<{ a: Page; b: Page }> {
-  const a = await (await browser.newContext()).newPage()
-  const b = await (await browser.newContext()).newPage()
+export async function openTwoPlayers(
+  browser: Browser,
+  names: [string, string] = ['Kinh', 'Muc'],
+  options: BrowserContextOptions = {},
+): Promise<{ a: Page; b: Page }> {
+  const a = await (await browser.newContext(options)).newPage()
+  const b = await (await browser.newContext(options)).newPage()
   const invite = await createRoom(a, names[0])
   await b.goto(`${invite}&name=${names[1]}`)
   await expect(b.getByTestId('status')).toHaveText('Đã kết nối')

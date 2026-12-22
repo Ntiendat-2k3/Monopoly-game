@@ -23,17 +23,17 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Quân ở ô 05; quân khác ở ô 20 | Tung 3 + 4; tung 2 + 3 | Đi qua 06, 07, 08, 09, 10, 11, 12; quân kia đi qua 21, 22, 23, 00, 01 | YC-37, BR-13 | E2E | |
-| AC-02 | Chính | Quân ở ô 20; quân ở ô 04 vừa ra đôi hai lần | Tung 1 + 1; tung đôi lần ba 5 + 5 | Lần đầu đi qua 21, 22 rồi chuyển thẳng tới 09; lần sau chuyển thẳng tới 09, không đi ô nào | YC-37, BR-13 | E2E | |
-| AC-03 | Chính | Máy chủ gửi một mặt từ 1 tới 6 | Xúc xắc dừng | Đúng mặt đó ngửa lên; hai mặt đối nhau cộng lại bằng 7 | YC-37, BR-13 | E2E | |
-| AC-04 | Chính | Lần tung trước là 1 + 2 | Tung lại ra đúng 1 + 2: khi đi, khi thử thoát Mất tín hiệu, khi chọn người đi trước | Vẫn nhận ra là một lần tung mới. Vào lại ván, sang ván mới hay nối lại sau khi lỡ nhiều lệnh thì không diễn lại | YC-37 | E2E | |
-| AC-05 | Chính | Đang trong ván | Tung và đi; mua hoặc trúng đấu giá; thu thuê; phá sản hoặc rời ván; có người thắng | Có đúng các tiếng `roll`, `step` mỗi ô, `buy`, `rent`, `bankrupt`, `win`; tiếng thu thuê phát sau khi quân tới nơi | YC-38, Q-18 | E2E | |
-| AC-06 | Trạng thái | Đang nhìn bàn | Tung ra 12 | Xúc xắc lăn 0,8 giây rồi quân đi 0,16 giây mỗi ô; quân dừng đúng ô máy chủ gửi; xong thì bàn ngừng vẽ | YC-37 | Không (Demo) | |
-| AC-07 | Trạng thái | Quân đang đi | Bấm Mua hay Kết thúc lượt; người kia tung tiếp | Lệnh gửi được ngay; lần tung mới thì quân trước về đích ngay, xúc xắc lăn lần mới | BR-12 | Không (Demo) | |
-| AC-08 | Trạng thái | Bật giảm chuyển động | Tung | Xúc xắc hiện mặt, quân ở ô đích ngay; vẫn có tiếng tung, không có tiếng từng ô | BR-10 | Không (Demo) | |
-| AC-09 | Trạng thái | Nút Âm thanh đang bật (mặc định) | Bấm tắt, tải lại trang, tung | Không có tiếng; nút vẫn ở trạng thái tắt | YC-38, Q-18 | Không (Demo) | |
-| AC-10 | Ngoại lệ | Trình duyệt chặn âm thanh khi chưa chạm trang, hoặc không có Web Audio | Có việc cần phát tiếng | Không báo lỗi, ván chơi bình thường | BR-12 | Không (Demo) | |
-| AC-11 | Trạng thái | Tab đang ẩn | Người kia tung, rồi mở lại tab | Tab ẩn không phát tiếng; mở lại thấy ngay quân ở ô đích | YC-37 | Không (Demo) | |
+| AC-01 | Chính | Quân ở ô 05; quân khác ở ô 20 | Tung 3 + 4; tung 2 + 3 | Đi qua 06, 07, 08, 09, 10, 11, 12; quân kia đi qua 21, 22, 23, 00, 01 | YC-37, BR-13 | E2E | Pass (22-12-2026) |
+| AC-02 | Chính | Quân ở ô 20; quân ở ô 04 vừa ra đôi hai lần | Tung 1 + 1; tung đôi lần ba 5 + 5 | Lần đầu đi qua 21, 22 rồi chuyển thẳng tới 09; lần sau chuyển thẳng tới 09, không đi ô nào | YC-37, BR-13 | E2E | Pass (22-12-2026) |
+| AC-03 | Chính | Máy chủ gửi một mặt từ 1 tới 6 | Xúc xắc dừng | Đúng mặt đó ngửa lên; hai mặt đối nhau cộng lại bằng 7 | YC-37, BR-13 | E2E | Pass (22-12-2026) |
+| AC-04 | Chính | Lần tung trước là 1 + 2 | Tung lại ra đúng 1 + 2: khi đi, khi thử thoát Mất tín hiệu, khi chọn người đi trước | Vẫn nhận ra là một lần tung mới. Vào lại ván, sang ván mới hay nối lại sau khi lỡ nhiều lệnh thì không diễn lại | YC-37 | E2E | Pass (22-12-2026) |
+| AC-05 | Chính | Đang trong ván | Tung và đi; mua hoặc trúng đấu giá; thu thuê; phá sản hoặc rời ván; có người thắng | Có đúng các tiếng `roll`, `step` mỗi ô, `buy`, `rent`, `bankrupt`, `win`; tiếng thu thuê phát sau khi quân tới nơi | YC-38, Q-18 | E2E | Pass (22-12-2026) |
+| AC-06 | Trạng thái | Đang nhìn bàn | Tung ra 12 | Xúc xắc lăn 0,8 giây rồi quân đi 0,16 giây mỗi ô; quân dừng đúng ô máy chủ gửi; xong thì bàn ngừng vẽ | YC-37 | Không (Demo) | Pass (22-12-2026) |
+| AC-07 | Trạng thái | Quân đang đi | Bấm Mua hay Kết thúc lượt; người kia tung tiếp | Lệnh gửi được ngay; lần tung mới thì quân trước về đích ngay, xúc xắc lăn lần mới | BR-12 | Không (Demo) | Pass (22-12-2026) |
+| AC-08 | Trạng thái | Bật giảm chuyển động | Tung | Xúc xắc hiện mặt, quân ở ô đích ngay; vẫn có tiếng tung, không có tiếng từng ô | BR-10 | Không (Demo) | Pass (22-12-2026) |
+| AC-09 | Trạng thái | Nút Âm thanh đang bật (mặc định) | Bấm tắt, tải lại trang, tung | Không có tiếng; nút vẫn ở trạng thái tắt | YC-38, Q-18 | Không (Demo) | Pass (22-12-2026) |
+| AC-10 | Ngoại lệ | Trình duyệt chặn âm thanh khi chưa chạm trang, hoặc không có Web Audio | Có việc cần phát tiếng | Không báo lỗi, ván chơi bình thường | BR-12 | Không (Demo) | Pass (22-12-2026) |
+| AC-11 | Trạng thái | Tab đang ẩn | Người kia tung, rồi mở lại tab | Tab ẩn không phát tiếng; mở lại thấy ngay quân ở ô đích | YC-37 | Không (Demo) | Pass (22-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN19-01**: Chữ, số và nút theo trạng thái máy chủ ngay lập tức; hoạt ảnh chỉ diễn ra trên bàn 3D. (nguồn: BR-12)

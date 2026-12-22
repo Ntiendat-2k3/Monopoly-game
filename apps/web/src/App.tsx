@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import { OrthographicCamera } from '@react-three/drei'
 import {
@@ -26,7 +26,8 @@ import {
 import type { GameSnapshot, TradeSideCommand } from '@benden/protocol'
 import { Vector3 } from 'three'
 import { Board } from './board/Board'
-import { tokenPlacement } from './board/layout'
+import { Dice, type Playing } from './board/Dice'
+import { compare, cues } from './board/motion'
 import type { Levels } from './board/placement'
 import { Tokens } from './board/Tokens'
 import { Owners } from './board/Owners'
@@ -34,7 +35,8 @@ import { View } from './board/View'
 import { LabelLayer, LabelTracker } from './board/Labels'
 import { LogPanel } from './LogPanel'
 import { TilePanel } from './TilePanel'
-import { useReduceMotion } from './settings'
+import { useReduceMotion, useSound } from './settings'
+import { play, silence } from './sound'
 import { useGame, type GameTarget } from './net/useGame'
 import { displayName, useSession } from './net/auth'
 import { Badge } from './characters'
@@ -109,6 +111,26 @@ function Invalidate({ deps }: { deps: unknown }) {
   const invalidate = useThree((s) => s.invalidate)
   useEffect(() => invalidate(), [deps, invalidate])
   return null
+}
+
+/** Diễn lại việc máy chủ vừa chốt (CN-19): trả lần tung đang diễn trên bàn, và phát tiếng. */
+function usePlayback(snapshot: GameSnapshot | null, reduced: boolean, sound: boolean) {
+  const playing = useRef<Playing | null>(null)
+  const last = useRef<GameSnapshot | null>(null)
+  useLayoutEffect(() => {
+    const prev = last.current
+    last.current = snapshot
+    if (!snapshot) return
+    const change = compare(prev, snapshot)
+    if (change === 'same') return
+    if (change === 'missed' || !prev) {
+      playing.current = null
+      return
+    }
+    if (change.roll) playing.current = reduced ? null : { ...change.roll, start: performance.now() }
+    if (sound) play(cues(prev, snapshot, change.roll, reduced))
+  }, [snapshot, reduced, sound])
+  return playing
 }
 
 /** Chữ cạnh tên khi đang chọn người đi trước. */
@@ -727,6 +749,7 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
   const [fitKey, setFitKey] = useState(0)
   const [compact, setCompact] = useState(false)
   const [reduced, setReduced] = useReduceMotion()
+  const [sound, setSound] = useSound()
   const labels = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
   // Chạm ô trên bàn thì thông tin ô phải hiện ra: rời thẻ Nhật ký và cuộn về đầu.
@@ -738,6 +761,7 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
   const onZoom = useCallback((zoom: number) => setCompact(zoom < COMPACT_ZOOM), [])
   const { status, snapshot, sessionId, lastResult, joinError, moved, roomId, leave, pickCharacter, setReady, newGame, requestPause, requestRemove, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, bid, passBid, build, payJail, playCard, mortgage, unmortgage, sellBuilding, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
     useGame(target, name)
+  const playing3d = usePlayback(snapshot, reduced, sound)
   const lots = BOARD.filter((t) => t.kind === 'lot')
   const connected = status === 'online'
   const paused = !!snapshot?.pause.reason
@@ -765,10 +789,9 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
   const ownerBadge = Object.fromEntries(
     Object.entries(snapshot?.owners ?? {}).map(([tile, owner]) => [Number(tile), snapshot?.players[owner]?.character ?? '']),
   )
-  const tokens = Object.values(snapshot?.players ?? {}).map((p, i) => {
-    const at = tokenPlacement(p.position, i)
-    return new Vector3(at.x, 0.15, at.z)
-  })
+  // Chỗ quân đang đứng do `Tokens` ghi mỗi khung vẽ, cả lúc đang đi.
+  const seatCount = Object.keys(snapshot?.players ?? {}).length
+  const tokens = useMemo(() => Array.from({ length: seatCount }, () => new Vector3()), [seatCount])
   // Chỉ tô ô bấm Xây được ngay lúc này (YC-30); máy chủ vẫn kiểm lại.
   const buildable =
     snapshot && sessionId && myTurn && online && !tradePending && (snapshot.turnStep === 'roll' || snapshot.turnStep === 'end')
@@ -838,7 +861,8 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
             />
           </Suspense>
           {snapshot && <Owners snapshot={snapshot} />}
-          {snapshot && <Tokens snapshot={snapshot} />}
+          {snapshot && <Tokens snapshot={snapshot} playing={playing3d} points={tokens} />}
+          {snapshot && <Dice values={snapshot.lastRoll} playing={playing3d} />}
           <Invalidate deps={snapshot} />
           <LabelTracker layer={labels} />
           <View fitKey={fitKey} reduced={reduced} onZoom={onZoom} />
@@ -850,6 +874,16 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
           </button>
           <button aria-pressed={reduced} onClick={() => setReduced(!reduced)} data-testid="reduce-motion">
             Giảm chuyển động
+          </button>
+          <button
+            aria-pressed={sound}
+            onClick={() => {
+              if (sound) silence()
+              setSound(!sound)
+            }}
+            data-testid="sound"
+          >
+            Âm thanh
           </button>
         </div>
       </div>

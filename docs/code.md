@@ -1,6 +1,6 @@
 # Cấu trúc code: Bến Đèn 3D · Cypherpunk
 
-> Cập nhật: 22-12-2026 (CN-18). Ai thêm module thì sửa file này trong cùng nhánh.
+> Cập nhật: 22-12-2026 (CN-19). Ai thêm module thì sửa file này trong cùng nhánh.
 
 <!--
 `/qt-code-md` viết lại phần ngoài khối tay khi làm mới.
@@ -14,11 +14,12 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 ├── apps/
 │   ├── web/                       @benden/web: Vite, React 19, R3F 9, three r187
 │   │   ├── src/App.tsx            chọn màn (đăng nhập, màn đầu, bàn), bố cục trang, bảng người chơi, nút tung, bảng mua, khung đấu giá, danh sách "Xem thử nhà"
-│   │   ├── src/board/             cảnh 3D: layout.ts (toạ độ ô, nhãn, quân, màu khu, khe nhà), placement.ts (cấp lô → chỗ đứng công trình), Buildings.tsx (nhà, khách sạn vẽ gộp, hiệu ứng), Scenery.tsx (mô hình ô, bến cảng), fade.ts (làm mờ khi che quân), Fallback.tsx (khối thay khi tải lỗi), Board.tsx (ô, dải màu, viền chọn), Labels.tsx (nhãn ô HTML), View.tsx (góc nhìn, vừa khung), Tokens.tsx (quân cờ), Owners.tsx (vạch chủ lô)
+│   │   ├── src/board/             cảnh 3D: layout.ts (toạ độ ô, nhãn, quân, màu khu, khe nhà), placement.ts (cấp lô → chỗ đứng công trình), Buildings.tsx (nhà, khách sạn vẽ gộp, hiệu ứng), Scenery.tsx (mô hình ô, bến cảng), fade.ts (làm mờ khi che quân), Fallback.tsx (khối thay khi tải lỗi), Board.tsx (ô, dải màu, viền chọn), Labels.tsx (nhãn ô HTML), View.tsx (góc nhìn, vừa khung), Tokens.tsx (quân cờ, đi từng ô), Dice.tsx (xúc xắc), motion.ts (so hai trạng thái ra lần tung, đường đi, tiếng cần phát), Owners.tsx (vạch chủ lô)
 │   │   ├── src/Home.tsx           màn đăng nhập, màn đầu (Chơi tiếp, Tạo phòng mới), chữ lỗi vào phòng
 │   │   ├── src/TilePanel.tsx      thông tin ô đang chọn, danh sách chọn ô
 │   │   ├── src/LogPanel.tsx       nhật ký tiền
-│   │   ├── src/settings.ts        tùy chọn trên máy này (giảm chuyển động)
+│   │   ├── src/settings.ts        tùy chọn trên máy này (giảm chuyển động, âm thanh)
+│   │   ├── src/sound.ts           tiếng hiệu ứng tổng hợp bằng Web Audio, không có file âm thanh
 │   │   ├── src/Pause.tsx          dải tạm dừng, phiếu, Lưu và tạm dừng, Bỏ cuộc
 │   │   ├── src/Lobby.tsx          phòng chờ: ghế, chọn nhân vật, Sẵn sàng
 │   │   ├── src/characters.tsx     màu, hình, huy hiệu của bốn nhân vật
@@ -88,8 +89,9 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `apps/server/src/save.ts`, `store.ts`, `schema.sql` | CN-10 | Bản lưu cả ván, kho PostgreSQL, bảng `games`, `commands` |
 | `apps/web/src/App.tsx` | CN-01, CN-02, CN-03, CN-04, CN-11, CN-16 | Danh sách "Xem thử nhà" là công cụ thử của CN-16, chỉ đổi trên máy mình |
 | `apps/server/src/env.ts`, `railway.json`, `vercel.json` | CN-21 | Kiểm biến bản thật, cấu hình triển khai |
-| `apps/web/src/board/` | CN-01, CN-03, CN-16, CN-18 | Khe nhà và GLB công trình thuộc CN-16; `Scenery.tsx` thuộc CN-18; `Owners.tsx` (CN-03) sẽ thay bằng huy hiệu ở CN-14 |
-| `apps/web/e2e/` | CN-01 → CN-06 | `helpers.ts` (mở hai trang, chọn thứ tự), `two-players.spec.ts`, `auction.spec.ts`, `rent.spec.ts`; `buildings.spec.ts` (CN-16), `scenery.spec.ts` (CN-18) không mở trình duyệt, đọc GLB qua `glb.ts` |
+| `apps/web/src/sound.ts` | CN-19 | Thêm tiếng mới: thêm vào `Sound` ở `motion.ts`, rồi vào `schedule` |
+| `apps/web/src/board/` | CN-01, CN-03, CN-16, CN-18, CN-19 | Khe nhà và GLB công trình thuộc CN-16; `Scenery.tsx` thuộc CN-18; `Owners.tsx` (CN-03) sẽ thay bằng huy hiệu ở CN-14 |
+| `apps/web/e2e/` | CN-01 → CN-06 | `helpers.ts` (mở hai trang, chọn thứ tự), `two-players.spec.ts`, `auction.spec.ts`, `rent.spec.ts`; `buildings.spec.ts` (CN-16), `scenery.spec.ts` (CN-18) không mở trình duyệt, đọc GLB qua `glb.ts`; `motion.spec.ts` (CN-19) cũng không mở trình duyệt |
 | `art/`, `apps/web/src/assets/models/` | CN-16, CN-18 | |
 | `scripts/quy-trinh/`, `.claude/quy-trinh/`, `.claude/skills/qt-*` | (chưa có CN) | Công cụ quy trình, không phải tính năng game |
 
