@@ -1,9 +1,10 @@
 import { Clone, Html, useGLTF } from '@react-three/drei'
 import { BOARD, HOTEL_LEVEL } from '@benden/rules'
+// `?url`: Vite gắn mã băm nội dung vào tên file khi build, trình duyệt lưu lâu mà vẫn nhận bản mới (CN-21).
+import HOTEL_URL from '../assets/models/cypherpunk/KhachSan.glb?url'
+import NODE_URL from '../assets/models/cypherpunk/NhaPho.glb?url'
 import { DISTRICT_COLOR, HOUSE_SLOT_WIDTH, STRIP_OFFSET, tilePlacement } from './layout'
 
-const NODE_URL = '/models/cypherpunk/NhaPho.glb'
-const HOTEL_URL = '/models/cypherpunk/KhachSan.glb'
 useGLTF.preload(NODE_URL)
 useGLTF.preload(HOTEL_URL)
 

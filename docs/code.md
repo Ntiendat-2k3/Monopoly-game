@@ -18,7 +18,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 │   │   ├── src/Home.tsx           màn đăng nhập, màn đầu (Chơi tiếp, Tạo phòng mới), chữ lỗi vào phòng
 │   │   ├── src/net/auth.ts        phiên Supabase, chế độ thử theo `?name=`
 │   │   ├── src/net/useGame.ts     kết nối Colyseus, tạo / vào phòng theo mã, nối lại, gửi lệnh
-│   │   ├── public/models/         GLB dùng trong game (cypherpunk/NhaPho.glb, KhachSan.glb)
+│   │   ├── src/assets/models/     GLB dùng trong game, nạp bằng `?url` (cypherpunk/NhaPho.glb, KhachSan.glb)
 │   │   ├── e2e/                   Playwright, 2 người chơi
 │   │   └── playwright.config.ts   tự bật server và web, dùng Edge
 │   └── server/                    @benden/server: Colyseus 0.18
@@ -73,7 +73,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `apps/web/src/App.tsx` | CN-01, CN-02, CN-03, CN-04, CN-11, CN-16 | Danh sách "Xem thử nhà" là công cụ thử của CN-16, chỉ đổi trên máy mình |
 | `apps/web/src/board/` | CN-01, CN-03, CN-16 | Khe nhà và GLB thuộc CN-16; `Owners.tsx` (CN-03) sẽ thay bằng huy hiệu ở CN-14 |
 | `apps/web/e2e/` | CN-01 → CN-06 | `helpers.ts` (mở hai trang, chọn thứ tự), `two-players.spec.ts`, `auction.spec.ts`, `rent.spec.ts` |
-| `art/`, `apps/web/public/models/` | CN-16 | |
+| `art/`, `apps/web/src/assets/models/` | CN-16 | |
 | `scripts/quy-trinh/`, `.claude/quy-trinh/`, `.claude/skills/qt-*` | (chưa có CN) | Công cụ quy trình, không phải tính năng game |
 
 ## 3. Quy ước đặt file
@@ -87,7 +87,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | Hằng số bố cục bàn | `apps/web/src/board/layout.ts` | `HOUSE_SLOT_WIDTH` |
 | Kết nối mạng phía web | `apps/web/src/net/` | `useGame.ts` |
 | E2E | `apps/web/e2e/<luồng>.spec.ts`, Playwright | `two-players.spec.ts` |
-| GLB | `apps/web/public/models/<bộ>/<Tên>.glb` | `cypherpunk/NhaPho.glb` |
+| GLB | `apps/web/src/assets/models/<bộ>/<Tên>.glb` | `cypherpunk/NhaPho.glb` |
 | Spec, plan | `docs/chuc-nang/CN-xx-<slug>/` | |
 | Tên test làn Vừa, Lớn | Chứa `CN-xx/AC-yy` | `it('CN-02/AC-01: qua ô 00 nhận 200 CR', …)` |
 
@@ -127,7 +127,7 @@ Sửa một thứ ở đây thì nhiều module bị ảnh hưởng: việc ch�
 | State schema `PlayerState`, `AuctionState`, `AuctionResultState`, `RentState`, `BankState`, `SignalState`, `CardState`, `FeeState`, `GameState` | `apps/server/src/state.ts` | contract: web đọc qua đồng bộ Colyseus |
 | `BOARD` (kèm giá, thuê, thuê theo cấp), hằng số công trình, `BUILD_COST`, luật lượt, đấu giá, thuê, xây | `packages/rules/src/board.ts`, `turn.ts`, `auction.ts`, `rent.ts`, `build.ts` | server (`takeRoll`, `START_CREDITS`), `App.tsx`, `Board.tsx`, `layout.ts` |
 | `tilePlacement` | `apps/web/src/board/layout.ts` | `Board.tsx`, `Tokens.tsx`, `Owners.tsx` |
-| Quy ước mô hình (đế, gốc, trục, 3 vật liệu) | `art/`, `apps/web/public/models/` | contract: Blender xuất, `Board.tsx` nạp và thu theo hệ số |
+| Quy ước mô hình (đế, gốc, trục, 3 vật liệu) | `art/`, `apps/web/src/assets/models/` | contract: Blender xuất, `Board.tsx` nạp và thu theo hệ số |
 | `data-testid` | `apps/web/src/App.tsx` | contract: e2e đọc |
 | `SaveData`, bảng `games`, `commands` | `apps/server/src/save.ts`, `schema.sql` | contract: ván đã lưu; đổi cấu trúc thì tăng `SAVE_VERSION` (bản cũ không khôi phục) |
 
@@ -269,7 +269,7 @@ Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`
 - Gốc giữa đáy, Y lên, mặt tiền +Z (−Y trong Blender). Đế chuẩn 2,40 × 2,04. Trong game nhà thu theo `0,22 / 2,4`, khách sạn theo 0,34.
 - Ba vật liệu chung `Palette` (màu đỉnh), `Signal` (xanh, phát sáng), `Pulse` (hồng, phát sáng). Không texture ngoài.
 - Ngân sách: NODE ≤ 1.200 tam giác, HOTEL ≤ 5.000. Bàn đầy 32 nhà + 12 khách sạn ≈ 100.000 tam giác, ~30 lệnh vẽ với InstancedMesh.
-- Quy trình: ảnh mẫu 3 góc → Tripo hoặc Meshy → Blender MCP (đưa về đế chuẩn, giảm mặt, gán 3 vật liệu) → `art/export/` → nén Meshopt → `apps/web/public/models/` → thử ở 64 px, xoay bốn hướng.
+- Quy trình: ảnh mẫu 3 góc → Tripo hoặc Meshy → Blender MCP (đưa về đế chuẩn, giảm mặt, gán 3 vật liệu) → `art/export/` → nén Meshopt → `apps/web/src/assets/models/` → thử ở 64 px, xoay bốn hướng.
 - Không ghi đè file trong `art/source`; mỗi lần chỉnh sao chép collection ra bản mới.
 - Đang thấy: `KhachSan.glb` ở hệ số 0,34 tràn sang ô cạnh và che nhãn; `NhaPho.glb` (3.356 tam giác) quá chi tiết cho khe 0,22.
 

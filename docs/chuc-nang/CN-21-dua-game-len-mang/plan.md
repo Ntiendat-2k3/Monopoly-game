@@ -71,10 +71,10 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi tr
 - Sửa: `apps/web/src/vite-env.d.ts` nếu cần khai báo kiểu `*.glb?url` (Vite đã có cho `?url` qua `vite/client`)
 - Sửa: `docs/code.md` (đường dẫn GLB trong web) ở P3.2
 
-- [ ] **Bước 1: Viết code.** Theo Files; giữ tên `NhaPho.glb`, `KhachSan.glb`.
-- [ ] **Bước 2: Typecheck, build.** `pnpm typecheck`; `VITE_SERVER_URL=https://x pnpm --filter @benden/web build` → `dist/assets/NhaPho-<băm>.glb`, `KhachSan-<băm>.glb`; `pnpm --filter @benden/web build` không có biến → lỗi "Thiếu VITE_SERVER_URL khi build bản thật".
-- [ ] **Bước 3: E2E.** `pnpm --filter @benden/web e2e`: 6 PASS (bàn vẫn nạp được nhà).
-- [ ] **Bước 4: Commit.** `CN-21 P2.1: build bản thật cần VITE_SERVER_URL, GLB có mã băm`.
+- [x] **Bước 1: Viết code.** Theo Files; giữ tên `NhaPho.glb`, `KhachSan.glb`.
+- [x] **Bước 2: Typecheck, build.** `pnpm typecheck`; `VITE_SERVER_URL=https://x pnpm --filter @benden/web build` → `dist/assets/NhaPho-<băm>.glb`, `KhachSan-<băm>.glb`; `pnpm --filter @benden/web build` không có biến → lỗi "Thiếu VITE_SERVER_URL khi build bản thật".
+- [x] **Bước 3: E2E.** `pnpm --filter @benden/web e2e`: 6 PASS (bàn vẫn nạp được nhà).
+- [x] **Bước 4: Commit.** `CN-21 P2.1: build bản thật cần VITE_SERVER_URL, GLB có mã băm`.
 
 ### Task P2.2: `railway.json`, `vercel.json`
 **Phủ:** —
