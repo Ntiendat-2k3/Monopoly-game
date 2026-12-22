@@ -65,9 +65,9 @@ Chế độ Demo: kiểm bằng lần chạy thử nhiều client với PostgreS
 **Interfaces:**
 - Tạo ra: `PauseSnapshot`, `VoteSnapshot`, `PlayerSnapshot.absent`, `BankruptSnapshot.reason`, `SEAT_MOVED_CODE = 4409`; `readableSave(version: number): boolean`; `decideJoin` không nhận `connected`.
 
-- [ ] **Bước 1: Viết code.**
-- [ ] **Bước 2: Viết test** AC-03, AC-21.
-- [ ] **Bước 3: Chạy.** `pnpm --filter @benden/server exec vitest run` → PASS.
+- [x] **Bước 1: Viết code.**
+- [x] **Bước 2: Viết test** AC-03, AC-21.
+- [x] **Bước 3: Chạy.** `pnpm --filter @benden/server exec vitest run` → PASS.
 
 ### Task P2.2: `GameRoom`: vắng, chuyển ghế, phiếu, bỏ cuộc
 **Phủ:** —
@@ -75,11 +75,11 @@ Chế độ Demo: kiểm bằng lần chạy thử nhiều client với PostgreS
 **Files:**
 - Sửa: `apps/server/src/GameRoom.ts`
 
-- [ ] **Bước 1: Viết code** theo mục 7 của spec.
-- [ ] **Bước 2: Chạy thử hai, ba client với PostgreSQL**: script tạm đi qua AC-07 → AC-20, không commit.
-- [ ] **Bước 3: Commit** P2.1 và P2.2.
+- [x] **Bước 1: Viết code** theo mục 7 của spec.
+- [x] **Bước 2: Chạy thử hai, ba client với PostgreSQL**: script tạm đi qua AC-07 → AC-20, không commit.
+- [x] **Bước 3: Commit** P2.1 và P2.2.
 
-- [ ] **Cuối phase:** `pnpm typecheck`, `pnpm build`.
+- [x] **Cuối phase:** `pnpm typecheck`, `pnpm build`.
 
 ## Phase 3 · Giao diện
 

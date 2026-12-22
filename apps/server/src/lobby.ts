@@ -18,6 +18,7 @@ export function newPlayer(p: { name: string; character: string; connected: boole
     signalTries: 0,
     cards: new ArraySchema<string>(),
     bankrupt: false,
+    absent: false,
   })
 }
 

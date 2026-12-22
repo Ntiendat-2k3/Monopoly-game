@@ -11,6 +11,10 @@ import {
   MIN_BID,
   MIN_PLAYERS,
   canStart,
+  canRemove,
+  pauseAfter,
+  voteResult,
+  type PauseReason,
   checkPick,
   firstFree,
   auctionPriority,
@@ -54,6 +58,7 @@ import {
   COMMAND_RESULT,
   SEAT,
   JOIN_ERROR_CODES,
+  SEAT_MOVED_CODE,
   type JoinOptions,
   type SeatMessage,
   type Command,
@@ -66,8 +71,16 @@ import {
 const RECONNECT_SECONDS = 90
 /** Số mã lệnh đã xử lý được nhớ để trả lại kết quả cũ khi gửi lặp. */
 const COMMAND_MEMORY = 500
+/** Đồng hồ đấu giá, giao dịch chạy lại sau khi tạm dừng còn ít nhất chừng này (CN-12, AC-10). */
+const MIN_RESUME_MS = 5000
+/** Ghi lỗi thì ván quay về bản cũ; chừng này sau xét lại ai đang vắng (CN-12). */
+const RECONCILE_MS = 5000
+/** Lệnh vẫn nhận khi ván tạm dừng (BR-CN12-03). */
+const PAUSE_COMMANDS: ReadonlySet<Command['type']> = new Set(['requestPause', 'requestRemove', 'answerVote', 'resume', 'surrender'])
 
 /** Lệnh chỉ mang các trường của CommandBase. */
+type RequestRemoveCommand = Extract<Command, { type: 'requestRemove' }>
+type AnswerVoteCommand = Extract<Command, { type: 'answerVote' }>
 type BaseCommandType = 'newGame' | 'orderRoll' | 'roll' | 'endTurn' | 'buy' | 'decline'
 type BaseCommand = Extract<Command, { type: BaseCommandType }>
 type PickCharacterCommand = Extract<Command, { type: 'pickCharacter' }>
@@ -152,6 +165,16 @@ function isTradeId(x: unknown, type: TradeIdCommand['type']): x is TradeIdComman
   return hasBase(x, type) && typeof id === 'string' && id.length > 0 && id.length <= 64
 }
 
+function isRequestRemove(x: unknown): x is RequestRemoveCommand {
+  const seat = (x as Partial<RequestRemoveCommand>).seat
+  return hasBase(x, 'requestRemove') && typeof seat === 'string' && seat.length > 0 && seat.length <= 64
+}
+
+function isAnswerVote(x: unknown): x is AnswerVoteCommand {
+  const c = x as Partial<AnswerVoteCommand>
+  return hasBase(x, 'answerVote') && typeof c.voteId === 'string' && c.voteId.length <= 64 && typeof c.agree === 'boolean'
+}
+
 function rollDie(): number {
   return 1 + Math.floor(Math.random() * 6)
 }
@@ -161,7 +184,8 @@ function rollDie(): number {
  * Luật nằm trong @benden/rules; phòng tạo xúc xắc, giữ giá kín, hẹn giờ và giữ state.
  */
 export class GameRoom extends Room<{ state: GameState }> {
-  maxClients = 4
+  /** Nhiều hơn số ghế: chuyển thiết bị thì hai kết nối cùng có mặt trong chốc lát (CN-12). Giới hạn 4 ghế ở `decideJoin`. */
+  maxClients = 8
   state = newGameState()
 
   /** Kết quả của các lệnh đã xử lý, theo mã lệnh (BR-02). */
@@ -193,6 +217,10 @@ export class GameRoom extends Room<{ state: GameState }> {
   private accounts = new Map<string, string>()
   /** Ghế đang giữ 90 giây cho kết nối đã rớt; huỷ khi chủ ghế vào lại bằng kết nối mới (CN-11). */
   private holds = new Map<string, Deferred<Client>>()
+  /** Mất kết nối bao lâu thì ghế là vắng, mili giây (BR-CN12-01). */
+  static absentMs = RECONNECT_SECONDS * 1000
+  /** Hẹn giờ vắng theo ghế (CN-12). */
+  private absentTimers = new Map<string, Delayed>()
   /** Lúc ván có lệnh hay người vào gần nhất, để xếp nút Chơi tiếp (CN-11). */
   private lastActivity = Date.now()
 
@@ -226,11 +254,9 @@ export class GameRoom extends Room<{ state: GameState }> {
   }
 
   private decide(uid: string): JoinDecision {
-    const connected = new Set([...this.state.players.entries()].filter(([, p]) => p.connected).map(([id]) => id))
     return decideJoin({
       phase: this.state.phase as GamePhase,
       accounts: this.accounts,
-      connected,
       seatCount: this.state.players.size,
       uid,
     })
@@ -300,7 +326,9 @@ export class GameRoom extends Room<{ state: GameState }> {
   }
 
   private rollback() {
-    if (this.lastSaved) this.restoreFrom(this.lastSaved, false)
+    if (!this.lastSaved) return
+    this.restoreFrom(this.lastSaved, false)
+    this.clock.setTimeout(() => this.runTimer(`timer:reconcile:${crypto.randomUUID()}`, () => this.reconcile()), RECONCILE_MS)
   }
 
   /**
@@ -316,6 +344,14 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.afterDebt = save.afterDebt
     this.rollAgainAfterDecision = save.rollAgainAfterDecision
     this.accounts = new Map(Object.entries(save.accounts))
+    this.autoDispose = this.state.phase === 'ended'
+
+    if (fresh) {
+      this.closeVote()
+      this.reconcile()
+    }
+    // Đang tạm dừng: đồng hồ đứng tới khi chạy lại (CN-12).
+    if (this.state.pause.reason) return this.stopClocks()
 
     const now = Date.now()
     const left = (deadline: number, full: number) => (fresh ? full : Math.max(deadline - now, 1000))
@@ -337,6 +373,20 @@ export class GameRoom extends Room<{ state: GameState }> {
     }
   }
 
+  /**
+   * Việc do kết nối vào ra làm (CN-12): chạy trong hàng đợi; đổi ván thì ghi rồi mới phát, không thì chỉ phát.
+   */
+  private async applyChange(tag: string, job: () => void) {
+    const before = this.state.stateVersion
+    job()
+    if (this.state.stateVersion === before) {
+      this.broadcastPatch()
+      return
+    }
+    const commandId = `${tag}:${this.state.stateVersion}`
+    await this.commit(commandId, { commandId, ok: true })
+  }
+
   /** Việc do hẹn giờ của máy chủ làm: cũng chạy lần lượt và ghi như một lệnh (AC-10). */
   private runTimer(commandId: string, job: () => void) {
     void this.enqueue(async () => {
@@ -355,7 +405,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       () =>
         this.runTimer(`timer:trade:${id}`, () => {
           // Hết giờ tính là từ chối; chỉ chốt đúng đề nghị đã hẹn (BR-CN09-05).
-          if (this.state.trade.id !== id) return
+          if (this.state.trade.id !== id || this.state.pause.reason) return
           this.closeTrade('expired')
           this.state.stateVersion++
         }),
@@ -404,6 +454,16 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.handle(client, payload, isTradeId(payload, 'cancelTrade'), (cmd) => this.cancelTrade(client, cmd as TradeIdCommand)),
     build: (client: Client, payload: unknown) =>
       this.handle(client, payload, isBuild(payload), (cmd) => this.build(client, cmd as BuildCommand)),
+    requestPause: (client: Client, payload: unknown) =>
+      this.handle(client, payload, hasBase(payload, 'requestPause'), () => this.requestPause(client)),
+    requestRemove: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isRequestRemove(payload), (cmd) => this.requestRemove(client, cmd as RequestRemoveCommand)),
+    answerVote: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isAnswerVote(payload), (cmd) => this.answerVote(client, cmd as AnswerVoteCommand)),
+    resume: (client: Client, payload: unknown) =>
+      this.handle(client, payload, hasBase(payload, 'resume'), () => this.resume(client)),
+    surrender: (client: Client, payload: unknown) =>
+      this.handle(client, payload, hasBase(payload, 'surrender'), () => this.surrender(client)),
   }
 
   /** Kiểm hình dạng lệnh, chống trùng commandId, rồi chạy lệnh và trả kết quả. */
@@ -422,7 +482,8 @@ export class GameRoom extends Room<{ state: GameState }> {
       const before = this.state.stateVersion
       // Ván đã kết thúc: chỉ còn Chơi ván mới (BR-CN08-07, BR-CN20-04).
       const over = this.state.phase === 'ended' && cmd.type !== 'newGame'
-      const outcome: Result = over ? { ok: false, reason: 'game-over' } : run(cmd)
+      const paused = this.state.pause.reason !== '' && !PAUSE_COMMANDS.has(cmd.type)
+      const outcome: Result = over ? { ok: false, reason: 'game-over' } : paused ? { ok: false, reason: 'paused' } : run(cmd)
       let result: CommandResult = { commandId: cmd.commandId, ...outcome }
       // Lệnh làm đổi ván: ghi rồi mới phát (BR-CN10-01). Lệnh bị từ chối không đổi ván, không ghi.
       if (this.state.stateVersion !== before) result = await this.commit(cmd.commandId, result)
@@ -480,6 +541,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.bids.clear()
     this.afterDebt = null
     this.rollAgainAfterDecision = false
+    this.clearAbsentTimers()
     // Bản lưu là của ván cũ: giữ lại thì lần ghi lỗi đầu tiên đưa phòng về ván cũ.
     this.lastSaved = null
     // Phòng khôi phục không tự huỷ; ở phòng chờ thì trống là đóng như phòng thường.
@@ -545,6 +607,9 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.state.turnStep = 'roll' satisfies TurnStep
     this.state.phase = 'playing' satisfies GamePhase
     this.deck = newDeck(Math.random)
+    // Mọi người rời thì ván vẫn còn để vào lại (CN-12, AC-11); ghế đang rớt thì bắt đầu tính giờ vắng.
+    this.autoDispose = false
+    this.reconcile()
     // Không khoá phòng: người đã có ghế vẫn vào lại bằng link mời; người mới bị `decideJoin` từ chối (CN-11).
   }
 
@@ -700,7 +765,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   }
 
   /** Phá sản (BR-CN08-06, -07): chia tài sản, ra khỏi thứ tự lượt; còn một người thì kết thúc ván. */
-  private declareBankrupt(playerId: string, creditorId: string) {
+  private declareBankrupt(playerId: string, creditorId: string, reason: '' | 'surrender' | 'removed' = '') {
     const player = this.state.players.get(playerId)
     if (!player) return
     const r = bankrupt(playerId, creditorId, player.credits, this.holdings())
@@ -714,8 +779,12 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.cards.clear()
     this.state.lastBankrupt.player = playerId
     this.state.lastBankrupt.creditor = creditorId
-    this.clearDebt()
-    this.rollAgainAfterDecision = false
+    this.state.lastBankrupt.reason = reason
+    // Người ngoài lượt rời ván thì nợ và quyền tung tiếp của người đang tới lượt giữ nguyên (CN-12, AC-17).
+    if (this.state.turn === playerId || this.state.debt.debtor === playerId) {
+      this.clearDebt()
+      this.rollAgainAfterDecision = false
+    }
 
     const order = [...this.state.order]
     const remaining = order.filter((id) => id !== playerId)
@@ -730,6 +799,12 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.state.winner = winner
       this.state.phase = 'ended' satisfies GamePhase
       this.state.turnStep = 'end' satisfies TurnStep
+      // Ván xong: không còn chờ ai, phòng trống thì đóng như thường (CN-12).
+      this.clearAbsentTimers()
+      this.closeVote()
+      this.state.pause.reason = ''
+      this.state.players.forEach((p) => (p.absent = false))
+      this.autoDispose = true
     }
   }
 
@@ -1043,7 +1118,8 @@ export class GameRoom extends Room<{ state: GameState }> {
   /** Chốt vòng đấu giá đúng một lần: hết giờ hoặc khi mọi người đã gửi. */
   private closeAuction(id: string) {
     const a = this.state.auction
-    if (!a.id || a.id !== id) return
+    // Hẹn giờ có thể đã nổ và xếp hàng ngay trước khi tạm dừng (CN-12).
+    if (!a.id || a.id !== id || this.state.pause.reason) return
     this.auctionTimer?.clear()
     this.auctionTimer = undefined
 
@@ -1076,10 +1152,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       }
     }
 
-    a.id = ''
-    a.bidders.clear()
-    a.submitted.clear()
-    this.bids.clear()
+    this.clearAuction()
     this.finishLanding()
     this.state.stateVersion++
   }
@@ -1216,6 +1289,267 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.tradeTimer = undefined
   }
 
+  // ---------- Vắng, tạm dừng, rời ván (CN-12) ----------
+
+  private clearAbsentTimers() {
+    this.absentTimers.forEach((t) => t.clear())
+    this.absentTimers.clear()
+  }
+
+  /** Ghế mất kết nối: đang chơi thì bắt đầu tính giờ vắng, phiếu tính lại trên người còn kết nối. */
+  private connectionLost(seat: string) {
+    const player = this.state.players.get(seat)
+    if (!player) return
+    player.connected = false
+    // Người vắng không được tính là sẵn sàng (CN-20, AC-11).
+    player.ready = false
+    this.reconcile()
+    this.settleVote()
+  }
+
+  /** Ghế có kết nối lại: hết vắng, đủ mặt thì ván chạy tiếp (AC-09). */
+  private connectionBack(seat: string) {
+    const player = this.state.players.get(seat)
+    if (!player) return
+    player.connected = true
+    this.reconcile()
+    this.settleVote()
+  }
+
+  /**
+   * Đưa cờ vắng, hẹn giờ và lý do tạm dừng về khớp với kết nối thật. Gọi sau mỗi lần vào ra, khi bật máy chủ,
+   * và sau khi ghi lỗi (ván vừa quay về bản cũ).
+   */
+  private reconcile() {
+    if (this.state.phase !== 'playing') return
+    for (const seat of this.state.order) {
+      const p = this.state.players.get(seat)
+      if (!p) continue
+      if (p.connected) {
+        this.absentTimers.get(seat)?.clear()
+        this.absentTimers.delete(seat)
+        if (p.absent) {
+          p.absent = false
+          this.state.stateVersion++
+        }
+      } else if (!p.absent && !this.absentTimers.has(seat)) {
+        const timer = this.clock.setTimeout(() => {
+          this.runTimer(`timer:absent:${seat}:${crypto.randomUUID()}`, () => this.markAbsent(seat, timer))
+        }, GameRoom.absentMs)
+        this.absentTimers.set(seat, timer)
+      }
+    }
+    this.refreshPause()
+  }
+
+  /** Hết giờ chờ một ghế; hẹn giờ cũ đã bị huỷ hay thay thì bỏ qua (AC-08). */
+  private markAbsent(seat: string, timer: Delayed) {
+    if (this.absentTimers.get(seat) !== timer) return
+    this.absentTimers.delete(seat)
+    const p = this.state.players.get(seat)
+    if (this.state.phase !== 'playing' || !p || p.connected || p.bankrupt) return
+    p.absent = true
+    this.state.stateVersion++
+    this.refreshPause()
+  }
+
+  private refreshPause() {
+    const absent = [...this.state.order].filter((id) => this.state.players.get(id)?.absent)
+    this.setPause(pauseAfter(this.state.pause.reason as PauseReason, absent))
+  }
+
+  /** Đổi lý do tạm dừng; chỉ dừng hay chạy lại đồng hồ khi chuyển giữa đang chạy và tạm dừng. */
+  private setPause(next: PauseReason) {
+    const pause = this.state.pause
+    const before = pause.reason
+    if (next === before) return
+    pause.reason = next
+    this.state.stateVersion++
+    if (!before) {
+      const now = Date.now()
+      const { auction, trade } = this.state
+      pause.auctionLeft = auction.id ? Math.max(auction.deadline - now, 0) : 0
+      pause.tradeLeft = trade.id ? Math.max(trade.deadline - now, 0) : 0
+      this.stopClocks()
+    } else if (!next) this.startClocks()
+  }
+
+  private stopClocks() {
+    this.auctionTimer?.clear()
+    this.auctionTimer = undefined
+    this.tradeTimer?.clear()
+    this.tradeTimer = undefined
+  }
+
+  /** Chạy lại đồng hồ với thời gian còn lại lúc dừng (AC-10). */
+  private startClocks() {
+    const { auction, trade, pause } = this.state
+    if (auction.id) {
+      const ms = Math.max(pause.auctionLeft, MIN_RESUME_MS)
+      auction.deadline = Date.now() + ms
+      this.armAuctionTimer(auction.id, ms)
+      this.closeAuctionIfDone()
+    }
+    if (trade.id) {
+      const ms = Math.max(pause.tradeLeft, MIN_RESUME_MS)
+      trade.deadline = Date.now() + ms
+      this.armTradeTimer(trade.id, ms)
+    }
+    pause.auctionLeft = 0
+    pause.tradeLeft = 0
+  }
+
+  /** Người còn trong ván mới được mở phiếu, bỏ phiếu, chơi tiếp, bỏ cuộc (AC-19). */
+  private checkMember(client: Client): Result | null {
+    if (this.state.phase !== 'playing') return { ok: false, reason: 'wrong-phase' }
+    const player = this.state.players.get(this.seatOf(client))
+    if (!player) return { ok: false, reason: 'no-seat' }
+    if (player.bankrupt) return { ok: false, reason: 'bankrupt' }
+    return null
+  }
+
+  private requestPause(client: Client): Result {
+    const denied = this.checkMember(client)
+    if (denied) return denied
+    if (this.state.pause.reason === 'saved') return { ok: false, reason: 'already-paused' }
+    return this.openVote('pause', this.seatOf(client), '')
+  }
+
+  private requestRemove(client: Client, cmd: RequestRemoveCommand): Result {
+    const denied = this.checkMember(client)
+    if (denied) return denied
+    const target = this.state.players.get(cmd.seat)
+    if (!target) return { ok: false, reason: 'no-seat' }
+    const allowed = canRemove(target)
+    if (!allowed.ok) return allowed
+    return this.openVote('remove', this.seatOf(client), cmd.seat)
+  }
+
+  /** Người mở phiếu là đồng ý; chỉ có một mình thì phiếu đủ ngay (BR-CN12-02). */
+  private openVote(kind: 'pause' | 'remove', by: string, target: string): Result {
+    const v = this.state.vote
+    if (v.id) return { ok: false, reason: 'vote-pending' }
+    v.id = crypto.randomUUID()
+    v.kind = kind
+    v.by = by
+    v.target = target
+    v.agreed.clear()
+    v.agreed.push(by)
+    this.state.stateVersion++
+    this.settleVote()
+    return { ok: true }
+  }
+
+  private answerVote(client: Client, cmd: AnswerVoteCommand): Result {
+    const denied = this.checkMember(client)
+    if (denied) return denied
+    const v = this.state.vote
+    if (!v.id || v.id !== cmd.voteId) return { ok: false, reason: 'no-vote' }
+    const seat = this.seatOf(client)
+    if (!cmd.agree) this.closeVote()
+    else if (!v.agreed.includes(seat)) v.agreed.push(seat)
+    this.state.stateVersion++
+    this.settleVote()
+    return { ok: true }
+  }
+
+  private closeVote() {
+    const v = this.state.vote
+    v.id = ''
+    v.kind = ''
+    v.by = ''
+    v.target = ''
+    v.agreed.clear()
+  }
+
+  /** Tính lại phiếu đang mở trên người chưa phá sản, đang kết nối; đủ thì làm việc được đề nghị (Q-11). */
+  private settleVote() {
+    const { id, kind, target } = this.state.vote
+    if (!id) return
+    const voters = [...this.state.order].filter((s) => s !== target && this.state.players.get(s)?.connected)
+    // Người bị đề nghị vừa vào lại hay đã rời ván thì phiếu không còn ý nghĩa (AC-16).
+    const gone = kind === 'remove' && !this.state.players.get(target)?.absent
+    const result = gone ? 'cancelled' : voteResult([...this.state.vote.agreed], voters)
+    if (result === 'open') return
+    this.closeVote()
+    this.state.stateVersion++
+    if (result !== 'passed') return
+    if (kind === 'pause') this.setPause('saved')
+    else this.leaveGame(target, 'removed')
+  }
+
+  /** Ván đã lưu và tạm dừng: đủ mặt thì một người bấm là chạy tiếp (AC-12). */
+  private resume(client: Client): Result {
+    const denied = this.checkMember(client)
+    if (denied) return denied
+    if (this.state.pause.reason !== 'saved') return { ok: false, reason: 'not-paused' }
+    if ([...this.state.order].some((s) => !this.state.players.get(s)?.connected)) return { ok: false, reason: 'seat-absent' }
+    this.setPause('')
+    return { ok: true }
+  }
+
+  private surrender(client: Client): Result {
+    const denied = this.checkMember(client)
+    if (denied) return denied
+    this.leaveGame(this.seatOf(client), 'surrender')
+    this.state.stateVersion++
+    return { ok: true }
+  }
+
+  /**
+   * Một người rời ván giữa chừng, có thể không phải lượt họ (BR-CN12-04): xử lý như phá sản với ngân hàng,
+   * riêng đang nợ một người chơi thì tài sản về chủ nợ đó.
+   */
+  private leaveGame(seat: string, reason: 'surrender' | 'removed') {
+    const { trade, debt, auction } = this.state
+    if (trade.id && (trade.from === seat || trade.to === seat)) this.closeTrade('invalid')
+    // Người khác đang nợ người rời ván: khoản đó thành nợ ngân hàng.
+    if (debt.creditor === seat) debt.creditor = ''
+    const creditor = debt.debtor === seat ? debt.creditor : ''
+    const hadTurn = this.state.turn === seat
+    this.declareBankrupt(seat, creditor, reason)
+    this.state.players.get(seat)!.absent = false
+    this.absentTimers.get(seat)?.clear()
+    this.absentTimers.delete(seat)
+    if (auction.id) {
+      if (this.state.phase === 'ended') this.clearAuction()
+      else {
+        for (const list of [auction.bidders, auction.submitted, auction.priority]) {
+          const rest = [...list].filter((id) => id !== seat)
+          list.clear()
+          list.push(...rest)
+        }
+        this.bids.delete(seat)
+        if (hadTurn) {
+          // Đấu cho xong lô đang đấu rồi người kế tung, như đầu lượt của họ (AC-18).
+          this.state.turnStep = 'auction' satisfies TurnStep
+          this.rollAgainAfterDecision = true
+        }
+        this.closeAuctionIfDone()
+      }
+    }
+    if (this.state.phase === 'playing') {
+      this.refreshPause()
+      this.settleVote()
+    }
+  }
+
+  /** Mọi người còn trong đấu giá đã gửi giá thì chốt ngay; đang tạm dừng thì chờ chạy lại. */
+  private closeAuctionIfDone() {
+    const a = this.state.auction
+    if (a.id && !this.state.pause.reason && [...a.bidders].every((id) => this.bids.has(id))) this.closeAuction(a.id)
+  }
+
+  private clearAuction() {
+    const a = this.state.auction
+    this.auctionTimer?.clear()
+    this.auctionTimer = undefined
+    a.id = ''
+    a.bidders.clear()
+    a.submitted.clear()
+    this.bids.clear()
+  }
+
   // ---------- Chung ----------
 
   private setLastRoll(dice: Dice) {
@@ -1241,7 +1575,7 @@ export class GameRoom extends Room<{ state: GameState }> {
    */
   async onJoin(client: Client, options?: Partial<JoinOptions>) {
     let refused: unknown
-    await this.enqueue(() => {
+    await this.enqueue(async () => {
       const uid = (client.auth as { uid: string }).uid
       const d = this.decide(uid)
       if (d.kind === 'reject') {
@@ -1250,7 +1584,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       }
       this.lastActivity = Date.now()
       if (d.kind === 'seat') {
-        this.takeSeat(client, d.seat)
+        await this.applyChange(`join:${client.sessionId}`, () => this.takeSeat(client, d.seat))
         return
       }
       this.seats.set(client.sessionId, client.sessionId)
@@ -1267,50 +1601,45 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (refused) throw refused
   }
 
-  /** Giao ghế cũ cho kết nối mới của đúng tài khoản; kết nối cũ (nếu còn được giữ) bị bỏ. */
+  /** Giao ghế cũ cho kết nối mới của đúng tài khoản; kết nối cũ bị bỏ hay ngắt (BR-CN12-05). */
   private takeSeat(client: Client, seat: string) {
+    const old = this.clients.filter((c) => this.seats.get(c.sessionId) === seat)
     for (const [session, s] of this.seats) if (s === seat) this.seats.delete(session)
     const hold = this.holds.get(seat)
     this.holds.delete(seat)
     hold?.reject(new Error('seat-reclaimed'))
     this.seats.set(client.sessionId, seat)
-    const player = this.state.players.get(seat)
-    if (player) player.connected = true
+    this.connectionBack(seat)
     client.send(SEAT, { seat } satisfies SeatMessage)
-    this.broadcastPatch()
+    // Bỏ khỏi `seats` trước rồi mới ngắt: `onDrop` của tab cũ không được đụng tới ghế nữa (AC-20).
+    for (const c of old) c.leave(SEAT_MOVED_CODE)
   }
 
   onDrop(client: Client) {
-    const seat = this.seatOf(client)
+    // Ghế đã sang kết nối khác (CN-12): kết nối cũ rớt thì thôi, không giữ chỗ.
+    const seat = this.seats.get(client.sessionId)
+    if (seat === undefined) return
     const hold = this.allowReconnection(client, RECONNECT_SECONDS)
     this.holds.set(seat, hold)
-    void this.enqueue(() => {
+    void this.enqueue(async () => {
       if (this.seats.get(client.sessionId) !== seat) return
-      const player = this.state.players.get(seat)
-      if (player) {
-        player.connected = false
-        // Người vắng không được tính là sẵn sàng (CN-20, AC-11).
-        player.ready = false
-      }
-      this.broadcastPatch()
+      await this.applyChange(`drop:${client.sessionId}`, () => this.connectionLost(seat))
     })
   }
 
   onReconnect(client: Client) {
-    void this.enqueue(() => {
+    void this.enqueue(async () => {
       const seat = this.seats.get(client.sessionId)
       if (seat === undefined) return
       this.holds.delete(seat)
-      const player = this.state.players.get(seat)
-      if (player) player.connected = true
       // Tải lại trang khi ghế còn giữ: trang mới cần biết lại mã ghế (CN-10).
       client.send(SEAT, { seat } satisfies SeatMessage)
-      this.broadcastPatch()
+      await this.applyChange(`back:${client.sessionId}`, () => this.connectionBack(seat))
     })
   }
 
   onLeave(client: Client) {
-    return this.enqueue(() => {
+    return this.enqueue(async () => {
       // Ghế đã sang kết nối mới của cùng tài khoản thì kết nối cũ rời không đổi gì (CN-11).
       const seat = this.seats.get(client.sessionId)
       if (seat === undefined) return
@@ -1328,10 +1657,9 @@ export class GameRoom extends Room<{ state: GameState }> {
         else this.settleOrder()
         this.state.stateVersion++
       } else {
-        // Đang chơi: không tự phá sản khi đóng tab. Tạm thời chỉ đánh dấu mất kết nối.
+        // Đang chơi: không tự phá sản khi đóng tab (BR-06); quá 90 giây thì ván tạm dừng chờ (CN-12).
         // Đang đấu giá thì người này hết giờ sẽ tính là bỏ qua (BR-CN03-04).
-        const player = this.state.players.get(seat)
-        if (player) player.connected = false
+        return this.applyChange(`leave:${client.sessionId}`, () => this.connectionLost(seat))
       }
       this.broadcastPatch()
     })

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import pg from 'pg'
 import type { CommandResult } from '@benden/protocol'
-import { SAVE_VERSION, type SaveData } from './save'
+import { SAVE_VERSION, readableSave, type SaveData } from './save'
 
 export type SaveOutcome = { saved: true } | { saved: false; result: CommandResult }
 
@@ -10,7 +10,7 @@ export interface GameStore {
   ensureSchema(): Promise<void>
   /** Lưu trùng `(gameId, commandId)` thì không ghi gì, trả kết quả cũ (BR-CN10-02). */
   saveCommand(gameId: string, commandId: string, stateVersion: number, result: CommandResult, save: SaveData): Promise<SaveOutcome>
-  /** Ván chưa kết thúc, đúng `SAVE_VERSION`. */
+  /** Ván chưa kết thúc, bản lưu còn đọc được (`readableSave`). */
   loadUnfinished(): Promise<SaveData[]>
   /** Kết quả các lệnh gần nhất của một ván, cũ trước mới sau. */
   loadRecentCommands(gameId: string, limit: number): Promise<CommandResult[]>
@@ -89,7 +89,7 @@ export class PgStore implements GameStore {
     )
     const out: SaveData[] = []
     for (const row of rows.rows) {
-      if (row.save_version !== SAVE_VERSION) {
+      if (!readableSave(row.save_version)) {
         console.warn(`Bỏ qua ván ${row.id}: bản lưu ${row.save_version}, cần ${SAVE_VERSION}`)
         continue
       }

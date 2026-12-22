@@ -80,7 +80,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | BR-CN12-04 | Bỏ cuộc khi đang nợ một người chơi | Tài sản về chủ nợ (quyết định của Claude) |
 | AC-05, AC-11 | Ván `saved` chạy lại thế nào | Đủ mặt người chưa phá sản rồi một người bấm Chơi tiếp; không tự chạy, vì ngay sau khi tạm dừng mọi người vẫn đang có mặt (quyết định của Claude) |
 | AC-10 | Đồng hồ còn quá ít khi chạy lại | Cho ít nhất 5 giây (quyết định của Claude) |
-| AC-02 | Phiếu có hết hạn không | Không; người mở phiếu rút lại bằng nút "Không" (quyết định của Claude) |
+| AC-02 | Phiếu có hết hạn không | Không; người mở phiếu rút lại bằng nút "Rút lại" (quyết định của Claude) |
 | AC-04 | Tab cũ có tự giành lại ghế không | Không, phải bấm; nếu tự nối lại thì hai tab giành nhau mãi (quyết định của Claude) |
 
 ## 7. Thiết kế kỹ thuật

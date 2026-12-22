@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ArraySchema } from '@colyseus/schema'
 import { PlayerState, newGameState } from './state'
-import { decodeSave, encodeSave } from './save'
+import { PROTOCOL_VERSION } from '@benden/protocol'
+import { decodeSave, encodeSave, readableSave } from './save'
 
 function player(name: string, position: number, credits: number, cards: string[] = []) {
   return new PlayerState({
@@ -18,6 +19,7 @@ function player(name: string, position: number, credits: number, cards: string[]
     signalTries: 0,
     cards: new ArraySchema<string>(...cards),
     bankrupt: false,
+    absent: false,
   })
 }
 
@@ -96,5 +98,24 @@ describe('CN-10 bản lưu', () => {
     expect(back.afterDebt).toBe('finish')
     expect(back.rollAgainAfterDecision).toBe(true)
     expect(back.accounts.get('kinh')).toBe('u-kinh')
+  })
+
+  it('CN-12/AC-21: bản lưu 3 (chưa có tạm dừng) vẫn khôi phục được, bản 2 thì không', () => {
+    expect([4, 3, 2].map(readableSave)).toEqual([true, true, false])
+    const old = JSON.parse(JSON.stringify(encodeSave(sampleGame())))
+    old.saveVersion = 3
+    old.state.protocolVersion = 12
+    delete old.state.pause
+    delete old.state.vote
+    delete old.state.lastBankrupt.reason
+    for (const p of Object.values<Record<string, unknown>>(old.state.players)) delete p.absent
+
+    const s = decodeSave(old).state.toJSON()
+    expect(s.pause).toEqual({ reason: '', auctionLeft: 0, tradeLeft: 0 })
+    expect(s.vote).toEqual({ id: '', kind: '', by: '', target: '', agreed: [] })
+    expect(Object.values(s.players).map((p) => p.absent)).toEqual([false, false])
+    expect(s.protocolVersion).toBe(PROTOCOL_VERSION)
+    expect(s.stateVersion).toBe(37)
+    expect(s.players.kinh?.credits).toBe(1250)
   })
 })
