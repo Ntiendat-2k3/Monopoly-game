@@ -65,10 +65,10 @@ Chế độ Demo: các mục dưới có AC `Không (Demo)`; kiểm bằng lần
 - Dùng: `CharacterId`, `START_CREDITS` từ `@benden/rules`; `applySnapshot` từ `./save`.
 - Tạo ra: lệnh `pickCharacter { character: string }`, `setReady { ready: boolean }`, `newGame`; `GamePhase = 'lobby' | 'order' | 'playing' | 'ended'`; `newPlayer(p: { name: string; character: string; connected: boolean }): PlayerState`; `resetToLobby(state: GameState): void`.
 
-- [ ] **Bước 1: Viết code** theo Interfaces; `decideJoin` chỉ trả `new` khi `phase === 'lobby'`.
-- [ ] **Bước 2: Viết test** AC-04 (bốn giai đoạn), AC-05 (ván `ended` có đủ thứ ở Given).
-- [ ] **Bước 3: Chạy.** `pnpm --filter @benden/server exec vitest run` → PASS.
-- [ ] **Bước 4: Commit.** `CN-20 P2.1: giao thức 12, dựng lại phòng chờ`, thân `Phủ: AC-04, AC-05`.
+- [x] **Bước 1: Viết code** theo Interfaces; `decideJoin` chỉ trả `new` khi `phase === 'lobby'`.
+- [x] **Bước 2: Viết test** AC-04 (bốn giai đoạn), AC-05 (ván `ended` có đủ thứ ở Given).
+- [x] **Bước 3: Chạy.** `pnpm --filter @benden/server exec vitest run` → PASS.
+- [x] **Bước 4: Commit.** `CN-20 P2.1: giao thức 12, dựng lại phòng chờ`, thân `Phủ: AC-04, AC-05`.
 
 ### Task P2.2: `GameRoom` ở phòng chờ
 **Phủ:** —
@@ -79,11 +79,11 @@ Chế độ Demo: các mục dưới có AC `Không (Demo)`; kiểm bằng lần
 **Interfaces:**
 - Dùng: `firstFree`, `checkPick`, `canStart`, `MIN_PLAYERS`, `newPlayer`, `resetToLobby`.
 
-- [ ] **Bước 1: Viết code.** Ba lệnh; `tryStart()` sau `setReady` và sau khi ghế rời; `onDrop` bỏ sẵn sàng; `onLeave` ở `order` còn dưới 2 ghế thì về phòng chờ; `newGame` bỏ ghế đã rời hẳn, xoá `lastSaved`, `afterDebt`, `bids`, bật lại `autoDispose`; `commit` không ghi khi `lobby`.
-- [ ] **Bước 2: Chạy thử hai client với PostgreSQL**: script tạm đi qua AC-06 → AC-14, in từng kết quả; không commit script.
-- [ ] **Bước 3: Commit.** `CN-20 P2.2: phòng chờ trong GameRoom`.
+- [x] **Bước 1: Viết code.** Ba lệnh; `tryStart()` sau `setReady` và sau khi ghế rời; `onDrop` bỏ sẵn sàng; `onLeave` ở `order` còn dưới 2 ghế thì về phòng chờ; `newGame` bỏ ghế đã rời hẳn, xoá `lastSaved`, `afterDebt`, `bids`, bật lại `autoDispose`; `commit` không ghi khi `lobby`.
+- [x] **Bước 2: Chạy thử hai client với PostgreSQL**: script tạm đi qua AC-06 → AC-14, in từng kết quả; không commit script.
+- [x] **Bước 3: Commit.** `CN-20 P2.2: phòng chờ trong GameRoom`.
 
-- [ ] **Cuối phase:** `pnpm typecheck`, `pnpm build`.
+- [x] **Cuối phase:** `pnpm typecheck`, `pnpm build`.
 
 ## Phase 3 · Giao diện
 

@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { decideJoin } from './seats'
 
 describe('CN-11 nhận ghế', () => {
-  it('CN-11/AC-02: phòng order cấp ghế mới, cùng tài khoản đang kết nối thì seat-taken, ghế thứ năm room-full', () => {
-    const empty = { phase: 'order' as const, accounts: new Map(), connected: new Set<string>(), seatCount: 0 }
+  it('CN-11/AC-02: phòng chờ cấp ghế mới, cùng tài khoản đang kết nối thì seat-taken, ghế thứ năm room-full', () => {
+    const empty = { phase: 'lobby' as const, accounts: new Map(), connected: new Set<string>(), seatCount: 0 }
     expect(decideJoin({ ...empty, uid: 'u-kinh' })).toEqual({ kind: 'new' })
 
     const withKinh = {
-      phase: 'order' as const,
+      phase: 'lobby' as const,
       accounts: new Map([['s1', 'u-kinh']]),
       connected: new Set(['s1']),
       seatCount: 1,
@@ -16,7 +16,7 @@ describe('CN-11 nhận ghế', () => {
     expect(decideJoin({ ...withKinh, uid: 'u-kinh' })).toEqual({ kind: 'reject', reason: 'seat-taken' })
 
     const full = {
-      phase: 'order' as const,
+      phase: 'lobby' as const,
       accounts: new Map([
         ['s1', 'u-1'],
         ['s2', 'u-2'],
@@ -48,5 +48,19 @@ describe('CN-11 nhận ghế', () => {
     expect(results.some((r) => r.kind === 'new')).toBe(false)
   })
 
-  it.todo('CN-20/AC-04: chỉ phòng chờ nhận người mới')
+  it('CN-20/AC-04: chỉ phòng chờ nhận người mới, đã bắt đầu thì no-seat', () => {
+    const seats = {
+      accounts: new Map([
+        ['s1', 'u-kinh'],
+        ['s2', 'u-muc'],
+      ]),
+      connected: new Set(['s1', 's2']),
+      seatCount: 2,
+      uid: 'u-tom',
+    }
+    expect(decideJoin({ ...seats, phase: 'lobby' })).toEqual({ kind: 'new' })
+    for (const phase of ['order', 'playing', 'ended'] as const) {
+      expect(decideJoin({ ...seats, phase })).toEqual({ kind: 'reject', reason: 'no-seat' })
+    }
+  })
 })

@@ -6,6 +6,8 @@ import { decodeSave, encodeSave } from './save'
 function player(name: string, position: number, credits: number, cards: string[] = []) {
   return new PlayerState({
     name,
+    character: name === 'Kinh' ? 'lua' : 'kinh',
+    ready: true,
     position,
     credits,
     connected: true,

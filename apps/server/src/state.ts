@@ -10,6 +10,8 @@ import { PROTOCOL_VERSION, type GamePhase, type TurnStep } from '@benden/protoco
 export const PlayerState = schema(
   {
     name: t.string(),
+    character: t.string(),
+    ready: t.boolean(),
     position: t.uint8(),
     credits: t.int32(),
     connected: t.boolean(),
@@ -157,12 +159,12 @@ export type GameState = SchemaType<typeof GameState>
 /** Việc còn lại sau khi trả xong nợ: xong ô, hay xử lý ô vừa đứng (CN-08). */
 export type AfterDebt = 'finish' | { tile: number }
 
-/** State lúc mở phòng: chưa có ghế, đang chọn người đi trước. */
+/** State lúc mở phòng: phòng chờ, chưa có ghế (CN-20). */
 export function newGameState(): GameState {
   return new GameState({
     protocolVersion: PROTOCOL_VERSION,
     stateVersion: 0,
-    phase: 'order' satisfies GamePhase,
+    phase: 'lobby' satisfies GamePhase,
     turn: '',
     turnStep: 'roll' satisfies TurnStep,
     order: new ArraySchema<string>(),

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { PROTOCOL_VERSION } from '@benden/protocol'
 import { checkProductionEnv, healthBody } from './env'
 
 describe('CN-21 chạy thật', () => {
@@ -10,7 +11,7 @@ describe('CN-21 chạy thật', () => {
     expect(() => checkProductionEnv({ NODE_ENV: 'development' })).not.toThrow()
   })
 
-  it('CN-21/AC-02: GET /health trả { ok: true, protocolVersion: 11 }', () => {
-    expect(healthBody()).toEqual({ ok: true, protocolVersion: 11 })
+  it('CN-21/AC-02: GET /health trả { ok: true, protocolVersion } của giao thức hiện hành', () => {
+    expect(healthBody()).toEqual({ ok: true, protocolVersion: PROTOCOL_VERSION })
   })
 })
