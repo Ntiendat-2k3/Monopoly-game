@@ -33,7 +33,8 @@ Cờ tỷ phú 3D chạy trên trình duyệt PC và điện thoại, chủ đ�
 | Đồng ý Lưu và tạm dừng | ✓ | ✓ | | |
 | Xem bàn, nhật ký, thông tin ô | ✓ | ✓ | | |
 | Vào phòng qua link mời (khi còn ghế trống, ván chưa bắt đầu) | | | ✓ | |
-| Tạo phòng, bắt đầu ván khi đủ người | | | | ✓ (chờ Q-16) |
+| Tạo phòng | | | ✓ | |
+| Chọn nhân vật, bấm Sẵn sàng ở phòng chờ; Chơi ván mới khi ván kết thúc | | ✓ | | |
 | Bật bot thay tạm trước khi mở phòng | | | | ✓ (chờ Q-12) |
 
 Máy chủ tự làm: tung xúc xắc thật, rút thẻ, thu thuê, chốt giá đấu, xử lý phá sản. Người chơi chỉ gửi lựa chọn (BR-01).
@@ -116,7 +117,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-17 | Hiệu năng, tải dần và chỉ số trên thiết bị thật | YC-34, YC-35, YC-41, YC-42, YC-43 | CN-14, CN-15, CN-16, CN-18, CN-19, CN-21 | D | |
 | CN-18 | Mô hình phà, ô sự kiện, ô đặc biệt và bến cảng | YC-36 | CN-16 | C | |
 | CN-19 | Xúc xắc, quân đi từng ô và âm thanh | YC-37, YC-38 | CN-02 | C | |
-| CN-20 | Phòng chờ: tạo phòng, ghế, bắt đầu ván | YC-39 | CN-11 | B | |
+| CN-20 | Phòng chờ: tạo phòng, ghế, bắt đầu ván | YC-39 | CN-11, CN-08, CN-10 | B | chuc-nang/CN-20-phong-cho-tao-phong-ghe-bat-dau-van/spec.md |
 | CN-21 | Đưa game lên mạng | YC-40 | CN-01, CN-10, CN-11 | B | chuc-nang/CN-21-dua-game-len-mang/spec.md |
 
 ## 5. Quy tắc chung
@@ -169,7 +170,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 | Q-13 | Chân dung nhân vật: A: bộ ảnh tĩnh theo trạng thái trước, thay hoạt ảnh sau; B: đợi rig (LivLiv hoặc Cubism) rồi mới làm. Đề xuất: A | Thiết kế mục 4 cho phép ảnh tĩnh trước | — | |
 | Q-14 | Giao dịch được gồm gì? A: lô, phà, CR và Thẻ thông hành; B: chỉ lô, phà, CR. Có cho hứa trả sau không? Đề xuất: A, không hứa trả sau | YC-18 không nói thẻ và khoản hứa | — | A (21-12-2026): lô, phà, CR, Thẻ thông hành; không hứa trả sau (spec CN-09) |
 | Q-15 | Có nút Bỏ cuộc không? A: có, tính như phá sản với ngân hàng; B: không. Đề xuất: A | Không có thì người chán chỉ đóng tab, ván phải chờ 90 giây rồi tạm dừng | — | |
-| Q-16 | Phòng chờ: ai bắt đầu ván? A: người tạo phòng (chủ phòng) bấm Bắt đầu khi có ít nhất 2 người; B: mọi người bấm Sẵn sàng, đủ thì tự bắt đầu. Ván đã bắt đầu thì không nhận người mới. Đề xuất: A | YC-02, YC-39 không nói; câu trả lời cũng quyết định có "chủ phòng" hay không (Q-12) | — | |
+| Q-16 | Phòng chờ: ai bắt đầu ván? A: người tạo phòng (chủ phòng) bấm Bắt đầu khi có ít nhất 2 người; B: mọi người bấm Sẵn sàng, đủ thì tự bắt đầu. Ván đã bắt đầu thì không nhận người mới. Đề xuất: A | YC-02, YC-39 không nói; câu trả lời cũng quyết định có "chủ phòng" hay không (Q-12) | — | B (22-12-2026): mọi người bấm Sẵn sàng, đủ thì tự bắt đầu; ván đã bắt đầu thì không nhận người mới (spec CN-20) |
 | Q-17 | Đưa game lên đâu? A: web trên Vercel, máy chủ trên Railway; B: cả hai trên Railway; C: máy chủ riêng (VPS) tự quản. Đề xuất: A, như `ChuanBi-CongNghe.md` | Cần link chạy thật để mời người chơi | — | A: web Vercel, máy chủ Railway, Postgres trên Railway (22-12-2026, khi lập spec CN-21) |
 | Q-18 | Âm thanh gồm gì? A: vài tiếng hiệu ứng (tung xúc xắc, quân đi, mua, thu thuê, phá sản, thắng), có nút tắt và nhớ lựa chọn; B: thêm nhạc nền. Đề xuất: A | YC-38 chỉ ghi "âm thanh" | — | |
 | Q-19 | Phà làm một mẫu lật gương cho cả hai ô 06 và 18, hay hai mẫu Đông và Tây riêng? Đề xuất: một mẫu lật gương | Đổi số GLB và thời gian làm mô hình (YC-36) | — | |
@@ -197,6 +198,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 22-12-2026: Lập spec CN-10: chốt PostgreSQL chạy bằng Docker cục bộ (CI dùng service container), lưu ảnh chụp ván mỗi lệnh, đồng hồ đấu giá và giao dịch đếm lại đủ giờ sau khôi phục, lấy lại ghế theo tên tới khi có CN-11.
 - 22-12-2026: Lập spec CN-11. Trả lời Q-10: A (Supabase Auth, Google hoặc email). Không có mã phòng thì tạo phòng mới và hiện link mời.
 - 22-12-2026: Lập spec CN-21. Trả lời Q-17: A (Vercel, Railway, Railway Postgres). Thêm CN-10, CN-11 vào cột Phụ thuộc của CN-21.
+- 22-12-2026: Lập spec CN-20. Trả lời Q-16: B (mọi người Sẵn sàng thì tự bắt đầu), nên không có vai chủ phòng; Q-12 cần tính lại ai bật bot. Thêm CN-08, CN-10 vào cột Phụ thuộc của CN-20.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
