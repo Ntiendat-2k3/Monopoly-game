@@ -117,7 +117,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-16 | Công trình 3D theo khu | YC-13, YC-33 | CN-01, CN-05, CN-15 | C | chuc-nang/CN-16-cong-trinh-3d-theo-khu/spec.md |
 | CN-17 | Hiệu năng, tải dần và chỉ số trên thiết bị thật | YC-34, YC-35, YC-41, YC-42, YC-43 | CN-14, CN-15, CN-16, CN-18, CN-19, CN-21 | D | |
 | CN-18 | Mô hình phà, ô sự kiện, ô đặc biệt và bến cảng | YC-36, YC-33 | CN-15, CN-16 | C | chuc-nang/CN-18-mo-hinh-pha-o-su-kien-o-dac-biet-va-ben-cang/spec.md |
-| CN-19 | Xúc xắc, quân đi từng ô và âm thanh | YC-37, YC-38 | CN-02 | C | |
+| CN-19 | Xúc xắc, quân đi từng ô và âm thanh | YC-37, YC-38 | CN-02, CN-06, CN-15 | C | chuc-nang/CN-19-xuc-xac-quan-di-tung-o-va-am-thanh/spec.md |
 | CN-20 | Phòng chờ: tạo phòng, ghế, bắt đầu ván | YC-39 | CN-11, CN-08, CN-10 | B | chuc-nang/CN-20-phong-cho-tao-phong-ghe-bat-dau-van/spec.md |
 | CN-21 | Đưa game lên mạng | YC-40 | CN-01, CN-10, CN-11 | B | chuc-nang/CN-21-dua-game-len-mang/spec.md |
 
@@ -173,7 +173,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 | Q-15 | Có nút Bỏ cuộc không? A: có, tính như phá sản với ngân hàng; B: không. Đề xuất: A | Không có thì người chán chỉ đóng tab, ván phải chờ 90 giây rồi tạm dừng | — | A (22-12-2026): có, tính như phá sản; đang nợ người chơi thì tài sản về chủ nợ (spec CN-12) |
 | Q-16 | Phòng chờ: ai bắt đầu ván? A: người tạo phòng (chủ phòng) bấm Bắt đầu khi có ít nhất 2 người; B: mọi người bấm Sẵn sàng, đủ thì tự bắt đầu. Ván đã bắt đầu thì không nhận người mới. Đề xuất: A | YC-02, YC-39 không nói; câu trả lời cũng quyết định có "chủ phòng" hay không (Q-12) | — | B (22-12-2026): mọi người bấm Sẵn sàng, đủ thì tự bắt đầu; ván đã bắt đầu thì không nhận người mới (spec CN-20) |
 | Q-17 | Đưa game lên đâu? A: web trên Vercel, máy chủ trên Railway; B: cả hai trên Railway; C: máy chủ riêng (VPS) tự quản. Đề xuất: A, như `ChuanBi-CongNghe.md` | Cần link chạy thật để mời người chơi | — | A: web Vercel, máy chủ Railway, Postgres trên Railway (22-12-2026, khi lập spec CN-21) |
-| Q-18 | Âm thanh gồm gì? A: vài tiếng hiệu ứng (tung xúc xắc, quân đi, mua, thu thuê, phá sản, thắng), có nút tắt và nhớ lựa chọn; B: thêm nhạc nền. Đề xuất: A | YC-38 chỉ ghi "âm thanh" | — | |
+| Q-18 | Âm thanh gồm gì? A: vài tiếng hiệu ứng (tung xúc xắc, quân đi, mua, thu thuê, phá sản, thắng), có nút tắt và nhớ lựa chọn; B: thêm nhạc nền. Đề xuất: A | YC-38 chỉ ghi "âm thanh" | — | A (22-12-2026): chỉ tiếng hiệu ứng, có nút tắt (spec CN-19) |
 | Q-19 | Phà làm một mẫu lật gương cho cả hai ô 06 và 18, hay hai mẫu Đông và Tây riêng? Đề xuất: một mẫu lật gương | Đổi số GLB và thời gian làm mô hình (YC-36) | — | Một mẫu lật gương (22-12-2026, khi lập spec CN-18) |
 
 ## 8. Lộ trình theo đợt
@@ -204,6 +204,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 22-12-2026: Lập spec CN-15. Thêm CN-05, CN-08, CN-10, CN-20 vào cột Phụ thuộc của CN-15.
 - 22-12-2026: Lập spec CN-16. Thêm CN-05, CN-15 vào cột Phụ thuộc của CN-16.
 - 22-12-2026: Lập spec CN-18. Trả lời Q-19: một mẫu lật gương. Thêm YC-33 vào cột YC nguồn, CN-15 vào cột Phụ thuộc của CN-18.
+- 22-12-2026: Lập spec CN-19. Trả lời Q-18: A. Thêm CN-06, CN-15 vào cột Phụ thuộc của CN-19.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
