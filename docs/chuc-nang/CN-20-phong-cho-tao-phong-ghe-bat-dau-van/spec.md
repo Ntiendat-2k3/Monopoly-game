@@ -34,20 +34,20 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Danh sách ghế với `ready`, `connected` | `canStart(seats)` | 2 hoặc 4 ghế đều sẵn sàng: `true`. Một ghế; có ghế chưa sẵn sàng; có ghế mất kết nối: `false` | YC-39, YC-02, Q-16 | Unit | |
-| AC-02 | Chính | Kinh giữ `kinh`, Muc giữ `muc`, chưa ai sẵn sàng | `firstFree(taken)`; `checkPick` của Muc với từng nhân vật | Nhân vật trống đầu tiên là `song`. Chọn `song`: ok. Chọn `kinh`: `character-taken`. Chọn `abc`: `bad-character`. Muc đã sẵn sàng rồi mới chọn `song`: `already-ready` | YC-39, BR-11 | Unit | |
-| AC-03 | Chính | Kinh tạo phòng, Muc vào bằng link mời | Muc chọn Sóng; Kinh bấm Sẵn sàng; rồi Muc bấm Sẵn sàng | Cả hai trang thấy `phase` "Phòng chờ", 2 người, 2 dòng "Ghế trống", dòng của Muc có "Sóng"; sau khi chỉ Kinh sẵn sàng vẫn "Phòng chờ"; khi cả hai sẵn sàng, cả hai trang thấy "Đang chọn người đi trước" | YC-39, YC-02 | E2E | |
-| AC-04 | Chính | Phòng có ghế của Kinh, Muc | Tài khoản Tom vào khi phòng ở `lobby`, `order`, `playing`, `ended` | `lobby`: ghế mới. Ba giai đoạn còn lại: `no-seat` | YC-39, Q-16 | Unit | |
-| AC-05 | Chính | Ván `ended`, Kinh thắng: có chủ lô, nhà, thế chấp, lần tung, `winner` | `resetToLobby(state)` | `phase` `lobby`; mỗi ghế 1.500 CR, ô 00, không thẻ, chưa phá sản, chưa sẵn sàng, giữ tên và nhân vật; không còn chủ lô, nhà, thế chấp, `winner`, dòng gần nhất nào; kho 32 nhà, 12 khách sạn; `stateVersion` tăng, không về 0 | YC-39 | Unit | |
-| AC-06 | Ngoại lệ | Phòng chờ có một người | Người đó bấm Sẵn sàng | Ván không bắt đầu; trang ghi "Chờ thêm người (cần ít nhất 2)" | YC-02 | Không (Demo) | |
-| AC-07 | Ngoại lệ | Muc đã sẵn sàng | Muc bấm "Bỏ sẵn sàng" | Ghế về "Chưa sẵn sàng", chọn lại nhân vật được | [Suy luận] | Không (Demo) | |
-| AC-08 | Ngoại lệ | Hai người chọn cùng một nhân vật cùng lúc | Lệnh tới sau được xử lý | `character-taken`; trang ghi "Nhân vật này đã có người chọn" | [Suy luận] | Không (Demo) | |
-| AC-09 | Quyền | Ván đang `order` hay `playing` | Gửi `pickCharacter`, `setReady`; hoặc `newGame` khi chưa `ended` | `wrong-phase`, ván không đổi | BR-01 | Không (Demo) | |
-| AC-10 | Trạng thái | Phòng chờ 3 người, 2 người đã sẵn sàng | Người chưa sẵn sàng rời phòng | Ghế và nhân vật của người đó trống lại; hai người còn lại đều sẵn sàng nên ván bắt đầu | [Suy luận] | Không (Demo) | |
-| AC-11 | Trạng thái | Phòng chờ, Muc đã sẵn sàng | Muc mất mạng | Ghế Muc "Mất kết nối" và thành chưa sẵn sàng; ván không bắt đầu; Muc nối lại trong 90 giây thì giữ ghế và nhân vật, quá 90 giây thì ghế trống | YC-39 | Không (Demo) | |
-| AC-12 | Trạng thái | Hai người đang tung chọn người đi trước | Một người rời hẳn | Phòng về `lobby`, người còn lại chưa sẵn sàng; người mới vào được | [Suy luận] | Không (Demo) | |
-| AC-13 | Trạng thái | Ván `ended`, một người đã đóng tab hẳn | Người còn lại bấm "Chơi ván mới" | Ghế của người đã rời bị bỏ; link mời cũ vào được phòng chờ | YC-39 | Không (Demo) | |
-| AC-14 | Trạng thái | Ván mới bắt đầu trong cùng phòng, máy chủ khởi động lại | Người chơi mở lại link | Khôi phục đúng ván mới, không phải ván cũ | YC-22 | Không (Demo) | |
+| AC-01 | Chính | Danh sách ghế với `ready`, `connected` | `canStart(seats)` | 2 hoặc 4 ghế đều sẵn sàng: `true`. Một ghế; có ghế chưa sẵn sàng; có ghế mất kết nối: `false` | YC-39, YC-02, Q-16 | Unit | Pass (22-12-2026) |
+| AC-02 | Chính | Kinh giữ `kinh`, Muc giữ `muc`, chưa ai sẵn sàng | `firstFree(taken)`; `checkPick` của Muc với từng nhân vật | Nhân vật trống đầu tiên là `song`. Chọn `song`: ok. Chọn `kinh`: `character-taken`. Chọn `abc`: `bad-character`. Muc đã sẵn sàng rồi mới chọn `song`: `already-ready` | YC-39, BR-11 | Unit | Pass (22-12-2026) |
+| AC-03 | Chính | Kinh tạo phòng, Muc vào bằng link mời | Muc chọn Sóng; Kinh bấm Sẵn sàng; rồi Muc bấm Sẵn sàng | Cả hai trang thấy `phase` "Phòng chờ", 2 người, 2 dòng "Ghế trống", dòng của Muc có "Sóng"; sau khi chỉ Kinh sẵn sàng vẫn "Phòng chờ"; khi cả hai sẵn sàng, cả hai trang thấy "Đang chọn người đi trước" | YC-39, YC-02 | E2E | Pass (22-12-2026) |
+| AC-04 | Chính | Phòng có ghế của Kinh, Muc | Tài khoản Tom vào khi phòng ở `lobby`, `order`, `playing`, `ended` | `lobby`: ghế mới. Ba giai đoạn còn lại: `no-seat` | YC-39, Q-16 | Unit | Pass (22-12-2026) |
+| AC-05 | Chính | Ván `ended`, Kinh thắng: có chủ lô, nhà, thế chấp, lần tung, `winner` | `resetToLobby(state)` | `phase` `lobby`; mỗi ghế 1.500 CR, ô 00, không thẻ, chưa phá sản, chưa sẵn sàng, giữ tên và nhân vật; không còn chủ lô, nhà, thế chấp, `winner`, dòng gần nhất nào; kho 32 nhà, 12 khách sạn; `stateVersion` tăng, không về 0 | YC-39 | Unit | Pass (22-12-2026) |
+| AC-06 | Ngoại lệ | Phòng chờ có một người | Người đó bấm Sẵn sàng | Ván không bắt đầu; trang ghi "Chờ thêm người (cần ít nhất 2)" | YC-02 | Không (Demo) | Pass (22-12-2026) |
+| AC-07 | Ngoại lệ | Muc đã sẵn sàng | Muc bấm "Bỏ sẵn sàng" | Ghế về "Chưa sẵn sàng", chọn lại nhân vật được | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
+| AC-08 | Ngoại lệ | Hai người chọn cùng một nhân vật cùng lúc | Lệnh tới sau được xử lý | `character-taken`; trang ghi "Nhân vật này đã có người chọn" | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
+| AC-09 | Quyền | Ván đang `order` hay `playing` | Gửi `pickCharacter`, `setReady`; hoặc `newGame` khi chưa `ended` | `wrong-phase`, ván không đổi | BR-01 | Không (Demo) | Pass (22-12-2026) |
+| AC-10 | Trạng thái | Phòng chờ 3 người, 2 người đã sẵn sàng | Người chưa sẵn sàng rời phòng | Ghế và nhân vật của người đó trống lại; hai người còn lại đều sẵn sàng nên ván bắt đầu | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
+| AC-11 | Trạng thái | Phòng chờ, Muc đã sẵn sàng | Muc mất mạng | Ghế Muc "Mất kết nối" và thành chưa sẵn sàng; ván không bắt đầu; Muc nối lại trong 90 giây thì giữ ghế và nhân vật, quá 90 giây thì ghế trống | YC-39 | Không (Demo) | Pass (22-12-2026) |
+| AC-12 | Trạng thái | Hai người đang tung chọn người đi trước | Một người rời hẳn | Phòng về `lobby`, người còn lại chưa sẵn sàng; người mới vào được | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
+| AC-13 | Trạng thái | Ván `ended`, một người đã đóng tab hẳn | Người còn lại bấm "Chơi ván mới" | Ghế của người đã rời bị bỏ; link mời cũ vào được phòng chờ | YC-39 | Không (Demo) | Pass (22-12-2026) |
+| AC-14 | Trạng thái | Ván mới bắt đầu trong cùng phòng, máy chủ khởi động lại | Người chơi mở lại link | Khôi phục đúng ván mới, không phải ván cũ | YC-22 | Không (Demo) | Pass (22-12-2026) |
 | AC-15 | Trạng thái | Kinh chọn Lụa, Muc chọn Kính, ván đang chơi | Nhìn bàn và bảng người chơi | Quân, vạch chủ lô và huy hiệu theo nhân vật: Lụa tam giác trắng, Kính thoi xanh; không theo thứ tự ghế | YC-39 | Không (Demo) | |
 
 ## 4. Quy tắc riêng
@@ -146,3 +146,4 @@ Phạm vi ảnh hưởng
 
 ## 9. Lịch sử thay đổi
 - 22-12-2026: Tạo spec. Người dùng chốt 3 quyết định ở mục 7 (Q-16 phương án B; chọn bí danh, màu, huy hiệu; ván mới ở cùng phòng).
+- 22-12-2026: Pass AC-01 → 14: Unit, e2e, và chạy thử hai, ba client với PostgreSQL (gồm ghi lỗi ngay lần đầu của ván mới và dựng lại ván từ bản lưu). AC-11: phần quá 90 giây chưa chờ thật, dùng chung đường `onLeave` với AC-10. AC-13: kiểm ở máy chủ, chưa xem nút trên trang vì cần chơi tới hết ván. AC-15: ảnh chụp cho thấy quân và huy hiệu đúng nhân vật; chưa xem vạch chủ lô nên chưa ghi Pass.

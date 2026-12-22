@@ -99,10 +99,10 @@ Chế độ Demo: các mục dưới có AC `Không (Demo)`; kiểm bằng lần
 - Tạo ra: `characterStyle(id: string): { color: string; shape: 'diamond' | 'square' | 'circle' | 'triangle' }`, `<Badge character size? />`, `<Lobby snapshot me online onPick onReady />`; `data-testid`: `empty-seat`, `pick-<id>`, `ready`, `lobby-hint`, `new-game`.
 - Skill: `threejs-scene-setup` không cần; chỉ đổi hình học có sẵn của quân.
 
-- [ ] **Bước 1: Viết code** theo Interfaces và mục 5 của spec.
-- [ ] **Bước 2: Viết test** AC-03.
-- [ ] **Bước 3: Chạy.** `pnpm --filter @benden/web e2e` → tất cả PASS.
-- [ ] **Bước 4: Commit.** `CN-20 P3.1: màn phòng chờ, quân theo nhân vật`, thân `Phủ: AC-03`.
+- [x] **Bước 1: Viết code** theo Interfaces và mục 5 của spec.
+- [x] **Bước 2: Viết test** AC-03.
+- [x] **Bước 3: Chạy.** `pnpm --filter @benden/web e2e` → tất cả PASS.
+- [x] **Bước 4: Commit.** `CN-20 P3.1: màn phòng chờ, quân theo nhân vật`, thân `Phủ: AC-03`.
 
 ### Task P3.2: Đi tay luồng chính, cập nhật tài liệu
 **Phủ:** —
@@ -110,11 +110,11 @@ Chế độ Demo: các mục dưới có AC `Không (Demo)`; kiểm bằng lần
 **Files:**
 - Sửa: `docs/code.md`, `spec.md` (cột Kết quả), `plan.md`
 
-- [ ] **Bước 1: Chạy app hai trình duyệt**, đi luồng chính, chụp phòng chờ và bàn (AC-15).
-- [ ] **Bước 2: Ghi kết quả AC đã thấy; sửa `docs/code.md`** (module, giao thức 12, `reason`, state, `data-testid`).
-- [ ] **Bước 3: Commit.** `CN-20: hoàn tất`.
+- [x] **Bước 1: Chạy app hai trình duyệt**, đi luồng chính, chụp phòng chờ và bàn (AC-15).
+- [x] **Bước 2: Ghi kết quả AC đã thấy; sửa `docs/code.md`** (module, giao thức 12, `reason`, state, `data-testid`).
+- [x] **Bước 3: Commit.** `CN-20: hoàn tất`.
 
-- [ ] **Cuối phase:** `pnpm typecheck`, `pnpm test`, `pnpm build`, `node scripts/quy-trinh/soat-ac.mjs CN-20`.
+- [x] **Cuối phase:** `pnpm typecheck`, `pnpm test`, `pnpm build`, `node scripts/quy-trinh/soat-ac.mjs CN-20`.
 
 ## Phạm vi ảnh hưởng
 ```
