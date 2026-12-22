@@ -5,6 +5,7 @@ import { ArraySchema, MapSchema } from '@colyseus/schema'
 import { newPlayer, resetToLobby } from './lobby'
 import { newGameState, type PlayerState, type AfterDebt, type GameState } from './state'
 import { applySnapshot, encodeSave, type SaveData } from './save'
+import { addLog } from './log'
 import { MemoryStore, type GameStore } from './store'
 import {
   AUCTION_SECONDS,
@@ -44,6 +45,7 @@ import {
   type Holdings,
   type Deck,
   SIGNAL_FEE,
+  SALARY,
   priceOf,
   purchase,
   rentOf,
@@ -64,6 +66,7 @@ import {
   type Command,
   type CommandResult,
   type GamePhase,
+  type LogReason,
   type TurnStep,
 } from '@benden/protocol'
 
@@ -93,6 +96,8 @@ type TileCommand = Extract<Command, { type: 'mortgage' | 'unmortgage' | 'sellBui
 type ProposeTradeCommand = Extract<Command, { type: 'proposeTrade' }>
 type TradeIdCommand = Extract<Command, { type: 'acceptTrade' | 'declineTrade' | 'cancelTrade' }>
 type Result = Omit<CommandResult, 'commandId'>
+/** Khoản bắt buộc trả, thiếu thì thành nợ (CN-08). */
+type DebtReason = Extract<LogReason, 'rent' | 'card' | 'fee' | 'signal'>
 
 function hasBase(x: unknown, type: Command['type']): x is Command {
   const c = x as Partial<Command> | null
@@ -653,6 +658,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       player.position = r.position
       player.credits = r.credits
       player.doubles = r.doubles
+      if (r.passedSalary) this.log('', this.seatOf(client), SALARY, 'salary')
       if (r.signalLost) {
         // Đứng ô 22 hay đôi lần thứ ba: vào ô 09, hết lượt, không xét ô (BR-CN06-02).
         this.enterSignalLost(this.seatOf(client), player, r.reason ?? 'transfer')
@@ -707,7 +713,7 @@ export class GameRoom extends Room<{ state: GameState }> {
    * Người nợ phải trả `amount` cho `creditorId` (rỗng là ngân hàng) (BR-CN08-05): đủ CR thì trả ngay và trả true;
    * bán hết đủ trả thì mở nợ, nhớ việc còn lại; không thì phá sản. Hai trường hợp sau trả false.
    */
-  private charge(debtorId: string, creditorId: string, amount: number, reason: string, next: AfterDebt): boolean {
+  private charge(debtorId: string, creditorId: string, amount: number, reason: DebtReason, next: AfterDebt): boolean {
     const debtor = this.state.players.get(debtorId)
     if (!debtor) return true
     const h = this.holdings()
@@ -716,6 +722,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       case 'pay':
         debtor.credits -= amount
         if (creditorId) this.state.players.get(creditorId)!.credits += amount
+        this.log(debtorId, creditorId, amount, reason, reason === 'rent' ? debtor.position : -1)
         this.markPaid(reason, amount)
         return true
       case 'debt': {
@@ -734,6 +741,11 @@ export class GameRoom extends Room<{ state: GameState }> {
     }
   }
 
+  /** Ghi một dòng nhật ký (BR-08): `from` trả `to`, rỗng là ngân hàng. Gọi ở mọi chỗ đổi CR. */
+  private log(from: string, to: string, amount: number, reason: LogReason, tile = -1) {
+    addLog(this.state, { from, to, amount, reason, tile })
+  }
+
   /** Ghi số đã trả lên dòng thuê, thẻ, phí hay Mất tín hiệu gần nhất. */
   private markPaid(reason: string, amount: number) {
     if (reason === 'rent') this.state.lastRent.paid = amount
@@ -749,6 +761,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (this.state.turnStep !== 'debt' || !debtor || debtor.credits < d.amount) return
     debtor.credits -= d.amount
     if (d.creditor) this.state.players.get(d.creditor)!.credits += d.amount
+    this.log(d.debtor, d.creditor, d.amount, d.reason as DebtReason, d.reason === 'rent' ? debtor.position : -1)
     this.markPaid(d.reason, d.amount)
     const next = this.afterDebt
     const debtorId = d.debtor
@@ -773,6 +786,9 @@ export class GameRoom extends Room<{ state: GameState }> {
     const r = bankrupt(playerId, creditorId, player.credits, this.holdings())
     this.applyHoldings(r.holdings)
     if (creditorId) this.state.players.get(creditorId)!.credits += r.toCreditor
+    this.log(playerId, creditorId, player.credits, reason || 'bankrupt')
+    // Nửa phí công trình là ngân hàng trả thẳng cho chủ nợ (BR-CN08-06).
+    if (creditorId && r.toCreditor > player.credits) this.log('', creditorId, r.toCreditor - player.credits, 'bankrupt')
     player.credits = 0
     player.bankrupt = true
     player.signalLost = false
@@ -824,6 +840,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const r = checkMortgage(cmd.tile, this.seatOf(client), h.owners, h.levels, h.mortgaged)
     if (!r.ok) return { ok: false, reason: r.reason }
     player.credits += r.value
+    this.log('', this.seatOf(client), r.value, 'mortgage', cmd.tile)
     this.state.mortgaged.set(String(cmd.tile), true)
     this.trySettleDebt()
     this.state.stateVersion++
@@ -839,6 +856,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const r = checkUnmortgage(cmd.tile, this.seatOf(client), player.credits, h.owners, h.mortgaged)
     if (!r.ok) return { ok: false, reason: r.reason }
     player.credits -= r.cost
+    this.log(this.seatOf(client), '', r.cost, 'unmortgage', cmd.tile)
     this.state.mortgaged.delete(String(cmd.tile))
     this.state.stateVersion++
     return { ok: true }
@@ -853,6 +871,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const r = checkSell(cmd.tile, this.seatOf(client), h.owners, h.levels, h.bank)
     if (!r.ok) return { ok: false, reason: r.reason }
     player.credits += r.refund
+    this.log('', this.seatOf(client), r.refund, 'sell', cmd.tile)
     if (r.level > 0) this.state.levels.set(String(cmd.tile), r.level)
     else this.state.levels.delete(String(cmd.tile))
     this.state.bank.houses = r.bank.houses
@@ -885,6 +904,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     // Lá Bảo trì: thiếu CR thì vào bảng trả nợ (BR-CN08-05), không trả từng phần.
     if (cardKind(card) === 'maintenance') return e.amount === 0 || this.charge(playerId, '', e.amount, 'card', 'finish')
     player.credits = e.credits
+    if (e.amount > 0) this.log('', playerId, e.amount, 'card')
     return true
   }
 
@@ -924,6 +944,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.signalTries = 0
     this.rollAgainAfterDecision = false
     this.setLastSignal(playerId, reason, 0, 0, 0)
+    this.log(playerId, '', 0, reason)
     this.state.turnStep = 'end' satisfies TurnStep
   }
 
@@ -941,6 +962,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     }
     player.signalLost = false
     player.position = r.position
+    if (r.passedSalary) this.log('', playerId, SALARY, 'salary')
     if (r.reason === 'forced' && r.paid < SIGNAL_FEE) {
       // Thiếu 50 CR ở lần trượt thứ ba: hoàn phần đã trừ, mở nợ đủ 50; quân đã đi, trả xong mới xử lý ô (BR-CN08-05).
       player.credits += r.paid
@@ -948,6 +970,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       if (this.charge(playerId, '', SIGNAL_FEE, 'signal', { tile: r.position })) this.resolveLanding(playerId, r.position)
       return
     }
+    if (r.paid > 0) this.log(playerId, '', r.paid, 'signal')
     this.setLastSignal(playerId, r.reason, 0, r.paid, r.reason === 'forced' ? SIGNAL_FEE : 0)
     this.resolveLanding(playerId, r.position)
   }
@@ -964,6 +987,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.credits = r.credits
     player.signalLost = false
     player.signalTries = 0
+    this.log(this.seatOf(client), '', SIGNAL_FEE, 'signal')
     this.setLastSignal(this.seatOf(client), 'paid', 0, SIGNAL_FEE, SIGNAL_FEE)
     this.state.stateVersion++
     return { ok: true }
@@ -1037,6 +1061,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     )
     if (!r.ok) return { ok: false, reason: r.reason }
     player.credits -= r.cost
+    this.log(this.seatOf(client), '', r.cost, 'build', cmd.tile)
     this.state.levels.set(String(cmd.tile), r.level)
     bank.houses = r.bank.houses
     bank.hotels = r.bank.hotels
@@ -1057,6 +1082,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (!r.ok) return { ok: false, reason: r.reason }
     player.credits = r.credits
     this.state.owners.set(String(player.position), this.seatOf(client))
+    this.log(this.seatOf(client), '', priceOf(player.position) ?? 0, 'buy', player.position)
     this.finishLanding()
     this.state.stateVersion++
     return { ok: true }
@@ -1148,6 +1174,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       // Trong lúc đấu giá không ai đổi được CR; vẫn kiểm lại cho chắc (BR-03).
       if (winner && winner.credits >= outcome.price) {
         winner.credits -= outcome.price
+        this.log(outcome.winner, '', outcome.price, 'auction', tile)
         this.state.owners.set(String(tile), outcome.winner)
         result.winner = outcome.winner
         result.price = outcome.price
@@ -1252,6 +1279,8 @@ export class GameRoom extends Room<{ state: GameState }> {
       p.cards.clear()
       p.cards.push(...(r.cards[id] ?? []))
     }
+    if (offer.give.credits > 0) this.log(offer.from, offer.to, offer.give.credits, 'trade')
+    if (offer.get.credits > 0) this.log(offer.to, offer.from, offer.get.credits, 'trade')
     this.closeTrade('accepted')
     // Người đề nghị đang nợ mà giờ đủ CR thì tự trả (CN-08).
     this.trySettleDebt()

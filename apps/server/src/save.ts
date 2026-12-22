@@ -1,14 +1,14 @@
 import { ArraySchema, MapSchema } from '@colyseus/schema'
 import type { Deck } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
-import { PlayerState, newGameState, type AfterDebt, type GameState } from './state'
+import { LogState, PlayerState, newGameState, type AfterDebt, type GameState } from './state'
 
 /** Dạng bản lưu; đổi cấu trúc `SaveData` thì tăng số này. */
-export const SAVE_VERSION = 4
+export const SAVE_VERSION = 5
 
-/** Bản lưu đọc được: bản hiện tại, và bản 3 (trước CN-12) vì trường thiếu lấy giá trị ban đầu. */
+/** Bản lưu đọc được: bản hiện tại, bản 4 (trước CN-15) và bản 3 (trước CN-12), vì trường thiếu lấy giá trị ban đầu. */
 export function readableSave(version: number): boolean {
-  return version === SAVE_VERSION || version === 3
+  return version >= 3 && version <= SAVE_VERSION
 }
 
 /** Cả ván, gồm phần chỉ máy chủ giữ (BR-07). Không bao giờ gửi cho trình duyệt. */
@@ -96,13 +96,16 @@ export function applySnapshot(target: GameState, s: GameSnapshot, seatOrder: rea
   const t = target as unknown as Plain
   for (const [k, v] of Object.entries(s as unknown as Plain)) {
     // Bản lưu cũ mang số giao thức cũ; state luôn theo máy chủ đang chạy.
-    if (k === 'players' || k === 'protocolVersion') continue
+    if (k === 'players' || k === 'log' || k === 'protocolVersion') continue
     const cur = t[k]
     if (cur instanceof ArraySchema) fillArray(cur, v as unknown[])
     else if (cur instanceof MapSchema) fillMap(cur, v as Plain)
     else if (cur !== null && typeof cur === 'object') assignFlat(cur as Plain, v as Plain)
     else t[k] = v
   }
+  // Mảng đối tượng phải dựng lại từng dòng; bản lưu trước CN-15 chưa có nhật ký.
+  target.log.clear()
+  for (const line of s.log ?? []) target.log.push(new LogState(line))
   target.players.clear()
   const ids = [...seatOrder.filter((id) => id in s.players), ...Object.keys(s.players).filter((id) => !seatOrder.includes(id))]
   for (const id of ids) {

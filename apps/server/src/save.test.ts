@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ArraySchema } from '@colyseus/schema'
 import { PlayerState, newGameState } from './state'
 import { PROTOCOL_VERSION } from '@benden/protocol'
-import { decodeSave, encodeSave, readableSave } from './save'
+import { SAVE_VERSION, decodeSave, encodeSave, readableSave } from './save'
 
 function player(name: string, position: number, credits: number, cards: string[] = []) {
   return new PlayerState({
@@ -101,7 +101,7 @@ describe('CN-10 bản lưu', () => {
   })
 
   it('CN-12/AC-21: bản lưu 3 (chưa có tạm dừng) vẫn khôi phục được, bản 2 thì không', () => {
-    expect([4, 3, 2].map(readableSave)).toEqual([true, true, false])
+    expect([SAVE_VERSION, 3, 2].map(readableSave)).toEqual([true, true, false])
     const old = JSON.parse(JSON.stringify(encodeSave(sampleGame())))
     old.saveVersion = 3
     old.state.protocolVersion = 12

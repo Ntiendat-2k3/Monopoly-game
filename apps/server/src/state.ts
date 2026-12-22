@@ -137,6 +137,13 @@ export const VoteState = schema(
 )
 export type VoteState = SchemaType<typeof VoteState>
 
+/** Một dòng nhật ký (CN-15); `from`, `to` rỗng là ngân hàng, `tile` -1 là không gắn ô. */
+export const LogState = schema(
+  { seq: t.uint32(), from: t.string(), to: t.string(), amount: t.uint32(), reason: t.string(), tile: t.int16() },
+  'LogState',
+)
+export type LogState = SchemaType<typeof LogState>
+
 export const GameState = schema(
   {
     protocolVersion: t.uint16(),
@@ -165,6 +172,7 @@ export const GameState = schema(
     lastTrade: t.ref(LastTradeState),
     pause: t.ref(PauseState),
     vote: t.ref(VoteState),
+    log: t.array(LogState),
   },
   'GameState',
 )
