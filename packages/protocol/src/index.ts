@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 10
+export const PROTOCOL_VERSION = 11
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -52,6 +52,32 @@ export const COMMAND_RESULT = 'commandResult'
  */
 export const SEAT = 'seat'
 export type SeatMessage = { seat: string }
+
+/**
+ * Tuỳ chọn khi tạo hay vào phòng (CN-11). Token Supabase đi riêng qua `client.auth.token`;
+ * chế độ thử (máy chủ không có SUPABASE_URL) dùng `name` làm tài khoản `dev:<name>`.
+ */
+export type JoinOptions = { name: string }
+
+/**
+ * Lý do bị từ chối khi vào phòng (CN-11):
+ * - `auth-failed`: không xác minh được tài khoản (4401);
+ * - `no-seat`: ván đã bắt đầu, tài khoản không có ghế (4404);
+ * - `seat-taken`: ghế của tài khoản đang có kết nối ở tab khác (4409);
+ * - `room-full`: phòng đã đủ 4 ghế (4410);
+ * - `not-found`: không có phòng mang mã đó (lỗi của Colyseus).
+ */
+export type JoinError = 'auth-failed' | 'no-seat' | 'seat-taken' | 'room-full' | 'not-found'
+export const JOIN_ERROR_CODES: Record<Exclude<JoinError, 'not-found'>, number> = {
+  'auth-failed': 4401,
+  'no-seat': 4404,
+  'seat-taken': 4409,
+  'room-full': 4410,
+}
+
+/** Đường HTTP: các ván chưa kết thúc mà tài khoản có ghế, ván có lệnh gần nhất trước (CN-11). */
+export const MY_GAMES_PATH = '/games/mine'
+export type MyGamesResponse = { games: { gameId: string; phase: 'order' | 'playing' }[] }
 
 /** Ván đang chọn người đi trước, đang chơi theo lượt, hay đã kết thúc (CN-08). */
 export type GamePhase = 'order' | 'playing' | 'ended'

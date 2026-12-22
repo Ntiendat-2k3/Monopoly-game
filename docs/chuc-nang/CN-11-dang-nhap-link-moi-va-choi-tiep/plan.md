@@ -89,9 +89,9 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi ch
 **Interfaces:**
 - Tạo ra: `PROTOCOL_VERSION = 11`, `JoinOptions`, `JoinError`, `JOIN_ERROR_CODES: Record<Exclude<JoinError, 'not-found'>, number>` (4401, 4404, 4409, 4410), `MyGamesResponse` (Global Constraints), `MY_GAMES_PATH = '/games/mine'`.
 
-- [ ] **Bước 1: Viết code.** Thêm các kiểu, hằng; comment tiếng Việt cho từng mã lỗi.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Commit.** `CN-11 P2.1: giao thức bản 11 (vào phòng theo tài khoản)`.
+- [x] **Bước 1: Viết code.** Thêm các kiểu, hằng; comment tiếng Việt cho từng mã lỗi.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Commit.** `CN-11 P2.1: giao thức bản 11 (vào phòng theo tài khoản)`.
 
 ### Task P2.2: `GameRoom` nhận ghế theo tài khoản, bản lưu 2
 **Phủ:** —
