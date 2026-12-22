@@ -49,14 +49,14 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi tr
 **Interfaces:**
 - Tạo ra: `checkProductionEnv(env: Record<string, string | undefined>): void` (ném `Error` với chữ ở Global Constraints, kiểm `SUPABASE_URL` trước `DATABASE_URL`); `healthBody(): { ok: true; protocolVersion: number }` (dùng `PROTOCOL_VERSION`).
 
-- [ ] **Bước 1: Viết code.** Theo Interfaces; `index.ts` trả `res.json(healthBody())`.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Viết test luồng chính.** AC-01: `{ NODE_ENV: 'production', DATABASE_URL: 'postgres://x' }` ném "Thiếu SUPABASE_URL khi chạy thật"; `{ NODE_ENV: 'production', SUPABASE_URL: 'https://x.supabase.co' }` ném "Thiếu DATABASE_URL khi chạy thật"; đủ hai biến không ném; `{}` và `{ NODE_ENV: 'development' }` không ném. AC-02: `healthBody()` bằng `{ ok: true, protocolVersion: 11 }`.
-- [ ] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm --filter @benden/server test`. Mong đợi: PASS.
-- [ ] **Bước 5: Chạy thử.** `PORT=2600 pnpm --filter @benden/server start`, `curl http://localhost:2600/health` → `{"ok":true,"protocolVersion":11}`; `NODE_ENV=production` không biến → tiến trình thoát với "Thiếu SUPABASE_URL khi chạy thật".
-- [ ] **Bước 6: Commit.** `CN-21 P1.1: kiểm biến khi chạy thật, đường /health`, thân `Phủ: AC-01, AC-02`.
+- [x] **Bước 1: Viết code.** Theo Interfaces; `index.ts` trả `res.json(healthBody())`.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Viết test luồng chính.** AC-01: `{ NODE_ENV: 'production', DATABASE_URL: 'postgres://x' }` ném "Thiếu SUPABASE_URL khi chạy thật"; `{ NODE_ENV: 'production', SUPABASE_URL: 'https://x.supabase.co' }` ném "Thiếu DATABASE_URL khi chạy thật"; đủ hai biến không ném; `{}` và `{ NODE_ENV: 'development' }` không ném. AC-02: `healthBody()` bằng `{ ok: true, protocolVersion: 11 }`.
+- [x] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm --filter @benden/server test`. Mong đợi: PASS.
+- [x] **Bước 5: Chạy thử.** `PORT=2600 pnpm --filter @benden/server start`, `curl http://localhost:2600/health` → `{"ok":true,"protocolVersion":11}`; `NODE_ENV=production` không biến → tiến trình thoát với "Thiếu SUPABASE_URL khi chạy thật".
+- [x] **Bước 6: Commit.** `CN-21 P1.1: kiểm biến khi chạy thật, đường /health`, thân `Phủ: AC-01, AC-02`.
 
-- [ ] **Cuối phase:** `pnpm typecheck`, `pnpm build`.
+- [x] **Cuối phase:** `pnpm typecheck`, `pnpm build`.
 
 ## Phase 2 · Bản build và cấu hình triển khai
 

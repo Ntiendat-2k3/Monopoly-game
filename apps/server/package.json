@@ -15,12 +15,12 @@
     "@colyseus/schema": "^5.0.53",
     "colyseus": "^0.18.12",
     "jose": "6.3.1",
-    "pg": "8.23.1"
+    "pg": "8.23.1",
+    "tsx": "^4.23.16"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/pg": "8.23.1",
-    "tsx": "^4.23.16",
     "typescript": "~7.0.2",
     "vitest": "^5.1.2"
   }

@@ -2,7 +2,11 @@ import { defineRoom, defineServer, getBearerToken, listen, matchMaker } from 'co
 import { MY_GAMES_PATH, ROOM_NAME, type MyGamesResponse } from '@benden/protocol'
 import { GameRoom } from './GameRoom'
 import { AuthError } from './auth'
+import { checkProductionEnv, healthBody } from './env'
 import { createStore } from './store'
+
+// Bản thật thiếu biến thì dừng ngay, không chạy thử, không chạy không lưu (CN-21).
+checkProductionEnv(process.env)
 
 // Lưu ván vào PostgreSQL khi có DATABASE_URL (CN-10); không có thì chạy không lưu.
 const store = createStore()
@@ -36,6 +40,7 @@ const server = defineServer({
     [ROOM_NAME]: defineRoom(GameRoom),
   },
   express: (app) => {
+    app.get('/health', (_req: Req, res: Res) => res.json(healthBody()))
     app.get(MY_GAMES_PATH, async (req: Req, res: Res) => {
       // Web chạy ở cổng hay tên miền khác máy chủ.
       res.set('Access-Control-Allow-Origin', '*')
