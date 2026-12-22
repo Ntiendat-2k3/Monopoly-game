@@ -34,3 +34,15 @@ html, body, #root { margin: 0; height: 100%; }
 .trade h3 { font-size: 13px; margin: 4px 0; }
 .trade-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
 .trade input[type="number"] { width: 70px; }
+
+/* Màn đăng nhập, màn đầu, lỗi vào phòng (CN-11) */
+.screen { max-width: 360px; margin: 12vh auto; padding: 20px; background: #2D3652; border-radius: 10px; display: grid; gap: 10px; }
+.screen h1 { margin: 0 0 8px; color: #10F5FF; }
+.screen form, .screen label { display: grid; gap: 6px; font-size: 13px; }
+.screen input { padding: 8px; border-radius: 6px; border: 1px solid #10F5FF55; background: #101326; color: inherit; }
+.screen button { padding: 10px; border: 1px solid #10F5FF55; border-radius: 6px; background: #101326; color: inherit; cursor: pointer; }
+.screen button.primary { background: #10F5FF; color: #101326; font-weight: 700; border: 0; }
+.screen .error { color: #FF177F; }
+.panel .invite { margin: 0 0 8px; }
+.panel .invite span { word-break: break-all; }
+.panel .logout { margin-top: 16px; }

@@ -2,8 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { Client, type Room } from '@colyseus/sdk'
 import {
   COMMAND_RESULT,
+  JOIN_ERROR_CODES,
   ROOM_NAME,
   SEAT,
+  type JoinError,
+  type JoinOptions,
   type SeatMessage,
   type Command,
   type CommandBase,
@@ -11,9 +14,38 @@ import {
   type GameSnapshot,
   type TradeSideCommand,
 } from '@benden/protocol'
+import { getToken } from './auth'
 
-const SERVER_URL = import.meta.env.VITE_SERVER_URL ?? `http://${location.hostname}:2567`
+export const SERVER_URL: string = import.meta.env.VITE_SERVER_URL ?? `http://${location.hostname}:2567`
+/** Token nối lại của phòng đang chơi, kèm mã phòng: `{ roomId, token }`. */
 const TOKEN_KEY = 'benden.reconnectionToken'
+
+/** Tạo phòng mới, hay vào phòng theo mã trong link mời (CN-11). */
+export type GameTarget = { kind: 'create' } | { kind: 'join'; roomId: string }
+
+function savedToken(roomId: string): string | null {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(TOKEN_KEY) ?? 'null') as { roomId: string; token: string } | null
+    return saved?.roomId === roomId ? saved.token : null
+  } catch {
+    return null
+  }
+}
+
+function saveToken(room: Room) {
+  sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ roomId: room.roomId, token: room.reconnectionToken }))
+}
+
+/** Lỗi vào phòng của Colyseus → mã của giao thức; lỗi khác (mất mạng) là null. */
+function toJoinError(err: unknown): JoinError | null {
+  const e = err as { code?: number; message?: string }
+  const byCode = (Object.entries(JOIN_ERROR_CODES) as [JoinError, number][]).find(([, code]) => code === e.code)
+  if (byCode) return byCode[0]
+  // Colyseus tự khoá phòng khi đủ `maxClients` (4) và từ chối trước cả `onAuth`.
+  if (/is locked/i.test(e.message ?? '')) return 'room-full'
+  if (/not found/i.test(e.message ?? '')) return 'not-found'
+  return null
+}
 
 export type ConnectionStatus = 'connecting' | 'online' | 'reconnecting' | 'offline'
 
@@ -30,51 +62,50 @@ class GameConnection {
   lastResult: CommandResult | null = null
   /** Mã ghế máy chủ gửi qua tin `seat`; ván khôi phục thì khác mã phiên (CN-10). */
   seat: string | null = null
+  /** Bị từ chối khi vào phòng (CN-11); null là chưa có lỗi. */
+  joinError: JoinError | null = null
   private listeners = new Set<Listener>()
   private started = false
 
-  start(name: string) {
+  start(target: GameTarget, name: string) {
     if (this.started) return
     this.started = true
-    void this.connect(name)
+    void this.connect(target, name)
   }
 
-  private async connect(name: string) {
+  private async connect(target: GameTarget, name: string) {
     const client = new Client(SERVER_URL)
-    const token = sessionStorage.getItem(TOKEN_KEY)
     let room: Room | null = null
+    const token = target.kind === 'join' ? savedToken(target.roomId) : null
     if (token) {
       try {
         room = await client.reconnect(token)
       } catch {
-        // Ghế hết giữ hoặc máy chủ đã khởi động lại: vào lại theo tên.
+        // Ghế hết giữ hoặc máy chủ đã khởi động lại: vào lại bằng tài khoản.
         sessionStorage.removeItem(TOKEN_KEY)
       }
     }
     if (!room) {
+      const authToken = await getToken()
+      if (authToken) client.auth.token = authToken
+      const options: JoinOptions = { name }
       try {
-        room = await client.joinOrCreate(ROOM_NAME, { name })
+        room =
+          target.kind === 'create' ? await client.create(ROOM_NAME, options) : await client.joinById(target.roomId, options)
       } catch (err) {
-        // Phòng khôi phục từ chối tên không có ghế hay ghế đã có người: mở phòng mới (CN-10).
-        const reason = err instanceof Error ? err.message : ''
-        if (reason === 'no-seat' || reason === 'seat-taken') {
-          room = await client.create(ROOM_NAME, { name }).catch(() => null)
-        }
+        this.set({ status: 'offline', joinError: toJoinError(err) })
+        return
       }
     }
-    if (!room) {
-      this.set({ status: 'offline' })
-      return
-    }
     this.room = room
-    sessionStorage.setItem(TOKEN_KEY, room.reconnectionToken)
+    saveToken(room)
 
     room.onMessage(SEAT, (m: SeatMessage) => this.set({ seat: m.seat }))
     room.onStateChange((state) => this.set({ snapshot: (state as { toJSON(): GameSnapshot }).toJSON() }))
     room.onMessage(COMMAND_RESULT, (r: CommandResult) => this.set({ lastResult: r }))
     room.onDrop(() => this.set({ status: 'reconnecting' }))
     room.onReconnect(() => {
-      sessionStorage.setItem(TOKEN_KEY, room.reconnectionToken)
+      saveToken(room)
       this.set({ status: 'online' })
     })
     room.onLeave(() => {
@@ -82,6 +113,12 @@ class GameConnection {
       this.set({ status: 'offline' })
     })
     this.set({ status: 'online' })
+  }
+
+  /** Rời phòng hẳn (Đăng xuất): không giữ token nối lại. */
+  async leave() {
+    sessionStorage.removeItem(TOKEN_KEY)
+    await this.room?.leave(true).catch(() => {})
   }
 
   /** Gửi một lệnh kèm trường riêng của nó (nếu có); máy chủ tự tính kết quả. */
@@ -107,7 +144,7 @@ class GameConnection {
     return () => this.listeners.delete(fn)
   }
 
-  private set(patch: Partial<Pick<GameConnection, 'snapshot' | 'status' | 'lastResult' | 'seat'>>) {
+  private set(patch: Partial<Pick<GameConnection, 'snapshot' | 'status' | 'lastResult' | 'seat' | 'joinError'>>) {
     Object.assign(this, patch)
     this.listeners.forEach((fn) => fn())
   }
@@ -115,16 +152,17 @@ class GameConnection {
 
 const connection = new GameConnection()
 
-export function useGame(name: string) {
+export function useGame(target: GameTarget, name: string) {
   const [, force] = useState(0)
   useEffect(() => {
     const unsubscribe = connection.subscribe(() => force((n) => n + 1))
-    connection.start(name)
+    connection.start(target, name)
     return () => {
       unsubscribe()
     }
-  }, [name])
+  }, [target, name])
 
+  const leave = useCallback(() => connection.leave(), [])
   const orderRoll = useCallback(() => connection.send('orderRoll'), [])
   const buy = useCallback(() => connection.send('buy'), [])
   const decline = useCallback(() => connection.send('decline'), [])
@@ -150,6 +188,9 @@ export function useGame(name: string) {
     snapshot: connection.snapshot,
     sessionId: connection.seat ?? connection.room?.sessionId ?? null,
     lastResult: connection.lastResult,
+    joinError: connection.joinError,
+    roomId: connection.room?.roomId ?? null,
+    leave,
     orderRoll,
     roll,
     endTurn,

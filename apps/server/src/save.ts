@@ -4,7 +4,7 @@ import type { GameSnapshot } from '@benden/protocol'
 import { PlayerState, newGameState, type AfterDebt, type GameState } from './state'
 
 /** Dạng bản lưu; đổi cấu trúc `SaveData` thì tăng số này (ván lưu bằng bản khác không khôi phục). */
-export const SAVE_VERSION = 1
+export const SAVE_VERSION = 2
 
 /** Cả ván, gồm phần chỉ máy chủ giữ (BR-07). Không bao giờ gửi cho trình duyệt. */
 export type SaveData = {
@@ -18,6 +18,8 @@ export type SaveData = {
   bids: Record<string, number>
   afterDebt: AfterDebt | null
   rollAgainAfterDecision: boolean
+  /** Ghế → tài khoản (CN-11, từ bản 2). */
+  accounts: Record<string, string>
 }
 
 /** Phần ván phòng giữ ngoài state công khai. */
@@ -26,6 +28,7 @@ export type ServerOnly = {
   bids: Map<string, number>
   afterDebt: AfterDebt | null
   rollAgainAfterDecision: boolean
+  accounts: Map<string, string>
 }
 
 export function encodeSave(input: { gameId: string; state: GameState } & ServerOnly): SaveData {
@@ -38,6 +41,7 @@ export function encodeSave(input: { gameId: string; state: GameState } & ServerO
     bids: Object.fromEntries(input.bids),
     afterDebt: input.afterDebt === null || input.afterDebt === 'finish' ? input.afterDebt : { ...input.afterDebt },
     rollAgainAfterDecision: input.rollAgainAfterDecision,
+    accounts: Object.fromEntries(input.accounts),
   }
 }
 
@@ -48,6 +52,7 @@ export function decodeSave(data: SaveData): { state: GameState } & ServerOnly {
     bids: new Map(Object.entries(data.bids)),
     afterDebt: data.afterDebt,
     rollAgainAfterDecision: data.rollAgainAfterDecision,
+    accounts: new Map(Object.entries(data.accounts)),
   }
 }
 

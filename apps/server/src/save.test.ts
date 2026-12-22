@@ -61,6 +61,10 @@ function sampleGame() {
     bids: new Map([['muc', 120]]),
     afterDebt: 'finish' as const,
     rollAgainAfterDecision: true,
+    accounts: new Map([
+      ['kinh', 'u-kinh'],
+      ['muc', 'u-muc'],
+    ]),
   }
 }
 
@@ -89,5 +93,6 @@ describe('CN-10 bản lưu', () => {
     expect(back.bids.get('muc')).toBe(120)
     expect(back.afterDebt).toBe('finish')
     expect(back.rollAgainAfterDecision).toBe(true)
+    expect(back.accounts.get('kinh')).toBe('u-kinh')
   })
 })

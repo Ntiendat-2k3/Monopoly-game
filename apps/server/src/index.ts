@@ -1,16 +1,59 @@
-import { defineRoom, defineServer, listen, matchMaker } from 'colyseus'
-import { ROOM_NAME } from '@benden/protocol'
+import { defineRoom, defineServer, getBearerToken, listen, matchMaker } from 'colyseus'
+import { MY_GAMES_PATH, ROOM_NAME, type MyGamesResponse } from '@benden/protocol'
 import { GameRoom } from './GameRoom'
+import { AuthError } from './auth'
 import { createStore } from './store'
 
 // Lưu ván vào PostgreSQL khi có DATABASE_URL (CN-10); không có thì chạy không lưu.
 const store = createStore()
 await store.ensureSchema()
 GameRoom.store = store
+if (GameRoom.verifier.dev) console.warn('Đăng nhập thử theo tên: thiếu SUPABASE_URL')
+
+/** Các ván chưa kết thúc mà tài khoản có ghế, ván có lệnh gần nhất trước (CN-11). */
+async function gamesOf(uid: string): Promise<MyGamesResponse> {
+  const found = []
+  for (const listing of await matchMaker.query({ name: ROOM_NAME })) {
+    const room = matchMaker.getLocalRoomById(listing.roomId) as GameRoom | undefined
+    const game = room?.gameOf(uid)
+    if (game) found.push(game)
+  }
+  found.sort((a, b) => b.updatedAt - a.updatedAt)
+  return { games: found.map(({ gameId, phase }) => ({ gameId, phase })) }
+}
+
+/** Phần của Express mà đường HTTP dùng (máy chủ không cài `@types/express`). */
+type Req = { headers: { authorization?: string }; query: Record<string, unknown> }
+type Res = {
+  set(name: string, value: string): Res
+  status(code: number): Res
+  json(body: unknown): void
+  sendStatus(code: number): void
+}
 
 const server = defineServer({
   rooms: {
     [ROOM_NAME]: defineRoom(GameRoom),
+  },
+  express: (app) => {
+    app.get(MY_GAMES_PATH, async (req: Req, res: Res) => {
+      // Web chạy ở cổng hay tên miền khác máy chủ.
+      res.set('Access-Control-Allow-Origin', '*')
+      try {
+        const token = req.headers.authorization ? getBearerToken(req.headers.authorization) : undefined
+        const name = typeof req.query.name === 'string' ? req.query.name : undefined
+        const { uid } = await GameRoom.verifier.verify(token || undefined, name)
+        res.json(await gamesOf(uid))
+      } catch (err) {
+        if (!(err instanceof AuthError)) console.error('Lỗi /games/mine:', err)
+        res.status(err instanceof AuthError ? 401 : 500).json({ error: 'auth-failed' })
+      }
+    })
+    app.options(MY_GAMES_PATH, (_req: Req, res: Res) => {
+      res.set('Access-Control-Allow-Origin', '*')
+      res.set('Access-Control-Allow-Headers', 'Authorization')
+      res.sendStatus(204)
+    })
   },
 })
 

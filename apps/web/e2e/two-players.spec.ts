@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { chooseOrder, clickIfEnabled, openTwoPlayers } from './helpers'
+import { chooseOrder, clickIfEnabled, createRoom, openTwoPlayers } from './helpers'
 
 test('CN-02/AC-07: tung rồi Kết thúc lượt, lượt sang người kia, hai bên thấy cùng kết quả', async ({ browser }) => {
   const { a, b } = await openTwoPlayers(browser)
@@ -37,8 +37,7 @@ test('CN-02/AC-07: tung rồi Kết thúc lượt, lượt sang người kia, ha
 
 test('tải lại trang giữ ghế cũ', async ({ browser }) => {
   const page = await (await browser.newContext()).newPage()
-  await page.goto('/?name=Song')
-  await expect(page.getByTestId('status')).toHaveText('Đã kết nối')
+  await createRoom(page, 'Song')
   const before = await page.getByTestId('player').count()
   await page.reload()
   await expect(page.getByTestId('status')).toHaveText('Đã kết nối')
