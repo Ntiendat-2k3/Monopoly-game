@@ -22,15 +22,15 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Bảy GLB: `pha`, `phong-bi`, `nhan-luong`, `mat-tin-hieu`, `phi-ha-tang`, `dieu-chuyen`, `ben-cang` | Đọc từng file | Mỗi file một mesh, đúng ba vật liệu Palette, Signal, Pulse, đáy ở 0, gốc giữa đế, tối đa 5.000 tam giác. Sáu mẫu ô rộng 2,40 và sâu 2,04 (lệch tối đa 0,1); bến cảng rộng và sâu tối đa 5,00 | YC-36 | E2E | |
-| AC-02 | Chính | Bàn 24 ô | Xếp mô hình ô | Đúng chín mô hình: phà ở 06 và 18, phong bì ở 03, 12, 20, Nhận lương ở 00, Mất tín hiệu ở 09, Phí hạ tầng ở 15, Điều chuyển ở 22; chỉ phà ở ô 18 lật gương | YC-36, Q-19 | E2E | |
-| AC-03 | Chính | Mọi lô đều có khách sạn | So chân đế các mô hình | Không mô hình ô nào chồng lên khách sạn của ô bên cạnh | YC-36 | E2E | |
-| AC-04 | Trạng thái | Sáu mẫu ô cạnh nhau, cao 64 px | Nhìn ảnh | Phân biệt được sáu mẫu với nhau | YC-33, YC-36 | Không (Demo) | |
-| AC-05 | Trạng thái | Quân đứng ở ô có mô hình | Xoay bàn bốn hướng | Thấy được hình huy hiệu của quân, đọc được tên ô | YC-33 | Không (Demo) | |
-| AC-06 | Trạng thái | Ô có mô hình | Chạm vào mô hình | Chọn đúng ô đó; kéo để xoay thì không chọn | YC-36 | Không (Demo) | |
-| AC-07 | Trạng thái | Mở bàn lần đầu | Xem thứ tự tải | Bến cảng chỉ bắt đầu tải khi các mô hình khác đã tải xong hoặc lỗi | YC-36 | Không (Demo) | |
-| AC-08 | Ngoại lệ | GLB tải lỗi hoặc chưa tải xong | Mở bàn | Bàn, quân, nút vẫn dùng được; ô có khối đơn giản, giữa bàn là mặt nước phẳng | BR-12 | Không (Demo) | |
-| AC-09 | Trạng thái | Bàn đã tải đủ | Đếm lệnh vẽ | Mô hình ô và bến cảng thêm tối đa 30 lệnh vẽ | YC-36 | Không (Demo) | |
+| AC-01 | Chính | Bảy GLB: `pha`, `phong-bi`, `nhan-luong`, `mat-tin-hieu`, `phi-ha-tang`, `dieu-chuyen`, `ben-cang` | Đọc từng file | Mỗi file một mesh, đúng ba vật liệu Palette, Signal, Pulse, đáy ở 0, gốc giữa đế, tối đa 5.000 tam giác. Sáu mẫu ô rộng 2,40 và sâu 2,04 (lệch tối đa 0,1); bến cảng rộng và sâu tối đa 5,00 | YC-36 | E2E | Pass (22-12-2026) |
+| AC-02 | Chính | Bàn 24 ô | Xếp mô hình ô | Đúng chín mô hình: phà ở 06 và 18, phong bì ở 03, 12, 20, Nhận lương ở 00, Mất tín hiệu ở 09, Phí hạ tầng ở 15, Điều chuyển ở 22; chỉ phà ở ô 18 lật gương | YC-36, Q-19 | E2E | Pass (22-12-2026) |
+| AC-03 | Chính | Mọi lô đều có khách sạn | So chân đế các mô hình | Không mô hình ô nào chồng lên khách sạn của ô bên cạnh | YC-36 | E2E | Pass (22-12-2026) |
+| AC-04 | Trạng thái | Sáu mẫu ô cạnh nhau, cao 64 px | Nhìn ảnh | Phân biệt được sáu mẫu với nhau | YC-33, YC-36 | Không (Demo) | Pass (22-12-2026) |
+| AC-05 | Trạng thái | Quân đứng ở ô có mô hình | Xoay bàn bốn hướng | Thấy được hình huy hiệu của quân, đọc được tên ô; mô hình che quân thì phần trên đế mờ đi | YC-33 | Không (Demo) | Pass (22-12-2026) |
+| AC-06 | Trạng thái | Ô có mô hình | Chạm vào mô hình | Chọn đúng ô đó; kéo để xoay thì không chọn | YC-36 | Không (Demo) | Pass (22-12-2026) |
+| AC-07 | Trạng thái | Mở bàn lần đầu | Xem thứ tự tải | Bến cảng chỉ bắt đầu tải khi các mô hình khác đã tải xong hoặc lỗi | YC-36 | Không (Demo) | Pass (22-12-2026) |
+| AC-08 | Ngoại lệ | GLB tải lỗi hoặc chưa tải xong | Mở bàn | Bàn, quân, nút vẫn dùng được; ô có khối đơn giản, giữa bàn là mặt nước phẳng | BR-12 | Không (Demo) | Pass (22-12-2026) |
+| AC-09 | Trạng thái | Bàn đã tải đủ | Đếm lệnh vẽ | Mô hình ô và bến cảng thêm tối đa 30 lệnh vẽ | YC-36 | Không (Demo) | Pass (22-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN18-01**: Mỗi mẫu ô có một biểu tượng khối đọc được từ cả trước lẫn sau, vì nửa số ô quay lưng về góc nhìn ban đầu. (nguồn: YC-33)
@@ -54,7 +54,7 @@ Không có quyết định thiết kế để mở.
 
 ### 7.1 Gói, tầng, chiều phụ thuộc
 - `art/source/modelkit.py` (mới): bộ dựng khối, vật liệu, xuất GLB tách từ script của CN-16 để hai script dùng chung. `art/source/scenery/build.py`, `scenery.blend`; `art/export/scenery/*.glb`; bản dùng ở `apps/web/src/assets/models/scenery/`.
-- `apps/web/src/board/placement.ts`: thêm `placeTileModels()`, thuần. `apps/web/src/board/Scenery.tsx` (mới): vẽ mô hình ô và bến cảng. `Fallback` tách khỏi `Buildings.tsx`. Sửa `Board.tsx`.
+- `apps/web/src/board/placement.ts`: thêm `placeTileModels()`, thuần. `apps/web/src/board/Scenery.tsx` (mới): vẽ mô hình ô và bến cảng. `Fallback.tsx` và `fade.ts` (làm mờ) tách khỏi `Buildings.tsx`. Sửa `Board.tsx`.
 
 ### 7.2 Lệnh và sự kiện (`packages/protocol`)
 Không đổi.
@@ -97,3 +97,4 @@ Phạm vi ảnh hưởng
 
 ## 9. Lịch sử thay đổi
 - 22-12-2026: Tạo spec.
+- 22-12-2026: AC-05 thêm phần làm mờ: đo thấy mỗi ô có một ghế bị che tới hai phần ba ở một hướng.

@@ -1,6 +1,6 @@
 # Cấu trúc code: Bến Đèn 3D · Cypherpunk
 
-> Cập nhật: 22-12-2026 (CN-15). Ai thêm module thì sửa file này trong cùng nhánh.
+> Cập nhật: 22-12-2026 (CN-18). Ai thêm module thì sửa file này trong cùng nhánh.
 
 <!--
 `/qt-code-md` viết lại phần ngoài khối tay khi làm mới.
@@ -14,7 +14,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 ├── apps/
 │   ├── web/                       @benden/web: Vite, React 19, R3F 9, three r187
 │   │   ├── src/App.tsx            chọn màn (đăng nhập, màn đầu, bàn), bố cục trang, bảng người chơi, nút tung, bảng mua, khung đấu giá, danh sách "Xem thử nhà"
-│   │   ├── src/board/             cảnh 3D: layout.ts (toạ độ ô, nhãn, quân, màu khu, khe nhà), placement.ts (cấp lô → chỗ đứng công trình), Buildings.tsx (nhà, khách sạn vẽ gộp, hiệu ứng, làm mờ), Board.tsx (ô, dải màu, viền chọn), Labels.tsx (nhãn ô HTML), View.tsx (góc nhìn, vừa khung), Tokens.tsx (quân cờ), Owners.tsx (vạch chủ lô)
+│   │   ├── src/board/             cảnh 3D: layout.ts (toạ độ ô, nhãn, quân, màu khu, khe nhà), placement.ts (cấp lô → chỗ đứng công trình), Buildings.tsx (nhà, khách sạn vẽ gộp, hiệu ứng), Scenery.tsx (mô hình ô, bến cảng), fade.ts (làm mờ khi che quân), Fallback.tsx (khối thay khi tải lỗi), Board.tsx (ô, dải màu, viền chọn), Labels.tsx (nhãn ô HTML), View.tsx (góc nhìn, vừa khung), Tokens.tsx (quân cờ), Owners.tsx (vạch chủ lô)
 │   │   ├── src/Home.tsx           màn đăng nhập, màn đầu (Chơi tiếp, Tạo phòng mới), chữ lỗi vào phòng
 │   │   ├── src/TilePanel.tsx      thông tin ô đang chọn, danh sách chọn ô
 │   │   ├── src/LogPanel.tsx       nhật ký tiền
@@ -24,7 +24,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 │   │   ├── src/characters.tsx     màu, hình, huy hiệu của bốn nhân vật
 │   │   ├── src/net/auth.ts        phiên Supabase, chế độ thử theo `?name=`
 │   │   ├── src/net/useGame.ts     kết nối Colyseus, tạo / vào phòng theo mã, nối lại, gửi lệnh
-│   │   ├── src/assets/models/     GLB dùng trong game, nạp bằng `?url` (buildings/<khu>-node.glb, <khu>-hotel.glb)
+│   │   ├── src/assets/models/     GLB dùng trong game, nạp bằng `?url` (buildings/<khu>-node.glb, <khu>-hotel.glb; scenery/<mẫu>.glb)
 │   │   ├── e2e/                   Playwright, 2 người chơi
 │   │   └── playwright.config.ts   tự bật server và web, dùng Edge
 │   └── server/                    @benden/server: Colyseus 0.18
@@ -42,6 +42,8 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 │   ├── rules/                     @benden/rules: luật thuần TS (BOARD, giá, lượt, đấu giá), Vitest
 │   └── protocol/                  @benden/protocol: Command, CommandResult, GameSnapshot, PROTOCOL_VERSION
 ├── art/
+│   ├── source/modelkit.py         bộ dựng khối, vật liệu, xuất GLB dùng chung cho các script mô hình
+│   ├── source/{buildings,scenery}/  build.py và file .blend nó sinh ra; GLB ở export/ cùng tên
 │   ├── source/cypherpunk/         Cypherpunk.blend, ảnh render, README mô hình (không ghi đè)
 │   └── export/cypherpunk/         GLB xuất từ Blender
 ├── docs/
@@ -86,9 +88,9 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `apps/server/src/save.ts`, `store.ts`, `schema.sql` | CN-10 | Bản lưu cả ván, kho PostgreSQL, bảng `games`, `commands` |
 | `apps/web/src/App.tsx` | CN-01, CN-02, CN-03, CN-04, CN-11, CN-16 | Danh sách "Xem thử nhà" là công cụ thử của CN-16, chỉ đổi trên máy mình |
 | `apps/server/src/env.ts`, `railway.json`, `vercel.json` | CN-21 | Kiểm biến bản thật, cấu hình triển khai |
-| `apps/web/src/board/` | CN-01, CN-03, CN-16 | Khe nhà và GLB thuộc CN-16; `Owners.tsx` (CN-03) sẽ thay bằng huy hiệu ở CN-14 |
-| `apps/web/e2e/` | CN-01 → CN-06 | `helpers.ts` (mở hai trang, chọn thứ tự), `two-players.spec.ts`, `auction.spec.ts`, `rent.spec.ts`; `buildings.spec.ts` (CN-16, không mở trình duyệt) |
-| `art/`, `apps/web/src/assets/models/` | CN-16 | |
+| `apps/web/src/board/` | CN-01, CN-03, CN-16, CN-18 | Khe nhà và GLB công trình thuộc CN-16; `Scenery.tsx` thuộc CN-18; `Owners.tsx` (CN-03) sẽ thay bằng huy hiệu ở CN-14 |
+| `apps/web/e2e/` | CN-01 → CN-06 | `helpers.ts` (mở hai trang, chọn thứ tự), `two-players.spec.ts`, `auction.spec.ts`, `rent.spec.ts`; `buildings.spec.ts` (CN-16), `scenery.spec.ts` (CN-18) không mở trình duyệt, đọc GLB qua `glb.ts` |
+| `art/`, `apps/web/src/assets/models/` | CN-16, CN-18 | |
 | `scripts/quy-trinh/`, `.claude/quy-trinh/`, `.claude/skills/qt-*` | (chưa có CN) | Công cụ quy trình, không phải tính năng game |
 
 ## 3. Quy ước đặt file
@@ -142,7 +144,7 @@ Sửa một thứ ở đây thì nhiều module bị ảnh hưởng: việc ch�
 | State schema `PlayerState`, `AuctionState`, `AuctionResultState`, `RentState`, `BankState`, `SignalState`, `CardState`, `FeeState`, `GameState` | `apps/server/src/state.ts` | contract: web đọc qua đồng bộ Colyseus |
 | `BOARD` (kèm giá, thuê, thuê theo cấp), hằng số công trình, `BUILD_COST`, luật lượt, đấu giá, thuê, xây | `packages/rules/src/board.ts`, `turn.ts`, `auction.ts`, `rent.ts`, `build.ts` | server (`takeRoll`, `START_CREDITS`), `App.tsx`, `Board.tsx`, `layout.ts` |
 | `tilePlacement` | `apps/web/src/board/layout.ts` | `Board.tsx`, `Tokens.tsx`, `Owners.tsx` |
-| Quy ước mô hình (đế, gốc, trục, 3 vật liệu) | `art/`, `apps/web/src/assets/models/` | contract: `art/source/buildings/build.py` xuất, `Buildings.tsx` nạp, `placement.ts` thu theo hệ số |
+| Quy ước mô hình (đế, gốc, trục, 3 vật liệu) | `art/`, `apps/web/src/assets/models/` | contract: `art/source/modelkit.py` xuất, `Buildings.tsx` và `Scenery.tsx` nạp, `placement.ts` thu theo hệ số |
 | `data-testid` | `apps/web/src/App.tsx` | contract: e2e đọc |
 | `SaveData`, bảng `games`, `commands` | `apps/server/src/save.ts`, `schema.sql` | contract: ván đã lưu; đổi cấu trúc thì tăng `SAVE_VERSION`; bản cũ đọc được hay không do `readableSave` (hiện nhận 3, 4 và 5) |
 
@@ -304,13 +306,13 @@ Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`
 - Địa chỉ dùng khi triển khai ghi ở `.env.deploy` trên máy (không commit).
 
 ### Mô hình 3D
-- Gốc giữa đáy, Y lên, mặt tiền +Z (−Y trong Blender). Đế chuẩn 2,40 × 2,04. Trong game nhà thu theo `0,20 / 2,4`, khách sạn theo 0,34.
+- Gốc giữa đáy, Y lên, mặt tiền +Z (−Y trong Blender). Đế chuẩn 2,40 × 2,04. Trong game nhà thu theo `0,20 / 2,4`, khách sạn theo 0,34, mô hình ô theo 0,24. Bến cảng có đế riêng 4,92 × 4,92, một đơn vị bằng một ô.
 - Ba vật liệu chung `Palette` (màu đỉnh), `Signal` (xanh, phát sáng), `Pulse` (hồng, phát sáng). Không texture ngoài.
-- Ngân sách: NODE ≤ 1.200 tam giác, HOTEL ≤ 5.000. Bàn đầy thật (8 lô đủ nhà, 7 khách sạn, cả 10 mẫu) khoảng 19.000 tam giác, 30 lệnh vẽ với InstancedMesh.
-- Sửa mô hình: sửa `art/source/buildings/build.py`, chạy `blender -b --factory-startup -P art/source/buildings/build.py` (thêm `-- --render <thư mục>` để có ảnh xem thử), rồi chép `art/export/buildings/*.glb` sang `apps/web/src/assets/models/buildings/`. Thử ở 64 px, xoay bốn hướng. Script ghi đè `buildings.blend`, nên đừng sửa tay file đó.
+- Ngân sách: NODE ≤ 1.200 tam giác, HOTEL ≤ 5.000. Bàn đầy thật (8 lô đủ nhà, 7 khách sạn, cả 10 mẫu) khoảng 19.000 tam giác, 30 lệnh vẽ với InstancedMesh. Mô hình ô và bến cảng ≤ 5.000 mỗi mẫu, thêm 30 lệnh vẽ; phà ô 18 lật gương bằng tỷ lệ âm nên không vẽ gộp được.
+- Sửa mô hình: sửa `art/source/buildings/build.py`, chạy `blender -b --factory-startup -P art/source/buildings/build.py` (thêm `-- --render <thư mục>` để có ảnh xem thử), rồi chép `art/export/buildings/*.glb` sang `apps/web/src/assets/models/buildings/`. Thử ở 64 px, xoay bốn hướng. Script ghi đè `buildings.blend`, nên đừng sửa tay file đó. Mô hình ô và bến cảng làm y như vậy với `scenery`. Sửa `modelkit.py` thì chạy cả hai script với `-- --out <thư mục tạm>` rồi so GLB.
 - Không ghi đè file trong `art/source/cypherpunk` (bộ mẫu gốc, bàn không còn dùng).
 - Vật liệu `Palette` để kim loại 0: cảnh không có môi trường phản chiếu nên kim loại sẽ gần như đen.
-- Khách sạn che quân hay tên ô thì phần trên sảnh (`FADE_FROM`) bị đục xen kẽ trong shader; thêm mẫu mới thì giữ sảnh cao khoảng 1,0.
+- Khách sạn che quân hay tên ô thì phần trên sảnh (`UPPER.from`) bị đục xen kẽ trong shader (`fade.ts`), mô hình ô cũng vậy khi che quân; thêm mẫu mới thì giữ sảnh cao khoảng 1,0.
 
 ### Công cụ AI
 | Loại | Tên | Ghi chú |

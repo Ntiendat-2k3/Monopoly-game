@@ -1,8 +1,10 @@
-import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
-import { Box3, InstancedBufferAttribute, Matrix4, Quaternion, Ray, Vector3, type InstancedMesh, type Material, type Mesh, type MeshStandardMaterial } from 'three'
+import { InstancedBufferAttribute, Matrix4, Quaternion, Vector3, type InstancedMesh, type Material, type Mesh, type MeshStandardMaterial } from 'three'
 import { BOARD, type DistrictId } from '@benden/rules'
+import { fadingMaterial, hides, type Volume } from './fade'
+import { Fallback } from './Fallback'
 import { DISTRICT_COLOR, labelAnchor } from './layout'
 import { placeBuildings, type Levels, type PlacedBuilding } from './placement'
 
@@ -18,8 +20,7 @@ const GROW_MS = 300
 /** Ba lô mỗi khu: tối đa 12 nhà và 3 khách sạn. */
 const CAPACITY = { node: 12, hotel: 3 } as const
 /** Phần trên sảnh khách sạn, theo đơn vị của mẫu; chỉ phần này mờ đi khi che (AC-07). */
-const FADE_FROM = 1.05
-const HOTEL_TOP = 4.6
+const UPPER: Volume = { wide: 1.1, deep: 0.85, from: 1.05, top: 4.6 }
 
 type Shown = { item: PlacedBuilding; mode: 'still' | 'in' | 'out'; start: number }
 
@@ -63,47 +64,12 @@ function useShown(placed: PlacedBuilding[], live: boolean, reduced: boolean): Sh
   return shown
 }
 
-/** Vật liệu có thêm phần đục lưới điểm: `aFade` = 1 thì trên sảnh chỉ còn một nửa điểm ảnh, xen kẽ như bàn cờ. */
-function fadingMaterial(source: Material): Material {
-  const material = source.clone()
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aFade;\nvarying float vFade;\nvarying float vLevel;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFade = aFade;\nvLevel = position.y;')
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vFade;\nvarying float vLevel;')
-      .replace(
-        'void main() {',
-        `void main() {\nif (vFade > 0.5 && vLevel > ${FADE_FROM.toFixed(2)} && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;`,
-      )
-  }
-  material.customProgramCacheKey = () => 'benden-fade'
-  return material
-}
-
 const matrix = new Matrix4()
 const position = new Vector3()
 const rotation = new Quaternion()
 const size = new Vector3()
 const UP = new Vector3(0, 1, 0)
-const ray = new Ray()
-const box = new Box3()
 const right = new Vector3()
-
-/** Tầng trên của khách sạn có nằm giữa camera và một trong các điểm không. */
-function hides(b: PlacedBuilding, points: readonly Vector3[]) {
-  const wide = 1.1 * b.scale
-  const deep = 0.85 * b.scale
-  const turned = Math.abs(Math.sin(b.yaw)) > 0.5
-  const hx = turned ? deep : wide
-  const hz = turned ? wide : deep
-  box.min.set(b.x - hx, FADE_FROM * b.scale, b.z - hz)
-  box.max.set(b.x + hx, HOTEL_TOP * b.scale, b.z + hz)
-  return points.some((p) => {
-    ray.origin.copy(p)
-    return ray.intersectsBox(box)
-  })
-}
 
 type SetProps = {
   district: DistrictId
@@ -128,7 +94,7 @@ function BuildingSet({ district, kind, shown, tokens, onPick }: SetProps) {
       if (!mesh.isMesh) return
       const geometry = mesh.geometry.clone()
       geometry.setAttribute('aFade', fade)
-      list.push({ geometry, material: fadingMaterial(mesh.material as MeshStandardMaterial) })
+      list.push({ geometry, material: fadingMaterial(mesh.material as MeshStandardMaterial, UPPER.from, true) })
     })
     return { fade, list }
   }, [scene, capacity])
@@ -148,8 +114,6 @@ function BuildingSet({ district, kind, shown, tokens, onPick }: SetProps) {
     let moving = false
     let points: Vector3[] = []
     if (kind === 'hotel') {
-      // Camera trực giao: mọi tia nhìn song song, đi ngược hướng nhìn.
-      camera.getWorldDirection(ray.direction).negate()
       right.setFromMatrixColumn(camera.matrixWorld, 0)
       const labels = BOARD.flatMap((t) => {
         const a = labelAnchor(t.id)
@@ -165,7 +129,7 @@ function BuildingSet({ district, kind, shown, tokens, onPick }: SetProps) {
       const { x, z, yaw, scale } = s.item
       matrix.compose(position.set(x, 0.01, z), rotation.setFromAxisAngle(UP, yaw), size.set(scale * flat, scale * Math.max(g, 0.01) * flat, scale * flat))
       meshes.current.forEach((m) => m?.setMatrixAt(i, matrix))
-      parts.fade.setX(i, kind === 'hotel' && hides(s.item, points) ? 1 : 0)
+      parts.fade.setX(i, kind === 'hotel' && hides(camera, s.item, UPPER, points) ? 1 : 0)
     })
     parts.fade.needsUpdate = true
     meshes.current.forEach((m) => {
@@ -211,19 +175,6 @@ function Blocks({ kind, shown, onPick }: Pick<SetProps, 'kind' | 'shown' | 'onPi
         <meshStandardMaterial color={DISTRICT_COLOR[item.district]} />
       </mesh>
     ))
-}
-
-class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false }
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-  componentDidCatch(error: unknown) {
-    console.warn('Không tải được mô hình công trình, dùng khối thay thế', error)
-  }
-  render() {
-    return this.state.failed ? this.props.fallback : this.props.children
-  }
 }
 
 const SETS = [...new Set(BOARD.flatMap((t) => (t.kind === 'lot' ? [t.district] : [])))].flatMap((district) =>
