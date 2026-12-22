@@ -84,11 +84,11 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi tr
 - Mới: `vercel.json` (`installCommand` `pnpm install --frozen-lockfile`, `buildCommand` `pnpm --filter @benden/web build`, `outputDirectory` `apps/web/dist`, `headers` cho `/assets/(.*)` theo Global Constraints)
 - Sửa: CI `.github/workflows/kiem-tra.yml` bước Build đặt `VITE_SERVER_URL: https://ci.invalid` (build production giờ bắt buộc biến này)
 
-- [ ] **Bước 1: Viết cấu hình.** Theo Files; đối chiếu khoá với tài liệu hiện hành của Railway (`railway.json` schema `https://railway.com/railway.schema.json`) và Vercel (`https://openapi.vercel.sh/vercel.json`).
-- [ ] **Bước 2: Kiểm.** `pnpm build` ở gốc với `VITE_SERVER_URL=https://x`; `node -e "JSON.parse(require('fs').readFileSync('railway.json'))"` và tương tự `vercel.json`.
-- [ ] **Bước 3: Commit.** `CN-21 P2.2: cấu hình Railway, Vercel`.
+- [x] **Bước 1: Viết cấu hình.** Theo Files; đối chiếu khoá với tài liệu hiện hành của Railway (`railway.json` schema `https://railway.com/railway.schema.json`) và Vercel (`https://openapi.vercel.sh/vercel.json`).
+- [x] **Bước 2: Kiểm.** `pnpm build` ở gốc với `VITE_SERVER_URL=https://x`; `node -e "JSON.parse(require('fs').readFileSync('railway.json'))"` và tương tự `vercel.json`.
+- [x] **Bước 3: Commit.** `CN-21 P2.2: cấu hình Railway, Vercel`.
 
-- [ ] **Cuối phase:** `pnpm typecheck`, `pnpm build` (có `VITE_SERVER_URL`), `pnpm test`; đẩy branch để CI chạy với biến mới.
+- [x] **Cuối phase:** `pnpm typecheck`, `pnpm build` (có `VITE_SERVER_URL`), `pnpm test`; đẩy branch để CI chạy với biến mới.
 
 ## Phase 3 · Triển khai và kiểm trên bản thật
 

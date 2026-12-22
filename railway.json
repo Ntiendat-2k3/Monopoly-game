@@ -1,0 +1,15 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "RAILPACK",
+    "buildCommand": "echo 'Máy chủ chạy thẳng TypeScript bằng tsx, không cần build'",
+    "watchPatterns": ["apps/server/**", "packages/**", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "railway.json"]
+  },
+  "deploy": {
+    "startCommand": "pnpm --filter @benden/server start",
+    "healthcheckPath": "/health",
+    "healthcheckTimeout": 60,
+    "restartPolicyType": "ON_FAILURE",
+    "restartPolicyMaxRetries": 5
+  }
+}
