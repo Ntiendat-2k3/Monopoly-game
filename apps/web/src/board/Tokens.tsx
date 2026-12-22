@@ -1,6 +1,6 @@
 import type { GameSnapshot } from '@benden/protocol'
 import { characterStyle, type BadgeShape } from '../characters'
-import { tilePlacement } from './layout'
+import { tokenPlacement } from './layout'
 
 /** Hình của quân theo huy hiệu nhân vật (CN-20). */
 function BadgeGeometry({ shape }: { shape: BadgeShape }) {
@@ -16,14 +16,10 @@ export function Tokens({ snapshot }: { snapshot: GameSnapshot }) {
     <group>
       {ids.map((id, i) => {
         const player = snapshot.players[id]!
-        const p = tilePlacement(player.position)
-        // xếp các quân chung một ô theo góc ô, phía ngoài dải nhà
-        const dx = (i % 2 === 0 ? -1 : 1) * 0.18
-        const dz = (i < 2 ? -1 : 1) * 0.18
-        const out = 0.15
+        const p = tokenPlacement(player.position, i)
         const { color, shape } = characterStyle(player.character)
         return (
-          <group key={id} position={[p.x + dx - p.inX * out, 0, p.z + dz - p.inZ * out]}>
+          <group key={id} position={[p.x, 0, p.z]}>
             <mesh position={[0, 0.03, 0]}>
               <cylinderGeometry args={[0.1, 0.12, 0.06, 6]} />
               <meshStandardMaterial color="#2D3652" metalness={0.6} roughness={0.4} />

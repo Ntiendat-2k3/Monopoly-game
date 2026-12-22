@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Vector3 } from 'three'
 import { BOARD } from '@benden/rules'
 import { Badge } from '../characters'
-import { tilePlacement } from './layout'
+import { labelAnchor } from './layout'
 
 /**
  * Nhãn ô nằm ở một lớp HTML phủ trên Canvas (BR-10), thứ tự con trùng mã ô.
@@ -44,8 +44,8 @@ export function LabelTracker({ layer }: { layer: RefObject<HTMLDivElement | null
     BOARD.forEach((tile, i) => {
       const el = layer.current?.children[i] as HTMLElement | undefined
       if (!el) return
-      const p = tilePlacement(tile.id)
-      point.set(p.x - p.inX * 0.2, 0.02, p.z - p.inZ * 0.2).project(camera)
+      const p = labelAnchor(tile.id)
+      point.set(p.x, 0.02, p.z).project(camera)
       el.style.transform = `translate(${((point.x + 1) / 2) * size.width}px, ${((1 - point.y) / 2) * size.height}px) translate(-50%, -50%)`
     })
   })
