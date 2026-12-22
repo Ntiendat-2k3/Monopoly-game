@@ -115,7 +115,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-14 | Chọn nhân vật và chân dung 2D | YC-28, YC-29, YC-44, YC-45 | CN-03, CN-04, CN-08, CN-15, CN-19, CN-20 | C | chuc-nang/CN-14-chon-nhan-vat-va-chan-dung-2d/spec.md |
 | CN-15 | Thông tin ô, nhật ký tiền, bố cục điện thoại và PC | YC-30, YC-31, YC-32 | CN-04, CN-05, CN-08, CN-10, CN-20 | C | chuc-nang/CN-15-thong-tin-o-nhat-ky-tien-bo-cuc-dien-thoai-va-pc/spec.md |
 | CN-16 | Công trình 3D theo khu | YC-13, YC-33 | CN-01, CN-05, CN-15 | C | chuc-nang/CN-16-cong-trinh-3d-theo-khu/spec.md |
-| CN-17 | Hiệu năng, tải dần và chỉ số trên thiết bị thật | YC-34, YC-35, YC-41, YC-42, YC-43 | CN-14, CN-15, CN-16, CN-18, CN-19, CN-21 | D | |
+| CN-17 | Hiệu năng, tải dần và chỉ số trên thiết bị thật | YC-34, YC-35, YC-41, YC-42, YC-43 | CN-10, CN-14, CN-15, CN-16, CN-18, CN-19, CN-21 | D | chuc-nang/CN-17-hieu-nang-tai-dan-va-chi-so-tren-thiet-bi-that/spec.md |
 | CN-18 | Mô hình phà, ô sự kiện, ô đặc biệt và bến cảng | YC-36, YC-33 | CN-15, CN-16 | C | chuc-nang/CN-18-mo-hinh-pha-o-su-kien-o-dac-biet-va-ben-cang/spec.md |
 | CN-19 | Xúc xắc, quân đi từng ô và âm thanh | YC-37, YC-38 | CN-02, CN-06, CN-15 | C | chuc-nang/CN-19-xuc-xac-quan-di-tung-o-va-am-thanh/spec.md |
 | CN-20 | Phòng chờ: tạo phòng, ghế, bắt đầu ván | YC-39 | CN-11, CN-08, CN-10 | B | chuc-nang/CN-20-phong-cho-tao-phong-ghe-bat-dau-van/spec.md |
@@ -206,6 +206,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 22-12-2026: Lập spec CN-18. Trả lời Q-19: một mẫu lật gương. Thêm YC-33 vào cột YC nguồn, CN-15 vào cột Phụ thuộc của CN-18.
 - 22-12-2026: Lập spec CN-19. Trả lời Q-18: A. Thêm CN-06, CN-15 vào cột Phụ thuộc của CN-19.
 - 22-12-2026: Lập spec CN-14. Trả lời Q-13: A. Thêm CN-04, CN-08, CN-15, CN-19 vào cột Phụ thuộc của CN-14.
+- 23-12-2026: Lập spec CN-17. Đo Meshopt theo YC-41: bớt 18 KB so với Brotli sẵn có nên chưa dùng; tách phần 3D thành gói riêng thay vào đó. Thêm CN-10 vào cột Phụ thuộc của CN-17.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
