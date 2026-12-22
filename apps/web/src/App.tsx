@@ -25,10 +25,12 @@ import {
 } from '@benden/rules'
 import type { GameSnapshot, TradeSideCommand } from '@benden/protocol'
 import { Board, type Levels } from './board/Board'
-import { TOKEN_COLORS, Tokens } from './board/Tokens'
+import { Tokens } from './board/Tokens'
 import { Owners } from './board/Owners'
 import { useGame, type GameTarget } from './net/useGame'
 import { displayName, useSession } from './net/auth'
+import { Badge } from './characters'
+import { Lobby } from './Lobby'
 import { Home, JOIN_ERROR_TEXT, Login, logout, pageUrl } from './Home'
 
 /** Bàn mẫu để soi bố cục nhà (chỉ ở trình duyệt, chưa đi qua server). */
@@ -40,6 +42,12 @@ const STATUS_TEXT = {
   reconnecting: 'Mất mạng, đang nối lại…',
   offline: 'Không kết nối được máy chủ',
 } as const
+
+/** Chữ của lệnh bị từ chối; lý do khác thì hiện mã. */
+const COMMAND_ERROR_TEXT: Record<string, string> = {
+  'save-failed': 'Máy chủ chưa lưu được, thử lại',
+  'character-taken': 'Nhân vật này đã có người chọn',
+}
 
 /** Mục tiêu khi mở trang: `?room=` thì vào phòng đó, `?create=1` thì tạo phòng, không có thì màn đầu. */
 function initialTarget(): GameTarget | null {
@@ -650,7 +658,7 @@ function TradePanel({
 }
 
 function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | null }) {
-  // Màu theo thứ tự ghế (khớp quân trên bàn); khi đang chơi thì xếp theo thứ tự lượt.
+  // Khi đang chơi thì xếp theo thứ tự lượt.
   const seats = Object.keys(snapshot.players)
   // Phá sản thì xuống cuối danh sách (CN-08).
   const ids = snapshot.phase === 'order' ? seats : [...snapshot.order, ...seats.filter((id) => !snapshot.order.includes(id))]
@@ -658,10 +666,9 @@ function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | n
     <ul className="players" data-testid="players">
       {ids.map((id) => {
         const p = snapshot.players[id]!
-        const color = TOKEN_COLORS[seats.indexOf(id) % TOKEN_COLORS.length]
         return (
           <li key={id} className={id === snapshot.turn ? 'turn' : undefined} data-testid="player">
-            <span className="dot" style={{ background: color }} />
+            <Badge character={p.character} />
             <span>
               {p.name}
               {id === me ? ' (bạn)' : ''}
@@ -688,13 +695,14 @@ function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | n
 /** Bàn của một phòng: vào theo `target`, hiện lỗi vào phòng và link mời (CN-11). */
 function Game({ target, name }: { target: GameTarget; name: string }) {
   const [demoLevels, setDemoLevels] = useState<Levels>(DEMO_LEVELS)
-  const { status, snapshot, sessionId, lastResult, joinError, roomId, leave, orderRoll, roll, endTurn, buy, decline, bid, passBid, build, payJail, playCard, mortgage, unmortgage, sellBuilding, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
+  const { status, snapshot, sessionId, lastResult, joinError, roomId, leave, pickCharacter, setReady, newGame, orderRoll, roll, endTurn, buy, decline, bid, passBid, build, payJail, playCard, mortgage, unmortgage, sellBuilding, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
     useGame(target, name)
   const lots = BOARD.filter((t) => t.kind === 'lot')
   const online = status === 'online'
   const playing = snapshot?.phase === 'playing'
   const ended = snapshot?.phase === 'ended'
   const inGame = playing || ended
+  const lobby = snapshot?.phase === 'lobby'
   // Đề nghị giao dịch đang chờ: người đề nghị chỉ huỷ được (BR-CN09-05).
   const tradePending = !!snapshot?.trade.id
   const myTurn = !!snapshot && playing && snapshot.turn === sessionId
@@ -763,10 +771,19 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
         )}
         {snapshot && (
           <>
-            <p data-testid="phase">{playing ? 'Đang chơi' : ended ? 'Ván đã kết thúc' : 'Đang chọn người đi trước'}</p>
+            <p data-testid="phase">{lobby ? 'Phòng chờ' : playing ? 'Đang chơi' : ended ? 'Ván đã kết thúc' : 'Đang chọn người đi trước'}</p>
             {ended && <p className="winner" data-testid="winner">{playerName(snapshot, snapshot.winner)} thắng ván</p>}
-            <PlayersPanel snapshot={snapshot} me={sessionId} />
-            {!inGame && (
+            {ended && (
+              <button className="primary" disabled={!online} onClick={newGame} data-testid="new-game">
+                Chơi ván mới
+              </button>
+            )}
+            {lobby ? (
+              <Lobby snapshot={snapshot} me={sessionId} online={online} onPick={pickCharacter} onReady={setReady} />
+            ) : (
+              <PlayersPanel snapshot={snapshot} me={sessionId} />
+            )}
+            {snapshot.phase === 'order' && (
               <button className="primary" disabled={!canOrderRoll || !online} onClick={orderRoll} data-testid="order-roll">
                 {!enoughPlayers ? 'Chờ thêm người' : canOrderRoll ? 'Tung chọn thứ tự' : 'Đã tung, chờ người khác'}
               </button>
@@ -851,9 +868,11 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
               <TradePanel snapshot={snapshot} me={sessionId} online={online} onPropose={proposeTrade} />
             )}
             {playing && !tradePending && <BuildPanel snapshot={snapshot} me={sessionId} online={online} onBuild={build} />}
-            <p data-testid="bank">
-              Kho: {snapshot.bank.houses} nhà · {snapshot.bank.hotels} khách sạn
-            </p>
+            {!lobby && (
+              <p data-testid="bank">
+                Kho: {snapshot.bank.houses} nhà · {snapshot.bank.hotels} khách sạn
+              </p>
+            )}
             {snapshot.lastAuction.tile >= 0 && <p data-testid="auction-result">{auctionResultText(snapshot)}</p>}
             {snapshot.lastRent.tile >= 0 && <p data-testid="last-rent">{rentText(snapshot)}</p>}
             {snapshot.lastSignal.player && <p data-testid="last-signal">{signalText(snapshot)}</p>}
@@ -861,12 +880,14 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
             {snapshot.lastFee.player && <p data-testid="last-fee">{feeText(snapshot)}</p>}
             {snapshot.lastBankrupt.player && <p data-testid="last-bankrupt">{bankruptText(snapshot)}</p>}
             {snapshot.lastTrade.result && <p data-testid="last-trade">{lastTradeText(snapshot)}</p>}
-            <p data-testid="last-roll">
-              {snapshot.lastRoll.length ? `Lần tung gần nhất: ${snapshot.lastRoll.join(' + ')}` : 'Chưa ai tung'}
-            </p>
+            {!lobby && (
+              <p data-testid="last-roll">
+                {snapshot.lastRoll.length ? `Lần tung gần nhất: ${snapshot.lastRoll.join(' + ')}` : 'Chưa ai tung'}
+              </p>
+            )}
             {lastResult && !lastResult.ok && (
               <p className="warn" data-testid="command-error">
-                {lastResult.reason === 'save-failed' ? 'Máy chủ chưa lưu được, thử lại' : `Lệnh bị từ chối: ${lastResult.reason}`}
+                {COMMAND_ERROR_TEXT[lastResult.reason ?? ''] ?? `Lệnh bị từ chối: ${lastResult.reason}`}
               </p>
             )}
           </>

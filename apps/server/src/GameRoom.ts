@@ -2,13 +2,17 @@ import { Room, ServerError, type AuthContext, type Client, type Delayed, type De
 import { AuthError, createVerifier, type Verifier } from './auth'
 import { decideJoin, type JoinDecision } from './seats'
 import { ArraySchema, MapSchema } from '@colyseus/schema'
-import { PlayerState, newGameState, type AfterDebt, type GameState } from './state'
+import { newPlayer, resetToLobby } from './lobby'
+import { newGameState, type PlayerState, type AfterDebt, type GameState } from './state'
 import { applySnapshot, encodeSave, type SaveData } from './save'
 import { MemoryStore, type GameStore } from './store'
 import {
   AUCTION_SECONDS,
   MIN_BID,
-  START_CREDITS,
+  MIN_PLAYERS,
+  canStart,
+  checkPick,
+  firstFree,
   auctionPriority,
   checkBuild,
   payToLeave,
@@ -62,13 +66,12 @@ import {
 const RECONNECT_SECONDS = 90
 /** Số mã lệnh đã xử lý được nhớ để trả lại kết quả cũ khi gửi lặp. */
 const COMMAND_MEMORY = 500
-/** Số người tối thiểu để chọn thứ tự và bắt đầu ván. */
-const MIN_PLAYERS = 2
-
 
 /** Lệnh chỉ mang các trường của CommandBase. */
-type BaseCommandType = 'orderRoll' | 'roll' | 'endTurn' | 'buy' | 'decline'
+type BaseCommandType = 'newGame' | 'orderRoll' | 'roll' | 'endTurn' | 'buy' | 'decline'
 type BaseCommand = Extract<Command, { type: BaseCommandType }>
+type PickCharacterCommand = Extract<Command, { type: 'pickCharacter' }>
+type SetReadyCommand = Extract<Command, { type: 'setReady' }>
 type BidCommand = Extract<Command, { type: 'bid' }>
 type PassBidCommand = Extract<Command, { type: 'passBid' }>
 type BuildCommand = Extract<Command, { type: 'build' }>
@@ -88,6 +91,15 @@ function hasBase(x: unknown, type: Command['type']): x is Command {
     c.commandId.length <= 64 &&
     typeof c.stateVersion === 'number'
   )
+}
+
+function isPickCharacter(x: unknown): x is PickCharacterCommand {
+  const id = (x as Partial<PickCharacterCommand>).character
+  return hasBase(x, 'pickCharacter') && typeof id === 'string' && id.length <= 32
+}
+
+function isSetReady(x: unknown): x is SetReadyCommand {
+  return hasBase(x, 'setReady') && typeof (x as Partial<SetReadyCommand>).ready === 'boolean'
 }
 
 function isBid(x: unknown): x is BidCommand {
@@ -145,7 +157,7 @@ function rollDie(): number {
 }
 
 /**
- * Phòng một ván: chọn người đi trước, chơi theo lượt (CN-02), mua lô và đấu giá kín (CN-03).
+ * Phòng một ván: phòng chờ (CN-20), chọn người đi trước, chơi theo lượt (CN-02), mua lô và đấu giá kín (CN-03).
  * Luật nằm trong @benden/rules; phòng tạo xúc xắc, giữ giá kín, hẹn giờ và giữ state.
  */
 export class GameRoom extends Room<{ state: GameState }> {
@@ -229,7 +241,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   }
 
   /** Ván chưa kết thúc mà tài khoản có ghế, cho `GET /games/mine` (CN-11). */
-  gameOf(uid: string): { gameId: string; phase: 'order' | 'playing'; updatedAt: number } | undefined {
+  gameOf(uid: string): { gameId: string; phase: Exclude<GamePhase, 'ended'>; updatedAt: number } | undefined {
     const phase = this.state.phase as GamePhase
     if (phase === 'ended' || ![...this.accounts.values()].includes(uid)) return undefined
     return { gameId: this.roomId, phase, updatedAt: this.lastActivity }
@@ -260,11 +272,12 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   /**
    * Ghi ván sau một lệnh hay hẹn giờ rồi mới phát state (BR-CN10-01). Ghi lỗi hay trùng mã lệnh
-   * thì ván quay về bản đã lưu (BR-CN10-02, BR-CN10-03). Ván đang chọn thứ tự thì không lưu (BR-CN10-04).
+   * thì ván quay về bản đã lưu (BR-CN10-02, BR-CN10-03). Phòng chờ và ván đang chọn thứ tự thì không lưu (BR-CN10-04).
    */
   private async commit(commandId: string, result: CommandResult): Promise<CommandResult> {
     this.lastActivity = Date.now()
-    if (this.state.phase === ('order' satisfies GamePhase)) {
+    const phase = this.state.phase as GamePhase
+    if (phase === 'lobby' || phase === 'order') {
       this.broadcastPatch()
       return result
     }
@@ -351,6 +364,12 @@ export class GameRoom extends Room<{ state: GameState }> {
   }
 
   messages = {
+    pickCharacter: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isPickCharacter(payload), (cmd) => this.pickCharacter(client, cmd as PickCharacterCommand)),
+    setReady: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isSetReady(payload), (cmd) => this.setReady(client, cmd as SetReadyCommand)),
+    newGame: (client: Client, payload: unknown) =>
+      this.handle(client, payload, hasBase(payload, 'newGame'), () => this.newGame(client)),
     orderRoll: (client: Client, payload: unknown) =>
       this.handle(client, payload, hasBase(payload, 'orderRoll'), () => this.orderRoll(client)),
     roll: (client: Client, payload: unknown) =>
@@ -401,14 +420,75 @@ export class GameRoom extends Room<{ state: GameState }> {
       if (seen) return this.reply(client, { ...seen, duplicate: true })
 
       const before = this.state.stateVersion
-      // Ván đã kết thúc: không lệnh nào chạy nữa (BR-CN08-07).
-      const outcome: Result = this.state.phase === 'ended' ? { ok: false, reason: 'game-over' } : run(cmd)
+      // Ván đã kết thúc: chỉ còn Chơi ván mới (BR-CN08-07, BR-CN20-04).
+      const over = this.state.phase === 'ended' && cmd.type !== 'newGame'
+      const outcome: Result = over ? { ok: false, reason: 'game-over' } : run(cmd)
       let result: CommandResult = { commandId: cmd.commandId, ...outcome }
       // Lệnh làm đổi ván: ghi rồi mới phát (BR-CN10-01). Lệnh bị từ chối không đổi ván, không ghi.
       if (this.state.stateVersion !== before) result = await this.commit(cmd.commandId, result)
       if (result.reason !== 'save-failed') this.remember(result)
       this.reply(client, result)
     })
+  }
+
+  // ---------- Phòng chờ (CN-20) ----------
+
+  private pickCharacter(client: Client, cmd: PickCharacterCommand): Result {
+    if (this.state.phase !== 'lobby') return { ok: false, reason: 'wrong-phase' }
+    const seat = this.seatOf(client)
+    const player = this.state.players.get(seat)
+    if (!player) return { ok: false, reason: 'no-seat' }
+    const taken = [...this.state.players.entries()].filter(([id]) => id !== seat).map(([, p]) => p.character)
+    const picked = checkPick({ character: cmd.character, taken, ready: player.ready })
+    if (!picked.ok) return picked
+    player.character = cmd.character
+    this.state.stateVersion++
+    return { ok: true }
+  }
+
+  private setReady(client: Client, cmd: SetReadyCommand): Result {
+    if (this.state.phase !== 'lobby') return { ok: false, reason: 'wrong-phase' }
+    const player = this.state.players.get(this.seatOf(client))
+    if (!player) return { ok: false, reason: 'no-seat' }
+    player.ready = cmd.ready
+    this.tryStart()
+    this.state.stateVersion++
+    return { ok: true }
+  }
+
+  /** Mọi ghế sẵn sàng thì sang bước tung chọn người đi trước (BR-CN20-01). */
+  private tryStart() {
+    if (this.state.phase === 'lobby' && canStart([...this.state.players.values()])) {
+      this.state.phase = 'order' satisfies GamePhase
+    }
+  }
+
+  /** Ván đã kết thúc: cả nhóm về phòng chờ của chính phòng này (BR-CN20-04). */
+  private newGame(client: Client): Result {
+    if (this.state.phase !== 'ended') return { ok: false, reason: 'wrong-phase' }
+    if (!this.state.players.has(this.seatOf(client))) return { ok: false, reason: 'no-seat' }
+    // Người đã rời hẳn không còn sự kiện nào bỏ ghế của họ; để lại thì ghế đó chặn ván mới.
+    for (const [seat, p] of [...this.state.players.entries()]) {
+      if (!p.connected && !this.holds.has(seat)) this.removeSeat(seat)
+    }
+    this.backToLobby()
+    return { ok: true }
+  }
+
+  private backToLobby() {
+    resetToLobby(this.state)
+    this.bids.clear()
+    this.afterDebt = null
+    this.rollAgainAfterDecision = false
+    // Bản lưu là của ván cũ: giữ lại thì lần ghi lỗi đầu tiên đưa phòng về ván cũ.
+    this.lastSaved = null
+    // Phòng khôi phục không tự huỷ; ở phòng chờ thì trống là đóng như phòng thường.
+    this.autoDispose = true
+  }
+
+  private removeSeat(seat: string) {
+    this.state.players.delete(seat)
+    this.accounts.delete(seat)
   }
 
   // ---------- Chọn người đi trước (CN-02) ----------
@@ -1175,23 +1255,10 @@ export class GameRoom extends Room<{ state: GameState }> {
       }
       this.seats.set(client.sessionId, client.sessionId)
       this.accounts.set(client.sessionId, uid)
-      // Vào lúc nhóm bằng tổng đang tung lại thì cũng tung cùng nhóm đó.
-      const tieRunning = [...this.state.players.values()].some((p) => p.mustReroll)
+      const taken = [...this.state.players.values()].map((p) => p.character)
       this.state.players.set(
         client.sessionId,
-        new PlayerState({
-          name: options?.name?.slice(0, 24) || 'Ẩn danh',
-          position: 0,
-          credits: START_CREDITS,
-          connected: true,
-          orderRoll: 0,
-          mustReroll: tieRunning,
-          doubles: 0,
-          signalLost: false,
-          signalTries: 0,
-          cards: new ArraySchema<string>(),
-          bankrupt: false,
-        }),
+        newPlayer({ name: options?.name?.slice(0, 24) || 'Ẩn danh', character: firstFree(taken) ?? '', connected: true }),
       )
       this.state.stateVersion++
       client.send(SEAT, { seat: client.sessionId } satisfies SeatMessage)
@@ -1220,7 +1287,11 @@ export class GameRoom extends Room<{ state: GameState }> {
     void this.enqueue(() => {
       if (this.seats.get(client.sessionId) !== seat) return
       const player = this.state.players.get(seat)
-      if (player) player.connected = false
+      if (player) {
+        player.connected = false
+        // Người vắng không được tính là sẵn sàng (CN-20, AC-11).
+        player.ready = false
+      }
       this.broadcastPatch()
     })
   }
@@ -1245,11 +1316,16 @@ export class GameRoom extends Room<{ state: GameState }> {
       if (seat === undefined) return
       this.seats.delete(client.sessionId)
       if (this.holds.get(seat)) this.holds.delete(seat)
-      if (this.state.phase === 'order') {
+      if (this.state.phase === 'lobby') {
+        // Người chưa sẵn sàng rời đi thì những người còn lại có thể bắt đầu (CN-20, AC-10).
+        this.removeSeat(seat)
+        this.tryStart()
+        this.state.stateVersion++
+      } else if (this.state.phase === 'order') {
         // Đang chọn thứ tự: bỏ ghế để ván không treo, rồi kiểm lại điều kiện chốt.
-        this.state.players.delete(seat)
-        this.accounts.delete(seat)
-        this.settleOrder()
+        this.removeSeat(seat)
+        if (this.state.players.size < MIN_PLAYERS) this.backToLobby()
+        else this.settleOrder()
         this.state.stateVersion++
       } else {
         // Đang chơi: không tự phá sản khi đóng tab. Tạm thời chỉ đánh dấu mất kết nối.

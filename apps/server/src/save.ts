@@ -4,7 +4,7 @@ import type { GameSnapshot } from '@benden/protocol'
 import { PlayerState, newGameState, type AfterDebt, type GameState } from './state'
 
 /** Dạng bản lưu; đổi cấu trúc `SaveData` thì tăng số này (ván lưu bằng bản khác không khôi phục). */
-export const SAVE_VERSION = 2
+export const SAVE_VERSION = 3
 
 /** Cả ván, gồm phần chỉ máy chủ giữ (BR-07). Không bao giờ gửi cho trình duyệt. */
 export type SaveData = {

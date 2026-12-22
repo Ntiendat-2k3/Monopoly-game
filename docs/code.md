@@ -1,6 +1,6 @@
 # Cấu trúc code: Bến Đèn 3D · Cypherpunk
 
-> Cập nhật: 22-12-2026 (CN-21). Ai thêm module thì sửa file này trong cùng nhánh.
+> Cập nhật: 22-12-2026 (CN-20). Ai thêm module thì sửa file này trong cùng nhánh.
 
 <!--
 `/qt-code-md` viết lại phần ngoài khối tay khi làm mới.
@@ -16,6 +16,8 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 │   │   ├── src/App.tsx            chọn màn (đăng nhập, màn đầu, bàn), bố cục trang, bảng người chơi, nút tung, bảng mua, khung đấu giá, danh sách "Xem thử nhà"
 │   │   ├── src/board/             cảnh 3D: layout.ts (toạ độ ô, màu khu, khe nhà), Board.tsx (ô, dải màu, nhà/khách sạn GLB, nhãn), Tokens.tsx (quân cờ), Owners.tsx (vạch chủ lô)
 │   │   ├── src/Home.tsx           màn đăng nhập, màn đầu (Chơi tiếp, Tạo phòng mới), chữ lỗi vào phòng
+│   │   ├── src/Lobby.tsx          phòng chờ: ghế, chọn nhân vật, Sẵn sàng
+│   │   ├── src/characters.tsx     màu, hình, huy hiệu của bốn nhân vật
 │   │   ├── src/net/auth.ts        phiên Supabase, chế độ thử theo `?name=`
 │   │   ├── src/net/useGame.ts     kết nối Colyseus, tạo / vào phòng theo mã, nối lại, gửi lệnh
 │   │   ├── src/assets/models/     GLB dùng trong game, nạp bằng `?url` (cypherpunk/NhaPho.glb, KhachSan.glb)
@@ -25,6 +27,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 │       ├── src/index.ts           tạo kho lưu, defineServer + listen, `GET /games/mine`, dựng lại ván chưa kết thúc
 │       ├── src/env.ts             kiểm biến khi chạy thật, thân của `GET /health`
 │       ├── src/auth.ts            xác minh token Supabase (`jose`), chế độ thử `dev:<tên>`
+│       ├── src/lobby.ts           ghế đầu ván `newPlayer`, về phòng chờ `resetToLobby`
 │       ├── src/seats.ts           luật nhận ghế `decideJoin`
 │       ├── src/GameRoom.ts        xử lý lệnh, hàng đợi lệnh, ghi rồi mới phát, giữ ghế, khôi phục ván
 │       ├── src/state.ts           state schema Colyseus, `newGameState()`
@@ -66,6 +69,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `packages/rules/src/debt.ts` | CN-08 | Thế chấp, chuộc, bán công trình, giá trị thanh lý, trả ngay / mở nợ / phá sản, chia tài sản khi phá sản, người thắng |
 | `packages/rules/src/trade.ts` | CN-09 | Kiểm và áp đề nghị giao dịch (lô, phà, CR, Thẻ thông hành), thời gian chờ 30 giây |
 | `packages/rules/src/build.ts` | CN-05 | Luật xây (đủ khu, xây đều, kho chung, phí theo khu), `Levels`, `Bank` |
+| `packages/rules/src/lobby.ts`, `apps/server/src/lobby.ts`, `apps/web/src/Lobby.tsx`, `characters.tsx` | CN-20 | Nhân vật, điều kiện bắt đầu, dựng lại phòng chờ, màn phòng chờ, màu và hình huy hiệu (CN-14 thêm tranh) |
 | `packages/rules/src/turn.ts` | CN-02 | Tiền đầu, lương, chọn người đi trước, một lần tung trong lượt |
 | `packages/protocol/src/index.ts` | CN-01, CN-02, CN-03, CN-04 | Mọi CN có lệnh mới đều sửa file này |
 | `apps/server/src/GameRoom.ts` | CN-01 … CN-11 | Lệnh, hẹn giờ, vào ra phòng chạy lần lượt (`enqueue`), ghi rồi mới phát (`commit`), mã ghế `seatOf(client)`, nhận ghế theo tài khoản (`onAuth`, `onJoin`, `accounts`), trả ghế đang giữ cho kết nối mới (`holds`); Lệnh `orderRoll`, `roll`, `buy`, `decline`, `bid`, `passBid`, `endTurn`, `build`, `payJail`, `useCard`, `mortgage`, `unmortgage`, `sellBuilding`, `proposeTrade`, `acceptTrade`, `declineTrade`, `cancelTrade`, nợ và phá sản, hẹn giờ đấu giá, tự thu thuê, chống trùng, giữ ghế 90 giây |
@@ -196,9 +200,9 @@ Trình duyệt (apps/web)                      Máy chủ (apps/server)
 | Dự kiến | gltf-transform | chưa tích hợp |
 
 ### Giao thức (`packages/protocol`)
-`PROTOCOL_VERSION = 11`. Phòng Colyseus tên `game` (`ROOM_NAME`). Đổi dạng lệnh hoặc state công khai thì tăng `PROTOCOL_VERSION`.
+`PROTOCOL_VERSION = 12`. Phòng Colyseus tên `game` (`ROOM_NAME`). Đổi dạng lệnh hoặc state công khai thì tăng `PROTOCOL_VERSION`.
 
-**Lệnh** (client → server), tên message trùng `type`: `{ type: 'orderRoll' | 'roll' | 'buy' | 'decline' | 'endTurn', gameId, commandId, stateVersion }`; `bid` thêm `{ auctionId, amount }` (số nguyên), `passBid` thêm `{ auctionId }`, `build` thêm `{ tile }` (số nguyên 0–23, mỗi lệnh xây một cấp, không đổi `turnStep`). `gameId` là `roomId`; `commandId` là UUID mỗi lần bấm; `stateVersion` là phiên bản client đang thấy. `payJail` (trả 50 CR ra khỏi Mất tín hiệu, chỉ ở bước `roll`). `useCard` thêm `{ cardId }` (mã lá đang giữ, 1–32 ký tự; dùng Thẻ thông hành ra khỏi Mất tín hiệu, chỉ ở bước `roll`). Rút thẻ ô 03, 12, 20 và Phí hạ tầng ô 15 áp ngay trong lệnh đưa quân tới ô; bộ thẻ là trường riêng của phòng, không vào state. `mortgage`, `unmortgage`, `sellBuilding` thêm `{ tile }` (số nguyên 0–23; chỉ trong lượt mình ở bước `roll`, `end` hoặc `debt`; `unmortgage` không dùng khi đang nợ). Khi `phase` là `ended`, mọi lệnh nhận `game-over`. `proposeTrade` thêm `{ to, give, get }` (mỗi bên `{ tiles, credits, cards }`; lượt mình, bước `roll`, `end`, `debt`); `acceptTrade`, `declineTrade`, `cancelTrade` thêm `{ tradeId }`, không kiểm `stateVersion`, không cần tới lượt. Có đề nghị chờ thì mọi lệnh của người đang tới lượt (trừ `cancelTrade`) nhận `trade-pending`. `orderRoll`, `bid`, `passBid` không kiểm `stateVersion` (nhiều người gửi cùng lúc).
+**Lệnh** (client → server), tên message trùng `type`: `{ type: 'orderRoll' | 'roll' | 'buy' | 'decline' | 'endTurn', gameId, commandId, stateVersion }`; `bid` thêm `{ auctionId, amount }` (số nguyên), `passBid` thêm `{ auctionId }`, `build` thêm `{ tile }` (số nguyên 0–23, mỗi lệnh xây một cấp, không đổi `turnStep`). `pickCharacter` thêm `{ character }`, `setReady` thêm `{ ready }`, `newGame` không thêm gì (CN-20; ba lệnh này không kiểm `stateVersion`). `gameId` là `roomId`; `commandId` là UUID mỗi lần bấm; `stateVersion` là phiên bản client đang thấy. `payJail` (trả 50 CR ra khỏi Mất tín hiệu, chỉ ở bước `roll`). `useCard` thêm `{ cardId }` (mã lá đang giữ, 1–32 ký tự; dùng Thẻ thông hành ra khỏi Mất tín hiệu, chỉ ở bước `roll`). Rút thẻ ô 03, 12, 20 và Phí hạ tầng ô 15 áp ngay trong lệnh đưa quân tới ô; bộ thẻ là trường riêng của phòng, không vào state. `mortgage`, `unmortgage`, `sellBuilding` thêm `{ tile }` (số nguyên 0–23; chỉ trong lượt mình ở bước `roll`, `end` hoặc `debt`; `unmortgage` không dùng khi đang nợ). Khi `phase` là `ended`, mọi lệnh nhận `game-over`. `proposeTrade` thêm `{ to, give, get }` (mỗi bên `{ tiles, credits, cards }`; lượt mình, bước `roll`, `end`, `debt`); `acceptTrade`, `declineTrade`, `cancelTrade` thêm `{ tradeId }`, không kiểm `stateVersion`, không cần tới lượt. Có đề nghị chờ thì mọi lệnh của người đang tới lượt (trừ `cancelTrade`) nhận `trade-pending`. `orderRoll`, `bid`, `passBid` không kiểm `stateVersion` (nhiều người gửi cùng lúc).
 
 **Kết quả** (message `commandResult`, chỉ gửi người gửi lệnh): `{ commandId, ok, reason?, duplicate? }`.
 
@@ -208,7 +212,8 @@ Trình duyệt (apps/web)                      Máy chủ (apps/server)
 | `not-your-turn` | Không phải lượt người gửi |
 | `stale-state` | `stateVersion` khác server |
 | `no-seat` | Không có ghế trong phòng |
-| `wrong-phase` | `orderRoll` khi đang chơi, `roll`/`endTurn` khi đang chọn thứ tự |
+| `wrong-phase` | `orderRoll` khi đang chơi, `roll`/`endTurn` khi đang chọn thứ tự, `pickCharacter`/`setReady` ngoài phòng chờ, `newGame` khi ván chưa kết thúc |
+| `bad-character` / `character-taken` / `already-ready` | `pickCharacter` với mã lạ / nhân vật ghế khác đang giữ / khi đã sẵn sàng |
 | `not-enough-players` | `orderRoll` khi phòng dưới 2 người |
 | `already-rolled` | `orderRoll` khi đã có kết quả, hoặc không thuộc nhóm bằng tổng phải tung lại |
 | `must-roll` | `endTurn` khi chưa tung xong |
@@ -230,7 +235,7 @@ Trình duyệt (apps/web)                      Máy chủ (apps/server)
 | `not-signal-lost` | `payJail` hoặc `useCard` khi không ở trạng thái Mất tín hiệu |
 | `no-card` | `useCard` với mã lá không phải Thẻ thông hành đang giữ |
 | `in-debt` | Lệnh khác `mortgage`/`sellBuilding` khi đang trả nợ (`turnStep` `debt`) |
-| `game-over` | Mọi lệnh sau khi ván kết thúc |
+| `game-over` | Mọi lệnh sau khi ván kết thúc, trừ `newGame` |
 | `already-mortgaged` / `not-mortgaged` | `mortgage` lô đã thế chấp / `unmortgage` lô chưa thế chấp |
 | `has-buildings` | `mortgage` khi khu của lô còn nhà |
 | `no-building` | `sellBuilding` ở lô cấp 0 |
@@ -247,18 +252,18 @@ Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`
 
 **Vào phòng** (CN-11): `client.create(ROOM_NAME, { name })` hay `client.joinById(mã, { name })`, token Supabase ở `client.auth.token` (chế độ thử không có, tài khoản là `dev:<name>`). Link mời là `/?room=<mã>`. Bị từ chối: `auth-failed` 4401, `no-seat` 4404 (ván đã bắt đầu, tài khoản không có ghế), `seat-taken` 4409 (ghế đang kết nối ở tab khác), `room-full` 4410; phòng đủ 4 người Colyseus tự khoá và trả "is locked" (trang hiểu là `room-full`); mã sai là "not found" (`not-found`). `GET /games/mine` (`Authorization: Bearer`, chế độ thử `?name=`) trả `{ games: [{ gameId, phase }] }` ván chưa kết thúc của tài khoản, ván có lệnh gần nhất trước; sai token 401 `{ "error": "auth-failed" }`.
 
-**State công khai** (`GameSnapshot`): `{ protocolVersion, stateVersion, phase: 'order' | 'playing' | 'ended', turn, turnStep: 'roll' | 'buy' | 'auction' | 'end' | 'debt', order: string[], lastRoll: number[], players: { [sessionId]: { name, position, credits, connected, orderRoll, mustReroll, doubles, signalLost, signalTries, cards, bankrupt } }, owners: { [tileId]: sessionId }, auction: { id, tile, round, deadline, bidders, submitted, priority }, lastAuction: { tile, winner, price, bids }, lastRent: { tile, payer, owner, rent, paid, doubled, ferries, level }, levels: { [tileId]: 1–5 }, bank: { houses, hotels }, lastSignal: { player, reason, tries, paid, fee }, lastCard, lastFee, mortgaged: { [tileId]: true }, debt: { debtor, creditor, amount, reason }, lastBankrupt: { player, creditor }, winner, trade: { id, from, to, giveTiles, giveCredits, giveCards, getTiles, getCredits, getCards, deadline }, lastTrade: { id, from, to, result } }`. `trade.id` rỗng là không có đề nghị chờ; `lastTrade.result` là `accepted`, `declined`, `cancelled`, `expired`, `invalid`. `debt.debtor` rỗng là không có nợ, `creditor` rỗng là ngân hàng; `paid < rent/fee/amount` trong các dòng gần nhất nghĩa là khoản đó đang nợ hoặc đã phá sản. `lastSignal.player` rỗng là chưa có; `reason` là `transfer`, `triple-double`, `paid`, `double`, `failed`, `forced`. `levels` thiếu khoá là cấp 0, cấp 5 là khách sạn; `bank` đầu ván 32 nhà, 12 khách sạn. `auction.id` rỗng là không có đấu giá; `lastAuction.tile` và `lastRent.tile` −1 là chưa có, `winner` rỗng là không ai trúng; (schema Colyseus không giữ `null` cho schema con). Mỗi thay đổi tăng `stateVersion`. Từ CN-10 server tắt phát theo chu kỳ (`patchRate = null`): ghi xong mới `broadcastPatch()`, rồi mới gửi `commandResult`, nên gói state tới trước kết quả. Bộ thẻ sắp tới và giá đấu kín chỉ ở server.
+**State công khai** (`GameSnapshot`): `{ protocolVersion, stateVersion, phase: 'lobby' | 'order' | 'playing' | 'ended', turn, turnStep: 'roll' | 'buy' | 'auction' | 'end' | 'debt', order: string[], lastRoll: number[], players: { [sessionId]: { name, character, ready, position, credits, connected, orderRoll, mustReroll, doubles, signalLost, signalTries, cards, bankrupt } }, owners: { [tileId]: sessionId }, auction: { id, tile, round, deadline, bidders, submitted, priority }, lastAuction: { tile, winner, price, bids }, lastRent: { tile, payer, owner, rent, paid, doubled, ferries, level }, levels: { [tileId]: 1–5 }, bank: { houses, hotels }, lastSignal: { player, reason, tries, paid, fee }, lastCard, lastFee, mortgaged: { [tileId]: true }, debt: { debtor, creditor, amount, reason }, lastBankrupt: { player, creditor }, winner, trade: { id, from, to, giveTiles, giveCredits, giveCards, getTiles, getCredits, getCards, deadline }, lastTrade: { id, from, to, result } }`. `trade.id` rỗng là không có đề nghị chờ; `lastTrade.result` là `accepted`, `declined`, `cancelled`, `expired`, `invalid`. `debt.debtor` rỗng là không có nợ, `creditor` rỗng là ngân hàng; `paid < rent/fee/amount` trong các dòng gần nhất nghĩa là khoản đó đang nợ hoặc đã phá sản. `lastSignal.player` rỗng là chưa có; `reason` là `transfer`, `triple-double`, `paid`, `double`, `failed`, `forced`. `levels` thiếu khoá là cấp 0, cấp 5 là khách sạn; `bank` đầu ván 32 nhà, 12 khách sạn. `auction.id` rỗng là không có đấu giá; `lastAuction.tile` và `lastRent.tile` −1 là chưa có, `winner` rỗng là không ai trúng; (schema Colyseus không giữ `null` cho schema con). Mỗi thay đổi tăng `stateVersion`. Từ CN-10 server tắt phát theo chu kỳ (`patchRate = null`): ghi xong mới `broadcastPatch()`, rồi mới gửi `commandResult`, nên gói state tới trước kết quả. Bộ thẻ sắp tới và giá đấu kín chỉ ở server.
 
 ### Máy chủ
 - Schema 5: `schema({...}, 'Name')` với `t.string()`, `t.uint8()`, `t.map(X)`, `t.array('uint8')`. Không dùng decorator.
 - Handler trong `messages = { roll: (client, payload) => ... }`; luôn kiểm dạng payload trước khi dùng.
-- Vòng đời: `onAuth` xác minh token và `decideJoin`; `onJoin` chốt lại trong hàng đợi, tạo ghế hay trả ghế cũ của tài khoản (huỷ lượt giữ 90 giây của kết nối cũ, `onLeave` của kết nối cũ không đổi gì); `onDrop` đánh dấu mất kết nối và `allowReconnection(client, 90)`; `onReconnect` bật lại; `onLeave` khi đang chọn thứ tự thì bỏ ghế, khi đang chơi chỉ đánh dấu, không tự phá sản.
-- Ván: `phase` `order` (mọi ghế tung chọn thứ tự, bằng tổng thì nhóm đó tung lại) → `playing` (không khoá phòng: `decideJoin` chặn người mới); lượt có `turnStep` `roll` → (`buy` → `auction`) → `end` → `endTurn` sang người kế trong `order`. Đứng lô, phà vô chủ thì sang `buy`; `decline` mở đấu giá cho mọi ghế; ra đôi thì sau khi mua hay chốt quay về `roll`.
+- Vòng đời: `onAuth` xác minh token và `decideJoin`; `onJoin` chốt lại trong hàng đợi, tạo ghế hay trả ghế cũ của tài khoản (huỷ lượt giữ 90 giây của kết nối cũ, `onLeave` của kết nối cũ không đổi gì); `onDrop` đánh dấu mất kết nối và `allowReconnection(client, 90)`; `onReconnect` bật lại; `onLeave` khi ở phòng chờ hay đang chọn thứ tự thì bỏ ghế (chọn thứ tự mà còn dưới 2 ghế thì về phòng chờ), khi đang chơi chỉ đánh dấu, không tự phá sản.
+- Ván: `phase` `lobby` (chọn nhân vật, Sẵn sàng; từ 2 ghế và mọi ghế sẵn sàng thì `tryStart`; chỉ lúc này nhận người mới) → `order` (mọi ghế tung chọn thứ tự, bằng tổng thì nhóm đó tung lại) → `playing` (không khoá phòng: `decideJoin` chặn người mới); lượt có `turnStep` `roll` → (`buy` → `auction`) → `end` → `endTurn` sang người kế trong `order`. Đứng lô, phà vô chủ thì sang `buy`; `decline` mở đấu giá cho mọi ghế; ra đôi thì sau khi mua hay chốt quay về `roll`.
 - Thuê: thu ngay trong `roll()` sau lương, khi ô có chủ khác người đứng (`collectRent`); chủ không cần đang kết nối; không có lệnh riêng.
 - Thu tiền (thuê, phí ô 15, lá Bảo trì, phí Mất tín hiệu lần ba) đi qua `charge`: đủ CR thì trả; bán hết mới đủ thì `turnStep` `debt` và `state.debt`, mỗi lần `mortgage`/`sellBuilding` thử trả (`trySettleDebt`) rồi đi tiếp bước đã dừng; không đủ thì `declareBankrupt` (chia tài sản, bỏ khỏi `order`, chuyển lượt, còn một người thì `phase` `ended`).
 - Giao dịch: một đề nghị trong `state.trade`, hẹn 30 giây bằng `clock.setTimeout` (chỉ chốt đúng `trade.id`); `checkTurn` trả `trade-pending` khi có đề nghị chờ; đồng ý thì `checkTrade` lại, áp `applyTrade`, rồi `trySettleDebt`.
 - Đấu giá: giá kín chỉ ở `Map` riêng của room, state chỉ có `submitted`; chốt khi mọi người đã gửi hoặc `clock.setTimeout` hết 20 giây, chỉ chốt một lần theo `auction.id`. Tạm tới CN-06: người Mất tín hiệu tung như thường và trạng thái được xoá.
-- Lưu ván (CN-10): mọi lệnh, hẹn giờ (`timer:auction:<id>`, `timer:trade:<id>`) và vào ra phòng chạy lần lượt qua `enqueue`. Lệnh làm đổi `stateVersion` thì `commit` ghi ảnh chụp cả ván (kèm bộ thẻ, giá kín, `afterDebt`, thứ tự ghế, ghế → tài khoản; `SAVE_VERSION = 2`) và kết quả lệnh trong một giao dịch, rồi mới phát. Ghi lỗi thì `restoreFrom(lastSaved)` và trả `save-failed`. Ván đang chọn thứ tự không lưu. Bật máy chủ: `index.ts` gọi `loadUnfinished()` và `matchMaker.createRoom(ROOM_NAME, { restore })`; phòng đặt `roomId` = mã ván cũ, mọi ghế mất kết nối, đấu giá và giao dịch được đủ 20 / 30 giây, `autoDispose = false`.
+- Lưu ván (CN-10): mọi lệnh, hẹn giờ (`timer:auction:<id>`, `timer:trade:<id>`) và vào ra phòng chạy lần lượt qua `enqueue`. Lệnh làm đổi `stateVersion` thì `commit` ghi ảnh chụp cả ván (kèm bộ thẻ, giá kín, `afterDebt`, thứ tự ghế, ghế → tài khoản; `SAVE_VERSION = 3`) và kết quả lệnh trong một giao dịch, rồi mới phát. Ghi lỗi thì `restoreFrom(lastSaved)` và trả `save-failed`. Phòng chờ và ván đang chọn thứ tự không lưu. `newGame` xoá `lastSaved`, nếu không lần ghi lỗi đầu của ván mới đưa phòng về ván cũ. Bật máy chủ: `index.ts` gọi `loadUnfinished()` và `matchMaker.createRoom(ROOM_NAME, { restore })`; phòng đặt `roomId` = mã ván cũ, mọi ghế mất kết nối, đấu giá và giao dịch được đủ 20 / 30 giây, `autoDispose = false`.
 
 ### Web
 - `useGame(name)` mở một kết nối dùng chung; StrictMode chạy effect hai lần nhưng không vào phòng hai lần.
@@ -267,8 +272,8 @@ Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`
 - Trạng thái kết nối: `connecting`, `online`, `reconnecting`, `offline`.
 - Bàn: vòng vuông 7×7, ô cạnh 1, camera trực giao, OrbitControls.
 - Nhà: 4 khe rộng 0,22 trên dải trong của ô; khách sạn chiếm cả dải.
-- `data-testid`: `login`, `home`, `continue`, `create-room`, `display-name`, `join-error`, `invite-link`, `copy-invite`, `logout`, `status`, `phase`, `players`, `player`, `position`, `owned`, `order-roll`, `roll`, `end-turn`, `last-roll`, `buy`, `decline`, `auction`, `auction-timer`, `bid-amount`, `bid`, `pass-bid`, `auction-result`, `last-rent`, `build-list`, `build-row`, `build`, `bank`, `pay-signal`, `last-signal`, `use-card`, `last-card`, `last-fee`. Bàn 3D khi đang chơi vẽ theo `levels` của server; danh sách "Xem thử nhà" chỉ hiện trước khi vào ván.
-- Chủ lô: vạch mảnh màu quân của chủ ở mép ngoài ô (`Owners.tsx`), màu theo thứ tự ghế như quân và chấm trong bảng.
+- `data-testid`: `empty-seat`, `pick-<nhân vật>`, `ready`, `lobby-hint`, `new-game`, `login`, `home`, `continue`, `create-room`, `display-name`, `join-error`, `invite-link`, `copy-invite`, `logout`, `status`, `phase`, `players`, `player`, `position`, `owned`, `order-roll`, `roll`, `end-turn`, `last-roll`, `buy`, `decline`, `auction`, `auction-timer`, `bid-amount`, `bid`, `pass-bid`, `auction-result`, `last-rent`, `build-list`, `build-row`, `build`, `bank`, `pay-signal`, `last-signal`, `use-card`, `last-card`, `last-fee`. Bàn 3D khi đang chơi vẽ theo `levels` của server; danh sách "Xem thử nhà" chỉ hiện trước khi vào ván.
+- Chủ lô: vạch mảnh màu quân của chủ ở mép ngoài ô (`Owners.tsx`), màu theo nhân vật (`characterStyle`) như quân và huy hiệu trong bảng.
 
 ### Bản chạy trên mạng (CN-21)
 | Phần | Nơi chạy | Biến môi trường (đặt trên trang quản trị) |

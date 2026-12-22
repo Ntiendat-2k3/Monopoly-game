@@ -163,6 +163,9 @@ export function useGame(target: GameTarget, name: string) {
   }, [target, name])
 
   const leave = useCallback(() => connection.leave(), [])
+  const pickCharacter = useCallback((character: string) => connection.send('pickCharacter', { character }), [])
+  const setReady = useCallback((ready: boolean) => connection.send('setReady', { ready }), [])
+  const newGame = useCallback(() => connection.send('newGame'), [])
   const orderRoll = useCallback(() => connection.send('orderRoll'), [])
   const buy = useCallback(() => connection.send('buy'), [])
   const decline = useCallback(() => connection.send('decline'), [])
@@ -191,6 +194,9 @@ export function useGame(target: GameTarget, name: string) {
     joinError: connection.joinError,
     roomId: connection.room?.roomId ?? null,
     leave,
+    pickCharacter,
+    setReady,
+    newGame,
     orderRoll,
     roll,
     endTurn,

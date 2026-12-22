@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 11
+export const PROTOCOL_VERSION = 12
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -14,6 +14,9 @@ export type CommandBase = {
 }
 
 export type Command =
+  | (CommandBase & { type: 'pickCharacter'; character: string })
+  | (CommandBase & { type: 'setReady'; ready: boolean })
+  | (CommandBase & { type: 'newGame' })
   | (CommandBase & { type: 'orderRoll' })
   | (CommandBase & { type: 'roll' })
   | (CommandBase & { type: 'buy' })
@@ -77,10 +80,10 @@ export const JOIN_ERROR_CODES: Record<Exclude<JoinError, 'not-found'>, number> =
 
 /** Đường HTTP: các ván chưa kết thúc mà tài khoản có ghế, ván có lệnh gần nhất trước (CN-11). */
 export const MY_GAMES_PATH = '/games/mine'
-export type MyGamesResponse = { games: { gameId: string; phase: 'order' | 'playing' }[] }
+export type MyGamesResponse = { games: { gameId: string; phase: Exclude<GamePhase, 'ended'> }[] }
 
-/** Ván đang chọn người đi trước, đang chơi theo lượt, hay đã kết thúc (CN-08). */
-export type GamePhase = 'order' | 'playing' | 'ended'
+/** Phòng chờ (CN-20), đang chọn người đi trước, đang chơi theo lượt, hay đã kết thúc (CN-08). */
+export type GamePhase = 'lobby' | 'order' | 'playing' | 'ended'
 /** Bước trong lượt: chờ tung, chờ quyết định mua, đang đấu giá, chờ Kết thúc lượt, hay đang trả nợ (CN-08). */
 export type TurnStep = 'roll' | 'buy' | 'auction' | 'end' | 'debt'
 
@@ -175,6 +178,10 @@ export type LastTradeSnapshot = {
 /** Ảnh chụp trạng thái công khai (dạng JSON của GameState trên server). */
 export type PlayerSnapshot = {
   name: string
+  /** Nhân vật đang giữ, không trùng ghế khác (CN-20): `kinh`, `muc`, `song`, `lua`. */
+  character: string
+  /** Đã bấm Sẵn sàng ở phòng chờ (CN-20). */
+  ready: boolean
   position: number
   credits: number
   connected: boolean
