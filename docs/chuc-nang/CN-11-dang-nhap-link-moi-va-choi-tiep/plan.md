@@ -144,9 +144,9 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi ch
 - Tạo ra (`auth.ts`): `AUTH_DEV: boolean` (thiếu `VITE_SUPABASE_URL`); `useSession(): { ready: boolean; user: { uid: string; defaultName: string } | null }`; `getToken(): Promise<string | undefined>`; `signInWithGoogle(): Promise<void>` và `sendEmailLink(email: string): Promise<void>` với `redirectTo` = `location.href`; `signOut(): Promise<void>`. Chế độ thử: `user` lấy từ `?name=` (`uid` `dev:<name>`), không có `?name=` thì `defaultName` "Kính".
 - Tạo ra (`useGame.ts`): `GameConnection.start(target: { kind: 'create' } | { kind: 'join'; roomId: string }, name: string)`; trường `joinError: JoinError | null`; `leave()` (rời phòng, xoá token nối lại); `useGame(target | null, name)` trả thêm `joinError`, `roomId`, `leave`. Vào phòng: `client.auth.token = await getToken()`, rồi `reconnect` (token nối lại còn và cùng `roomId`) → `create` / `joinById`; lỗi lấy `code` 4401/4404/4409/4410 thành `JoinError`, lỗi không tìm thấy phòng thành `not-found`. Bỏ nhánh tự `create` khi `no-seat`/`seat-taken` của CN-10.
 
-- [ ] **Bước 1: Viết code.** Theo Interfaces.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Commit.** `CN-11 P3.1: phiên đăng nhập, vào phòng bằng token`.
+- [x] **Bước 1: Viết code.** Theo Interfaces.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Commit.** `CN-11 P3.1: phiên đăng nhập, vào phòng bằng token`.
 
 ### Task P3.2: Màn đăng nhập, màn đầu, dòng lỗi, link mời
 **Phủ:** —
@@ -159,9 +159,9 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi ch
 - Dùng: `useSession`, `signInWithGoogle`, `sendEmailLink`, `signOut`, `getToken` (P3.1); `MY_GAMES_PATH`, `MyGamesResponse` (P2.1).
 - Tạo ra: `App` chọn màn: chưa `ready` → "Đang tải…"; chưa đăng nhập → `<Login>` (`login`); có `?room=` → bàn với `useGame({ kind: 'join', roomId })`; không có → `<Home>` (`home`). Bấm `create-room` thì vào bàn với `{ kind: 'create' }` và `history.replaceState` thêm `?room=<roomId>` (giữ `name` ở chế độ thử). `continue` gọi `GET /games/mine` khi vào màn đầu, có ván thì hiện nút, bấm thì `?room=<gameId>`. `join-error` hiện chữ theo Global Constraints kèm `create-room`. Bảng bên cạnh bàn: `invite-link` là `location.origin + '/?room=' + roomId`, `copy-invite` chép bằng `navigator.clipboard`; `logout` gọi `leave()` rồi `signOut()` và về `/`.
 
-- [ ] **Bước 1: Viết code.** Theo Interfaces; chữ và nút trong HTML, không vẽ trong Canvas; màn đầu không nạp bàn 3D.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Commit.** `CN-11 P3.2: màn đăng nhập, màn đầu, link mời`.
+- [x] **Bước 1: Viết code.** Theo Interfaces; chữ và nút trong HTML, không vẽ trong Canvas; màn đầu không nạp bàn 3D.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Commit.** `CN-11 P3.2: màn đăng nhập, màn đầu, link mời`.
 
 ### Task P3.3: e2e vào phòng bằng link mời và Chơi tiếp
 **Phủ:** AC-04, AC-05

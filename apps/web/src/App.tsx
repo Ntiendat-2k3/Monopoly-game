@@ -27,7 +27,9 @@ import type { GameSnapshot, TradeSideCommand } from '@benden/protocol'
 import { Board, type Levels } from './board/Board'
 import { TOKEN_COLORS, Tokens } from './board/Tokens'
 import { Owners } from './board/Owners'
-import { useGame } from './net/useGame'
+import { useGame, type GameTarget } from './net/useGame'
+import { displayName, useSession } from './net/auth'
+import { Home, JOIN_ERROR_TEXT, Login, logout, pageUrl } from './Home'
 
 /** Bàn mẫu để soi bố cục nhà (chỉ ở trình duyệt, chưa đi qua server). */
 const DEMO_LEVELS: Levels = { 1: 1, 2: 2, 4: 3, 5: 4, 7: HOTEL_LEVEL, 21: 2, 23: HOTEL_LEVEL }
@@ -39,9 +41,35 @@ const STATUS_TEXT = {
   offline: 'Không kết nối được máy chủ',
 } as const
 
-function myName() {
-  const fromUrl = new URLSearchParams(location.search).get('name')
-  return (fromUrl ?? 'Kính').slice(0, 24)
+/** Mục tiêu khi mở trang: `?room=` thì vào phòng đó, `?create=1` thì tạo phòng, không có thì màn đầu. */
+function initialTarget(): GameTarget | null {
+  const q = new URLSearchParams(location.search)
+  const room = q.get('room')
+  if (room) return { kind: 'join', roomId: room }
+  if (q.get('create')) return { kind: 'create' }
+  return null
+}
+
+/** Đăng nhập → màn đầu (không có mã phòng) → bàn (CN-11). */
+export default function App() {
+  const session = useSession()
+  const [target, setTarget] = useState<GameTarget | null>(initialTarget)
+  const [name, setName] = useState<string | null>(null)
+  if (!session.ready) return <div className="screen">Đang tải…</div>
+  if (!session.user) return <Login />
+  const shown = name ?? displayName(session.user)
+  if (!target)
+    return (
+      <Home
+        user={session.user}
+        name={shown}
+        onCreate={(n) => {
+          setName(n)
+          setTarget({ kind: 'create' })
+        }}
+      />
+    )
+  return <Game target={target} name={shown} />
 }
 
 /** frameloop="demand": vẽ lại khi trạng thái ván đổi. */
@@ -657,10 +685,11 @@ function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | n
   )
 }
 
-export default function App() {
+/** Bàn của một phòng: vào theo `target`, hiện lỗi vào phòng và link mời (CN-11). */
+function Game({ target, name }: { target: GameTarget; name: string }) {
   const [demoLevels, setDemoLevels] = useState<Levels>(DEMO_LEVELS)
-  const { status, snapshot, sessionId, lastResult, orderRoll, roll, endTurn, buy, decline, bid, passBid, build, payJail, playCard, mortgage, unmortgage, sellBuilding, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
-    useGame(myName())
+  const { status, snapshot, sessionId, lastResult, joinError, roomId, leave, orderRoll, roll, endTurn, buy, decline, bid, passBid, build, payJail, playCard, mortgage, unmortgage, sellBuilding, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
+    useGame(target, name)
   const lots = BOARD.filter((t) => t.kind === 'lot')
   const online = status === 'online'
   const playing = snapshot?.phase === 'playing'
@@ -681,6 +710,29 @@ export default function App() {
     ? Object.fromEntries(Object.entries(snapshot.levels).map(([tile, level]) => [Number(tile), level]))
     : demoLevels
 
+  // Phòng vừa tạo: địa chỉ thành `?room=<mã>` để tải lại hay chép link vẫn về đúng phòng.
+  useEffect(() => {
+    if (roomId && new URLSearchParams(location.search).get('room') !== roomId) {
+      history.replaceState(null, '', pageUrl({ room: roomId }))
+    }
+  }, [roomId])
+
+  if (joinError === 'auth-failed') return <Login />
+  if (joinError) {
+    return (
+      <div className="screen">
+        <h1>Bến Đèn</h1>
+        <p className="error" data-testid="join-error">
+          {JOIN_ERROR_TEXT[joinError]}
+        </p>
+        <button className="primary" data-testid="create-room" onClick={() => location.assign(pageUrl({ create: true }))}>
+          Tạo phòng mới
+        </button>
+      </div>
+    )
+  }
+  const inviteLink = roomId ? `${location.origin}/?room=${roomId}` : ''
+
   return (
     <div className="app">
       <Canvas frameloop="demand" dpr={[1, 1.5]}>
@@ -699,6 +751,16 @@ export default function App() {
       <aside className="panel">
         <h1>Bến Đèn</h1>
         <p data-testid="status">{STATUS_TEXT[status]}</p>
+        {inviteLink && (
+          <div className="invite">
+            <p>
+              Link mời: <span data-testid="invite-link">{inviteLink}</span>
+            </p>
+            <button data-testid="copy-invite" onClick={() => void navigator.clipboard?.writeText(inviteLink)}>
+              Chép link mời
+            </button>
+          </div>
+        )}
         {snapshot && (
           <>
             <p data-testid="phase">{playing ? 'Đang chơi' : ended ? 'Ván đã kết thúc' : 'Đang chọn người đi trước'}</p>
@@ -825,6 +887,9 @@ export default function App() {
             </ul>
           </>
         )}
+        <button className="logout" data-testid="logout" onClick={() => void logout(leave)}>
+          Đăng xuất
+        </button>
       </aside>
     </div>
   )
