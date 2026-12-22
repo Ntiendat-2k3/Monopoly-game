@@ -38,7 +38,7 @@ import { displayName, useSession } from './net/auth'
 import { reactions, restingMood, REACTION_MS, type Reaction } from './moods'
 import { Portrait } from './Portrait'
 import { Lobby } from './Lobby'
-import { LeaveControls, PauseBanner, VotePanel } from './Pause'
+import { BotBanner, LeaveControls, PauseBanner, VotePanel } from './Pause'
 import { Home, JOIN_ERROR_TEXT, Login, logout, pageUrl } from './Home'
 
 /** Bàn mẫu để soi bố cục nhà (chỉ ở trình duyệt, chưa đi qua server). */
@@ -71,6 +71,8 @@ const COMMAND_ERROR_TEXT: Record<string, string> = {
   'vote-pending': 'Đang có một phiếu chờ trả lời',
   'no-vote': 'Phiếu đã đóng',
   'not-absent': 'Người này đã vào lại',
+  'already-bot': 'Bot đang đánh thay người này rồi',
+  'seat-is-bot': 'Bot không giao dịch',
   'seat-absent': 'Chưa đủ người',
 }
 
@@ -596,7 +598,8 @@ function TradePanel({
   online: boolean
   onPropose: (offer: { to: string; give: TradeSideCommand; get: TradeSideCommand }) => void
 }) {
-  const others = snapshot.order.filter((id) => id !== me)
+  // Bot không giao dịch thay người vắng (CN-13).
+  const others = snapshot.order.filter((id) => id !== me && !snapshot.players[id]?.bot)
   const [to, setTo] = useState(others[0] ?? '')
   const [give, setGive] = useState<number[]>([])
   const [get, setGet] = useState<number[]>([])
@@ -783,7 +786,7 @@ function PlayersPanel({ snapshot, me, reaction, reduced }: { snapshot: GameSnaps
               {p.signalLost && p.signalTries > 0 ? ` · đã thử ${p.signalTries}/${MAX_SIGNAL_TRIES}` : ''}
               {p.cards.length === 1 ? ` · giữ ${CARD_NAMES.pass}` : p.cards.length > 1 ? ` · giữ ${p.cards.length} ${CARD_NAMES.pass}` : ''}
               {p.bankrupt ? ' · phá sản' : ''}
-              {!p.connected ? (p.absent ? ' · vắng' : ' · mất kết nối') : ''}
+              {p.bot ? ' · bot đánh thay' : !p.connected ? (p.absent ? ' · vắng' : ' · mất kết nối') : ''}
             </span>
             <span className="credits" data-testid="position">
               ô {String(p.position).padStart(2, '0')} · {p.credits} CR
@@ -818,7 +821,7 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
     body.current?.scrollTo({ top: 0 })
   }
   const onZoom = useCallback((zoom: number) => setCompact(zoom < COMPACT_ZOOM), [])
-  const { status, snapshot, sessionId, lastResult, joinError, moved, roomId, leave, pickCharacter, setReady, newGame, requestPause, requestRemove, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, bid, passBid, build, payJail, playCard, mortgage, unmortgage, sellBuilding, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
+  const { status, snapshot, sessionId, lastResult, joinError, moved, roomId, leave, pickCharacter, setReady, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, bid, passBid, build, payJail, playCard, mortgage, unmortgage, sellBuilding, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
     useGame(target, name)
   const { playing: playing3d, reaction } = usePlayback(snapshot, reduced, sound)
   const lots = BOARD.filter((t) => t.kind === 'lot')
@@ -1066,8 +1069,9 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
                 </button>
               )}
               {playing && paused && (
-                <PauseBanner snapshot={snapshot} me={sessionId} online={connected} onResume={resume} onRemove={requestRemove} />
+                <PauseBanner snapshot={snapshot} me={sessionId} online={connected} onResume={resume} onRemove={requestRemove} onBot={requestBot} />
               )}
+              {playing && <BotBanner snapshot={snapshot} me={sessionId} online={connected} onRemove={requestRemove} />}
               {playing && <VotePanel snapshot={snapshot} me={sessionId} online={connected} onAnswer={answerVote} />}
               {playing && snapshot.debt.debtor && <p className="debt" data-testid="debt">{debtText(snapshot, sessionId)}</p>}
               {playing && !paused && snapshot.auction.id && (

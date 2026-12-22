@@ -12,16 +12,18 @@ export function PauseBanner({
   online,
   onResume,
   onRemove,
+  onBot,
 }: {
   snapshot: GameSnapshot
   me: string | null
   online: boolean
   onResume: () => void
   onRemove: (seat: string) => void
+  onBot: (seat: string) => void
 }) {
   const saved = snapshot.pause.reason === 'saved'
-  const absent = snapshot.order.filter((id) => snapshot.players[id]?.absent)
-  const missing = snapshot.order.filter((id) => !snapshot.players[id]?.connected)
+  const absent = snapshot.order.filter((id) => snapshot.players[id]?.absent && !snapshot.players[id]?.bot)
+  const missing = snapshot.order.filter((id) => !snapshot.players[id]?.connected && !snapshot.players[id]?.bot)
   const playing = !!me && snapshot.order.includes(me)
   return (
     <div className="pause">
@@ -36,6 +38,40 @@ export function PauseBanner({
       {playing &&
         !snapshot.vote.id &&
         absent.map((id) => (
+          <div className="row" key={id}>
+            <button className="primary" disabled={!online} onClick={() => onBot(id)} data-testid={`bot-${id}`}>
+              Cho bot đánh thay: {names(snapshot, [id])}
+            </button>
+            <button disabled={!online} onClick={() => onRemove(id)} data-testid={`remove-${id}`}>
+              Cho rời ván: {names(snapshot, [id])}
+            </button>
+          </div>
+        ))}
+    </div>
+  )
+}
+
+/** Bot đang đánh thay ai (CN-13); vẫn cho rời ván được. */
+export function BotBanner({
+  snapshot,
+  me,
+  online,
+  onRemove,
+}: {
+  snapshot: GameSnapshot
+  me: string | null
+  online: boolean
+  onRemove: (seat: string) => void
+}) {
+  const bots = snapshot.order.filter((id) => snapshot.players[id]?.bot)
+  if (bots.length === 0) return null
+  return (
+    <div className="pause">
+      <p data-testid="bot-banner">Bot đang đánh thay {names(snapshot, bots)}: chỉ tung và trả nợ</p>
+      {me &&
+        snapshot.order.includes(me) &&
+        !snapshot.vote.id &&
+        bots.map((id) => (
           <button key={id} disabled={!online} onClick={() => onRemove(id)} data-testid={`remove-${id}`}>
             Cho rời ván: {names(snapshot, [id])}
           </button>
@@ -44,7 +80,7 @@ export function PauseBanner({
   )
 }
 
-/** Phiếu đang mở: tạm dừng hay cho người vắng rời ván (BR-CN12-02). */
+/** Phiếu đang mở: tạm dừng, cho người vắng rời ván hay cho bot đánh thay (BR-CN12-02). */
 export function VotePanel({
   snapshot,
   me,
@@ -57,13 +93,19 @@ export function VotePanel({
   onAnswer: (voteId: string, agree: boolean) => void
 }) {
   const v = snapshot.vote
+  const wish = {
+    '': '',
+    pause: 'lưu và tạm dừng',
+    remove: `cho ${names(snapshot, [v.target])} rời ván`,
+    bot: `cho bot đánh thay ${names(snapshot, [v.target])}`,
+  }[v.kind]
   if (!v.id) return null
   const voters = snapshot.order.filter((id) => id !== v.target && snapshot.players[id]?.connected)
   const agreed = voters.filter((id) => v.agreed.includes(id)).length
   return (
     <div className="pause" data-testid="vote">
       <p>
-        {names(snapshot, [v.by])} đề nghị {v.kind === 'pause' ? 'lưu và tạm dừng' : `cho ${names(snapshot, [v.target])} rời ván`} ({agreed}/
+        {names(snapshot, [v.by])} đề nghị {wish} ({agreed}/
         {voters.length} đồng ý)
       </p>
       {me && voters.includes(me) && (

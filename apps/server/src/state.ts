@@ -23,6 +23,7 @@ export const PlayerState = schema(
     cards: t.array('string'),
     bankrupt: t.boolean(),
     absent: t.boolean(),
+    bot: t.boolean(),
   },
   'PlayerState',
 )

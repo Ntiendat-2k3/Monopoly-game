@@ -14,6 +14,9 @@ import {
   MIN_PLAYERS,
   canStart,
   canRemove,
+  canUseBot,
+  botMove,
+  type BotMove,
   pauseAfter,
   voteResult,
   type PauseReason,
@@ -79,11 +82,14 @@ const COMMAND_MEMORY = 500
 const MIN_RESUME_MS = 5000
 /** Ghi lỗi thì ván quay về bản cũ; chừng này sau xét lại ai đang vắng (CN-12). */
 const RECONCILE_MS = 5000
+/** Bot làm mỗi việc cách nhau chừng này, để mọi người kịp xem (CN-13). */
+const BOT_MS = 2000
 /** Lệnh vẫn nhận khi ván tạm dừng (BR-CN12-03). */
-const PAUSE_COMMANDS: ReadonlySet<Command['type']> = new Set(['requestPause', 'requestRemove', 'answerVote', 'resume', 'surrender'])
+const PAUSE_COMMANDS: ReadonlySet<Command['type']> = new Set(['requestPause', 'requestRemove', 'requestBot', 'answerVote', 'resume', 'surrender'])
 
 /** Lệnh chỉ mang các trường của CommandBase. */
-type RequestRemoveCommand = Extract<Command, { type: 'requestRemove' }>
+/** Lệnh nhắm vào một ghế vắng: cho rời ván (CN-12), cho bot đánh thay (CN-13). */
+type SeatCommand = Extract<Command, { type: 'requestRemove' | 'requestBot' }>
 type AnswerVoteCommand = Extract<Command, { type: 'answerVote' }>
 type BaseCommandType = 'newGame' | 'orderRoll' | 'roll' | 'endTurn' | 'buy' | 'decline'
 type BaseCommand = Extract<Command, { type: BaseCommandType }>
@@ -97,6 +103,8 @@ type TileCommand = Extract<Command, { type: 'mortgage' | 'unmortgage' | 'sellBui
 type ProposeTradeCommand = Extract<Command, { type: 'proposeTrade' }>
 type TradeIdCommand = Extract<Command, { type: 'acceptTrade' | 'declineTrade' | 'cancelTrade' }>
 type Result = Omit<CommandResult, 'commandId'>
+/** Người gửi lệnh: một kết nối, hoặc bot với mã ghế thay mã phiên (CN-13). */
+type Actor = Pick<Client, 'sessionId'>
 /** Khoản bắt buộc trả, thiếu thì thành nợ (CN-08). */
 type DebtReason = Extract<LogReason, 'rent' | 'card' | 'fee' | 'signal'>
 
@@ -171,9 +179,9 @@ function isTradeId(x: unknown, type: TradeIdCommand['type']): x is TradeIdComman
   return hasBase(x, type) && typeof id === 'string' && id.length > 0 && id.length <= 64
 }
 
-function isRequestRemove(x: unknown): x is RequestRemoveCommand {
-  const seat = (x as Partial<RequestRemoveCommand>).seat
-  return hasBase(x, 'requestRemove') && typeof seat === 'string' && seat.length > 0 && seat.length <= 64
+function isSeatCommand(x: unknown, type: SeatCommand['type']): x is SeatCommand {
+  const seat = (x as Partial<SeatCommand>).seat
+  return hasBase(x, type) && typeof seat === 'string' && seat.length > 0 && seat.length <= 64
 }
 
 function isAnswerVote(x: unknown): x is AnswerVoteCommand {
@@ -229,6 +237,10 @@ export class GameRoom extends Room<{ state: GameState }> {
   static absentMs = RECONNECT_SECONDS * 1000
   /** Hẹn giờ vắng theo ghế (CN-12). */
   private absentTimers = new Map<string, Delayed>()
+  /** Nhịp của bot, mili giây (CN-13). */
+  static botMs = BOT_MS
+  /** Hẹn giờ cho việc kế tiếp của bot. */
+  private botTimer: Delayed | undefined
   /** Lúc ván có lệnh hay người vào gần nhất, để xếp nút Chơi tiếp (CN-11). */
   private lastActivity = Date.now()
 
@@ -281,7 +293,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     return { gameId: this.roomId, phase, updatedAt: this.lastActivity }
   }
 
-  private seatOf(client: Client): string {
+  private seatOf(client: Actor): string {
     return this.seats.get(client.sessionId) ?? client.sessionId
   }
 
@@ -312,6 +324,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const phase = this.state.phase as GamePhase
     if (phase === 'lobby' || phase === 'order') {
       this.broadcastPatch()
+      this.armBot()
       return result
     }
     const save = this.snapshotSave()
@@ -335,6 +348,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       out = { commandId, ok: false, reason: 'save-failed' }
     }
     this.broadcastPatch()
+    this.armBot()
     return out
   }
 
@@ -395,6 +409,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     job()
     if (this.state.stateVersion === before) {
       this.broadcastPatch()
+      this.armBot()
       return
     }
     const commandId = `${tag}:${this.state.stateVersion}`
@@ -471,7 +486,9 @@ export class GameRoom extends Room<{ state: GameState }> {
     requestPause: (client: Client, payload: unknown) =>
       this.handle(client, payload, hasBase(payload, 'requestPause'), () => this.requestPause(client)),
     requestRemove: (client: Client, payload: unknown) =>
-      this.handle(client, payload, isRequestRemove(payload), (cmd) => this.requestRemove(client, cmd as RequestRemoveCommand)),
+      this.handle(client, payload, isSeatCommand(payload, 'requestRemove'), (cmd) => this.requestRemove(client, cmd as SeatCommand)),
+    requestBot: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isSeatCommand(payload, 'requestBot'), (cmd) => this.requestBot(client, cmd as SeatCommand)),
     answerVote: (client: Client, payload: unknown) =>
       this.handle(client, payload, isAnswerVote(payload), (cmd) => this.answerVote(client, cmd as AnswerVoteCommand)),
     resume: (client: Client, payload: unknown) =>
@@ -635,7 +652,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   // ---------- Lượt (CN-02) ----------
 
   /** Kiểm chung cho lệnh của người tới lượt: đúng giai đoạn, đúng người, đúng phiên bản. */
-  private checkTurn(client: Client, cmd: Command): Result | null {
+  private checkTurn(client: Actor, cmd: Command): Result | null {
     if (this.state.phase !== 'playing') return { ok: false, reason: 'wrong-phase' }
     if (this.seatOf(client) !== this.state.turn) return { ok: false, reason: 'not-your-turn' }
     if (cmd.stateVersion !== this.state.stateVersion) return { ok: false, reason: 'stale-state' }
@@ -655,7 +672,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     return null
   }
 
-  private roll(client: Client, cmd: Command): Result {
+  private roll(client: Actor, cmd: Command): Result {
     const denied = this.checkTurn(client, cmd) ?? this.pendingDecision()
     if (denied) return denied
     if (this.state.turnStep !== 'roll') return { ok: false, reason: 'must-end-turn' }
@@ -803,6 +820,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (creditorId && r.toCreditor > player.credits) this.log('', creditorId, r.toCreditor - player.credits, 'bankrupt')
     player.credits = 0
     player.bankrupt = true
+    player.absent = false
+    player.bot = false
     player.signalLost = false
     player.signalTries = 0
     for (const card of player.cards) this.deck = returnCard(this.deck, card)
@@ -833,17 +852,20 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.clearAbsentTimers()
       this.closeVote()
       this.state.pause.reason = ''
-      this.state.players.forEach((p) => (p.absent = false))
+      this.state.players.forEach((p) => {
+        p.absent = false
+        p.bot = false
+      })
       this.autoDispose = true
     }
   }
 
   /** Thế chấp, bán công trình: lượt mình, bước `roll`, `end` hoặc `debt` (BR-CN08-04). */
-  private checkAssetTurn(client: Client, cmd: Command): Result | null {
+  private checkAssetTurn(client: Actor, cmd: Command): Result | null {
     return this.checkTurn(client, cmd) ?? this.pendingDecision(true)
   }
 
-  private mortgage(client: Client, cmd: TileCommand): Result {
+  private mortgage(client: Actor, cmd: TileCommand): Result {
     const denied = this.checkAssetTurn(client, cmd)
     if (denied) return denied
     const player = this.state.players.get(this.seatOf(client))
@@ -874,7 +896,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     return { ok: true }
   }
 
-  private sellBuilding(client: Client, cmd: TileCommand): Result {
+  private sellBuilding(client: Actor, cmd: TileCommand): Result {
     const denied = this.checkAssetTurn(client, cmd)
     if (denied) return denied
     const player = this.state.players.get(this.seatOf(client))
@@ -1037,7 +1059,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.rollAgainAfterDecision = false
   }
 
-  private endTurn(client: Client, cmd: Command): Result {
+  private endTurn(client: Actor, cmd: Command): Result {
     const denied = this.checkTurn(client, cmd) ?? this.pendingDecision()
     if (denied) return denied
     if (this.state.turnStep !== 'end') return { ok: false, reason: 'must-roll' }
@@ -1100,7 +1122,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     return { ok: true }
   }
 
-  private decline(client: Client, cmd: Command): Result {
+  private decline(client: Actor, cmd: Command): Result {
     const denied = this.checkTurn(client, cmd)
     if (denied) return denied
     if (this.state.turnStep !== 'buy') return { ok: false, reason: 'no-offer' }
@@ -1134,7 +1156,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   }
 
   /** Bỏ giá kín (`bid`) hoặc bỏ qua (`passBid`). Không kiểm stateVersion, kiểm mã phiên đấu. */
-  private submitBid(client: Client, cmd: BidCommand | PassBidCommand): Result {
+  private submitBid(client: Actor, cmd: BidCommand | PassBidCommand): Result {
     const a = this.state.auction
     if (!a.id || cmd.auctionId !== a.id) return { ok: false, reason: 'no-auction' }
     if (!a.bidders.includes(this.seatOf(client))) return { ok: false, reason: 'not-in-auction' }
@@ -1238,6 +1260,8 @@ export class GameRoom extends Room<{ state: GameState }> {
       give: { tiles: [...cmd.give.tiles], credits: cmd.give.credits, cards: [...cmd.give.cards] },
       get: { tiles: [...cmd.get.tiles], credits: cmd.get.credits, cards: [...cmd.get.cards] },
     }
+    // Bot không giao dịch thay người vắng (BR-CN13-02).
+    if (this.state.players.get(cmd.to)?.bot) return { ok: false, reason: 'seat-is-bot' }
     const check = checkTrade(offer, this.tradeAssets())
     if (!check.ok) return { ok: false, reason: check.reason }
 
@@ -1373,6 +1397,8 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.absentTimers.delete(seat)
         if (p.absent) {
           p.absent = false
+          // Vào lại là tự chơi tiếp, không cần phiếu (BR-CN13-04).
+          p.bot = false
           this.state.stateVersion++
         }
       } else if (!p.absent && !this.absentTimers.has(seat)) {
@@ -1397,7 +1423,11 @@ export class GameRoom extends Room<{ state: GameState }> {
   }
 
   private refreshPause() {
-    const absent = [...this.state.order].filter((id) => this.state.players.get(id)?.absent)
+    // Ghế có bot đánh thay thì ván không phải chờ (CN-13).
+    const absent = [...this.state.order].filter((id) => {
+      const p = this.state.players.get(id)
+      return p?.absent && !p.bot
+    })
     this.setPause(pauseAfter(this.state.pause.reason as PauseReason, absent))
   }
 
@@ -1458,7 +1488,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     return this.openVote('pause', this.seatOf(client), '')
   }
 
-  private requestRemove(client: Client, cmd: RequestRemoveCommand): Result {
+  private requestRemove(client: Client, cmd: SeatCommand): Result {
     const denied = this.checkMember(client)
     if (denied) return denied
     const target = this.state.players.get(cmd.seat)
@@ -1468,8 +1498,19 @@ export class GameRoom extends Room<{ state: GameState }> {
     return this.openVote('remove', this.seatOf(client), cmd.seat)
   }
 
+  /** Đề nghị cho bot đánh thay người vắng quá hạn (BR-CN13-01). */
+  private requestBot(client: Client, cmd: SeatCommand): Result {
+    const denied = this.checkMember(client)
+    if (denied) return denied
+    const target = this.state.players.get(cmd.seat)
+    if (!target) return { ok: false, reason: 'no-seat' }
+    const allowed = canUseBot(target)
+    if (!allowed.ok) return allowed
+    return this.openVote('bot', this.seatOf(client), cmd.seat)
+  }
+
   /** Người mở phiếu là đồng ý; chỉ có một mình thì phiếu đủ ngay (BR-CN12-02). */
-  private openVote(kind: 'pause' | 'remove', by: string, target: string): Result {
+  private openVote(kind: 'pause' | 'remove' | 'bot', by: string, target: string): Result {
     const v = this.state.vote
     if (v.id) return { ok: false, reason: 'vote-pending' }
     v.id = crypto.randomUUID()
@@ -1511,13 +1552,14 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (!id) return
     const voters = [...this.state.order].filter((s) => s !== target && this.state.players.get(s)?.connected)
     // Người bị đề nghị vừa vào lại hay đã rời ván thì phiếu không còn ý nghĩa (AC-16).
-    const gone = kind === 'remove' && !this.state.players.get(target)?.absent
+    const gone = kind !== 'pause' && !this.state.players.get(target)?.absent
     const result = gone ? 'cancelled' : voteResult([...this.state.vote.agreed], voters)
     if (result === 'open') return
     this.closeVote()
     this.state.stateVersion++
     if (result !== 'passed') return
     if (kind === 'pause') this.setPause('saved')
+    else if (kind === 'bot') this.startBot(target)
     else this.leaveGame(target, 'removed')
   }
 
@@ -1526,7 +1568,11 @@ export class GameRoom extends Room<{ state: GameState }> {
     const denied = this.checkMember(client)
     if (denied) return denied
     if (this.state.pause.reason !== 'saved') return { ok: false, reason: 'not-paused' }
-    if ([...this.state.order].some((s) => !this.state.players.get(s)?.connected)) return { ok: false, reason: 'seat-absent' }
+    const missing = [...this.state.order].some((s) => {
+      const p = this.state.players.get(s)
+      return !p?.connected && !p?.bot
+    })
+    if (missing) return { ok: false, reason: 'seat-absent' }
     this.setPause('')
     return { ok: true }
   }
@@ -1575,6 +1621,74 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.refreshPause()
       this.settleVote()
     }
+  }
+
+  // ---------- Bot thay tạm (CN-13) ----------
+
+  private startBot(seat: string) {
+    const { trade } = this.state
+    if (trade.id && (trade.from === seat || trade.to === seat)) this.closeTrade('cancelled')
+    this.state.players.get(seat)!.bot = true
+    this.state.stateVersion++
+    this.refreshPause()
+  }
+
+  /** Việc bot phải làm lúc này; không ai đang xem thì bot chờ (AC-11). */
+  private nextBotMove(): { seat: string; move: BotMove } | null {
+    const { phase, pause, order, players, turn, turnStep, auction, debt } = this.state
+    if (phase !== 'playing' || pause.reason || ![...order].some((id) => players.get(id)?.connected)) return null
+    for (const seat of order) {
+      const p = players.get(seat)
+      if (!p?.bot) continue
+      const move = botMove({
+        seat,
+        turn,
+        step: turnStep as TurnStep,
+        bidding: auction.bidders.includes(seat) && !this.bids.has(seat),
+        shortfall: debt.debtor === seat ? debt.amount - p.credits : 0,
+        holdings: this.holdings(),
+      })
+      if (move) return { seat, move }
+    }
+    return null
+  }
+
+  /** Gọi sau mỗi lần ván đổi hay có người vào ra: tính lại nhịp cho việc kế tiếp của bot. */
+  private armBot() {
+    this.botTimer?.clear()
+    this.botTimer = undefined
+    if (!this.nextBotMove()) return
+    this.botTimer = this.clock.setTimeout(
+      () => this.runTimer(`timer:bot:${crypto.randomUUID()}`, () => this.playBot()),
+      GameRoom.botMs,
+    )
+  }
+
+  /** Chạy một việc qua đúng hàm xử lý lệnh của người chơi. Xét lại từ đầu: người vắng có thể vừa vào lại. */
+  private playBot() {
+    const next = this.nextBotMove()
+    if (!next) return
+    const { seat, move } = next
+    const actor: Actor = { sessionId: seat }
+    const base = { gameId: this.roomId, commandId: '', stateVersion: this.state.stateVersion }
+    const run = (): Result => {
+      switch (move.type) {
+        case 'roll':
+          return this.roll(actor, { ...base, type: 'roll' })
+        case 'decline':
+          return this.decline(actor, { ...base, type: 'decline' })
+        case 'endTurn':
+          return this.endTurn(actor, { ...base, type: 'endTurn' })
+        case 'passBid':
+          return this.submitBid(actor, { ...base, type: 'passBid', auctionId: this.state.auction.id })
+        case 'mortgage':
+          return this.mortgage(actor, { ...base, type: 'mortgage', tile: move.tile })
+        case 'sellBuilding':
+          return this.sellBuilding(actor, { ...base, type: 'sellBuilding', tile: move.tile })
+      }
+    }
+    const result = run()
+    if (!result.ok) console.error(`Bot không làm được ${move.type} ở phòng ${this.roomId}: ${result.reason}`)
   }
 
   /** Mọi người còn trong đấu giá đã gửi giá thì chốt ngay; đang tạm dừng thì chờ chạy lại. */

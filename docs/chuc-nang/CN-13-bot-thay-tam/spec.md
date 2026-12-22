@@ -23,18 +23,18 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Tới lượt ghế `m` do bot đánh; bước lần lượt là `roll`, `buy`, `end` | `botMove` | `roll`: tung. `buy`: từ chối mua. `end`: kết thúc lượt. Lượt người khác: không làm gì | YC-48, Q-12 | Unit | |
-| AC-02 | Chính | Bot nợ thiếu 40 CR; có lô 02 (giá thế chấp 30), 08 (60), 21 (110), chưa có nhà | `botMove` ở bước `debt` | Thế chấp lô 08: món rẻ nhất mà một mình đủ bù. Thiếu 150 CR: thế chấp lô 21 trước, vì không món nào đủ | YC-48, YC-19 | Unit | |
-| AC-03 | Chính | Bot nợ; mọi lô đều ở khu có công trình | `botMove` lặp tới khi đủ tiền | Bán từng cấp công trình, bán đều theo khu; khu hết công trình thì thế chấp được; luôn đủ trả khi giá trị thanh lý đủ | YC-48, YC-19 | Unit | |
-| AC-04 | Chính | Ghế `s2` vắng quá 90 giây, `s3` còn trong 90 giây, `s4` phá sản, `s5` đã có bot | `canUseBot(seat)` | `s2`: ok. `s3`: `not-absent`. `s4`: `bankrupt`. `s5`: `already-bot` | YC-48 | Unit | |
-| AC-05 | Trạng thái | Kinh, Muc, Tom chơi; ván `absent` vì Muc | Kinh bấm "Cho bot đánh thay: Muc", Tom đồng ý | Ván tự chạy tiếp, ghi "Bot đang đánh thay Muc"; tới lượt Muc thì bot tung và kết thúc lượt | YC-48 | Không (Demo) | |
-| AC-06 | Ngoại lệ | Phiếu bot đang mở | Một người bấm "Không", hoặc Muc vào lại | Phiếu đóng; Muc vào lại thì ván chạy tiếp, không có bot | YC-48 | Không (Demo) | |
-| AC-07 | Trạng thái | Bot đang đánh thay Muc, đang giữa lượt | Muc vào lại | Bot dừng ngay, Muc chơi tiếp đúng bước đang dở; CR và lô giữ nguyên | YC-48 | Không (Demo) | |
-| AC-08 | Trạng thái | Có bot đánh thay Muc, đang đấu giá | Hết 2 giây | Bot bỏ qua; mọi người khác đã gửi giá thì chốt ngay. Giá Muc gửi trước khi rớt vẫn giữ | YC-48 | Không (Demo) | |
-| AC-09 | Trạng thái | Bot đánh thay Muc, tiền thuê lớn hơn giá trị thanh lý | Bot đứng vào ô đó | Muc phá sản như luật thường; bot tắt | YC-48, YC-46, BR-06 | Không (Demo) | |
-| AC-10 | Ngoại lệ | Muc đang có bot, hoặc có giao dịch đang chờ với Muc lúc bật bot | Đề nghị giao dịch với Muc | `seat-is-bot`; trang không cho chọn Muc. Giao dịch đang chờ thì đóng, tài sản không đổi | YC-48 | Không (Demo) | |
-| AC-11 | Trạng thái | Muc có bot; mọi người thật đều mất kết nối | Chờ, kể cả máy chủ khởi động lại | Bot không tự đánh khi không ai xem; có người vào lại thì đánh tiếp. Bản lưu giữ việc Muc có bot; bản lưu 6 vẫn đọc được | YC-48, YC-22 | Không (Demo) | |
-| AC-12 | Trạng thái | Muc có bot | Người có mặt đề nghị Lưu và tạm dừng, rồi Chơi tiếp; hoặc cho Muc rời ván | Tạm dừng thì bot dừng; Chơi tiếp không cần chờ Muc. Vẫn cho Muc rời ván được bằng phiếu như CN-12 | YC-48, YC-24, YC-47 | Không (Demo) | |
+| AC-01 | Chính | Tới lượt ghế `m` do bot đánh; bước lần lượt là `roll`, `buy`, `end` | `botMove` | `roll`: tung. `buy`: từ chối mua. `end`: kết thúc lượt. Lượt người khác: không làm gì | YC-48, Q-12 | Unit | Pass (23-12-2026) |
+| AC-02 | Chính | Bot nợ thiếu 40 CR; có lô 02 (giá thế chấp 30), 08 (60), 21 (110), chưa có nhà | `botMove` ở bước `debt` | Thế chấp lô 08: món rẻ nhất mà một mình đủ bù. Thiếu 150 CR: thế chấp lô 21 trước, vì không món nào đủ | YC-48, YC-19 | Unit | Pass (23-12-2026) |
+| AC-03 | Chính | Bot nợ; mọi lô đều ở khu có công trình | `botMove` lặp tới khi đủ tiền | Bán từng cấp công trình, bán đều theo khu; khu hết công trình thì thế chấp được; luôn đủ trả khi giá trị thanh lý đủ | YC-48, YC-19 | Unit | Pass (23-12-2026) |
+| AC-04 | Chính | Ghế `s2` vắng quá 90 giây, `s3` còn trong 90 giây, `s4` phá sản, `s5` đã có bot | `canUseBot(seat)` | `s2`: ok. `s3`: `not-absent`. `s4`: `bankrupt`. `s5`: `already-bot` | YC-48 | Unit | Pass (23-12-2026) |
+| AC-05 | Trạng thái | Kinh, Muc, Tom chơi; ván `absent` vì Muc | Kinh bấm "Cho bot đánh thay: Muc", Tom đồng ý | Ván tự chạy tiếp, ghi "Bot đang đánh thay Muc"; tới lượt Muc thì bot tung và kết thúc lượt | YC-48 | Không (Demo) | Pass (23-12-2026) |
+| AC-06 | Ngoại lệ | Phiếu bot đang mở | Một người bấm "Không", hoặc Muc vào lại | Phiếu đóng; Muc vào lại thì ván chạy tiếp, không có bot | YC-48 | Không (Demo) | Pass (23-12-2026) |
+| AC-07 | Trạng thái | Bot đang đánh thay Muc, đang giữa lượt | Muc vào lại | Bot dừng ngay, Muc chơi tiếp đúng bước đang dở; CR và lô giữ nguyên | YC-48 | Không (Demo) | Pass (23-12-2026) |
+| AC-08 | Trạng thái | Có bot đánh thay Muc, đang đấu giá | Hết 2 giây | Bot bỏ qua; mọi người khác đã gửi giá thì chốt ngay. Giá Muc gửi trước khi rớt vẫn giữ | YC-48 | Không (Demo) | Pass (23-12-2026) |
+| AC-09 | Trạng thái | Bot đánh thay Muc, tiền thuê lớn hơn giá trị thanh lý | Bot đứng vào ô đó | Muc phá sản như luật thường; bot tắt | YC-48, YC-46, BR-06 | Không (Demo) | Pass (23-12-2026) |
+| AC-10 | Ngoại lệ | Muc đang có bot, hoặc có giao dịch đang chờ với Muc lúc bật bot | Đề nghị giao dịch với Muc | `seat-is-bot`; trang không cho chọn Muc. Giao dịch đang chờ thì đóng, tài sản không đổi | YC-48 | Không (Demo) | Pass (23-12-2026) |
+| AC-11 | Trạng thái | Muc có bot; mọi người thật đều mất kết nối | Chờ, kể cả máy chủ khởi động lại | Bot không tự đánh khi không ai xem; có người vào lại thì đánh tiếp. Bản lưu giữ việc Muc có bot; bản lưu 6 vẫn đọc được | YC-48, YC-22 | Không (Demo) | Pass (23-12-2026) |
+| AC-12 | Trạng thái | Muc có bot | Người có mặt đề nghị Lưu và tạm dừng, rồi Chơi tiếp; hoặc cho Muc rời ván | Tạm dừng thì bot dừng; Chơi tiếp không cần chờ Muc. Vẫn cho Muc rời ván được bằng phiếu như CN-12 | YC-48, YC-24, YC-47 | Không (Demo) | Pass (23-12-2026) |
 | AC-13 | Quyền | Người đã phá sản, hoặc ván chưa vào `playing` | Gửi `requestBot` | `bankrupt`, hoặc `wrong-phase`; ván không đổi | BR-01 | Không (Demo) | |
 
 ## 4. Quy tắc riêng
@@ -121,3 +121,4 @@ Phạm vi ảnh hưởng
 
 ## 9. Lịch sử thay đổi
 - 23-12-2026: Tạo spec. Q-12 A; DY-04 thay YC-25 bằng YC-48.
+- 23-12-2026: Pass AC-01 → 12: Unit; chạy thử 2–3 client với PostgreSQL (thời gian vắng và nhịp bot rút xuống dưới 1 giây, chưa chờ đủ 90 giây thật). AC-13 chưa chạy riêng: `requestBot` dùng chung `checkMember` đã thử ở AC-19 của CN-12. Nút, phiếu, dòng bot xem trên trình duyệt ở PC và 390×844.
