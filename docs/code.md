@@ -1,6 +1,6 @@
 # Cấu trúc code: Bến Đèn 3D · Cypherpunk
 
-> Cập nhật: 22-12-2026 (CN-10). Ai thêm module thì sửa file này trong cùng nhánh.
+> Cập nhật: 22-12-2026 (CN-11). Ai thêm module thì sửa file này trong cùng nhánh.
 
 <!--
 `/qt-code-md` viết lại phần ngoài khối tay khi làm mới.
@@ -13,14 +13,18 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 .
 ├── apps/
 │   ├── web/                       @benden/web: Vite, React 19, R3F 9, three r187
-│   │   ├── src/App.tsx            bố cục trang, bảng người chơi, nút tung, bảng mua, khung đấu giá, danh sách "Xem thử nhà"
+│   │   ├── src/App.tsx            chọn màn (đăng nhập, màn đầu, bàn), bố cục trang, bảng người chơi, nút tung, bảng mua, khung đấu giá, danh sách "Xem thử nhà"
 │   │   ├── src/board/             cảnh 3D: layout.ts (toạ độ ô, màu khu, khe nhà), Board.tsx (ô, dải màu, nhà/khách sạn GLB, nhãn), Tokens.tsx (quân cờ), Owners.tsx (vạch chủ lô)
-│   │   ├── src/net/useGame.ts     kết nối Colyseus, nối lại, gửi lệnh
+│   │   ├── src/Home.tsx           màn đăng nhập, màn đầu (Chơi tiếp, Tạo phòng mới), chữ lỗi vào phòng
+│   │   ├── src/net/auth.ts        phiên Supabase, chế độ thử theo `?name=`
+│   │   ├── src/net/useGame.ts     kết nối Colyseus, tạo / vào phòng theo mã, nối lại, gửi lệnh
 │   │   ├── public/models/         GLB dùng trong game (cypherpunk/NhaPho.glb, KhachSan.glb)
 │   │   ├── e2e/                   Playwright, 2 người chơi
 │   │   └── playwright.config.ts   tự bật server và web, dùng Edge
 │   └── server/                    @benden/server: Colyseus 0.18
-│       ├── src/index.ts           tạo kho lưu, defineServer + listen, dựng lại ván chưa kết thúc
+│       ├── src/index.ts           tạo kho lưu, defineServer + listen, `GET /games/mine`, dựng lại ván chưa kết thúc
+│       ├── src/auth.ts            xác minh token Supabase (`jose`), chế độ thử `dev:<tên>`
+│       ├── src/seats.ts           luật nhận ghế `decideJoin`
 │       ├── src/GameRoom.ts        xử lý lệnh, hàng đợi lệnh, ghi rồi mới phát, giữ ghế, khôi phục ván
 │       ├── src/state.ts           state schema Colyseus, `newGameState()`
 │       ├── src/save.ts            bản lưu cả ván (`encodeSave`, `decodeSave`, `applySnapshot`)
@@ -61,11 +65,12 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `packages/rules/src/build.ts` | CN-05 | Luật xây (đủ khu, xây đều, kho chung, phí theo khu), `Levels`, `Bank` |
 | `packages/rules/src/turn.ts` | CN-02 | Tiền đầu, lương, chọn người đi trước, một lần tung trong lượt |
 | `packages/protocol/src/index.ts` | CN-01, CN-02, CN-03, CN-04 | Mọi CN có lệnh mới đều sửa file này |
-| `apps/server/src/GameRoom.ts` | CN-01 … CN-10 | Lệnh, hẹn giờ, vào ra phòng chạy lần lượt (`enqueue`), ghi rồi mới phát (`commit`), mã ghế `seatOf(client)`, khôi phục và vào lại theo tên (`onAuth`); Lệnh `orderRoll`, `roll`, `buy`, `decline`, `bid`, `passBid`, `endTurn`, `build`, `payJail`, `useCard`, `mortgage`, `unmortgage`, `sellBuilding`, `proposeTrade`, `acceptTrade`, `declineTrade`, `cancelTrade`, nợ và phá sản, hẹn giờ đấu giá, tự thu thuê, chống trùng, giữ ghế 90 giây, khoá phòng khi vào ván |
-| `apps/web/src/net/useGame.ts` | CN-01, CN-02, CN-03, CN-10 | Nối lại bằng token trong `sessionStorage`; mã ghế theo tin `seat`; bị từ chối `no-seat`/`seat-taken` thì tạo phòng mới |
+| `apps/server/src/GameRoom.ts` | CN-01 … CN-11 | Lệnh, hẹn giờ, vào ra phòng chạy lần lượt (`enqueue`), ghi rồi mới phát (`commit`), mã ghế `seatOf(client)`, nhận ghế theo tài khoản (`onAuth`, `onJoin`, `accounts`), trả ghế đang giữ cho kết nối mới (`holds`); Lệnh `orderRoll`, `roll`, `buy`, `decline`, `bid`, `passBid`, `endTurn`, `build`, `payJail`, `useCard`, `mortgage`, `unmortgage`, `sellBuilding`, `proposeTrade`, `acceptTrade`, `declineTrade`, `cancelTrade`, nợ và phá sản, hẹn giờ đấu giá, tự thu thuê, chống trùng, giữ ghế 90 giây |
+| `apps/web/src/net/useGame.ts` | CN-01, CN-02, CN-03, CN-10, CN-11 | Tạo phòng hay vào theo mã (`GameTarget`) kèm token; nối lại bằng token theo phòng trong `sessionStorage`; mã ghế theo tin `seat`; lỗi vào phòng `joinError` |
+| `apps/server/src/auth.ts`, `seats.ts`, `apps/web/src/net/auth.ts`, `apps/web/src/Home.tsx` | CN-11 | Đăng nhập Supabase, luật nhận ghế, màn đăng nhập và màn đầu |
 | `apps/server/src/state.ts` | CN-01 … CN-10 | State schema Colyseus (tách khỏi `GameRoom.ts` ở CN-10) |
 | `apps/server/src/save.ts`, `store.ts`, `schema.sql` | CN-10 | Bản lưu cả ván, kho PostgreSQL, bảng `games`, `commands` |
-| `apps/web/src/App.tsx` | CN-01, CN-02, CN-03, CN-04, CN-16 | Danh sách "Xem thử nhà" là công cụ thử của CN-16, chỉ đổi trên máy mình |
+| `apps/web/src/App.tsx` | CN-01, CN-02, CN-03, CN-04, CN-11, CN-16 | Danh sách "Xem thử nhà" là công cụ thử của CN-16, chỉ đổi trên máy mình |
 | `apps/web/src/board/` | CN-01, CN-03, CN-16 | Khe nhà và GLB thuộc CN-16; `Owners.tsx` (CN-03) sẽ thay bằng huy hiệu ở CN-14 |
 | `apps/web/e2e/` | CN-01 → CN-06 | `helpers.ts` (mở hai trang, chọn thứ tự), `two-players.spec.ts`, `auction.spec.ts`, `rent.spec.ts` |
 | `art/`, `apps/web/public/models/` | CN-16 | |
@@ -108,7 +113,10 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `TOKEN_COLORS` | `apps/web/src/board/Tokens.tsx` | Màu quân theo thứ tự ghế |
 | `encodeSave`, `decodeSave`, `stateFromSnapshot`, `applySnapshot`, `SaveData`, `SAVE_VERSION` | `apps/server/src/save.ts` | Ghi cả ván kèm phần chỉ máy chủ giữ; dựng lại hay đè state tại chỗ |
 | `createStore()`, `GameStore`, `PgStore`, `MemoryStore` | `apps/server/src/store.ts` | Lưu lệnh và ảnh chụp trong một giao dịch; nạp ván chưa kết thúc |
-| `useGame(name)` | `apps/web/src/net/useGame.ts` | Lấy snapshot, trạng thái kết nối, hàm gửi lệnh |
+| `createVerifier(env)` | `apps/server/src/auth.ts` | Xác minh token Supabase hay tài khoản thử |
+| `decideJoin(input)` | `apps/server/src/seats.ts` | Ghế mới, ghế cũ, hay từ chối (`no-seat`, `seat-taken`, `room-full`) |
+| `useSession()`, `getToken()`, `displayName()` | `apps/web/src/net/auth.ts` | Phiên đăng nhập và token gửi máy chủ |
+| `useGame(target, name)` | `apps/web/src/net/useGame.ts` | Lấy snapshot, trạng thái kết nối, lỗi vào phòng, hàm gửi lệnh |
 | `openTwoPlayers()`, `chooseOrder()`, `clickIfEnabled()` | `apps/web/e2e/helpers.ts` | E2E: mở hai trang, tung chọn thứ tự, bấm nút nếu đang bật |
 
 ## 5. Vùng dùng chung
@@ -132,6 +140,7 @@ Lập bằng graphify 0.9.130 (God Nodes trong code: `GameRoom`) cộng Grep nơ
 | Chạy server | `pnpm dev:server` (Colyseus, ws://localhost:2567) |
 | Chạy web | `pnpm dev:web` (Vite, http://localhost:5173); mở hai tab `/?name=Kinh` và `/?name=Muc` |
 | Typecheck | `pnpm typecheck` |
+| Supabase | Dự án trên supabase.com (bật Google, Email; thêm `http://localhost:5173` vào Redirect URLs); đặt `SUPABASE_URL` cho máy chủ, `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY` cho web. Không đặt thì chế độ thử: tài khoản là `?name=` |
 | PostgreSQL | `docker compose up -d db`, đặt `DATABASE_URL` (xem `.env.example`); không đặt thì máy chủ chạy không lưu |
 | Test luật | `pnpm test` (Vitest); một file: `pnpm --filter @benden/rules exec vitest run src/<file>.test.ts` |
 | E2E | `pnpm e2e` (Playwright, tự bật server và web; chạy tuần tự vì mọi người vào chung phòng đang mở) |
@@ -143,6 +152,8 @@ Lập bằng graphify 0.9.130 (God Nodes trong code: `GameRoom`) cộng Grep nơ
 | --- | --- | --- |
 | `PORT` | `2567` | `apps/server` |
 | `DATABASE_URL` | trống (không lưu) | `apps/server`; test `store.test.ts` bỏ qua khi trống |
+| `SUPABASE_URL` | trống (chế độ thử) | `apps/server`; xác minh token bằng `<url>/auth/v1/.well-known/jwks.json` |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | trống (chế độ thử) | `apps/web` |
 | `VITE_SERVER_URL` | `http://<hostname>:2567` | `apps/web` |
 | `PW_CHANNEL` | `msedge` | Playwright (`chrome` nếu muốn) |
 
@@ -176,10 +187,11 @@ Trình duyệt (apps/web)                      Máy chủ (apps/server)
 | Mạng | colyseus, @colyseus/sdk, @colyseus/schema | 0.18 / 0.18 / 5.0 |
 | Kiểm thử | Vitest, @playwright/test | 5.1 / 1.66 |
 | Lưu ván | PostgreSQL (Docker), pg | 17 / 8.23 |
-| Dự kiến | Supabase Auth, gltf-transform | chưa tích hợp |
+| Đăng nhập | @supabase/supabase-js (web), jose (server) | 2.121 / 6.3 |
+| Dự kiến | gltf-transform | chưa tích hợp |
 
 ### Giao thức (`packages/protocol`)
-`PROTOCOL_VERSION = 10`. Phòng Colyseus tên `game` (`ROOM_NAME`). Đổi dạng lệnh hoặc state công khai thì tăng `PROTOCOL_VERSION`.
+`PROTOCOL_VERSION = 11`. Phòng Colyseus tên `game` (`ROOM_NAME`). Đổi dạng lệnh hoặc state công khai thì tăng `PROTOCOL_VERSION`.
 
 **Lệnh** (client → server), tên message trùng `type`: `{ type: 'orderRoll' | 'roll' | 'buy' | 'decline' | 'endTurn', gameId, commandId, stateVersion }`; `bid` thêm `{ auctionId, amount }` (số nguyên), `passBid` thêm `{ auctionId }`, `build` thêm `{ tile }` (số nguyên 0–23, mỗi lệnh xây một cấp, không đổi `turnStep`). `gameId` là `roomId`; `commandId` là UUID mỗi lần bấm; `stateVersion` là phiên bản client đang thấy. `payJail` (trả 50 CR ra khỏi Mất tín hiệu, chỉ ở bước `roll`). `useCard` thêm `{ cardId }` (mã lá đang giữ, 1–32 ký tự; dùng Thẻ thông hành ra khỏi Mất tín hiệu, chỉ ở bước `roll`). Rút thẻ ô 03, 12, 20 và Phí hạ tầng ô 15 áp ngay trong lệnh đưa quân tới ô; bộ thẻ là trường riêng của phòng, không vào state. `mortgage`, `unmortgage`, `sellBuilding` thêm `{ tile }` (số nguyên 0–23; chỉ trong lượt mình ở bước `roll`, `end` hoặc `debt`; `unmortgage` không dùng khi đang nợ). Khi `phase` là `ended`, mọi lệnh nhận `game-over`. `proposeTrade` thêm `{ to, give, get }` (mỗi bên `{ tiles, credits, cards }`; lượt mình, bước `roll`, `end`, `debt`); `acceptTrade`, `declineTrade`, `cancelTrade` thêm `{ tradeId }`, không kiểm `stateVersion`, không cần tới lượt. Có đề nghị chờ thì mọi lệnh của người đang tới lượt (trừ `cancelTrade`) nhận `trade-pending`. `orderRoll`, `bid`, `passBid` không kiểm `stateVersion` (nhiều người gửi cùng lúc).
 
@@ -226,28 +238,31 @@ Trình duyệt (apps/web)                      Máy chủ (apps/server)
 
 Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`. Server nhớ 500 mã gần nhất, và PostgreSQL giữ mọi lệnh đã đổi ván với khoá duy nhất `(game_id, command_id)`, nên gửi lại sau khi máy chủ bật lại cũng nhận kết quả cũ.
 
-**Tin `seat`** (server → một trang, `SEAT`): `{ seat }` là mã ghế của trang, gửi khi vào phòng và khi nối lại. Ván khôi phục thì mã ghế khác mã phiên. Vào phòng khôi phục bằng tên không có ghế bị từ chối `no-seat`, ghế đang có người (kể cả đang giữ 90 giây) bị `seat-taken`.
+**Tin `seat`** (server → một trang, `SEAT`): `{ seat }` là mã ghế của trang, gửi khi vào phòng và khi nối lại. Ván khôi phục, hay ghế trả lại cho kết nối mới, thì mã ghế khác mã phiên.
+
+**Vào phòng** (CN-11): `client.create(ROOM_NAME, { name })` hay `client.joinById(mã, { name })`, token Supabase ở `client.auth.token` (chế độ thử không có, tài khoản là `dev:<name>`). Link mời là `/?room=<mã>`. Bị từ chối: `auth-failed` 4401, `no-seat` 4404 (ván đã bắt đầu, tài khoản không có ghế), `seat-taken` 4409 (ghế đang kết nối ở tab khác), `room-full` 4410; phòng đủ 4 người Colyseus tự khoá và trả "is locked" (trang hiểu là `room-full`); mã sai là "not found" (`not-found`). `GET /games/mine` (`Authorization: Bearer`, chế độ thử `?name=`) trả `{ games: [{ gameId, phase }] }` ván chưa kết thúc của tài khoản, ván có lệnh gần nhất trước; sai token 401 `{ "error": "auth-failed" }`.
 
 **State công khai** (`GameSnapshot`): `{ protocolVersion, stateVersion, phase: 'order' | 'playing' | 'ended', turn, turnStep: 'roll' | 'buy' | 'auction' | 'end' | 'debt', order: string[], lastRoll: number[], players: { [sessionId]: { name, position, credits, connected, orderRoll, mustReroll, doubles, signalLost, signalTries, cards, bankrupt } }, owners: { [tileId]: sessionId }, auction: { id, tile, round, deadline, bidders, submitted, priority }, lastAuction: { tile, winner, price, bids }, lastRent: { tile, payer, owner, rent, paid, doubled, ferries, level }, levels: { [tileId]: 1–5 }, bank: { houses, hotels }, lastSignal: { player, reason, tries, paid, fee }, lastCard, lastFee, mortgaged: { [tileId]: true }, debt: { debtor, creditor, amount, reason }, lastBankrupt: { player, creditor }, winner, trade: { id, from, to, giveTiles, giveCredits, giveCards, getTiles, getCredits, getCards, deadline }, lastTrade: { id, from, to, result } }`. `trade.id` rỗng là không có đề nghị chờ; `lastTrade.result` là `accepted`, `declined`, `cancelled`, `expired`, `invalid`. `debt.debtor` rỗng là không có nợ, `creditor` rỗng là ngân hàng; `paid < rent/fee/amount` trong các dòng gần nhất nghĩa là khoản đó đang nợ hoặc đã phá sản. `lastSignal.player` rỗng là chưa có; `reason` là `transfer`, `triple-double`, `paid`, `double`, `failed`, `forced`. `levels` thiếu khoá là cấp 0, cấp 5 là khách sạn; `bank` đầu ván 32 nhà, 12 khách sạn. `auction.id` rỗng là không có đấu giá; `lastAuction.tile` và `lastRent.tile` −1 là chưa có, `winner` rỗng là không ai trúng; (schema Colyseus không giữ `null` cho schema con). Mỗi thay đổi tăng `stateVersion`. Từ CN-10 server tắt phát theo chu kỳ (`patchRate = null`): ghi xong mới `broadcastPatch()`, rồi mới gửi `commandResult`, nên gói state tới trước kết quả. Bộ thẻ sắp tới và giá đấu kín chỉ ở server.
 
 ### Máy chủ
 - Schema 5: `schema({...}, 'Name')` với `t.string()`, `t.uint8()`, `t.map(X)`, `t.array('uint8')`. Không dùng decorator.
 - Handler trong `messages = { roll: (client, payload) => ... }`; luôn kiểm dạng payload trước khi dùng.
-- Vòng đời: `onJoin` tạo ghế; `onDrop` đánh dấu mất kết nối và `allowReconnection(client, 90)`; `onReconnect` bật lại; `onLeave` khi đang chọn thứ tự thì bỏ ghế, khi đang chơi chỉ đánh dấu, không tự phá sản.
-- Ván: `phase` `order` (mọi ghế tung chọn thứ tự, bằng tổng thì nhóm đó tung lại) → `playing` và `lock()` phòng; lượt có `turnStep` `roll` → (`buy` → `auction`) → `end` → `endTurn` sang người kế trong `order`. Đứng lô, phà vô chủ thì sang `buy`; `decline` mở đấu giá cho mọi ghế; ra đôi thì sau khi mua hay chốt quay về `roll`.
+- Vòng đời: `onAuth` xác minh token và `decideJoin`; `onJoin` chốt lại trong hàng đợi, tạo ghế hay trả ghế cũ của tài khoản (huỷ lượt giữ 90 giây của kết nối cũ, `onLeave` của kết nối cũ không đổi gì); `onDrop` đánh dấu mất kết nối và `allowReconnection(client, 90)`; `onReconnect` bật lại; `onLeave` khi đang chọn thứ tự thì bỏ ghế, khi đang chơi chỉ đánh dấu, không tự phá sản.
+- Ván: `phase` `order` (mọi ghế tung chọn thứ tự, bằng tổng thì nhóm đó tung lại) → `playing` (không khoá phòng: `decideJoin` chặn người mới); lượt có `turnStep` `roll` → (`buy` → `auction`) → `end` → `endTurn` sang người kế trong `order`. Đứng lô, phà vô chủ thì sang `buy`; `decline` mở đấu giá cho mọi ghế; ra đôi thì sau khi mua hay chốt quay về `roll`.
 - Thuê: thu ngay trong `roll()` sau lương, khi ô có chủ khác người đứng (`collectRent`); chủ không cần đang kết nối; không có lệnh riêng.
 - Thu tiền (thuê, phí ô 15, lá Bảo trì, phí Mất tín hiệu lần ba) đi qua `charge`: đủ CR thì trả; bán hết mới đủ thì `turnStep` `debt` và `state.debt`, mỗi lần `mortgage`/`sellBuilding` thử trả (`trySettleDebt`) rồi đi tiếp bước đã dừng; không đủ thì `declareBankrupt` (chia tài sản, bỏ khỏi `order`, chuyển lượt, còn một người thì `phase` `ended`).
 - Giao dịch: một đề nghị trong `state.trade`, hẹn 30 giây bằng `clock.setTimeout` (chỉ chốt đúng `trade.id`); `checkTurn` trả `trade-pending` khi có đề nghị chờ; đồng ý thì `checkTrade` lại, áp `applyTrade`, rồi `trySettleDebt`.
 - Đấu giá: giá kín chỉ ở `Map` riêng của room, state chỉ có `submitted`; chốt khi mọi người đã gửi hoặc `clock.setTimeout` hết 20 giây, chỉ chốt một lần theo `auction.id`. Tạm tới CN-06: người Mất tín hiệu tung như thường và trạng thái được xoá.
-- Lưu ván (CN-10): mọi lệnh, hẹn giờ (`timer:auction:<id>`, `timer:trade:<id>`) và vào ra phòng chạy lần lượt qua `enqueue`. Lệnh làm đổi `stateVersion` thì `commit` ghi ảnh chụp cả ván (kèm bộ thẻ, giá kín, `afterDebt`, thứ tự ghế) và kết quả lệnh trong một giao dịch, rồi mới phát. Ghi lỗi thì `restoreFrom(lastSaved)` và trả `save-failed`. Ván đang chọn thứ tự không lưu. Bật máy chủ: `index.ts` gọi `loadUnfinished()` và `matchMaker.createRoom(ROOM_NAME, { restore })`; phòng đặt `roomId` = mã ván cũ, mọi ghế mất kết nối, đấu giá và giao dịch được đủ 20 / 30 giây, `autoDispose = false`.
+- Lưu ván (CN-10): mọi lệnh, hẹn giờ (`timer:auction:<id>`, `timer:trade:<id>`) và vào ra phòng chạy lần lượt qua `enqueue`. Lệnh làm đổi `stateVersion` thì `commit` ghi ảnh chụp cả ván (kèm bộ thẻ, giá kín, `afterDebt`, thứ tự ghế, ghế → tài khoản; `SAVE_VERSION = 2`) và kết quả lệnh trong một giao dịch, rồi mới phát. Ghi lỗi thì `restoreFrom(lastSaved)` và trả `save-failed`. Ván đang chọn thứ tự không lưu. Bật máy chủ: `index.ts` gọi `loadUnfinished()` và `matchMaker.createRoom(ROOM_NAME, { restore })`; phòng đặt `roomId` = mã ván cũ, mọi ghế mất kết nối, đấu giá và giao dịch được đủ 20 / 30 giây, `autoDispose = false`.
 
 ### Web
 - `useGame(name)` mở một kết nối dùng chung; StrictMode chạy effect hai lần nhưng không vào phòng hai lần.
-- Token nối lại ở `sessionStorage['benden.reconnectionToken']`: tải lại trang dùng `client.reconnect(token)`; lỗi thì `joinOrCreate` theo tên (vào lại ván khôi phục); bị `no-seat`/`seat-taken` thì `create` phòng mới. "Mình" là mã ghế từ tin `seat`.
+- Màn: chưa đăng nhập → `Login`; không có `?room=` → `Home` (Chơi tiếp theo `/games/mine`, Tạo phòng mới); có `?room=` → bàn. Tạo phòng xong địa chỉ thành `?room=<mã>` (chế độ thử giữ `name`). Đăng nhập quay về đúng địa chỉ hiện tại để giữ `?room=`.
+- Token nối lại ở `sessionStorage['benden.reconnectionToken']` dạng `{ roomId, token }`: tải lại trang cùng phòng dùng `client.reconnect(token)`; lỗi thì vào lại bằng tài khoản. "Mình" là mã ghế từ tin `seat`.
 - Trạng thái kết nối: `connecting`, `online`, `reconnecting`, `offline`.
 - Bàn: vòng vuông 7×7, ô cạnh 1, camera trực giao, OrbitControls.
 - Nhà: 4 khe rộng 0,22 trên dải trong của ô; khách sạn chiếm cả dải.
-- `data-testid`: `status`, `phase`, `players`, `player`, `position`, `owned`, `order-roll`, `roll`, `end-turn`, `last-roll`, `buy`, `decline`, `auction`, `auction-timer`, `bid-amount`, `bid`, `pass-bid`, `auction-result`, `last-rent`, `build-list`, `build-row`, `build`, `bank`, `pay-signal`, `last-signal`, `use-card`, `last-card`, `last-fee`. Bàn 3D khi đang chơi vẽ theo `levels` của server; danh sách "Xem thử nhà" chỉ hiện trước khi vào ván.
+- `data-testid`: `login`, `home`, `continue`, `create-room`, `display-name`, `join-error`, `invite-link`, `copy-invite`, `logout`, `status`, `phase`, `players`, `player`, `position`, `owned`, `order-roll`, `roll`, `end-turn`, `last-roll`, `buy`, `decline`, `auction`, `auction-timer`, `bid-amount`, `bid`, `pass-bid`, `auction-result`, `last-rent`, `build-list`, `build-row`, `build`, `bank`, `pay-signal`, `last-signal`, `use-card`, `last-card`, `last-fee`. Bàn 3D khi đang chơi vẽ theo `levels` của server; danh sách "Xem thử nhà" chỉ hiện trước khi vào ván.
 - Chủ lô: vạch mảnh màu quân của chủ ở mép ngoài ô (`Owners.tsx`), màu theo thứ tự ghế như quân và chấm trong bảng.
 
 ### Mô hình 3D
@@ -281,7 +296,8 @@ Lần đầu mở `claude` trong thư mục cần duyệt các MCP trong `.mcp.j
 | Không xoá được `node_modules/.pnpm` (busy) | Shell hay tiến trình đang đứng trong đó. Dùng `pnpm install --force` |
 | Blender MCP không phản hồi | Chưa Start MCP Server, hoặc addon chưa bật |
 | Máy chủ sập khi PostgreSQL khởi động lại | Pool `pg` phát `error` cho kết nối rảnh; `PgStore` đã nghe sự kiện này. Thêm pool mới thì nhớ `pool.on('error', …)` |
-| Mở lại tên cũ mà vào phòng mới | Ghế còn giữ 90 giây sau khi đóng trang cũ nên bị `seat-taken`; chờ hết 90 giây, hoặc tải lại đúng tab cũ (dùng token) |
+| "Bạn đang chơi phòng này ở một tab khác" | Ghế của tài khoản còn kết nối ở tab khác. Đóng tab đó rồi mở lại link: ghế đang giữ 90 giây được trả cho tab mới. Giành ghế từ tab đang chơi là CN-12 |
+| e2e chạy song song lẫn ván | Các test dùng chung tài khoản thử `dev:Kinh`, `dev:Muc`; giữ `workers: 1` |
 | `Found another Vite dev process` | Vite 8 không cho hai dev server cùng dự án; muốn trỏ web tới server khác thì `vite build --outDir <thư mục khác>` với `VITE_SERVER_URL` rồi `vite preview` |
 
 ### Quy ước code

@@ -191,11 +191,11 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi ch
 - Sửa: `docs/code.md` (module `auth.ts`, `seats.ts`, `Home.tsx`, `net/auth.ts`; biến môi trường; giao thức bản 11, mã lỗi vào phòng, `/games/mine`; `SaveData` bản 2; bảng Module ↔ CN; xử lý sự cố Supabase)
 - Sửa: `docs/chuc-nang/CN-11-dang-nhap-link-moi-va-choi-tiep/spec.md` (cột Kết quả)
 
-- [ ] **Bước 1: Chuẩn bị.** Người dùng tạo dự án Supabase, bật Google và Email, thêm `http://localhost:5173` vào Redirect URLs, đưa URL và publishable key vào `.env` của web và server (không commit).
+- [ ] **Bước 1: Chuẩn bị.** (hoãn: người dùng chọn đóng CN-11 ở chế độ thử ngày 22-12-2026) Người dùng tạo dự án Supabase, bật Google và Email, thêm `http://localhost:5173` vào Redirect URLs, đưa URL và publishable key vào `.env` của web và server (không commit).
 - [ ] **Bước 2: Kiểm tay AC-06** theo các bước dưới bảng AC của spec; chụp ảnh hai trang.
-- [ ] **Bước 3: Đi tay luồng chính chế độ thử** (hai trang Edge): tạo phòng, mời, chơi, đóng tab, Chơi tiếp; ghi `Pass (<ngày>)` cho các AC đã thấy.
-- [ ] **Bước 4: Cập nhật `docs/code.md`.**
-- [ ] **Bước 5: Commit.** `CN-11 P4.1: kiểm tay đăng nhập Supabase, cập nhật code.md`, thân `Phủ: AC-06`.
+- [x] **Bước 3: Đi tay luồng chính chế độ thử** (hai trang Edge): tạo phòng, mời, chơi, đóng tab, Chơi tiếp; ghi `Pass (<ngày>)` cho các AC đã thấy.
+- [x] **Bước 4: Cập nhật `docs/code.md`.**
+- [x] **Bước 5: Commit.** `CN-11 P4.1: kiểm tay đăng nhập Supabase, cập nhật code.md`, thân `Phủ: AC-06`.
 
 ## Phạm vi ảnh hưởng
 ```
