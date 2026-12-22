@@ -41,6 +41,8 @@ function toJoinError(err: unknown): JoinError | null {
   const e = err as { code?: number; message?: string }
   const byCode = (Object.entries(JOIN_ERROR_CODES) as [JoinError, number][]).find(([, code]) => code === e.code)
   if (byCode) return byCode[0]
+  // Colyseus tự khoá phòng khi đủ `maxClients` (4) và từ chối trước cả `onAuth`.
+  if (/is locked/i.test(e.message ?? '')) return 'room-full'
   if (/not found/i.test(e.message ?? '')) return 'not-found'
   return null
 }
