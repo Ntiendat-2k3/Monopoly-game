@@ -31,6 +31,7 @@ import { useGame, type GameTarget } from './net/useGame'
 import { displayName, useSession } from './net/auth'
 import { Badge } from './characters'
 import { Lobby } from './Lobby'
+import { LeaveControls, PauseBanner, VotePanel } from './Pause'
 import { Home, JOIN_ERROR_TEXT, Login, logout, pageUrl } from './Home'
 
 /** Bàn mẫu để soi bố cục nhà (chỉ ở trình duyệt, chưa đi qua server). */
@@ -47,6 +48,11 @@ const STATUS_TEXT = {
 const COMMAND_ERROR_TEXT: Record<string, string> = {
   'save-failed': 'Máy chủ chưa lưu được, thử lại',
   'character-taken': 'Nhân vật này đã có người chọn',
+  paused: 'Ván đang tạm dừng',
+  'vote-pending': 'Đang có một phiếu chờ trả lời',
+  'no-vote': 'Phiếu đã đóng',
+  'not-absent': 'Người này đã vào lại',
+  'seat-absent': 'Chưa đủ người',
 }
 
 /** Mục tiêu khi mở trang: `?room=` thì vào phòng đó, `?create=1` thì tạo phòng, không có thì màn đầu. */
@@ -366,7 +372,8 @@ function debtText(snapshot: GameSnapshot, me: string | null) {
 /** Dòng phá sản gần nhất (CN-08). */
 function bankruptText(snapshot: GameSnapshot) {
   const b = snapshot.lastBankrupt
-  return `${playerName(snapshot, b.player)} phá sản, tài sản về ${b.creditor ? playerName(snapshot, b.creditor) : 'ngân hàng'}`
+  const what = b.reason === 'surrender' ? 'bỏ cuộc' : b.reason === 'removed' ? 'rời ván' : 'phá sản'
+  return `${playerName(snapshot, b.player)} ${what}, tài sản về ${b.creditor ? playerName(snapshot, b.creditor) : 'ngân hàng'}`
 }
 
 const ASSET_BLOCK: Record<string, string> = {
@@ -677,7 +684,7 @@ function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | n
               {p.signalLost && p.signalTries > 0 ? ` · đã thử ${p.signalTries}/${MAX_SIGNAL_TRIES}` : ''}
               {p.cards.length === 1 ? ` · giữ ${CARD_NAMES.pass}` : p.cards.length > 1 ? ` · giữ ${p.cards.length} ${CARD_NAMES.pass}` : ''}
               {p.bankrupt ? ' · phá sản' : ''}
-              {!p.connected ? ' · mất kết nối' : ''}
+              {!p.connected ? (p.absent ? ' · vắng' : ' · mất kết nối') : ''}
             </span>
             <span className="credits" data-testid="position">
               ô {String(p.position).padStart(2, '0')} · {p.credits} CR
@@ -695,10 +702,13 @@ function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | n
 /** Bàn của một phòng: vào theo `target`, hiện lỗi vào phòng và link mời (CN-11). */
 function Game({ target, name }: { target: GameTarget; name: string }) {
   const [demoLevels, setDemoLevels] = useState<Levels>(DEMO_LEVELS)
-  const { status, snapshot, sessionId, lastResult, joinError, roomId, leave, pickCharacter, setReady, newGame, orderRoll, roll, endTurn, buy, decline, bid, passBid, build, payJail, playCard, mortgage, unmortgage, sellBuilding, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
+  const { status, snapshot, sessionId, lastResult, joinError, moved, roomId, leave, pickCharacter, setReady, newGame, requestPause, requestRemove, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, bid, passBid, build, payJail, playCard, mortgage, unmortgage, sellBuilding, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
     useGame(target, name)
   const lots = BOARD.filter((t) => t.kind === 'lot')
-  const online = status === 'online'
+  const connected = status === 'online'
+  const paused = !!snapshot?.pause.reason
+  // Ván tạm dừng: mọi nút chơi tắt, chỉ còn dải tạm dừng và phiếu (BR-CN12-03).
+  const online = connected && !paused
   const playing = snapshot?.phase === 'playing'
   const ended = snapshot?.phase === 'ended'
   const inGame = playing || ended
@@ -743,6 +753,18 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
 
   return (
     <div className="app">
+      {/* Phủ lên trên, không gỡ Canvas: gỡ cả bàn lúc đang chạy làm nhãn HTML của nó báo lỗi removeChild. */}
+      {moved && (
+        <div className="moved">
+          <div className="screen" data-testid="seat-moved">
+            <h1>Bến Đèn</h1>
+            <p>Ghế của bạn đang được dùng ở nơi khác</p>
+            <button className="primary" data-testid="take-back" onClick={() => location.reload()}>
+              Chơi ở đây
+            </button>
+          </div>
+        </div>
+      )}
       <Canvas frameloop="demand" dpr={[1, 1.5]}>
         <color attach="background" args={['#101326']} />
         <OrthographicCamera makeDefault position={[8, 8, 8]} zoom={95} />
@@ -759,6 +781,11 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
       <aside className="panel">
         <h1>Bến Đèn</h1>
         <p data-testid="status">{STATUS_TEXT[status]}</p>
+        {status === 'offline' && roomId && (
+          <button className="primary" data-testid="rejoin" onClick={() => location.reload()}>
+            Vào lại ván
+          </button>
+        )}
         {inviteLink && (
           <div className="invite">
             <p>
@@ -778,6 +805,10 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
                 Chơi ván mới
               </button>
             )}
+            {playing && paused && (
+              <PauseBanner snapshot={snapshot} me={sessionId} online={connected} onResume={resume} onRemove={requestRemove} />
+            )}
+            {playing && <VotePanel snapshot={snapshot} me={sessionId} online={connected} onAnswer={answerVote} />}
             {lobby ? (
               <Lobby snapshot={snapshot} me={sessionId} online={online} onPick={pickCharacter} onReady={setReady} />
             ) : (
@@ -840,7 +871,7 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
                   </button>
                 </>
               ))}
-            {playing && snapshot.auction.id && (
+            {playing && !paused && snapshot.auction.id && (
               <AuctionPanel snapshot={snapshot} me={sessionId} online={online} onBid={bid} onPass={passBid} />
             )}
             {playing && snapshot.debt.debtor && <p className="debt" data-testid="debt">{debtText(snapshot, sessionId)}</p>}
@@ -854,7 +885,7 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
                 onSell={sellBuilding}
               />
             )}
-            {playing && (
+            {playing && !paused && (
               <TradeOffer
                 snapshot={snapshot}
                 me={sessionId}
@@ -868,6 +899,14 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
               <TradePanel snapshot={snapshot} me={sessionId} online={online} onPropose={proposeTrade} />
             )}
             {playing && !tradePending && <BuildPanel snapshot={snapshot} me={sessionId} online={online} onBuild={build} />}
+            {playing && mine && !mine.bankrupt && (
+              <LeaveControls
+                online={connected}
+                canPause={snapshot.pause.reason !== 'saved' && !snapshot.vote.id}
+                onPause={requestPause}
+                onSurrender={surrender}
+              />
+            )}
             {!lobby && (
               <p data-testid="bank">
                 Kho: {snapshot.bank.houses} nhà · {snapshot.bank.hotels} khách sạn

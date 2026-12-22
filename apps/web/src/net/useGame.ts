@@ -5,6 +5,7 @@ import {
   JOIN_ERROR_CODES,
   ROOM_NAME,
   SEAT,
+  SEAT_MOVED_CODE,
   type JoinError,
   type JoinOptions,
   type SeatMessage,
@@ -64,6 +65,8 @@ class GameConnection {
   seat: string | null = null
   /** Bị từ chối khi vào phòng (CN-11); null là chưa có lỗi. */
   joinError: JoinError | null = null
+  /** Ghế đã sang kết nối khác của cùng tài khoản (CN-12). */
+  moved = false
   private listeners = new Set<Listener>()
   private started = false
 
@@ -108,9 +111,9 @@ class GameConnection {
       saveToken(room)
       this.set({ status: 'online' })
     })
-    room.onLeave(() => {
+    room.onLeave((code) => {
       sessionStorage.removeItem(TOKEN_KEY)
-      this.set({ status: 'offline' })
+      this.set({ status: 'offline', moved: code === SEAT_MOVED_CODE })
     })
     this.set({ status: 'online' })
   }
@@ -144,7 +147,7 @@ class GameConnection {
     return () => this.listeners.delete(fn)
   }
 
-  private set(patch: Partial<Pick<GameConnection, 'snapshot' | 'status' | 'lastResult' | 'seat' | 'joinError'>>) {
+  private set(patch: Partial<Pick<GameConnection, 'snapshot' | 'status' | 'lastResult' | 'seat' | 'joinError' | 'moved'>>) {
     Object.assign(this, patch)
     this.listeners.forEach((fn) => fn())
   }
@@ -166,6 +169,11 @@ export function useGame(target: GameTarget, name: string) {
   const pickCharacter = useCallback((character: string) => connection.send('pickCharacter', { character }), [])
   const setReady = useCallback((ready: boolean) => connection.send('setReady', { ready }), [])
   const newGame = useCallback(() => connection.send('newGame'), [])
+  const requestPause = useCallback(() => connection.send('requestPause'), [])
+  const requestRemove = useCallback((seat: string) => connection.send('requestRemove', { seat }), [])
+  const answerVote = useCallback((voteId: string, agree: boolean) => connection.send('answerVote', { voteId, agree }), [])
+  const resume = useCallback(() => connection.send('resume'), [])
+  const surrender = useCallback(() => connection.send('surrender'), [])
   const orderRoll = useCallback(() => connection.send('orderRoll'), [])
   const buy = useCallback(() => connection.send('buy'), [])
   const decline = useCallback(() => connection.send('decline'), [])
@@ -192,11 +200,17 @@ export function useGame(target: GameTarget, name: string) {
     sessionId: connection.seat ?? connection.room?.sessionId ?? null,
     lastResult: connection.lastResult,
     joinError: connection.joinError,
+    moved: connection.moved,
     roomId: connection.room?.roomId ?? null,
     leave,
     pickCharacter,
     setReady,
     newGame,
+    requestPause,
+    requestRemove,
+    answerVote,
+    resume,
+    surrender,
     orderRoll,
     roll,
     endTurn,

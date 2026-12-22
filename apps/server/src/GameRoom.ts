@@ -301,7 +301,6 @@ export class GameRoom extends Room<{ state: GameState }> {
    * thì ván quay về bản đã lưu (BR-CN10-02, BR-CN10-03). Phòng chờ và ván đang chọn thứ tự thì không lưu (BR-CN10-04).
    */
   private async commit(commandId: string, result: CommandResult): Promise<CommandResult> {
-    this.lastActivity = Date.now()
     const phase = this.state.phase as GamePhase
     if (phase === 'lobby' || phase === 'order') {
       this.broadcastPatch()
@@ -479,6 +478,9 @@ export class GameRoom extends Room<{ state: GameState }> {
       const seen = this.handled.get(cmd.commandId)
       if (seen) return this.reply(client, { ...seen, duplicate: true })
 
+      // Chỉ lệnh và lần vào của người chơi tính là hoạt động: hẹn giờ vắng của ván bỏ dở không được
+      // đẩy ván đó lên trước ván vừa chơi ở nút Chơi tiếp (CN-12).
+      this.lastActivity = Date.now()
       const before = this.state.stateVersion
       // Ván đã kết thúc: chỉ còn Chơi ván mới (BR-CN08-07, BR-CN20-04).
       const over = this.state.phase === 'ended' && cmd.type !== 'newGame'

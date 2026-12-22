@@ -52,3 +52,9 @@ html, body, #root { margin: 0; height: 100%; }
 .panel .invite { margin: 0 0 8px; }
 .panel .invite span { word-break: break-all; }
 .panel .logout { margin-top: 16px; }
+.panel .pause { border: 1px solid #FFCA34; border-radius: 6px; padding: 8px; margin: 8px 0; }
+.panel .pause p { margin: 0 0 6px; }
+.panel .row { display: flex; gap: 6px; margin: 8px 0; }
+.panel .row button { flex: 1; }
+/* Trên cả nhãn ô (drei Html đặt z-index tới 16777271). */
+.moved { position: fixed; inset: 0; z-index: 20000000; background: #101326; overflow: auto; }

@@ -20,7 +20,9 @@ test('CN-11/AC-04: tạo phòng có ?room=, link mời đưa người thứ hai 
 })
 
 test('CN-11/AC-05: đóng trang rồi mở lại thì có nút Chơi tiếp, bấm về đúng ghế', async ({ browser }) => {
-  const { a, b } = await openTwoPlayers(browser)
+  // Tài khoản riêng: Chơi tiếp chọn ván mới nhất của tài khoản, không được lẫn ván của test khác.
+  const name = `Kinh${Date.now().toString(36)}`
+  const { a, b } = await openTwoPlayers(browser, [name, 'Muc'])
   await chooseOrder(a, b)
   const rows = async (page: typeof a) =>
     (await page.getByTestId('player').allTextContents()).map((t) => t.replace(' (bạn)', ''))
@@ -28,15 +30,17 @@ test('CN-11/AC-05: đóng trang rồi mở lại thì có nút Chơi tiếp, b�
 
   await a.context().close()
   const again = await (await browser.newContext()).newPage()
-  await again.goto('/?name=Kinh')
+  await again.goto(`/?name=${name}`)
   const cont = again.getByTestId('continue')
   await expect(cont).toHaveText('Chơi tiếp')
+  const roomId = new URL(b.url()).searchParams.get('room')!
   const y = async (testId: string) => (await again.getByTestId(testId).boundingBox())!.y
   expect(await y('continue')).toBeLessThan(await y('create-room'))
 
   await cont.click()
   await expect(again.getByTestId('status')).toHaveText('Đã kết nối')
-  await expect(again.getByText('Kinh (bạn)')).toBeVisible()
+  await expect(again).toHaveURL(new RegExp(`room=${roomId}`))
+  await expect(again.getByText(`${name} (bạn)`)).toBeVisible()
   await expect(again.getByTestId('player')).toHaveCount(2)
   expect(await rows(again)).toEqual(before)
 })

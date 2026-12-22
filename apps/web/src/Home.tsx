@@ -19,7 +19,6 @@ export const JOIN_ERROR_TEXT: Record<Exclude<JoinError, 'auth-failed'>, string> 
   'not-found': 'Không tìm thấy phòng',
   'room-full': 'Phòng đã đủ 4 người',
   'no-seat': 'Ván đã bắt đầu, bạn không có ghế trong phòng này',
-  'seat-taken': 'Bạn đang chơi phòng này ở một tab khác',
 }
 
 export async function logout(leave?: () => Promise<void>) {
