@@ -1,6 +1,6 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
-import { OrbitControls, OrthographicCamera } from '@react-three/drei'
+import { OrthographicCamera } from '@react-three/drei'
 import {
   BOARD,
   CARD_NAMES,
@@ -27,6 +27,11 @@ import type { GameSnapshot, TradeSideCommand } from '@benden/protocol'
 import { Board, type Levels } from './board/Board'
 import { Tokens } from './board/Tokens'
 import { Owners } from './board/Owners'
+import { View } from './board/View'
+import { LabelLayer, LabelTracker } from './board/Labels'
+import { LogPanel } from './LogPanel'
+import { TilePanel } from './TilePanel'
+import { useReduceMotion } from './settings'
 import { useGame, type GameTarget } from './net/useGame'
 import { displayName, useSession } from './net/auth'
 import { Badge } from './characters'
@@ -36,6 +41,16 @@ import { Home, JOIN_ERROR_TEXT, Login, logout, pageUrl } from './Home'
 
 /** Bàn mẫu để soi bố cục nhà (chỉ ở trình duyệt, chưa đi qua server). */
 const DEMO_LEVELS: Levels = { 1: 1, 2: 2, 4: 3, 5: 4, 7: HOTEL_LEVEL, 21: 2, 23: HOTEL_LEVEL }
+
+/** Dưới mức phóng này tên ô đè nhau, nhãn chỉ còn số (AC-15). */
+const COMPACT_ZOOM = 70
+
+const TABS = [
+  ['play', 'Ván chơi'],
+  ['assets', 'Tài sản'],
+  ['log', 'Nhật ký'],
+] as const
+type Tab = (typeof TABS)[number][0]
 
 const STATUS_TEXT = {
   connecting: 'Đang kết nối…',
@@ -294,6 +309,8 @@ function buildBlockText(reason: BuildReason, district: number[], levels: GameSna
       return 'Không đủ CR'
     case 'no-houses':
       return 'Hết nhà trong kho'
+    case 'mortgaged':
+      return 'Khu có lô đang thế chấp'
     case 'no-hotels':
       return 'Hết khách sạn trong kho'
     default:
@@ -332,7 +349,7 @@ function BuildPanel({
           const lot = BOARD[tile]
           const cost = lot?.kind === 'lot' ? BUILD_COST[lot.district] : 0
           const district = districts.find((ids) => ids.includes(tile))!
-          const check = checkBuild(tile, me, credits, owners, snapshot.levels, snapshot.bank)
+          const check = checkBuild(tile, me, credits, owners, snapshot.levels, snapshot.bank, snapshot.mortgaged)
           const block = !myTurn
             ? 'Chờ lượt'
             : deciding
@@ -702,6 +719,20 @@ function PlayersPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | n
 /** Bàn của một phòng: vào theo `target`, hiện lỗi vào phòng và link mời (CN-11). */
 function Game({ target, name }: { target: GameTarget; name: string }) {
   const [demoLevels, setDemoLevels] = useState<Levels>(DEMO_LEVELS)
+  const [selected, setSelected] = useState<number | null>(null)
+  const [tab, setTab] = useState<Tab>('play')
+  const [fitKey, setFitKey] = useState(0)
+  const [compact, setCompact] = useState(false)
+  const [reduced, setReduced] = useReduceMotion()
+  const labels = useRef<HTMLDivElement>(null)
+  const body = useRef<HTMLDivElement>(null)
+  // Chạm ô trên bàn thì thông tin ô phải hiện ra: rời thẻ Nhật ký và cuộn về đầu.
+  const selectOnBoard = (tile: number) => {
+    setSelected(tile)
+    if (tab === 'log') setTab('play')
+    body.current?.scrollTo({ top: 0 })
+  }
+  const onZoom = useCallback((zoom: number) => setCompact(zoom < COMPACT_ZOOM), [])
   const { status, snapshot, sessionId, lastResult, joinError, moved, roomId, leave, pickCharacter, setReady, newGame, requestPause, requestRemove, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, bid, passBid, build, payJail, playCard, mortgage, unmortgage, sellBuilding, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
     useGame(target, name)
   const lots = BOARD.filter((t) => t.kind === 'lot')
@@ -728,6 +759,23 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
     ? Object.fromEntries(Object.entries(snapshot.levels).map(([tile, level]) => [Number(tile), level]))
     : demoLevels
 
+  const ownerBadge = Object.fromEntries(
+    Object.entries(snapshot?.owners ?? {}).map(([tile, owner]) => [Number(tile), snapshot?.players[owner]?.character ?? '']),
+  )
+  // Chỉ tô ô bấm Xây được ngay lúc này (YC-30); máy chủ vẫn kiểm lại.
+  const buildable =
+    snapshot && sessionId && myTurn && online && !tradePending && (snapshot.turnStep === 'roll' || snapshot.turnStep === 'end')
+      ? BOARD.filter(
+          (t) => checkBuild(t.id, sessionId, mine?.credits ?? 0, snapshot.owners, snapshot.levels, snapshot.bank, snapshot.mortgaged).ok,
+        ).map((t) => t.id)
+      : []
+
+  // Mình mắc nợ: nút bán nhà, thế chấp nằm ở thẻ Tài sản, nên mở thẻ đó (BR-CN15-03).
+  const inDebt = !!sessionId && snapshot?.debt.debtor === sessionId
+  useEffect(() => {
+    if (inDebt) setTab('assets')
+  }, [inDebt])
+
   // Phòng vừa tạo: địa chỉ thành `?room=<mã>` để tải lại hay chép link vẫn về đúng phòng.
   useEffect(() => {
     if (roomId && new URLSearchParams(location.search).get('room') !== roomId) {
@@ -753,7 +801,7 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
 
   return (
     <div className="app">
-      {/* Phủ lên trên, không gỡ Canvas: gỡ cả bàn lúc đang chạy làm nhãn HTML của nó báo lỗi removeChild. */}
+      {/* Phủ lên trên, giữ nguyên bàn bên dưới. */}
       {moved && (
         <div className="moved">
           <div className="screen" data-testid="seat-moved">
@@ -765,191 +813,241 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
           </div>
         </div>
       )}
-      <Canvas frameloop="demand" dpr={[1, 1.5]}>
-        <color attach="background" args={['#101326']} />
-        <OrthographicCamera makeDefault position={[8, 8, 8]} zoom={95} />
-        <ambientLight intensity={0.6} />
-        <directionalLight position={[5, 10, 4]} intensity={1.6} />
-        <Suspense fallback={null}>
-          <Board levels={levels} />
-        </Suspense>
-        {snapshot && <Owners snapshot={snapshot} />}
-        {snapshot && <Tokens snapshot={snapshot} />}
-        <Invalidate deps={snapshot} />
-        <OrbitControls makeDefault maxPolarAngle={Math.PI / 2.4} />
-      </Canvas>
-      <aside className="panel">
-        <h1>Bến Đèn</h1>
-        <p data-testid="status">{STATUS_TEXT[status]}</p>
-        {status === 'offline' && roomId && (
-          <button className="primary" data-testid="rejoin" onClick={() => location.reload()}>
-            Vào lại ván
+      <div className="board">
+        <Canvas frameloop="demand" dpr={[1, 1.5]}>
+          <color attach="background" args={['#101326']} />
+          <OrthographicCamera makeDefault position={[8, 8, 8]} zoom={60} />
+          <ambientLight intensity={0.6} />
+          <directionalLight position={[5, 10, 4]} intensity={1.6} />
+          <Suspense fallback={null}>
+            <Board
+              levels={levels}
+              selected={selected}
+              buildable={buildable}
+              reduced={reduced}
+              onSelect={selectOnBoard}
+            />
+          </Suspense>
+          {snapshot && <Owners snapshot={snapshot} />}
+          {snapshot && <Tokens snapshot={snapshot} />}
+          <Invalidate deps={snapshot} />
+          <LabelTracker layer={labels} />
+          <View fitKey={fitKey} reduced={reduced} onZoom={onZoom} />
+        </Canvas>
+        <LabelLayer layer={labels} ownerBadge={ownerBadge} compact={compact} />
+        <div className="board-tools">
+          <button onClick={() => setFitKey((n) => n + 1)} data-testid="fit-board">
+            Toàn bàn
           </button>
-        )}
-        {inviteLink && (
-          <div className="invite">
-            <p>
-              Link mời: <span data-testid="invite-link">{inviteLink}</span>
-            </p>
-            <button data-testid="copy-invite" onClick={() => void navigator.clipboard?.writeText(inviteLink)}>
-              Chép link mời
-            </button>
-          </div>
-        )}
-        {snapshot && (
-          <>
-            <p data-testid="phase">{lobby ? 'Phòng chờ' : playing ? 'Đang chơi' : ended ? 'Ván đã kết thúc' : 'Đang chọn người đi trước'}</p>
-            {ended && <p className="winner" data-testid="winner">{playerName(snapshot, snapshot.winner)} thắng ván</p>}
-            {ended && (
-              <button className="primary" disabled={!online} onClick={newGame} data-testid="new-game">
-                Chơi ván mới
+          <button aria-pressed={reduced} onClick={() => setReduced(!reduced)} data-testid="reduce-motion">
+            Giảm chuyển động
+          </button>
+        </div>
+      </div>
+      <aside className="panel" data-tab={inGame ? tab : 'play'}>
+        {inGame && (
+          <nav className="tabs">
+            {TABS.map(([id, label]) => (
+              <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)} data-testid={`tab-${id}`}>
+                {label}
               </button>
-            )}
-            {playing && paused && (
-              <PauseBanner snapshot={snapshot} me={sessionId} online={connected} onResume={resume} onRemove={requestRemove} />
-            )}
-            {playing && <VotePanel snapshot={snapshot} me={sessionId} online={connected} onAnswer={answerVote} />}
-            {lobby ? (
-              <Lobby snapshot={snapshot} me={sessionId} online={online} onPick={pickCharacter} onReady={setReady} />
-            ) : (
-              <PlayersPanel snapshot={snapshot} me={sessionId} />
-            )}
-            {snapshot.phase === 'order' && (
-              <button className="primary" disabled={!canOrderRoll || !online} onClick={orderRoll} data-testid="order-roll">
-                {!enoughPlayers ? 'Chờ thêm người' : canOrderRoll ? 'Tung chọn thứ tự' : 'Đã tung, chờ người khác'}
-              </button>
-            )}
-            {playing && snapshot.turnStep === 'buy' && !myTurn && (
-              <p>
-                {playerName(snapshot, snapshot.turn)} đang quyết định mua {tileName(myPosition(snapshot))}
-              </p>
-            )}
-            {playing &&
-              (myTurn && snapshot.turnStep === 'end' ? (
-                <button className="primary" disabled={!online || tradePending} onClick={endTurn} data-testid="end-turn">
-                  Kết thúc lượt
+            ))}
+          </nav>
+        )}
+        <div className="body" ref={body}>
+          {snapshot && <TilePanel snapshot={snapshot} me={sessionId} tile={selected} onSelect={setSelected} />}
+          <section className="tab-play">
+            <h1>Bến Đèn</h1>
+            <p data-testid="status">{STATUS_TEXT[status]}</p>
+            {inviteLink && (
+              <div className="invite">
+                <p>
+                  Link mời: <span data-testid="invite-link">{inviteLink}</span>
+                </p>
+                <button data-testid="copy-invite" onClick={() => void navigator.clipboard?.writeText(inviteLink)}>
+                  Chép link mời
                 </button>
-              ) : myTurn && snapshot.turnStep === 'buy' ? (
-                <div className="buy">
-                  <p>
-                    Mua {tileName(myPosition(snapshot))} · {offerPrice} CR
+              </div>
+            )}
+            {snapshot && (
+              <>
+                <p data-testid="phase">{lobby ? 'Phòng chờ' : playing ? 'Đang chơi' : ended ? 'Ván đã kết thúc' : 'Đang chọn người đi trước'}</p>
+                {lobby ? (
+                  <Lobby snapshot={snapshot} me={sessionId} online={online} onPick={pickCharacter} onReady={setReady} />
+                ) : (
+                  <PlayersPanel snapshot={snapshot} me={sessionId} />
+                )}
+                {playing && mine && !mine.bankrupt && (
+                  <LeaveControls
+                    online={connected}
+                    canPause={snapshot.pause.reason !== 'saved' && !snapshot.vote.id}
+                    onPause={requestPause}
+                    onSurrender={surrender}
+                  />
+                )}
+                {!lobby && (
+                  <p data-testid="bank">
+                    Kho: {snapshot.bank.houses} nhà · {snapshot.bank.hotels} khách sạn
                   </p>
-                  <button className="primary" disabled={!online || !canAfford} onClick={buy} data-testid="buy">
-                    {canAfford ? 'Mua' : 'Không đủ CR'}
+                )}
+              </>
+            )}
+            {!inGame && (
+              <>
+                <h2>Xem thử nhà (chỉ trên máy này)</h2>
+                <ul>
+                  {lots.map((t) => (
+                    <li key={t.id}>
+                      <button
+                        onClick={() => setDemoLevels((l) => ({ ...l, [t.id]: ((l[t.id] ?? 0) + 1) % (HOTEL_LEVEL + 1) }))}
+                      >
+                        {String(t.id).padStart(2, '0')} {t.name}: {levels[t.id] === HOTEL_LEVEL ? 'HOTEL' : `${levels[t.id] ?? 0} nhà`}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <button className="logout" data-testid="logout" onClick={() => void logout(leave)}>
+              Đăng xuất
+            </button>
+          </section>
+          {snapshot && inGame && (
+            <section className="tab-assets">
+              {myTurn && sessionId && !tradePending && ['roll', 'end', 'debt'].includes(snapshot.turnStep) && (
+                <AssetPanel
+                  snapshot={snapshot}
+                  me={sessionId}
+                  online={online}
+                  onMortgage={mortgage}
+                  onUnmortgage={unmortgage}
+                  onSell={sellBuilding}
+                />
+              )}
+              {myTurn && sessionId && !snapshot.trade.id && ['roll', 'end', 'debt'].includes(snapshot.turnStep) && (
+                <TradePanel snapshot={snapshot} me={sessionId} online={online} onPropose={proposeTrade} />
+              )}
+              {playing && !tradePending && <BuildPanel snapshot={snapshot} me={sessionId} online={online} onBuild={build} />}
+              {!(playing && myTurn) && <p>Tới lượt bạn thì thế chấp, giao dịch và xây được ở đây.</p>}
+            </section>
+          )}
+          {snapshot && inGame && (
+            <section className="tab-log">
+              {snapshot.lastAuction.tile >= 0 && <p data-testid="auction-result">{auctionResultText(snapshot)}</p>}
+              {snapshot.lastRent.tile >= 0 && <p data-testid="last-rent">{rentText(snapshot)}</p>}
+              {snapshot.lastSignal.player && <p data-testid="last-signal">{signalText(snapshot)}</p>}
+              {snapshot.lastCard.player && <p data-testid="last-card">{cardText(snapshot)}</p>}
+              {snapshot.lastFee.player && <p data-testid="last-fee">{feeText(snapshot)}</p>}
+              {snapshot.lastBankrupt.player && <p data-testid="last-bankrupt">{bankruptText(snapshot)}</p>}
+              {snapshot.lastTrade.result && <p data-testid="last-trade">{lastTradeText(snapshot)}</p>}
+              <LogPanel snapshot={snapshot} me={sessionId} />
+            </section>
+          )}
+        </div>
+        {/* Mọi thứ đang chờ người chơi bấm nằm ở đây, luôn thấy ở mọi thẻ (BR-CN15-03). */}
+        <div className="actions" data-testid="actions">
+          {!connected && <p className="warn">{STATUS_TEXT[status]}</p>}
+          {status === 'offline' && roomId && (
+            <button className="primary" data-testid="rejoin" onClick={() => location.reload()}>
+              Vào lại ván
+            </button>
+          )}
+          {snapshot && (
+            <>
+              {ended && <p className="winner" data-testid="winner">{playerName(snapshot, snapshot.winner)} thắng ván</p>}
+              {ended && (
+                <button className="primary" disabled={!online} onClick={newGame} data-testid="new-game">
+                  Chơi ván mới
+                </button>
+              )}
+              {playing && paused && (
+                <PauseBanner snapshot={snapshot} me={sessionId} online={connected} onResume={resume} onRemove={requestRemove} />
+              )}
+              {playing && <VotePanel snapshot={snapshot} me={sessionId} online={connected} onAnswer={answerVote} />}
+              {playing && snapshot.debt.debtor && <p className="debt" data-testid="debt">{debtText(snapshot, sessionId)}</p>}
+              {playing && !paused && snapshot.auction.id && (
+                <AuctionPanel snapshot={snapshot} me={sessionId} online={online} onBid={bid} onPass={passBid} />
+              )}
+              {playing && !paused && (
+                <TradeOffer
+                  snapshot={snapshot}
+                  me={sessionId}
+                  online={online}
+                  onAccept={acceptTrade}
+                  onDecline={declineTrade}
+                  onCancel={cancelTrade}
+                />
+              )}
+              {!lobby && (
+                <p data-testid="last-roll">
+                  {snapshot.lastRoll.length ? `Lần tung gần nhất: ${snapshot.lastRoll.join(' + ')}` : 'Chưa ai tung'}
+                </p>
+              )}
+              {lastResult && !lastResult.ok && (
+                <p className="warn" data-testid="command-error">
+                  {COMMAND_ERROR_TEXT[lastResult.reason ?? ''] ?? `Lệnh bị từ chối: ${lastResult.reason}`}
+                </p>
+              )}
+              {snapshot.phase === 'order' && (
+                <button className="primary" disabled={!canOrderRoll || !online} onClick={orderRoll} data-testid="order-roll">
+                  {!enoughPlayers ? 'Chờ thêm người' : canOrderRoll ? 'Tung chọn thứ tự' : 'Đã tung, chờ người khác'}
+                </button>
+              )}
+              {playing && snapshot.turnStep === 'buy' && !myTurn && (
+                <p>
+                  {playerName(snapshot, snapshot.turn)} đang quyết định mua {tileName(myPosition(snapshot))}
+                </p>
+              )}
+              {playing &&
+                (myTurn && snapshot.turnStep === 'end' ? (
+                  <button className="primary" disabled={!online || tradePending} onClick={endTurn} data-testid="end-turn">
+                    Kết thúc lượt
                   </button>
-                  <button disabled={!online} onClick={decline} data-testid="decline">
-                    Không mua
-                  </button>
-                </div>
-              ) : (
-                <>
-                  {myTurn && mine?.signalLost && snapshot.turnStep === 'roll' && (
-                    <button disabled={!online || !canPaySignal} onClick={payJail} data-testid="pay-signal">
-                      {canPaySignal ? `Trả ${SIGNAL_FEE} CR` : 'Không đủ CR'}
+                ) : myTurn && snapshot.turnStep === 'buy' ? (
+                  <div className="buy">
+                    <p>
+                      Mua {tileName(myPosition(snapshot))} · {offerPrice} CR
+                    </p>
+                    <button className="primary" disabled={!online || !canAfford} onClick={buy} data-testid="buy">
+                      {canAfford ? 'Mua' : 'Không đủ CR'}
                     </button>
-                  )}
-                  {myTurn && mine?.signalLost && snapshot.turnStep === 'roll' && myPass && (
-                    <button disabled={!online} onClick={() => playCard(myPass)} data-testid="use-card">
-                      Dùng {CARD_NAMES.pass}
+                    <button disabled={!online} onClick={decline} data-testid="decline">
+                      Không mua
                     </button>
-                  )}
-                  <button
-                    className="primary"
-                    disabled={!myTurn || !online || snapshot.turnStep !== 'roll' || tradePending}
-                    onClick={roll}
-                    data-testid="roll"
-                  >
-                    {!myTurn
-                      ? 'Chờ lượt'
-                      : snapshot.turnStep === 'debt'
-                        ? 'Đang trả nợ'
-                        : snapshot.turnStep === 'auction'
-                        ? 'Đang đấu giá'
-                        : mine?.signalLost
-                          ? `Tung tìm đôi (lần ${mine.signalTries + 1}/${MAX_SIGNAL_TRIES})`
-                          : 'Tung xúc xắc'}
-                  </button>
-                </>
-              ))}
-            {playing && !paused && snapshot.auction.id && (
-              <AuctionPanel snapshot={snapshot} me={sessionId} online={online} onBid={bid} onPass={passBid} />
-            )}
-            {playing && snapshot.debt.debtor && <p className="debt" data-testid="debt">{debtText(snapshot, sessionId)}</p>}
-            {myTurn && sessionId && !tradePending && ['roll', 'end', 'debt'].includes(snapshot.turnStep) && (
-              <AssetPanel
-                snapshot={snapshot}
-                me={sessionId}
-                online={online}
-                onMortgage={mortgage}
-                onUnmortgage={unmortgage}
-                onSell={sellBuilding}
-              />
-            )}
-            {playing && !paused && (
-              <TradeOffer
-                snapshot={snapshot}
-                me={sessionId}
-                online={online}
-                onAccept={acceptTrade}
-                onDecline={declineTrade}
-                onCancel={cancelTrade}
-              />
-            )}
-            {myTurn && sessionId && !snapshot.trade.id && ['roll', 'end', 'debt'].includes(snapshot.turnStep) && (
-              <TradePanel snapshot={snapshot} me={sessionId} online={online} onPropose={proposeTrade} />
-            )}
-            {playing && !tradePending && <BuildPanel snapshot={snapshot} me={sessionId} online={online} onBuild={build} />}
-            {playing && mine && !mine.bankrupt && (
-              <LeaveControls
-                online={connected}
-                canPause={snapshot.pause.reason !== 'saved' && !snapshot.vote.id}
-                onPause={requestPause}
-                onSurrender={surrender}
-              />
-            )}
-            {!lobby && (
-              <p data-testid="bank">
-                Kho: {snapshot.bank.houses} nhà · {snapshot.bank.hotels} khách sạn
-              </p>
-            )}
-            {snapshot.lastAuction.tile >= 0 && <p data-testid="auction-result">{auctionResultText(snapshot)}</p>}
-            {snapshot.lastRent.tile >= 0 && <p data-testid="last-rent">{rentText(snapshot)}</p>}
-            {snapshot.lastSignal.player && <p data-testid="last-signal">{signalText(snapshot)}</p>}
-            {snapshot.lastCard.player && <p data-testid="last-card">{cardText(snapshot)}</p>}
-            {snapshot.lastFee.player && <p data-testid="last-fee">{feeText(snapshot)}</p>}
-            {snapshot.lastBankrupt.player && <p data-testid="last-bankrupt">{bankruptText(snapshot)}</p>}
-            {snapshot.lastTrade.result && <p data-testid="last-trade">{lastTradeText(snapshot)}</p>}
-            {!lobby && (
-              <p data-testid="last-roll">
-                {snapshot.lastRoll.length ? `Lần tung gần nhất: ${snapshot.lastRoll.join(' + ')}` : 'Chưa ai tung'}
-              </p>
-            )}
-            {lastResult && !lastResult.ok && (
-              <p className="warn" data-testid="command-error">
-                {COMMAND_ERROR_TEXT[lastResult.reason ?? ''] ?? `Lệnh bị từ chối: ${lastResult.reason}`}
-              </p>
-            )}
-          </>
-        )}
-        {!inGame && (
-          <>
-            <h2>Xem thử nhà (chỉ trên máy này)</h2>
-            <ul>
-              {lots.map((t) => (
-                <li key={t.id}>
-                  <button
-                    onClick={() => setDemoLevels((l) => ({ ...l, [t.id]: ((l[t.id] ?? 0) + 1) % (HOTEL_LEVEL + 1) }))}
-                  >
-                    {String(t.id).padStart(2, '0')} {t.name}: {levels[t.id] === HOTEL_LEVEL ? 'HOTEL' : `${levels[t.id] ?? 0} nhà`}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        <button className="logout" data-testid="logout" onClick={() => void logout(leave)}>
-          Đăng xuất
-        </button>
+                  </div>
+                ) : (
+                  <>
+                    {myTurn && mine?.signalLost && snapshot.turnStep === 'roll' && (
+                      <button disabled={!online || !canPaySignal} onClick={payJail} data-testid="pay-signal">
+                        {canPaySignal ? `Trả ${SIGNAL_FEE} CR` : 'Không đủ CR'}
+                      </button>
+                    )}
+                    {myTurn && mine?.signalLost && snapshot.turnStep === 'roll' && myPass && (
+                      <button disabled={!online} onClick={() => playCard(myPass)} data-testid="use-card">
+                        Dùng {CARD_NAMES.pass}
+                      </button>
+                    )}
+                    <button
+                      className="primary"
+                      disabled={!myTurn || !online || snapshot.turnStep !== 'roll' || tradePending}
+                      onClick={roll}
+                      data-testid="roll"
+                    >
+                      {!myTurn
+                        ? 'Chờ lượt'
+                        : snapshot.turnStep === 'debt'
+                          ? 'Đang trả nợ'
+                          : snapshot.turnStep === 'auction'
+                          ? 'Đang đấu giá'
+                          : mine?.signalLost
+                            ? `Tung tìm đôi (lần ${mine.signalTries + 1}/${MAX_SIGNAL_TRIES})`
+                            : 'Tung xúc xắc'}
+                    </button>
+                  </>
+                ))}
+            </>
+          )}
+        </div>
       </aside>
     </div>
   )
