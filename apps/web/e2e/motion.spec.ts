@@ -1,0 +1,98 @@
+import { expect, test } from '@playwright/test'
+import type { GameSnapshot, LogReason, PlayerSnapshot } from '@benden/protocol'
+import { Quaternion, Vector3 } from 'three'
+import { DICE_MS, FACES, STEP_MS, compare, cues, placeMoving, restingFace } from '../src/board/motion'
+import { tokenPlacement } from '../src/board/layout'
+
+const PLAYER = {
+  position: 0,
+  doubles: 0,
+  signalLost: false,
+  signalTries: 0,
+  orderRoll: 7,
+  mustReroll: false,
+  bankrupt: false,
+} as PlayerSnapshot
+
+type Change = Partial<Omit<GameSnapshot, 'players'>> & { a?: Partial<PlayerSnapshot> }
+
+/** Trạng thái gọn: chỉ các trường mà phần diễn lại đọc. */
+function state(change: Change = {}): GameSnapshot {
+  const { a, ...rest } = change
+  return { stateVersion: 1, phase: 'playing', lastRoll: [1, 2], log: [], players: { a: { ...PLAYER, ...a }, b: PLAYER }, ...rest } as GameSnapshot
+}
+const next = (change: Change) => state({ stateVersion: 2, ...change })
+
+function rollOf(prev: GameSnapshot, after: GameSnapshot) {
+  const change = compare(prev, after)
+  return typeof change === 'string' ? change : change.roll
+}
+
+test('CN-19/AC-01: quân đi lần lượt từng ô, qua ô 23 thì về 00', () => {
+  expect(rollOf(state({ a: { position: 5 } }), next({ lastRoll: [3, 4], a: { position: 12 } }))).toEqual({
+    dice: [3, 4],
+    move: { player: 'a', from: 5, walk: [6, 7, 8, 9, 10, 11, 12], jump: null },
+  })
+  const across = rollOf(state({ a: { position: 20 } }), next({ lastRoll: [2, 3], a: { position: 1 } }))
+  expect(across).toMatchObject({ move: { walk: [21, 22, 23, 0, 1], jump: null } })
+  // Mỗi mốc 160 ms quân đứng đúng ô kế tiếp, cuối cùng dừng ở ô đích.
+  if (!across || typeof across === 'string' || !across.move) throw new Error('phải có đường đi')
+  const at = new Vector3()
+  for (const [i, tile] of [21, 22, 23, 0, 1].entries()) {
+    placeMoving(at, across.move, 0, DICE_MS + (i + 1) * STEP_MS)
+    expect(at.x).toBeCloseTo(tokenPlacement(tile, 0).x, 5)
+    expect(at.z).toBeCloseTo(tokenPlacement(tile, 0).z, 5)
+  }
+  expect(placeMoving(at, across.move, 0, 60_000)).toBe(false)
+})
+
+test('CN-19/AC-02: ô 22 đi tới nơi rồi chuyển về 09; đôi lần ba vào thẳng 09', () => {
+  const lost = { position: 9, signalLost: true }
+  expect(rollOf(state({ a: { position: 20 } }), next({ lastRoll: [1, 1], a: { ...lost, doubles: 1 } }))).toMatchObject({ move: { walk: [21, 22], jump: 9 } })
+  for (const [from, die] of [[4, 5], [3, 3], [18, 2]] as const)
+    expect(rollOf(state({ a: { position: from, doubles: 2 } }), next({ lastRoll: [die, die], a: { ...lost, doubles: 3 } }))).toMatchObject({ move: { walk: [], jump: 9 } })
+})
+
+test('CN-19/AC-03: mặt máy chủ gửi ngửa lên, hai mặt đối nhau cộng bằng 7', () => {
+  for (const value of [1, 2, 3, 4, 5, 6]) {
+    const face = new Vector3(...FACES[value]!)
+    expect(face.clone().add(new Vector3(...FACES[7 - value]!)).length()).toBe(0)
+    for (const yaw of [0, 0.35, -0.5]) expect(face.clone().applyQuaternion(restingFace(new Quaternion(), value, yaw)).y).toBeCloseTo(1, 5)
+  }
+})
+
+test('CN-19/AC-04: ra đúng hai mặt cũ vẫn là lần tung mới; vào lại hay lỡ lệnh thì không diễn lại', () => {
+  expect(rollOf(state(), next({ a: { position: 3 } }))).toMatchObject({ dice: [1, 2] })
+  const lost = { position: 9, signalLost: true }
+  expect(rollOf(state({ a: lost }), next({ a: { ...lost, signalTries: 1 } }))).toEqual({ dice: [1, 2], move: null })
+  expect(rollOf(state({ phase: 'order', a: { orderRoll: 0 } }), next({ phase: 'order', a: { orderRoll: 3 } }))).toEqual({ dice: [1, 2], move: null })
+  // Không tung: mua lô, sang ván mới. Không diễn: mới vào, lỡ nhiều lệnh, cùng phiên bản.
+  expect(rollOf(state(), next({}))).toBeNull()
+  expect(rollOf(state({ phase: 'ended', a: { position: 5 } }), next({ phase: 'lobby', lastRoll: [], a: { position: 0 } }))).toBeNull()
+  expect(compare(null, state())).toBe('missed')
+  expect(compare(state(), next({ stateVersion: 5, a: { position: 3 } }))).toBe('missed')
+  expect(compare(state(), state())).toBe('same')
+})
+
+test('CN-19/AC-05: đúng tiếng cho từng việc, thu thuê phát khi quân tới nơi', () => {
+  const heard = (prev: GameSnapshot, after: GameSnapshot, reduced = false) => {
+    const roll = rollOf(prev, after)
+    return cues(prev, after, typeof roll === 'string' ? null : roll, reduced)
+  }
+  const line = (reason: LogReason) => [{ seq: 4, from: 'a', to: 'b', amount: 10, reason, tile: 3 }]
+  const names = (list: { sound: string }[]) => list.map((c) => c.sound)
+
+  const rent = heard(state(), next({ lastRoll: [1, 2], a: { position: 3 }, log: line('rent') }))
+  expect(names(rent)).toEqual(['roll', 'step', 'step', 'step', 'rent'])
+  expect(rent.at(-1)!.at).toBe(800 + 3 * 160)
+  expect(names(heard(state(), next({ a: { position: 3 }, log: line('rent') }), true))).toEqual(['roll', 'rent'])
+
+  expect(names(heard(state(), next({ log: line('buy') })))).toEqual(['buy'])
+  expect(names(heard(state(), next({ log: line('auction') })))).toEqual(['buy'])
+  for (const reason of ['bankrupt', 'surrender', 'removed'] as const)
+    expect(names(heard(state(), next({ log: line(reason), a: { bankrupt: true } })))).toEqual(['bankrupt'])
+  expect(names(heard(state(), next({ phase: 'ended', log: line('bankrupt'), a: { bankrupt: true } })))).toEqual(['bankrupt', 'win'])
+  // Dòng nhật ký cũ và việc khác thì im lặng.
+  expect(heard(state({ log: line('buy') as never }), next({ log: line('buy') as never }))).toEqual([])
+  expect(heard(state(), next({ log: line('build') }))).toEqual([])
+})
