@@ -22,16 +22,16 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | 10 GLB, mỗi khu một NODE và một HOTEL | Đọc từng file | NODE tối đa 1.200 tam giác, HOTEL tối đa 5.000; một mesh, đúng ba vật liệu Palette, Signal, Pulse; đáy ở 0, gốc giữa đế, rộng 2,40 và sâu 2,04 (lệch tối đa 0,1) | YC-13 | E2E | |
-| AC-02 | Chính | Ô 01 cấp 3, ô 08 cấp 4, ô 10 cấp 5 | Xếp công trình | Ô 01: 3 nhà Chợ tín hiệu ở khe 0, 1, 2; ô 08: 4 nhà Phố bí danh, không chồng nhau; ô 10: đúng 1 khách sạn Bến cáp, không còn nhà | YC-13 | E2E | |
-| AC-03 | Trạng thái | Cả 10 mẫu cạnh nhau, công trình cao 64 px | Nhìn ảnh | Phân biệt được nhà với khách sạn và năm khu với nhau | YC-33 | Không (Demo) | |
-| AC-04 | Trạng thái | Ô có 1, 2, 3, 4 nhà trên bàn ở PC | Nhìn bàn | Đếm được số nhà | YC-13, YC-33 | Không (Demo) | |
-| AC-05 | Trạng thái | Đang nhìn bàn | Xây thêm một nhà | Nhà trồi lên trong 0,3 giây; nhà cũ đứng yên. Bật giảm chuyển động thì hiện ngay | YC-13, BR-10 | Không (Demo) | |
-| AC-06 | Trạng thái | Ô có 4 nhà | Xây lên khách sạn | Bốn nhà thu lại rồi khách sạn mọc lên. Bật giảm chuyển động thì đổi ngay | YC-13, BR-10 | Không (Demo) | |
-| AC-07 | Trạng thái | Khách sạn che quân hay tên ô | Xoay bàn bốn hướng | Phần trên sảnh mờ đi khi đang che, rõ lại khi hết che; sảnh luôn rõ | YC-33 | Không (Demo) | |
-| AC-08 | Ngoại lệ | Một GLB tải lỗi hoặc chưa tải xong | Mở bàn | Bàn, quân, nút vẫn dùng được; công trình là khối đơn giản màu khu | BR-12 | Không (Demo) | |
-| AC-09 | Trạng thái | Bàn đầy 32 nhà, 12 khách sạn | Đếm lệnh vẽ | Công trình dùng tối đa 30 lệnh vẽ | YC-13 | Không (Demo) | |
-| AC-10 | Trạng thái | Ô có công trình | Chạm vào công trình | Chọn đúng ô đó | YC-13 | Không (Demo) | |
+| AC-01 | Chính | 10 GLB, mỗi khu một NODE và một HOTEL | Đọc từng file | NODE tối đa 1.200 tam giác, HOTEL tối đa 5.000; một mesh, đúng ba vật liệu Palette, Signal, Pulse; đáy ở 0, gốc giữa đế, rộng 2,40 và sâu 2,04 (lệch tối đa 0,1) | YC-13 | E2E | Pass (22-12-2026) |
+| AC-02 | Chính | Ô 01 cấp 3, ô 08 cấp 4, ô 10 cấp 5 | Xếp công trình | Ô 01: 3 nhà Chợ tín hiệu ở khe 0, 1, 2; ô 08: 4 nhà Phố bí danh, không chồng nhau; ô 10: đúng 1 khách sạn Bến cáp, không còn nhà | YC-13 | E2E | Pass (22-12-2026) |
+| AC-03 | Trạng thái | Cả 10 mẫu cạnh nhau, công trình cao 64 px | Nhìn ảnh | Phân biệt được nhà với khách sạn và năm khu với nhau | YC-33 | Không (Demo) | Pass (22-12-2026) |
+| AC-04 | Trạng thái | Ô có 1, 2, 3, 4 nhà trên bàn ở PC | Nhìn bàn | Đếm được số nhà | YC-13, YC-33 | Không (Demo) | Pass (22-12-2026) |
+| AC-05 | Trạng thái | Đang nhìn bàn | Xây thêm một nhà | Nhà trồi lên trong 0,3 giây; nhà cũ đứng yên. Bật giảm chuyển động thì hiện ngay | YC-13, BR-10 | Không (Demo) | Pass (22-12-2026) |
+| AC-06 | Trạng thái | Ô có 4 nhà | Xây lên khách sạn | Bốn nhà thu lại rồi khách sạn mọc lên. Bật giảm chuyển động thì đổi ngay | YC-13, BR-10 | Không (Demo) | Pass (22-12-2026) |
+| AC-07 | Trạng thái | Khách sạn che quân hay tên ô | Xoay bàn bốn hướng | Phần trên sảnh mờ đi khi đang che, rõ lại khi hết che; sảnh luôn rõ | YC-33 | Không (Demo) | Pass (22-12-2026) |
+| AC-08 | Ngoại lệ | Một GLB tải lỗi hoặc chưa tải xong | Mở bàn | Bàn, quân, nút vẫn dùng được; công trình là khối đơn giản màu khu | BR-12 | Không (Demo) | Pass (22-12-2026) |
+| AC-09 | Trạng thái | Bàn đầy: 8 lô đủ 4 nhà, 7 lô khách sạn, có cả 10 mẫu | Đếm lệnh vẽ | Công trình dùng tối đa 30 lệnh vẽ | YC-13 | Không (Demo) | Pass (22-12-2026) |
+| AC-10 | Trạng thái | Ô có công trình | Chạm vào công trình | Chọn đúng ô đó | YC-13 | Không (Demo) | Pass (22-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN16-01**: Mỗi khu có dáng mái riêng và một màu khu trên mái, để nhận ra cả khi thu nhỏ. (nguồn: YC-33)
@@ -98,3 +98,4 @@ Phạm vi ảnh hưởng
 
 ## 9. Lịch sử thay đổi
 - 22-12-2026: Tạo spec.
+- 22-12-2026: Sửa Given của AC-09: bàn có 15 lô nên không thể có cùng lúc 32 nhà và 12 khách sạn.

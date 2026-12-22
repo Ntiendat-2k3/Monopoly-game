@@ -1,0 +1,64 @@
+# CN-16 · Công trình 3D theo khu: Plan
+
+> Spec: spec.md · Branch: feature/CN-16-cong-trinh-3d-theo-khu · Chế độ: Demo
+> Thực hiện bằng /qt-code
+
+**Goal:** Mỗi khu có nhà và khách sạn riêng, đếm được, không che mất quân hay tên ô.
+
+**Architecture:** Script Blender dựng 10 mẫu. `placement.ts` đổi cấp lô thành chỗ đứng, `Buildings.tsx` vẽ mỗi cặp (mẫu, vật liệu) bằng một `InstancedMesh`.
+
+**Tech Stack:** Blender 5.3 (Python), three r187, R3F 9, drei `useGLTF`, Playwright.
+
+## Global Constraints
+- NODE tối đa 1.200 tam giác, HOTEL tối đa 5.000; đế 2,40 × 2,04; gốc giữa đáy; vật liệu `Palette`, `Signal`, `Pulse`.
+- Tối đa 30 lệnh vẽ cho công trình. Không ghi đè file trong `art/source/cypherpunk`.
+
+## Review Focus
+1. Vào lại ván: công trình có sẵn hiện ngay, không mọc lại.
+2. Bán khách sạn về 4 nhà: khách sạn thu lại rồi nhà mọc lên.
+3. Kéo để xoay bàn trên công trình: không chọn ô.
+4. Mẫu tải lỗi: có khối thay thế, bàn vẫn dùng được.
+5. State mới mà cấp nhà không đổi: không chạy lại hiệu ứng.
+
+## Phủ AC
+| AC | Kiểm bằng | Task | File test |
+| --- | --- | --- | --- |
+| AC-01 | E2E | P1.1 | apps/web/e2e/buildings.spec.ts |
+| AC-02 | E2E | P2.1 | apps/web/e2e/buildings.spec.ts |
+
+## Phase 1 · Mô hình
+
+### Task P1.1: 10 mẫu theo khu
+**Phủ:** AC-01, AC-03
+
+**Files:**
+- Mới: `art/source/buildings/build.py`, `buildings.blend`, `art/export/buildings/*.glb`, `apps/web/src/assets/models/buildings/*.glb`
+- Test: `apps/web/e2e/buildings.spec.ts`
+
+- [x] **Bước 1:** Viết `build.py`, chạy Blender nền, xem ảnh trước và sau.
+- [x] **Bước 2:** Test AC-01 đọc thẳng từng GLB.
+
+## Phase 2 · Trên bàn
+
+### Task P2.1: Xếp và vẽ gộp
+**Phủ:** AC-02, AC-04, AC-08, AC-09, AC-10
+
+**Files:**
+- Mới: `apps/web/src/board/placement.ts`, `apps/web/src/board/Buildings.tsx`
+- Sửa: `apps/web/src/board/Board.tsx`, `layout.ts`, `Labels.tsx`, `Tokens.tsx`, `apps/web/src/App.tsx`
+
+**Interfaces:**
+- Tạo ra: `placeBuildings(levels: Levels): PlacedBuilding[]`, `labelAnchor(id)`, `tokenPlacement(tile, i)`
+
+- [x] **Bước 1:** `placeBuildings`, `InstancedMesh`, khối thay thế.
+- [x] **Bước 2:** Test AC-02.
+
+### Task P2.2: Hiệu ứng và làm mờ
+**Phủ:** AC-05, AC-06, AC-07
+
+**Files:**
+- Sửa: `apps/web/src/board/Buildings.tsx`
+
+- [x] **Bước 1:** Mọc, thu trong 0,3 giây; bỏ khi giảm chuyển động.
+- [x] **Bước 2:** Đục lưới điểm phần trên sảnh khi che quân hay tên ô; chụp bốn hướng.
+- [x] **Bước 3:** `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm e2e`.

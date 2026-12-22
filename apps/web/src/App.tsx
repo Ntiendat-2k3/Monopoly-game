@@ -24,7 +24,10 @@ import {
   type BuildReason,
 } from '@benden/rules'
 import type { GameSnapshot, TradeSideCommand } from '@benden/protocol'
-import { Board, type Levels } from './board/Board'
+import { Vector3 } from 'three'
+import { Board } from './board/Board'
+import { tokenPlacement } from './board/layout'
+import type { Levels } from './board/placement'
 import { Tokens } from './board/Tokens'
 import { Owners } from './board/Owners'
 import { View } from './board/View'
@@ -762,6 +765,10 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
   const ownerBadge = Object.fromEntries(
     Object.entries(snapshot?.owners ?? {}).map(([tile, owner]) => [Number(tile), snapshot?.players[owner]?.character ?? '']),
   )
+  const tokens = Object.values(snapshot?.players ?? {}).map((p, i) => {
+    const at = tokenPlacement(p.position, i)
+    return new Vector3(at.x, 0.15, at.z)
+  })
   // Chỉ tô ô bấm Xây được ngay lúc này (YC-30); máy chủ vẫn kiểm lại.
   const buildable =
     snapshot && sessionId && myTurn && online && !tradePending && (snapshot.turnStep === 'roll' || snapshot.turnStep === 'end')
@@ -824,6 +831,8 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
               levels={levels}
               selected={selected}
               buildable={buildable}
+              live={inGame}
+              tokens={tokens}
               reduced={reduced}
               onSelect={selectOnBoard}
             />

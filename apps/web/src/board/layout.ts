@@ -17,6 +17,18 @@ export function tilePlacement(id: number): TilePlacement {
   }
 }
 
+/** Tâm nhãn ô: lùi ra phía ngoài, tránh dải nhà. */
+export function labelAnchor(id: number): { x: number; z: number } {
+  const p = tilePlacement(id)
+  return { x: p.x - p.inX * 0.2, z: p.z - p.inZ * 0.2 }
+}
+
+/** Chỗ đứng của quân thứ `i` ở một ô: mỗi quân một góc, phía ngoài dải nhà. */
+export function tokenPlacement(tile: number, i: number): { x: number; z: number } {
+  const p = tilePlacement(tile)
+  return { x: p.x + (i % 2 === 0 ? -1 : 1) * 0.18 - p.inX * 0.15, z: p.z + (i < 2 ? -1 : 1) * 0.18 - p.inZ * 0.15 }
+}
+
 export const DISTRICT_COLOR: Record<DistrictId, string> = {
   'cho-tin-hieu': '#FFCA34',
   'pho-bi-danh': '#FF177F',

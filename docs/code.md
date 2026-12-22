@@ -14,7 +14,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 ├── apps/
 │   ├── web/                       @benden/web: Vite, React 19, R3F 9, three r187
 │   │   ├── src/App.tsx            chọn màn (đăng nhập, màn đầu, bàn), bố cục trang, bảng người chơi, nút tung, bảng mua, khung đấu giá, danh sách "Xem thử nhà"
-│   │   ├── src/board/             cảnh 3D: layout.ts (toạ độ ô, màu khu, khe nhà), Board.tsx (ô, dải màu, nhà/khách sạn GLB, viền chọn), Labels.tsx (nhãn ô HTML), View.tsx (góc nhìn, vừa khung), Tokens.tsx (quân cờ), Owners.tsx (vạch chủ lô)
+│   │   ├── src/board/             cảnh 3D: layout.ts (toạ độ ô, nhãn, quân, màu khu, khe nhà), placement.ts (cấp lô → chỗ đứng công trình), Buildings.tsx (nhà, khách sạn vẽ gộp, hiệu ứng, làm mờ), Board.tsx (ô, dải màu, viền chọn), Labels.tsx (nhãn ô HTML), View.tsx (góc nhìn, vừa khung), Tokens.tsx (quân cờ), Owners.tsx (vạch chủ lô)
 │   │   ├── src/Home.tsx           màn đăng nhập, màn đầu (Chơi tiếp, Tạo phòng mới), chữ lỗi vào phòng
 │   │   ├── src/TilePanel.tsx      thông tin ô đang chọn, danh sách chọn ô
 │   │   ├── src/LogPanel.tsx       nhật ký tiền
@@ -24,7 +24,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 │   │   ├── src/characters.tsx     màu, hình, huy hiệu của bốn nhân vật
 │   │   ├── src/net/auth.ts        phiên Supabase, chế độ thử theo `?name=`
 │   │   ├── src/net/useGame.ts     kết nối Colyseus, tạo / vào phòng theo mã, nối lại, gửi lệnh
-│   │   ├── src/assets/models/     GLB dùng trong game, nạp bằng `?url` (cypherpunk/NhaPho.glb, KhachSan.glb)
+│   │   ├── src/assets/models/     GLB dùng trong game, nạp bằng `?url` (buildings/<khu>-node.glb, <khu>-hotel.glb)
 │   │   ├── e2e/                   Playwright, 2 người chơi
 │   │   └── playwright.config.ts   tự bật server và web, dùng Edge
 │   └── server/                    @benden/server: Colyseus 0.18
@@ -87,7 +87,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `apps/web/src/App.tsx` | CN-01, CN-02, CN-03, CN-04, CN-11, CN-16 | Danh sách "Xem thử nhà" là công cụ thử của CN-16, chỉ đổi trên máy mình |
 | `apps/server/src/env.ts`, `railway.json`, `vercel.json` | CN-21 | Kiểm biến bản thật, cấu hình triển khai |
 | `apps/web/src/board/` | CN-01, CN-03, CN-16 | Khe nhà và GLB thuộc CN-16; `Owners.tsx` (CN-03) sẽ thay bằng huy hiệu ở CN-14 |
-| `apps/web/e2e/` | CN-01 → CN-06 | `helpers.ts` (mở hai trang, chọn thứ tự), `two-players.spec.ts`, `auction.spec.ts`, `rent.spec.ts` |
+| `apps/web/e2e/` | CN-01 → CN-06 | `helpers.ts` (mở hai trang, chọn thứ tự), `two-players.spec.ts`, `auction.spec.ts`, `rent.spec.ts`; `buildings.spec.ts` (CN-16, không mở trình duyệt) |
 | `art/`, `apps/web/src/assets/models/` | CN-16 | |
 | `scripts/quy-trinh/`, `.claude/quy-trinh/`, `.claude/skills/qt-*` | (chưa có CN) | Công cụ quy trình, không phải tính năng game |
 
@@ -102,7 +102,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | Hằng số bố cục bàn | `apps/web/src/board/layout.ts` | `HOUSE_SLOT_WIDTH` |
 | Kết nối mạng phía web | `apps/web/src/net/` | `useGame.ts` |
 | E2E | `apps/web/e2e/<luồng>.spec.ts`, Playwright | `two-players.spec.ts` |
-| GLB | `apps/web/src/assets/models/<bộ>/<Tên>.glb` | `cypherpunk/NhaPho.glb` |
+| GLB | `apps/web/src/assets/models/<bộ>/<tên>.glb` | `buildings/ben-cap-node.glb` |
 | Spec, plan | `docs/chuc-nang/CN-xx-<slug>/` | |
 | Tên test làn Vừa, Lớn | Chứa `CN-xx/AC-yy` | `it('CN-02/AC-01: qua ô 00 nhận 200 CR', …)` |
 
@@ -142,7 +142,7 @@ Sửa một thứ ở đây thì nhiều module bị ảnh hưởng: việc ch�
 | State schema `PlayerState`, `AuctionState`, `AuctionResultState`, `RentState`, `BankState`, `SignalState`, `CardState`, `FeeState`, `GameState` | `apps/server/src/state.ts` | contract: web đọc qua đồng bộ Colyseus |
 | `BOARD` (kèm giá, thuê, thuê theo cấp), hằng số công trình, `BUILD_COST`, luật lượt, đấu giá, thuê, xây | `packages/rules/src/board.ts`, `turn.ts`, `auction.ts`, `rent.ts`, `build.ts` | server (`takeRoll`, `START_CREDITS`), `App.tsx`, `Board.tsx`, `layout.ts` |
 | `tilePlacement` | `apps/web/src/board/layout.ts` | `Board.tsx`, `Tokens.tsx`, `Owners.tsx` |
-| Quy ước mô hình (đế, gốc, trục, 3 vật liệu) | `art/`, `apps/web/src/assets/models/` | contract: Blender xuất, `Board.tsx` nạp và thu theo hệ số |
+| Quy ước mô hình (đế, gốc, trục, 3 vật liệu) | `art/`, `apps/web/src/assets/models/` | contract: `art/source/buildings/build.py` xuất, `Buildings.tsx` nạp, `placement.ts` thu theo hệ số |
 | `data-testid` | `apps/web/src/App.tsx` | contract: e2e đọc |
 | `SaveData`, bảng `games`, `commands` | `apps/server/src/save.ts`, `schema.sql` | contract: ván đã lưu; đổi cấu trúc thì tăng `SAVE_VERSION`; bản cũ đọc được hay không do `readableSave` (hiện nhận 3, 4 và 5) |
 
@@ -304,12 +304,13 @@ Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`
 - Địa chỉ dùng khi triển khai ghi ở `.env.deploy` trên máy (không commit).
 
 ### Mô hình 3D
-- Gốc giữa đáy, Y lên, mặt tiền +Z (−Y trong Blender). Đế chuẩn 2,40 × 2,04. Trong game nhà thu theo `0,22 / 2,4`, khách sạn theo 0,34.
+- Gốc giữa đáy, Y lên, mặt tiền +Z (−Y trong Blender). Đế chuẩn 2,40 × 2,04. Trong game nhà thu theo `0,20 / 2,4`, khách sạn theo 0,34.
 - Ba vật liệu chung `Palette` (màu đỉnh), `Signal` (xanh, phát sáng), `Pulse` (hồng, phát sáng). Không texture ngoài.
-- Ngân sách: NODE ≤ 1.200 tam giác, HOTEL ≤ 5.000. Bàn đầy 32 nhà + 12 khách sạn ≈ 100.000 tam giác, ~30 lệnh vẽ với InstancedMesh.
-- Quy trình: ảnh mẫu 3 góc → Tripo hoặc Meshy → Blender MCP (đưa về đế chuẩn, giảm mặt, gán 3 vật liệu) → `art/export/` → nén Meshopt → `apps/web/src/assets/models/` → thử ở 64 px, xoay bốn hướng.
-- Không ghi đè file trong `art/source`; mỗi lần chỉnh sao chép collection ra bản mới.
-- Đang thấy: `KhachSan.glb` ở hệ số 0,34 tràn sang ô cạnh và che nhãn; `NhaPho.glb` (3.356 tam giác) quá chi tiết cho khe 0,22.
+- Ngân sách: NODE ≤ 1.200 tam giác, HOTEL ≤ 5.000. Bàn đầy thật (8 lô đủ nhà, 7 khách sạn, cả 10 mẫu) khoảng 19.000 tam giác, 30 lệnh vẽ với InstancedMesh.
+- Sửa mô hình: sửa `art/source/buildings/build.py`, chạy `blender -b --factory-startup -P art/source/buildings/build.py` (thêm `-- --render <thư mục>` để có ảnh xem thử), rồi chép `art/export/buildings/*.glb` sang `apps/web/src/assets/models/buildings/`. Thử ở 64 px, xoay bốn hướng. Script ghi đè `buildings.blend`, nên đừng sửa tay file đó.
+- Không ghi đè file trong `art/source/cypherpunk` (bộ mẫu gốc, bàn không còn dùng).
+- Vật liệu `Palette` để kim loại 0: cảnh không có môi trường phản chiếu nên kim loại sẽ gần như đen.
+- Khách sạn che quân hay tên ô thì phần trên sảnh (`FADE_FROM`) bị đục xen kẽ trong shader; thêm mẫu mới thì giữ sảnh cao khoảng 1,0.
 
 ### Công cụ AI
 | Loại | Tên | Ghi chú |
