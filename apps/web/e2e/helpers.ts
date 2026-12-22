@@ -29,8 +29,10 @@ export async function openTwoPlayers(browser: Browser): Promise<{ a: Page; b: Pa
   return { a, b }
 }
 
-/** Tung chọn người đi trước tới khi vào ván (hoà thì tung lại); trả trang đang tới lượt. */
+/** Từ phòng chờ: cả hai Sẵn sàng (CN-20), tung chọn người đi trước tới khi vào ván (hoà thì tung lại); trả trang đang tới lượt. */
 export async function chooseOrder(a: Page, b: Page): Promise<{ mover: Page; other: Page }> {
+  await a.getByTestId('ready').click()
+  await b.getByTestId('ready').click()
   await expect(a.getByTestId('phase')).toHaveText('Đang chọn người đi trước')
   await expect
     .poll(

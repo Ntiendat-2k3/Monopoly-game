@@ -13,7 +13,13 @@ html, body, #root { margin: 0; height: 100%; }
 .players { margin-bottom: 8px !important; }
 .players li { display: grid; grid-template-columns: 12px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px; font-size: 13px; }
 .players li.turn { outline: 1px solid #10F5FF; }
-.players .dot { width: 10px; height: 10px; border-radius: 2px; transform: rotate(45deg); }
+.players .empty { opacity: .45; }
+.players .ready { color: #10F5FF; }
+.players .waiting { opacity: .7; }
+.panel .characters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.panel .characters button { display: flex; align-items: center; gap: 8px; }
+.panel .characters button[aria-pressed='true'] { outline: 2px solid #10F5FF; opacity: 1; }
+.panel .lobby p { margin-top: 8px; }
 .players .credits { font-variant-numeric: tabular-nums; opacity: .85; }
 .panel button.primary { background: #10F5FF; color: #101326; font-weight: 700; text-align: center; border: 0; }
 .panel button:disabled { opacity: .45; cursor: default; }
