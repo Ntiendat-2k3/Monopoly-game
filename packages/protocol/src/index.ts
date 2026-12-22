@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 13
+export const PROTOCOL_VERSION = 14
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -171,6 +171,32 @@ export type PauseSnapshot = { reason: '' | 'absent' | 'saved'; auctionLeft: numb
 /** Phiếu đang mở (CN-12); `id` rỗng là không có. `target` là ghế được đề nghị cho rời ván. */
 export type VoteSnapshot = { id: string; kind: '' | 'pause' | 'remove'; by: string; target: string; agreed: string[] }
 
+/** Vì sao có dòng nhật ký (CN-15). `transfer`, `triple-double`: quân bị đưa vào ô 09, 0 CR. */
+export type LogReason =
+  | 'salary'
+  | 'buy'
+  | 'auction'
+  | 'rent'
+  | 'fee'
+  | 'card'
+  | 'signal'
+  | 'build'
+  | 'sell'
+  | 'mortgage'
+  | 'unmortgage'
+  | 'trade'
+  | 'bankrupt'
+  | 'surrender'
+  | 'removed'
+  | 'transfer'
+  | 'triple-double'
+
+/**
+ * Một khoản tiền từ `from` sang `to` (CN-15, BR-08); rỗng là ngân hàng. `tile` -1 là không gắn ô.
+ * `seq` tăng dần trong ván.
+ */
+export type LogEntry = { seq: number; from: string; to: string; amount: number; reason: LogReason; tile: number }
+
 /** Đề nghị giao dịch đang chờ (CN-09); `id` rỗng là không có. `deadline` là mốc ms của máy chủ. */
 export type TradeSnapshot = {
   id: string
@@ -248,6 +274,8 @@ export type GameSnapshot = {
   lastTrade: LastTradeSnapshot
   pause: PauseSnapshot
   vote: VoteSnapshot
+  /** Nhật ký, dòng mới nhất ở cuối, tối đa 100 dòng (CN-15) */
+  log: LogEntry[]
   /** sessionId người thắng khi phase là 'ended'; rỗng là chưa có. */
   winner: string
   players: Record<string, PlayerSnapshot>

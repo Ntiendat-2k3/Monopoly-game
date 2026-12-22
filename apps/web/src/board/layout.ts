@@ -25,6 +25,14 @@ export const DISTRICT_COLOR: Record<DistrictId, string> = {
   'thuong-tang': '#E3EFF9',
 }
 
+export const DISTRICT_NAME: Record<DistrictId, string> = {
+  'cho-tin-hieu': 'Chợ tín hiệu',
+  'pho-bi-danh': 'Phố bí danh',
+  'ben-cap': 'Bến cáp',
+  'khu-chuyen-tiep': 'Khu chuyển tiếp',
+  'thuong-tang': 'Thượng tầng',
+}
+
 /** 4 khe nhà nằm trên dải phía trong ô (mục 7 ChuanBi-CongNghe.md). */
 export const HOUSE_SLOT_WIDTH = 0.22
 export const STRIP_OFFSET = 0.3
