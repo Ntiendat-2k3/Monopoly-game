@@ -70,13 +70,13 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi ch
 **Interfaces:**
 - Tạo ra: `type JoinDecision = { kind: 'new' } | { kind: 'seat'; seat: string } | { kind: 'reject'; reason: 'no-seat' | 'seat-taken' | 'room-full' }`; `decideJoin(input: { phase: 'order' | 'playing' | 'ended'; accounts: ReadonlyMap<string, string>; connected: ReadonlySet<string>; seatCount: number; uid: string }): JoinDecision`; `MAX_SEATS = 4`. Thứ tự xét: tài khoản đã có ghế → ghế đang kết nối thì `seat-taken`, không thì `{ seat }`; chưa có ghế → `phase` ≠ `order` thì `no-seat`, `seatCount >= 4` thì `room-full`, còn lại `new`.
 
-- [ ] **Bước 1: Viết code.** `seats.ts` theo Interfaces.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Viết test luồng chính.** AC-02: phòng `order` rỗng → `u-kinh` `new`; có ghế Kính → `u-muc` `new`; `u-kinh` khi ghế Kính đang kết nối → `seat-taken`; 4 ghế → tài khoản thứ năm `room-full`. AC-03: `playing`, `s1`→`u-kinh` mất kết nối, `s2`→`u-muc` đang kết nối → `u-kinh` `{ seat: 's1' }`, `u-tom` `no-seat`, `u-muc` `seat-taken`; không ca nào `new`.
-- [ ] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm --filter @benden/server test`. Mong đợi: PASS.
-- [ ] **Bước 5: Commit.** `CN-11 P1.2: luật nhận ghế theo tài khoản`, thân `Phủ: AC-02, AC-03`.
+- [x] **Bước 1: Viết code.** `seats.ts` theo Interfaces.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Viết test luồng chính.** AC-02: phòng `order` rỗng → `u-kinh` `new`; có ghế Kính → `u-muc` `new`; `u-kinh` khi ghế Kính đang kết nối → `seat-taken`; 4 ghế → tài khoản thứ năm `room-full`. AC-03: `playing`, `s1`→`u-kinh` mất kết nối, `s2`→`u-muc` đang kết nối → `u-kinh` `{ seat: 's1' }`, `u-tom` `no-seat`, `u-muc` `seat-taken`; không ca nào `new`.
+- [x] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm --filter @benden/server test`. Mong đợi: PASS.
+- [x] **Bước 5: Commit.** `CN-11 P1.2: luật nhận ghế theo tài khoản`, thân `Phủ: AC-02, AC-03`.
 
-- [ ] **Cuối phase:** `pnpm typecheck`, `pnpm build`.
+- [x] **Cuối phase:** `pnpm typecheck`, `pnpm build`.
 
 ## Phase 2 · Phòng nhận ghế theo tài khoản
 
