@@ -220,3 +220,4 @@ Phạm vi ảnh hưởng
 ## 9. Lịch sử thay đổi
 - 22-12-2026: Tạo spec. Người dùng chốt 4 quyết định ở mục 7 (Docker cục bộ, ảnh chụp mỗi lệnh, đếm lại đủ giờ, lấy ghế theo tên).
 - 22-12-2026: Pass AC-01 → 08, 11 → 15, 18 (test Unit, chạy thử 2 client với PostgreSQL Docker: tắt bật máy chủ, tắt PostgreSQL giữa ván; kiểm tay AC-05 trên hai trang Edge). Chưa thấy khi chạy: AC-09 (khôi phục khi có đề nghị giao dịch chờ), AC-10 (hẹn giờ chốt rồi lưu), AC-16 (phòng đang chọn thứ tự không khôi phục), AC-17 (ván kết thúc không khôi phục; phần đọc có AC-04). Bản lưu thêm `seatOrder` vì PostgreSQL `jsonb` không giữ thứ tự khoá.
+- 22-12-2026: CN-11 thay BR-CN10-06: ván khôi phục nhận ghế theo tài khoản Supabase (BR-CN11-05), `SaveData` lên bản 2. AC-11, AC-12 của CN-10 còn đúng ở chế độ thử (tài khoản `dev:<tên>`).
