@@ -113,7 +113,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-12 | Rớt mạng, chuyển thiết bị, Lưu và tạm dừng | YC-23, YC-24, YC-47 | CN-10, CN-11, CN-03, CN-08, CN-09 | B | chuc-nang/CN-12-rot-mang-chuyen-thiet-bi-luu-va-tam-dung/spec.md |
 | CN-13 | Bot thay tạm | YC-25 | CN-12 | Chờ | |
 | CN-14 | Chọn nhân vật và chân dung 2D | YC-28, YC-29, YC-44, YC-45 | CN-03, CN-20 | C | |
-| CN-15 | Thông tin ô, nhật ký tiền, bố cục điện thoại và PC | YC-30, YC-31, YC-32 | CN-04 | C | |
+| CN-15 | Thông tin ô, nhật ký tiền, bố cục điện thoại và PC | YC-30, YC-31, YC-32 | CN-04, CN-05, CN-08, CN-10, CN-20 | C | chuc-nang/CN-15-thong-tin-o-nhat-ky-tien-bo-cuc-dien-thoai-va-pc/spec.md |
 | CN-16 | Công trình 3D theo khu | YC-13, YC-33 | CN-01 | C | |
 | CN-17 | Hiệu năng, tải dần và chỉ số trên thiết bị thật | YC-34, YC-35, YC-41, YC-42, YC-43 | CN-14, CN-15, CN-16, CN-18, CN-19, CN-21 | D | |
 | CN-18 | Mô hình phà, ô sự kiện, ô đặc biệt và bến cảng | YC-36 | CN-16 | C | |
@@ -201,6 +201,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 22-12-2026: Lập spec CN-21. Trả lời Q-17: A (Vercel, Railway, Railway Postgres). Thêm CN-10, CN-11 vào cột Phụ thuộc của CN-21.
 - 22-12-2026: Lập spec CN-20. Trả lời Q-16: B (mọi người Sẵn sàng thì tự bắt đầu), nên không có vai chủ phòng; Q-12 cần tính lại ai bật bot. Thêm CN-08, CN-10 vào cột Phụ thuộc của CN-20.
 - 22-12-2026: Lập spec CN-12. Trả lời Q-11: A, Q-15: A; DY-03 thêm YC-47, sửa BR-06. Thêm CN-03, CN-08, CN-09 vào cột Phụ thuộc của CN-12.
+- 22-12-2026: Lập spec CN-15. Thêm CN-05, CN-08, CN-10, CN-20 vào cột Phụ thuộc của CN-15.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
