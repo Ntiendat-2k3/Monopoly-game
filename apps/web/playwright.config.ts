@@ -7,7 +7,7 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
-  // Máy chủ ghép mọi người vào phòng đang mở: chạy song song thì người của hai test vào chung một phòng.
+  // Các test dùng chung tài khoản thử (dev:Kinh, dev:Muc): chạy song song thì nút Chơi tiếp lẫn ván của test khác.
   workers: 1,
   use: {
     baseURL: 'http://localhost:5173',

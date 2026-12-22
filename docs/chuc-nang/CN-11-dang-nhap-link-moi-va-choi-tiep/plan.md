@@ -175,12 +175,12 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi ch
 **Interfaces:**
 - Dùng: `openTwoPlayers`, `chooseOrder` (helpers).
 
-- [ ] **Bước 1: Sửa helpers và test cũ.** Theo Files.
-- [ ] **Bước 2: Viết test luồng chính.** AC-04: trang A `/?name=Kinh` bấm `create-room`; `expect(a).toHaveURL(/\?room=[^&]+/)`; `invite-link` chứa `/?room=<mã>` trùng mã trong URL; trang B mở link đó `&name=Muc`; cả hai có 2 dòng `player`, A thấy "Kinh (bạn)", B thấy "Muc (bạn)". AC-05: sau `chooseOrder`, ghi lại chữ các dòng `player`; đóng context của A; trang mới `/?name=Kinh`: `continue` hiện chữ "Chơi tiếp" và đứng trên `create-room` (so `boundingBox().y`); bấm → "Kinh (bạn)", 2 dòng `player`, chữ các dòng `player` (bỏ dấu "(bạn)") như trước khi đóng.
-- [ ] **Bước 3: Chạy, thấy pass.** Lệnh: `pnpm --filter @benden/web e2e`. Mong đợi: 6 test PASS (4 cũ + 2 mới).
-- [ ] **Bước 4: Commit.** `CN-11 P3.3: e2e link mời và Chơi tiếp`, thân `Phủ: AC-04, AC-05`.
+- [x] **Bước 1: Sửa helpers và test cũ.** Theo Files.
+- [x] **Bước 2: Viết test luồng chính.** AC-04: trang A `/?name=Kinh` bấm `create-room`; `expect(a).toHaveURL(/\?room=[^&]+/)`; `invite-link` chứa `/?room=<mã>` trùng mã trong URL; trang B mở link đó `&name=Muc`; cả hai có 2 dòng `player`, A thấy "Kinh (bạn)", B thấy "Muc (bạn)". AC-05: sau `chooseOrder`, ghi lại chữ các dòng `player`; đóng context của A; trang mới `/?name=Kinh`: `continue` hiện chữ "Chơi tiếp" và đứng trên `create-room` (so `boundingBox().y`); bấm → "Kinh (bạn)", 2 dòng `player`, chữ các dòng `player` (bỏ dấu "(bạn)") như trước khi đóng.
+- [x] **Bước 3: Chạy, thấy pass.** Lệnh: `pnpm --filter @benden/web e2e`. Mong đợi: 6 test PASS (4 cũ + 2 mới).
+- [x] **Bước 4: Commit.** `CN-11 P3.3: e2e link mời và Chơi tiếp`, thân `Phủ: AC-04, AC-05`.
 
-- [ ] **Cuối phase:** `pnpm typecheck`, `pnpm build`.
+- [x] **Cuối phase:** `pnpm typecheck`, `pnpm build`.
 
 ## Phase 4 · Kiểm tay với Supabase thật, tài liệu
 

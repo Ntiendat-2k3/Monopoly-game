@@ -8,13 +8,21 @@ export async function clickIfEnabled(button: Locator) {
   await button.click({ timeout: 1_000 }).catch(() => {})
 }
 
-/** Hai trang Kinh và Muc cùng phòng, đã kết nối, thấy đủ 2 người. */
+/** Tạo phòng mới ở chế độ thử (tài khoản theo `?name=`); trả link mời. */
+export async function createRoom(page: Page, name: string): Promise<string> {
+  await page.goto(`/?name=${name}`)
+  await page.getByTestId('create-room').click()
+  await expect(page.getByTestId('status')).toHaveText('Đã kết nối')
+  await expect(page.getByTestId('invite-link')).toContainText('/?room=')
+  return (await page.getByTestId('invite-link').textContent())!
+}
+
+/** Hai trang Kinh và Muc cùng phòng (Muc vào bằng link mời), đã kết nối, thấy đủ 2 người. */
 export async function openTwoPlayers(browser: Browser): Promise<{ a: Page; b: Page }> {
   const a = await (await browser.newContext()).newPage()
   const b = await (await browser.newContext()).newPage()
-  await a.goto('/?name=Kinh')
-  await expect(a.getByTestId('status')).toHaveText('Đã kết nối')
-  await b.goto('/?name=Muc')
+  const invite = await createRoom(a, 'Kinh')
+  await b.goto(`${invite}&name=Muc`)
   await expect(b.getByTestId('status')).toHaveText('Đã kết nối')
   await expect(a.getByTestId('player')).toHaveCount(2)
   await expect(b.getByTestId('player')).toHaveCount(2)
