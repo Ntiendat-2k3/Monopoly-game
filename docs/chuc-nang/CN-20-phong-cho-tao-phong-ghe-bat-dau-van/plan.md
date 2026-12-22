@@ -45,10 +45,10 @@ Chế độ Demo: các mục dưới có AC `Không (Demo)`; kiểm bằng lần
 **Interfaces:**
 - Tạo ra: `CharacterId`, `CHARACTERS: readonly { id: CharacterId; name: string }[]`, `MIN_PLAYERS = 2`, `firstFree(taken: Iterable<string>): CharacterId | null`, `checkPick(input: { character: string; taken: Iterable<string>; ready: boolean }): PickResult` (thứ tự kiểm: `bad-character`, `already-ready`, `character-taken`), `canStart(seats: readonly { ready: boolean; connected: boolean }[]): boolean`.
 
-- [ ] **Bước 1: Viết code** theo Interfaces.
-- [ ] **Bước 2: Viết test** AC-01, AC-02 với giá trị ở cột Then.
-- [ ] **Bước 3: Chạy.** `pnpm --filter @benden/rules exec vitest run src/lobby.test.ts` → PASS.
-- [ ] **Bước 4: Commit.** `CN-20 P1.1: luật phòng chờ`, thân `Phủ: AC-01, AC-02`.
+- [x] **Bước 1: Viết code** theo Interfaces.
+- [x] **Bước 2: Viết test** AC-01, AC-02 với giá trị ở cột Then.
+- [x] **Bước 3: Chạy.** `pnpm --filter @benden/rules exec vitest run src/lobby.test.ts` → PASS.
+- [x] **Bước 4: Commit.** `CN-20 P1.1: luật phòng chờ`, thân `Phủ: AC-01, AC-02`.
 
 ## Phase 2 · Máy chủ
 
