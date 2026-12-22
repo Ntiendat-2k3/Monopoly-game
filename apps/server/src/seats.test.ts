@@ -47,4 +47,6 @@ describe('CN-11 nhận ghế', () => {
     ])
     expect(results.some((r) => r.kind === 'new')).toBe(false)
   })
+
+  it.todo('CN-20/AC-04: chỉ phòng chờ nhận người mới')
 })
