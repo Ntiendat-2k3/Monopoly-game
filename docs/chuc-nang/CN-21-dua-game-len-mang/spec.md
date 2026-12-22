@@ -37,16 +37,16 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | `NODE_ENV=production` | `checkProductionEnv(env)` với env thiếu `SUPABASE_URL`, hoặc thiếu `DATABASE_URL` | Ném lỗi nêu đúng tên biến thiếu: "Thiếu SUPABASE_URL khi chạy thật" / "Thiếu DATABASE_URL khi chạy thật". Đủ cả hai, hoặc `NODE_ENV` khác `production`: không ném | YC-40, BR-CN11-06 | Unit | |
-| AC-02 | Chính | Máy chủ đang chạy | Gọi `GET /health` | HTTP 200, thân `{ "ok": true, "protocolVersion": 11 }` | YC-40 | Unit | |
+| AC-01 | Chính | `NODE_ENV=production` | `checkProductionEnv(env)` với env thiếu `SUPABASE_URL`, hoặc thiếu `DATABASE_URL` | Ném lỗi nêu đúng tên biến thiếu: "Thiếu SUPABASE_URL khi chạy thật" / "Thiếu DATABASE_URL khi chạy thật". Đủ cả hai, hoặc `NODE_ENV` khác `production`: không ném | YC-40, BR-CN11-06 | Unit | Pass (22-12-2026) |
+| AC-02 | Chính | Máy chủ đang chạy | Gọi `GET /health` | HTTP 200, thân `{ "ok": true, "protocolVersion": 11 }` | YC-40 | Unit | Pass (22-12-2026) |
 | AC-03 | Chính | Bản thật đã triển khai, hai thiết bị ở hai mạng khác nhau | Kính mở link Vercel, đăng nhập Google, tạo phòng, gửi link mời; Mực mở link, đăng nhập bằng link email | Cả hai vào đúng phòng (`?room=<mã>` giữ qua đăng nhập), thấy 2 người, chọn thứ tự và đi một lượt; kết nối là `wss://<máy chủ>.up.railway.app`, trang là `https://` | YC-40, YC-26 | Tay | |
 | AC-04 | Chính | Ván AC-03 đang chơi | Merge một commit vào `main` | Vercel và Railway tự triển khai bản mới; máy chủ log "Khôi phục ván <mã>"; hai trang nối lại (hoặc tải lại) và chơi tiếp đúng ghế, tiền, ô như trước | YC-40, YC-22 | Tay | |
 | AC-05 | Ngoại lệ | Railway chưa đặt `SUPABASE_URL` hay `DATABASE_URL` | Máy chủ khởi động ở `NODE_ENV=production` | Tiến trình thoát với lỗi của AC-01; Railway giữ bản đang chạy vì `GET /health` của bản mới không lên | BR-CN11-06 | Không (Demo) | |
-| AC-06 | Ngoại lệ | Build web ở chế độ production | Thiếu `VITE_SERVER_URL` | Build dừng với lỗi "Thiếu VITE_SERVER_URL khi build bản thật"; không có bản web trỏ về `localhost` | [Suy luận] | Không (Demo) | |
+| AC-06 | Ngoại lệ | Build web ở chế độ production | Thiếu `VITE_SERVER_URL` | Build dừng với lỗi "Thiếu VITE_SERVER_URL khi build bản thật"; không có bản web trỏ về `localhost` | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
 | AC-07 | Trạng thái | Bản thật, máy chủ Railway đang khởi động lại | Trang đang mở | Dòng `status` "Mất mạng, đang nối lại…", rồi "Đã kết nối" khi máy chủ lên lại; không mất ghế | YC-40, YC-23 | Không (Demo) | |
-| AC-08 | Trạng thái | GLB đã build | Tải trang bản thật | URL GLB có mã băm nội dung (`/assets/NhaPho-<băm>.glb`), header `Cache-Control` có `immutable`; đổi file GLB thì mã băm đổi | YC-40 | Không (Demo) | |
-| AC-09 | Quyền | Bản thật | Đọc bản build web và repo | Chỉ có khoá publishable của Supabase trong JS; không có `DATABASE_URL`, khoá service role hay khoá bí mật nào trong repo hay bundle | BR-07, [Suy luận] | Không (Demo) | |
-| AC-10 | Quyền | Bản thật | Trang mở bằng địa chỉ Vercel gọi `GET /games/mine` với token | HTTP 200 kèm `Access-Control-Allow-Origin`; không có token thì 401 `auth-failed` | YC-26 | Không (Demo) | |
+| AC-08 | Trạng thái | GLB đã build | Tải trang bản thật | URL GLB có mã băm nội dung (`/assets/NhaPho-<băm>.glb`), header `Cache-Control` có `immutable`; đổi file GLB thì mã băm đổi | YC-40 | Không (Demo) | Pass (22-12-2026) |
+| AC-09 | Quyền | Bản thật | Đọc bản build web và repo | Chỉ có khoá publishable của Supabase trong JS; không có `DATABASE_URL`, khoá service role hay khoá bí mật nào trong repo hay bundle | BR-07, [Suy luận] | Không (Demo) | Pass (22-12-2026) |
+| AC-10 | Quyền | Bản thật | Trang mở bằng địa chỉ Vercel gọi `GET /games/mine` với token | HTTP 200 kèm `Access-Control-Allow-Origin`; không có token thì 401 `auth-failed` | YC-26 | Không (Demo) | Pass (22-12-2026) |
 | AC-11 | Trạng thái | Bản thật | Mở link mời khi chưa đăng nhập trên thiết bị mới | Màn đăng nhập; sau Google hay link email quay về `https://<tên>.vercel.app/?room=<mã>`, không về `localhost` | YC-26 | Không (Demo) | |
 | AC-12 | Ngoại lệ | Bản thật | Mở trang trong lúc máy chủ không chạy | Màn đầu vẫn hiện; tạo phòng hay mở link mời thì `status` "Không kết nối được máy chủ" | [Suy luận] | Không (Demo) | |
 
@@ -163,3 +163,4 @@ Phạm vi ảnh hưởng
 
 ## 9. Lịch sử thay đổi
 - 22-12-2026: Tạo spec. Người dùng chốt 4 quyết định ở mục 7 (Q-17 phương án A: Vercel và Railway; Railway Postgres; bắt buộc Supabase; tự triển khai khi `main` đổi).
+- 22-12-2026: Pass AC-01, 02 (Unit; `/health` của bản thật trả đúng), 06 (build thiếu biến thì dừng), 08, 09 (GLB có mã băm và `immutable`; bundle không có bí mật), 10 (log Railway: `/games/mine` 200 khi có token, 401 khi không). Đăng nhập Google trên bản thật quay về đúng địa chỉ Vercel. Chưa kiểm: AC-03, AC-04 (cần hai thiết bị); AC-05 (tiến trình thoát đúng lỗi khi chạy ở máy, chưa thử trên Railway); AC-07, AC-11 (chưa thử với `?room=`), AC-12.
