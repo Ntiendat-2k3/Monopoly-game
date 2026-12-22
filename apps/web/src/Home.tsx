@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { MY_GAMES_PATH, type JoinError, type MyGamesResponse } from '@benden/protocol'
 import { AUTH_DEV, getToken, saveDisplayName, sendEmailLink, signInWithGoogle, signOut, urlName, type SessionUser } from './net/auth'
 import { SERVER_URL } from './net/useGame'
+import { METER_ON } from './perf'
 
-/** Địa chỉ trang với tham số mới; chế độ thử giữ `?name=` để vẫn là tài khoản đó. */
+/** Địa chỉ trang với tham số mới; chế độ thử giữ `?name=` để vẫn là tài khoản đó, đang đo thì giữ `?do=1`. */
 export function pageUrl(params: { room?: string; create?: boolean }): string {
   const q = new URLSearchParams()
   if (params.room) q.set('room', params.room)
   if (params.create) q.set('create', '1')
+  if (METER_ON) q.set('do', '1')
   const name = urlName()
   if (AUTH_DEV && name) q.set('name', name)
   const s = q.toString()

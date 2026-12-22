@@ -1,6 +1,6 @@
 # Cấu trúc code: Bến Đèn 3D · Cypherpunk
 
-> Cập nhật: 23-12-2026 (CN-14). Ai thêm module thì sửa file này trong cùng nhánh.
+> Cập nhật: 23-12-2026 (CN-17). Ai thêm module thì sửa file này trong cùng nhánh.
 
 <!--
 `/qt-code-md` viết lại phần ngoài khối tay khi làm mới.
@@ -14,7 +14,9 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 ├── apps/
 │   ├── web/                       @benden/web: Vite, React 19, R3F 9, three r187
 │   │   ├── src/App.tsx            chọn màn (đăng nhập, màn đầu, bàn), bố cục trang, bảng người chơi, nút tung, bảng mua, khung đấu giá, danh sách "Xem thử nhà"
-│   │   ├── src/board/             cảnh 3D: layout.ts (toạ độ ô, nhãn, quân, màu khu, khe nhà), placement.ts (cấp lô → chỗ đứng công trình), Buildings.tsx (nhà, khách sạn vẽ gộp, hiệu ứng), Scenery.tsx (mô hình ô, bến cảng), fade.ts (làm mờ khi che quân), Fallback.tsx (khối thay khi tải lỗi), Board.tsx (ô, dải màu, viền chọn), Labels.tsx (nhãn ô HTML), View.tsx (góc nhìn, vừa khung), Tokens.tsx (quân cờ, đi từng ô), Dice.tsx (xúc xắc), motion.ts (so hai trạng thái ra lần tung, đường đi, tiếng cần phát), Owners.tsx (vạch và huy hiệu chủ lô)
+│   │   ├── src/BoardFrame.tsx     nạp gói 3D (`board/Scene.tsx`), thông báo ở chỗ bàn, dựng lại khi mất ngữ cảnh WebGL
+│   │   ├── src/perf.ts            số đo tải và khung hình; MeterPanel.tsx là bảng đo, hiện khi mở `?do=1`
+│   │   ├── src/board/             cảnh 3D: Scene.tsx (Canvas, gốc của gói 3D), Meter.tsx (đếm khung), pose.ts (chỗ đứng khi đi, hướng xúc xắc), layout.ts (toạ độ ô, nhãn, quân, màu khu, khe nhà), placement.ts (cấp lô → chỗ đứng công trình), Buildings.tsx (nhà, khách sạn vẽ gộp, hiệu ứng), Scenery.tsx (mô hình ô, bến cảng), fade.ts (làm mờ khi che quân), Fallback.tsx (khối thay khi tải lỗi), Board.tsx (ô, dải màu, viền chọn), Labels.tsx (nhãn ô HTML), LabelTracker.tsx (đặt nhãn theo góc nhìn), View.tsx (góc nhìn, vừa khung), Tokens.tsx (quân cờ, đi từng ô), Dice.tsx (xúc xắc), motion.ts (so hai trạng thái ra lần tung, đường đi, tiếng cần phát), Owners.tsx (vạch và huy hiệu chủ lô)
 │   │   ├── src/Home.tsx           màn đăng nhập, màn đầu (Chơi tiếp, Tạo phòng mới), chữ lỗi vào phòng
 │   │   ├── src/TilePanel.tsx      thông tin ô đang chọn, danh sách chọn ô
 │   │   ├── src/LogPanel.tsx       nhật ký tiền
@@ -38,6 +40,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 │       ├── src/GameRoom.ts        xử lý lệnh, hàng đợi lệnh, ghi rồi mới phát, giữ ghế, khôi phục ván
 │       ├── src/state.ts           state schema Colyseus, `newGameState()`
 │       ├── src/save.ts            bản lưu cả ván (`encodeSave`, `decodeSave`, `applySnapshot`)
+│       ├── src/economy.ts         chỉ số kinh tế của ván (`trackEconomy`), nằm trong bản lưu
 │       ├── src/store.ts           lưu PostgreSQL (`PgStore`) hoặc không lưu (`MemoryStore`)
 │       └── src/schema.sql         bảng `games`, `commands`
 ├── packages/
@@ -90,6 +93,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `apps/server/src/save.ts`, `store.ts`, `schema.sql` | CN-10 | Bản lưu cả ván, kho PostgreSQL, bảng `games`, `commands` |
 | `apps/web/src/App.tsx` | CN-01, CN-02, CN-03, CN-04, CN-11, CN-16 | Danh sách "Xem thử nhà" là công cụ thử của CN-16, chỉ đổi trên máy mình |
 | `apps/server/src/env.ts`, `railway.json`, `vercel.json` | CN-21 | Kiểm biến bản thật, cấu hình triển khai |
+| `apps/web/src/BoardFrame.tsx`, `perf.ts`, `MeterPanel.tsx`, `board/Scene.tsx`, `board/Meter.tsx`, `apps/server/src/economy.ts` | CN-17 | File ngoài `board/` không import three, kể cả gián tiếp, để màn đầu nhẹ |
 | `apps/web/src/sound.ts` | CN-19 | Thêm tiếng mới: thêm vào `Sound` ở `motion.ts`, rồi vào `schedule` |
 | `apps/web/src/Portrait.tsx`, `face.ts`, `moods.ts` | CN-14 | Việc mới cần nét mặt: thêm vào `PAYER_MOOD` ở `moods.ts`. Tài nguyên mới: ghi vào `docs/tai-nguyen.md` |
 | `apps/web/src/board/` | CN-01, CN-03, CN-14, CN-16, CN-18, CN-19 | Khe nhà và GLB công trình thuộc CN-16; `Scenery.tsx` thuộc CN-18; `Owners.tsx` thuộc CN-03 và CN-14 |
@@ -150,7 +154,7 @@ Sửa một thứ ở đây thì nhiều module bị ảnh hưởng: việc ch�
 | `tilePlacement` | `apps/web/src/board/layout.ts` | `Board.tsx`, `Tokens.tsx`, `Owners.tsx` |
 | Quy ước mô hình (đế, gốc, trục, 3 vật liệu) | `art/`, `apps/web/src/assets/models/` | contract: `art/source/modelkit.py` xuất, `Buildings.tsx` và `Scenery.tsx` nạp, `placement.ts` thu theo hệ số |
 | `data-testid` | `apps/web/src/App.tsx` | contract: e2e đọc |
-| `SaveData`, bảng `games`, `commands` | `apps/server/src/save.ts`, `schema.sql` | contract: ván đã lưu; đổi cấu trúc thì tăng `SAVE_VERSION`; bản cũ đọc được hay không do `readableSave` (hiện nhận 3, 4 và 5) |
+| `SaveData`, bảng `games`, `commands` | `apps/server/src/save.ts`, `schema.sql` | contract: ván đã lưu; đổi cấu trúc thì tăng `SAVE_VERSION`; bản cũ đọc được hay không do `readableSave` (hiện nhận 3 đến 6) |
 
 Lập bằng graphify 0.9.130 (God Nodes trong code: `GameRoom`) cộng Grep nơi import.
 
@@ -166,6 +170,8 @@ Lập bằng graphify 0.9.130 (God Nodes trong code: `GameRoom`) cộng Grep nơ
 | Test luật | `pnpm test` (Vitest); một file: `pnpm --filter @benden/rules exec vitest run src/<file>.test.ts` |
 | E2E | `pnpm e2e` (Playwright, tự bật server và web; chạy tuần tự vì mọi người vào chung phòng đang mở) |
 | Build | `pnpm build` |
+| Đo hiệu năng trên máy thật | Mở `/?do=1` (cửa sổ ẩn danh để không dùng bộ nhớ đệm), tạo phòng, bấm Đo 10 giây hoặc Đo 30 phút, bấm Chép số đo |
+| Xem chỉ số kinh tế | `select id, phase, data->'economy' from games where save_version >= 6 order by updated_at desc limit 20` trong PostgreSQL |
 | Soát AC | `node scripts/quy-trinh/soat-ac.mjs [--plan \| --ma-tran] [CN-xx]` |
 | Đồ thị code | `graphify update .` (không commit `graphify-out/`) |
 

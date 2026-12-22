@@ -1,6 +1,4 @@
-import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { Canvas, useThree } from '@react-three/fiber'
-import { OrthographicCamera } from '@react-three/drei'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import {
   BOARD,
   CARD_NAMES,
@@ -24,15 +22,13 @@ import {
   type BuildReason,
 } from '@benden/rules'
 import type { GameSnapshot, TradeSideCommand } from '@benden/protocol'
-import { Vector3 } from 'three'
-import { Board } from './board/Board'
-import { Dice, type Playing } from './board/Dice'
+import { BoardFrame, loadScene } from './BoardFrame'
+import type { Playing } from './board/Dice'
 import { compare, cues } from './board/motion'
 import type { Levels } from './board/placement'
-import { Tokens } from './board/Tokens'
-import { Owners } from './board/Owners'
-import { View } from './board/View'
-import { LabelLayer, LabelTracker } from './board/Labels'
+import { LabelLayer } from './board/Labels'
+import { MeterPanel, type Measuring } from './MeterPanel'
+import { METER_ON, markInteractive } from './perf'
 import { LogPanel } from './LogPanel'
 import { TilePanel } from './TilePanel'
 import { useReduceMotion, useSound } from './settings'
@@ -47,6 +43,8 @@ import { Home, JOIN_ERROR_TEXT, Login, logout, pageUrl } from './Home'
 
 /** Bàn mẫu để soi bố cục nhà (chỉ ở trình duyệt, chưa đi qua server). */
 const DEMO_LEVELS: Levels = { 1: 1, 2: 2, 4: 3, 5: 4, 7: HOTEL_LEVEL, 21: 2, 23: HOTEL_LEVEL }
+/** Bàn đầy để đo hiệu năng (`?do=1`): mỗi khu hai lô bốn nhà, một khách sạn. */
+const FULL_LEVELS: Levels = Object.fromEntries(BOARD.filter((t) => t.kind === 'lot').map((t, i) => [t.id, i % 3 === 2 ? HOTEL_LEVEL : 4]))
 
 /** Dưới mức phóng này tên ô đè nhau, nhãn chỉ còn số (AC-15). */
 const COMPACT_ZOOM = 70
@@ -90,6 +88,12 @@ export default function App() {
   const session = useSession()
   const [target, setTarget] = useState<GameTarget | null>(initialTarget)
   const [name, setName] = useState<string | null>(null)
+  const firstScreen = session.ready && (!session.user || !target)
+  useEffect(() => {
+    if (firstScreen) markInteractive()
+    // Màn đầu bấm được rồi mới tải ngầm phần 3D; vào thẳng phòng thì `BoardFrame` tải.
+    if (firstScreen) void loadScene().catch(() => {})
+  }, [firstScreen])
   if (!session.ready) return <div className="screen">Đang tải…</div>
   if (!session.user) return <Login />
   const shown = name ?? displayName(session.user)
@@ -105,13 +109,6 @@ export default function App() {
       />
     )
   return <Game target={target} name={shown} />
-}
-
-/** frameloop="demand": vẽ lại khi trạng thái ván đổi. */
-function Invalidate({ deps }: { deps: unknown }) {
-  const invalidate = useThree((s) => s.invalidate)
-  useEffect(() => invalidate(), [deps, invalidate])
-  return null
 }
 
 /** Diễn lại việc máy chủ vừa chốt (CN-19, CN-14): trả lần tung đang diễn trên bàn và phản ứng của chân dung, phát tiếng. */
@@ -132,7 +129,8 @@ function usePlayback(snapshot: GameSnapshot | null, reduced: boolean, sound: boo
     if (!snapshot) return
     const change = compare(prev, snapshot)
     if (change === 'same') return
-    if (change === 'missed' || !prev) {
+    // Tab đang ẩn thì không diễn: mở lại là thấy trạng thái mới nhất (CN-17/AC-09).
+    if (change === 'missed' || !prev || document.hidden) {
       playing.current = null
       stopReaction()
       return
@@ -803,11 +801,12 @@ function PlayersPanel({ snapshot, me, reaction, reduced }: { snapshot: GameSnaps
 
 /** Bàn của một phòng: vào theo `target`, hiện lỗi vào phòng và link mời (CN-11). */
 function Game({ target, name }: { target: GameTarget; name: string }) {
-  const [demoLevels, setDemoLevels] = useState<Levels>(DEMO_LEVELS)
+  const [demoLevels, setDemoLevels] = useState<Levels>(METER_ON ? FULL_LEVELS : DEMO_LEVELS)
   const [selected, setSelected] = useState<number | null>(null)
   const [tab, setTab] = useState<Tab>('play')
   const [fitKey, setFitKey] = useState(0)
   const [compact, setCompact] = useState(false)
+  const [measuring, setMeasuring] = useState<Measuring | null>(null)
   const [reduced, setReduced] = useReduceMotion()
   const [sound, setSound] = useSound()
   const labels = useRef<HTMLDivElement>(null)
@@ -849,9 +848,6 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
   const ownerBadge = Object.fromEntries(
     Object.entries(snapshot?.owners ?? {}).map(([tile, owner]) => [Number(tile), snapshot?.players[owner]?.character ?? '']),
   )
-  // Chỗ quân đang đứng do `Tokens` ghi mỗi khung vẽ, cả lúc đang đi.
-  const seatCount = Object.keys(snapshot?.players ?? {}).length
-  const tokens = useMemo(() => Array.from({ length: seatCount }, () => new Vector3()), [seatCount])
   // Chỉ tô ô bấm Xây được ngay lúc này (YC-30); máy chủ vẫn kiểm lại.
   const buildable =
     snapshot && sessionId && myTurn && online && !tradePending && (snapshot.turnStep === 'roll' || snapshot.turnStep === 'end')
@@ -859,6 +855,17 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
           (t) => checkBuild(t.id, sessionId, mine?.credits ?? 0, snapshot.owners, snapshot.levels, snapshot.bank, snapshot.mortgaged).ok,
         ).map((t) => t.id)
       : []
+
+  /** Đo xong hay dừng thì đưa góc nhìn về như cũ: lúc đo bàn tự xoay. */
+  const measure = (next: Measuring | null) => {
+    setMeasuring(next)
+    if (!next) setFitKey((n) => n + 1)
+  }
+
+  const joined = !!snapshot
+  useEffect(() => {
+    if (joined) markInteractive()
+  }, [joined])
 
   // Mình mắc nợ: nút bán nhà, thế chấp nằm ở thẻ Tài sản, nên mở thẻ đó (BR-CN15-03).
   const inDebt = !!sessionId && snapshot?.debt.debtor === sessionId
@@ -914,29 +921,20 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
         </div>
       )}
       <div className="board">
-        <Canvas frameloop="demand" dpr={[1, 1.5]}>
-          <color attach="background" args={['#101326']} />
-          <OrthographicCamera makeDefault position={[8, 8, 8]} zoom={60} />
-          <ambientLight intensity={0.6} />
-          <directionalLight position={[5, 10, 4]} intensity={1.6} />
-          <Suspense fallback={null}>
-            <Board
-              levels={levels}
-              selected={selected}
-              buildable={buildable}
-              live={inGame}
-              tokens={tokens}
-              reduced={reduced}
-              onSelect={selectOnBoard}
-            />
-          </Suspense>
-          {snapshot && <Owners snapshot={snapshot} />}
-          {snapshot && <Tokens snapshot={snapshot} playing={playing3d} points={tokens} />}
-          {snapshot && <Dice values={snapshot.lastRoll} playing={playing3d} />}
-          <Invalidate deps={snapshot} />
-          <LabelTracker layer={labels} />
-          <View fitKey={fitKey} reduced={reduced} onZoom={onZoom} />
-        </Canvas>
+        <BoardFrame
+          levels={levels}
+          selected={selected}
+          buildable={buildable}
+          live={inGame}
+          reduced={reduced}
+          onSelect={selectOnBoard}
+          snapshot={snapshot}
+          playing={playing3d}
+          labels={labels}
+          fitKey={fitKey}
+          onZoom={onZoom}
+          measuring={measuring}
+        />
         <LabelLayer layer={labels} ownerBadge={ownerBadge} compact={compact} />
         <div className="board-tools">
           <button onClick={() => setFitKey((n) => n + 1)} data-testid="fit-board">
@@ -956,6 +954,7 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
             Âm thanh
           </button>
         </div>
+        {METER_ON && <MeterPanel measuring={measuring} onMeasure={measure} levels={levels} />}
       </div>
       <aside className="panel" data-tab={inGame ? tab : 'play'}>
         {inGame && (

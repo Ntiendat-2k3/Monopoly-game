@@ -4,6 +4,7 @@ import { decideJoin, type JoinDecision } from './seats'
 import { ArraySchema, MapSchema } from '@colyseus/schema'
 import { newPlayer, resetToLobby } from './lobby'
 import { newGameState, type PlayerState, type AfterDebt, type GameState } from './state'
+import { trackEconomy, type EconomyLog } from './economy'
 import { applySnapshot, encodeSave, type SaveData } from './save'
 import { addLog } from './log'
 import { MemoryStore, type GameStore } from './store'
@@ -215,6 +216,8 @@ export class GameRoom extends Room<{ state: GameState }> {
   private queue: Promise<void> = Promise.resolve()
   /** Bản lưu đã ghi thành công gần nhất; ghi lỗi thì ván quay về đây (BR-CN10-03). */
   private lastSaved: SaveData | null = null
+  /** Chỉ số kinh tế của ván đang chơi và các ván đã xong trong phòng (CN-17). */
+  private economy: EconomyLog = { current: null, finished: [] }
 
   /** Xác minh tài khoản; `index.ts` có thể thay (CN-11). */
   static verifier: Verifier = createVerifier(process.env)
@@ -312,11 +315,17 @@ export class GameRoom extends Room<{ state: GameState }> {
       return result
     }
     const save = this.snapshotSave()
+    save.economy = {
+      current: trackEconomy(this.economy.current, this.lastSaved?.state ?? null, save.state),
+      finished: this.economy.finished,
+    }
     let out: CommandResult = result
     try {
       const saved = await GameRoom.store.saveCommand(this.roomId, commandId, this.state.stateVersion, result, save)
-      if (saved.saved) this.lastSaved = save
-      else {
+      if (saved.saved) {
+        this.lastSaved = save
+        this.economy = save.economy
+      } else {
         this.rollback()
         out = { ...saved.result, duplicate: true }
       }
@@ -348,6 +357,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.afterDebt = save.afterDebt
     this.rollAgainAfterDecision = save.rollAgainAfterDecision
     this.accounts = new Map(Object.entries(save.accounts))
+    this.economy = save.economy ?? { current: null, finished: [] }
     this.autoDispose = this.state.phase === 'ended'
 
     if (fresh) {
@@ -551,6 +561,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.clearAbsentTimers()
     // Bản lưu là của ván cũ: giữ lại thì lần ghi lỗi đầu tiên đưa phòng về ván cũ.
     this.lastSaved = null
+    const { current, finished } = this.economy
+    this.economy = { current: null, finished: current ? [...finished, current] : finished }
     // Phòng khôi phục không tự huỷ; ở phòng chờ thì trống là đóng như phòng thường.
     this.autoDispose = true
   }

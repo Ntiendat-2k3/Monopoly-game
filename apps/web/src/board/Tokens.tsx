@@ -5,7 +5,7 @@ import type { GameSnapshot } from '@benden/protocol'
 import { characterStyle, type BadgeShape } from '../characters'
 import type { Playing } from './Dice'
 import { tokenPlacement } from './layout'
-import { placeMoving } from './motion'
+import { placeMoving } from './pose'
 
 /** Hình của quân theo huy hiệu nhân vật (CN-20). */
 function BadgeGeometry({ shape }: { shape: BadgeShape }) {
