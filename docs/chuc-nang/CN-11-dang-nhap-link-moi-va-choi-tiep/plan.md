@@ -54,11 +54,11 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi ch
 **Interfaces:**
 - Tạo ra: `class AuthError extends Error` (message `'auth-failed'`); `type Identity = { uid: string }`; `createVerifier(env: { SUPABASE_URL?: string }, jwks?: JWTVerifyGetKey): { dev: boolean; verify(token: string | undefined, name?: string): Promise<Identity> }`. `jwks` mặc định `createRemoteJWKSet(new URL('<url>/auth/v1/.well-known/jwks.json'))`; test truyền `createLocalJWKSet`. Chế độ thử: `verify(undefined, 'Kinh')` → `{ uid: 'dev:Kinh' }`, thiếu name → `AuthError`.
 
-- [ ] **Bước 1: Viết code.** `auth.ts` theo Interfaces; `jwtVerify(token, jwks, { issuer, audience: 'authenticated' })`, mọi lỗi đổi thành `AuthError`.
-- [ ] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
-- [ ] **Bước 3: Viết test luồng chính.** Thay todo AC-01: tạo cặp khoá ES256 bằng `generateKeyPair`, ký token `sub: 'u-kinh'`, `iss: 'https://thu.supabase.co/auth/v1'`, `aud: 'authenticated'`, hạn 1 giờ; `verify` trả `{ uid: 'u-kinh' }`. Các ca ném `AuthError` (message `auth-failed`): token hết hạn (`exp` đã qua), `iss` `https://khac.supabase.co/auth/v1`, ký bằng khoá khác, `undefined`. Thêm ca chế độ thử `createVerifier({})`: `verify(undefined, 'Kinh')` → `dev:Kinh`.
-- [ ] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm --filter @benden/server test`. Mong đợi: PASS.
-- [ ] **Bước 5: Commit.** `CN-11 P1.1: xác minh token Supabase, chế độ thử theo tên`, thân `Phủ: AC-01`.
+- [x] **Bước 1: Viết code.** `auth.ts` theo Interfaces; `jwtVerify(token, jwks, { issuer, audience: 'authenticated' })`, mọi lỗi đổi thành `AuthError`.
+- [x] **Bước 2: Typecheck.** Lệnh: `pnpm typecheck`. Mong đợi: không lỗi.
+- [x] **Bước 3: Viết test luồng chính.** Thay todo AC-01: tạo cặp khoá ES256 bằng `generateKeyPair`, ký token `sub: 'u-kinh'`, `iss: 'https://thu.supabase.co/auth/v1'`, `aud: 'authenticated'`, hạn 1 giờ; `verify` trả `{ uid: 'u-kinh' }`. Các ca ném `AuthError` (message `auth-failed`): token hết hạn (`exp` đã qua), `iss` `https://khac.supabase.co/auth/v1`, ký bằng khoá khác, `undefined`. Thêm ca chế độ thử `createVerifier({})`: `verify(undefined, 'Kinh')` → `dev:Kinh`.
+- [x] **Bước 4: Chạy, thấy pass.** Lệnh: `pnpm --filter @benden/server test`. Mong đợi: PASS.
+- [x] **Bước 5: Commit.** `CN-11 P1.1: xác minh token Supabase, chế độ thử theo tên`, thân `Phủ: AC-01`.
 
 ### Task P1.2: Luật nhận ghế `decideJoin`
 **Phủ:** AC-02, AC-03
