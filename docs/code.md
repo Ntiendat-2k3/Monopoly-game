@@ -1,6 +1,6 @@
 # Cấu trúc code: Bến Đèn 3D · Cypherpunk
 
-> Cập nhật: 22-12-2026 (CN-11). Ai thêm module thì sửa file này trong cùng nhánh.
+> Cập nhật: 22-12-2026 (CN-21). Ai thêm module thì sửa file này trong cùng nhánh.
 
 <!--
 `/qt-code-md` viết lại phần ngoài khối tay khi làm mới.
@@ -23,6 +23,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 │   │   └── playwright.config.ts   tự bật server và web, dùng Edge
 │   └── server/                    @benden/server: Colyseus 0.18
 │       ├── src/index.ts           tạo kho lưu, defineServer + listen, `GET /games/mine`, dựng lại ván chưa kết thúc
+│       ├── src/env.ts             kiểm biến khi chạy thật, thân của `GET /health`
 │       ├── src/auth.ts            xác minh token Supabase (`jose`), chế độ thử `dev:<tên>`
 │       ├── src/seats.ts           luật nhận ghế `decideJoin`
 │       ├── src/GameRoom.ts        xử lý lệnh, hàng đợi lệnh, ghi rồi mới phát, giữ ghế, khôi phục ván
@@ -49,6 +50,8 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 ├── .github/workflows/kiem-tra.yml CI: typecheck, test, build, soát AC (có PostgreSQL service)
 ├── docker-compose.yml             PostgreSQL 17 cho máy phát triển (`docker compose up -d db`)
 ├── .env.example                   `DATABASE_URL`
+├── railway.json                   máy chủ trên Railway: lệnh chạy, `/health`, file nào đổi thì triển khai lại
+├── vercel.json                    web trên Vercel: lệnh build, thư mục ra, cache `/assets/*`
 └── .mcp.json                      MCP dùng chung: blender, playwright
 ```
 
@@ -71,6 +74,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `apps/server/src/state.ts` | CN-01 … CN-10 | State schema Colyseus (tách khỏi `GameRoom.ts` ở CN-10) |
 | `apps/server/src/save.ts`, `store.ts`, `schema.sql` | CN-10 | Bản lưu cả ván, kho PostgreSQL, bảng `games`, `commands` |
 | `apps/web/src/App.tsx` | CN-01, CN-02, CN-03, CN-04, CN-11, CN-16 | Danh sách "Xem thử nhà" là công cụ thử của CN-16, chỉ đổi trên máy mình |
+| `apps/server/src/env.ts`, `railway.json`, `vercel.json` | CN-21 | Kiểm biến bản thật, cấu hình triển khai |
 | `apps/web/src/board/` | CN-01, CN-03, CN-16 | Khe nhà và GLB thuộc CN-16; `Owners.tsx` (CN-03) sẽ thay bằng huy hiệu ở CN-14 |
 | `apps/web/e2e/` | CN-01 → CN-06 | `helpers.ts` (mở hai trang, chọn thứ tự), `two-players.spec.ts`, `auction.spec.ts`, `rent.spec.ts` |
 | `art/`, `apps/web/src/assets/models/` | CN-16 | |
@@ -154,7 +158,8 @@ Lập bằng graphify 0.9.130 (God Nodes trong code: `GameRoom`) cộng Grep nơ
 | `DATABASE_URL` | trống (không lưu) | `apps/server`; test `store.test.ts` bỏ qua khi trống |
 | `SUPABASE_URL` | trống (chế độ thử) | `apps/server`; xác minh token bằng `<url>/auth/v1/.well-known/jwks.json` |
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | trống (chế độ thử) | `apps/web` |
-| `VITE_SERVER_URL` | `http://<hostname>:2567` | `apps/web` |
+| `VITE_SERVER_URL` | `http://<hostname>:2567` | `apps/web`; `pnpm build` bắt buộc có, thiếu thì dừng |
+| `NODE_ENV` | trống | `apps/server`; `production` thì bắt buộc có `SUPABASE_URL` và `DATABASE_URL`, thiếu thì thoát |
 | `PW_CHANNEL` | `msedge` | Playwright (`chrome` nếu muốn) |
 
 Cần có: Node.js ≥ 22, pnpm 10, Edge hoặc Chrome cho e2e. Làm mô hình thì thêm Blender 5.3 và uv.
@@ -265,6 +270,19 @@ Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`
 - `data-testid`: `login`, `home`, `continue`, `create-room`, `display-name`, `join-error`, `invite-link`, `copy-invite`, `logout`, `status`, `phase`, `players`, `player`, `position`, `owned`, `order-roll`, `roll`, `end-turn`, `last-roll`, `buy`, `decline`, `auction`, `auction-timer`, `bid-amount`, `bid`, `pass-bid`, `auction-result`, `last-rent`, `build-list`, `build-row`, `build`, `bank`, `pay-signal`, `last-signal`, `use-card`, `last-card`, `last-fee`. Bàn 3D khi đang chơi vẽ theo `levels` của server; danh sách "Xem thử nhà" chỉ hiện trước khi vào ván.
 - Chủ lô: vạch mảnh màu quân của chủ ở mép ngoài ô (`Owners.tsx`), màu theo thứ tự ghế như quân và chấm trong bảng.
 
+### Bản chạy trên mạng (CN-21)
+| Phần | Nơi chạy | Biến môi trường (đặt trên trang quản trị) |
+| --- | --- | --- |
+| Web | Vercel, https://monopoly-game-indol.vercel.app | `VITE_SERVER_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` |
+| Máy chủ | Railway (Singapore), https://monopoly-game-production-5e398eca.up.railway.app | `NODE_ENV=production`, `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `SUPABASE_URL` |
+| PostgreSQL | Railway, cùng dự án, mạng nội bộ | — |
+| Đăng nhập | Supabase (Google, Email) | Site URL là địa chỉ Vercel; Redirect URLs có `<địa chỉ Vercel>/**` và `http://localhost:5173/**` |
+
+- Merge vào `main` thì Vercel build lại web. Railway chỉ triển khai lại máy chủ khi có file khớp `watchPatterns` trong `railway.json` thay đổi (`apps/server`, `packages`, khoá pnpm): merge chỉ sửa tài liệu hay web không khởi động lại máy chủ.
+- `GET /health` trả `{ ok, protocolVersion }`, không cần token. `railway.json` khai đường này làm healthcheck cho bản mới.
+- Biến `VITE_*` nằm trong bundle từ lúc build: đổi biến trên Vercel thì phải triển khai lại web. Không đặt bí mật vào biến `VITE_*`.
+- Địa chỉ dùng khi triển khai ghi ở `.env.deploy` trên máy (không commit).
+
 ### Mô hình 3D
 - Gốc giữa đáy, Y lên, mặt tiền +Z (−Y trong Blender). Đế chuẩn 2,40 × 2,04. Trong game nhà thu theo `0,22 / 2,4`, khách sạn theo 0,34.
 - Ba vật liệu chung `Palette` (màu đỉnh), `Signal` (xanh, phát sáng), `Pulse` (hồng, phát sáng). Không texture ngoài.
@@ -294,6 +312,9 @@ Lần đầu mở `claude` trong thư mục cần duyệt các MCP trong `.mcp.j
 | "Attempted to synchronously unmount a root…" | Từ nhãn `<Html>` của drei. Bàn vẫn đúng; sửa khi làm lớp nhãn chính thức |
 | "THREE.Clock … deprecated" | R3F 9 dùng `Clock` với three r187. Vô hại |
 | Không xoá được `node_modules/.pnpm` (busy) | Shell hay tiến trình đang đứng trong đó. Dùng `pnpm install --force` |
+| Vercel báo `STATIC_BUILD_NO_OUT_DIR` | Dự án Vercel không nhận `vercel.json`. Đặt trong cài đặt dự án: Root Directory là gốc repo, build `pnpm --filter @benden/web build`, thư mục ra `apps/web/dist`, rồi triển khai lại |
+| Đăng nhập trên bản thật quay về `localhost` | Thiếu địa chỉ Vercel ở Site URL / Redirect URLs của Supabase |
+| Log Railway "Thiếu … khi chạy thật" | Thiếu biến đó ở dịch vụ máy chủ |
 | Blender MCP không phản hồi | Chưa Start MCP Server, hoặc addon chưa bật |
 | Máy chủ sập khi PostgreSQL khởi động lại | Pool `pg` phát `error` cho kết nối rảnh; `PgStore` đã nghe sự kiện này. Thêm pool mới thì nhớ `pool.on('error', …)` |
 | "Bạn đang chơi phòng này ở một tab khác" | Ghế của tài khoản còn kết nối ở tab khác. Đóng tab đó rồi mở lại link: ghế đang giữ 90 giây được trả cho tab mới. Giành ghế từ tab đang chơi là CN-12 |

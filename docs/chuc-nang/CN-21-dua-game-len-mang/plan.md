@@ -98,9 +98,9 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi tr
 **Files:**
 - Không đổi code. Ghi kết quả (địa chỉ, nơi đặt biến) vào `docs/code.md` ở P3.2.
 
-- [ ] **Bước 1: Người dùng tạo tài khoản và dự án** theo spec mục 7.4: Supabase (Google, Email, Site URL, Redirect URLs), Railway (dự án từ repo, Postgres, tên miền công khai, vùng Singapore), Vercel (nhập repo). Branch CN-21 phải vào `main` trước, hoặc trỏ dịch vụ vào branch này để thử.
-- [ ] **Bước 2: Đặt biến.** Railway: `NODE_ENV`, `DATABASE_URL` (tham chiếu Postgres), `SUPABASE_URL`. Vercel: `VITE_SERVER_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`. Dùng CLI `railway variables` và `vercel env add` khi người dùng đã đăng nhập CLI, không thì hướng dẫn đặt trên trang.
-- [ ] **Bước 3: Triển khai và kiểm nhanh.** `curl https://<máy chủ>.up.railway.app/health` → `{"ok":true,"protocolVersion":11}`; log Railway không có "Đăng nhập thử theo tên"; mở `https://<tên>.vercel.app` thấy màn đăng nhập; `curl -I` một GLB → `Cache-Control` có `immutable`; `grep -r "postgres://" apps/web/dist` không ra gì.
+- [x] **Bước 1: Người dùng tạo tài khoản và dự án** theo spec mục 7.4: Supabase (Google, Email, Site URL, Redirect URLs), Railway (dự án từ repo, Postgres, tên miền công khai, vùng Singapore), Vercel (nhập repo). Branch CN-21 phải vào `main` trước, hoặc trỏ dịch vụ vào branch này để thử.
+- [x] **Bước 2: Đặt biến.** Railway: `NODE_ENV`, `DATABASE_URL` (tham chiếu Postgres), `SUPABASE_URL`. Vercel: `VITE_SERVER_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`. Dùng CLI `railway variables` và `vercel env add` khi người dùng đã đăng nhập CLI, không thì hướng dẫn đặt trên trang.
+- [x] **Bước 3: Triển khai và kiểm nhanh.** `curl https://<máy chủ>.up.railway.app/health` → `{"ok":true,"protocolVersion":11}`; log Railway không có "Đăng nhập thử theo tên"; mở `https://<tên>.vercel.app` thấy màn đăng nhập; `curl -I` một GLB → `Cache-Control` có `immutable`; `grep -r "postgres://" apps/web/dist` không ra gì.
 - [ ] **Bước 4: Thiếu biến (AC-05).** Xoá tạm `SUPABASE_URL` trên Railway, triển khai lại: bản mới không lên, bản cũ vẫn trả `/health`; đặt lại biến.
 
 ### Task P3.2: Kiểm tay AC-03, AC-04, cập nhật tài liệu
@@ -114,7 +114,7 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi tr
 - [ ] **Bước 1: Kiểm tay AC-03** theo các bước dưới bảng AC của spec; chụp ảnh hai thiết bị, ảnh tab Network có `wss://`.
 - [ ] **Bước 2: Kiểm tay AC-04**: merge một commit nhỏ vào `main` giữa ván, xem log Railway "Khôi phục ván <mã>", hai trang chơi tiếp.
 - [ ] **Bước 3: Ghi `Pass (<ngày>)`** cho các AC đã thấy ở CN-21 và CN-11.
-- [ ] **Bước 4: Cập nhật `docs/code.md`.**
+- [x] **Bước 4: Cập nhật `docs/code.md`.**
 - [ ] **Bước 5: Commit.** `CN-21 P3.2: kiểm tay bản thật, cập nhật code.md`, thân `Phủ: AC-03, AC-04`.
 
 ## Phạm vi ảnh hưởng
