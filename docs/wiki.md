@@ -107,7 +107,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-08 | Trả nợ, thế chấp, phá sản và kết thúc ván | YC-01, YC-19, YC-46 | CN-05, CN-07 | A | chuc-nang/CN-08-tra-no-the-chap-pha-san-va-ket-thuc-van/spec.md |
 | CN-09 | Giao dịch giữa người chơi | YC-18 | CN-05, CN-07, CN-08 | A | chuc-nang/CN-09-giao-dich-giua-nguoi-choi/spec.md |
 | CN-10 | Lưu ván và khôi phục sau khởi động lại | YC-22 | CN-08 | B | chuc-nang/CN-10-luu-van-va-khoi-phuc-sau-khoi-dong-lai/spec.md |
-| CN-11 | Đăng nhập, link mời và Chơi tiếp | YC-26, YC-27 | CN-01 | B | |
+| CN-11 | Đăng nhập, link mời và Chơi tiếp | YC-26, YC-27 | CN-01 | B | chuc-nang/CN-11-dang-nhap-link-moi-va-choi-tiep/spec.md |
 | CN-12 | Rớt mạng, chuyển thiết bị, Lưu và tạm dừng | YC-23, YC-24 | CN-10, CN-11 | B | |
 | CN-13 | Bot thay tạm | YC-25 | CN-12 | Chờ | |
 | CN-14 | Chọn nhân vật và chân dung 2D | YC-28, YC-29, YC-44, YC-45 | CN-03, CN-20 | C | |
@@ -163,7 +163,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 | Q-07 | Tung chọn người đi trước mà nhiều người cùng tổng cao nhất? A: chỉ những người đó tung lại; B: theo thứ tự vào phòng. Đề xuất: A | YC-05 không nói trường hợp bằng nhau | — | |
 | Q-08 | Xây, bán, thế chấp, chuộc, đề nghị giao dịch: A: chỉ trong lượt mình (và khi đang trả nợ); B: bất kỳ lúc nào. Đề xuất: A | C1009 cho làm bất kỳ lúc nào, nhưng qua mạng dễ tranh chấp thứ tự lệnh | — | A (21-12-2026): trong lượt mình, chốt khi lập spec CN-05 |
 | Q-09 | Hết nhà trong kho thì sao? A: không xây được tới khi có nhà trả về; B: đấu giá nhà khan hiếm như C1009. Đề xuất: A | Kho 32 nhà có thể hết khi 4 người | — | A (21-12-2026): chờ có nhà trả về |
-| Q-10 | Đăng nhập bằng gì? A: Supabase Auth (email hoặc Google); B: chỉ đặt tên, nhớ trong máy; C: Supabase đăng nhập ẩn danh trước, liên kết email sau. Đề xuất: C | YC-26 cần xác minh để gắn ghế; B không khôi phục được khi đổi máy | — | |
+| Q-10 | Đăng nhập bằng gì? A: Supabase Auth (email hoặc Google); B: chỉ đặt tên, nhớ trong máy; C: Supabase đăng nhập ẩn danh trước, liên kết email sau. Đề xuất: C | YC-26 cần xác minh để gắn ghế; B không khôi phục được khi đổi máy | — | A: Supabase Auth, Google hoặc email (22-12-2026, khi lập spec CN-11) |
 | Q-11 | Lưu và tạm dừng cần ai đồng ý? A: mọi người đang kết nối; B: mọi người có ghế, kể cả người mất kết nối. Đề xuất: A | Người mất kết nối không bấm được, ván treo | — | |
 | Q-12 | Bot thay tạm làm gì? A: chỉ tung, trả nợ tối thiểu, không mua, không xây, không giao dịch; B: chơi đủ theo luật đơn giản. Ai bật: chủ phòng hay mọi người bỏ phiếu? | Quyết định phạm vi, chưa có ai là "chủ phòng" trong code | CN-13 | |
 | Q-13 | Chân dung nhân vật: A: bộ ảnh tĩnh theo trạng thái trước, thay hoạt ảnh sau; B: đợi rig (LivLiv hoặc Cubism) rồi mới làm. Đề xuất: A | Thiết kế mục 4 cho phép ảnh tĩnh trước | — | |
@@ -195,6 +195,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 21-12-2026: Lập spec CN-08: trả lời phần giá thế chấp của Q-01 (nửa giá mua); DY-02 sửa YC-20 → YC-46 (nợ ngân hàng thì tài sản về vô chủ, không đấu giá); thêm CN-07 vào cột Phụ thuộc của CN-08.
 - 21-12-2026: Lập spec CN-09: trả lời Q-14 (A), đúng phương án đề xuất nên không phải đổi yêu cầu; thêm CN-07, CN-08 vào cột Phụ thuộc của CN-09 (Thẻ thông hành, thế chấp, nợ).
 - 22-12-2026: Lập spec CN-10: chốt PostgreSQL chạy bằng Docker cục bộ (CI dùng service container), lưu ảnh chụp ván mỗi lệnh, đồng hồ đấu giá và giao dịch đếm lại đủ giờ sau khôi phục, lấy lại ghế theo tên tới khi có CN-11.
+- 22-12-2026: Lập spec CN-11. Trả lời Q-10: A (Supabase Auth, Google hoặc email). Không có mã phòng thì tạo phòng mới và hiện link mời.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
