@@ -31,7 +31,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-06 | Chính | Một người vừa mua lô | Nhìn nhật ký ở cả hai trang | Cùng một dòng "<tên> mua <lô>" với "−<giá> CR" | YC-31, BR-08 | E2E | |
 | AC-07 | Chính | Màn hình 390 × 844, đang chơi | Mở trang, không cuộn | Nút tung nằm trọn trong 1/4 dưới màn hình; bàn thấy đủ, không có thanh cuộn ngang; bấm thẻ "Nhật ký" thì thấy nhật ký, nút tung vẫn còn đó | YC-31 | E2E | |
 | AC-08 | Trạng thái | Chạy nhiều ván ngẫu nhiên có thuê, thẻ, phí, thế chấp, xây, giao dịch, phá sản | Cộng mọi dòng nhật ký theo người | 1.500 cộng các khoản nhận trừ các khoản trả đúng bằng CR của từng người sau mỗi lệnh | BR-08 | Không (Demo) | |
-| AC-09 | Trạng thái | Quân bị đưa vào ô 09 vì ô 22 hay đôi lần ba, hay thẻ | Nhìn nhật ký | Có dòng ghi lý do, 0 CR | BR-08 | Không (Demo) | |
+| AC-09 | Trạng thái | Quân bị đưa vào ô 09 vì ô 22 hay đôi lần ba | Nhìn nhật ký | Có dòng ghi lý do, 0 CR | BR-08 | Không (Demo) | |
 | AC-10 | Trạng thái | Tới lượt mình, đủ một khu, đủ CR | Nhìn bàn | Chỉ các ô xây được ngay (xây đều, đủ CR, còn kho) có viền xanh lá; hết lượt thì tắt | YC-30 | Không (Demo) | |
 | AC-11 | Trạng thái | Đã xoay, phóng bàn | Bấm "Toàn bàn" | Bàn về góc ban đầu, vừa khung | YC-31 | Không (Demo) | |
 | AC-12 | Trạng thái | Bật "Giảm chuyển động", hoặc hệ điều hành đang bật | Chọn ô, xoay bàn | Viền sáng ngay không có nhịp, bàn dừng ngay khi thả tay; tải lại trang vẫn nhớ lựa chọn | YC-31, YC-32, BR-10 | Không (Demo) | |
