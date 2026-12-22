@@ -1,0 +1,124 @@
+# CN-15 · Thông tin ô, nhật ký tiền, bố cục điện thoại và PC: Spec
+
+> Wiki: ../../wiki.md › CN-15 · Plan: plan.md · Chế độ: Demo
+> Loại: Đầy đủ (đổi state công khai, `SaveData`; chạm rules, protocol, server, web)
+
+## 1. Mục tiêu và phạm vi
+Xong chức năng này, người chơi chạm một ô là biết của ai, giá, thuê bao nhiêu và mình còn bao nhiêu CR nếu mua, xây hay phải trả. Mọi khoản tiền có trong nhật ký kèm lý do. Trên điện thoại dọc, nút hành động nằm sát đáy màn hình, không phải cuộn để tung xúc xắc.
+- **Nguồn:** YC-30, YC-31, YC-32; BR-03, BR-08, BR-10
+- **Phụ thuộc:** CN-04; dùng lại CN-05 (`checkBuild`), CN-08 (thế chấp), CN-10 (bản lưu), CN-20 (huy hiệu nhân vật)
+- **Không làm:**
+  - Tiền bay, chân dung, huy hiệu 3D hiện khi chốt đấu giá: CN-14.
+  - Hoạt ảnh xúc xắc và quân đi: CN-19 (sẽ đọc cùng tùy chọn giảm chuyển động).
+  - Xây, thế chấp ngay trong bảng thông tin ô: vẫn ở mục Xây và Tài sản.
+  - Nhật ký đầy đủ từ đầu ván: chỉ giữ 100 dòng gần nhất.
+
+## 2. Luồng chính
+1. Kinh chạm ô 08 trên bàn (hoặc chọn trong danh sách ô): viền ô sáng, bảng thông tin ô hiện ra.
+2. Kinh tung, mua, trả thuê: mỗi khoản thêm một dòng nhật ký ở mọi trang.
+3. Trên điện thoại, phần dưới bàn có ba thẻ Ván chơi, Tài sản, Nhật ký; nút hành động luôn ở đáy.
+
+## 3. Case nghiệm thu
+Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bảng này**, tên test mang mã `CN-15/AC-yy`.
+
+| Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| AC-01 | Chính | Ô 08 Phòng Thư vô chủ, mình có 1.500 CR, rồi 100 CR | `tileInfo` ô 08 | Giá 120, thuê 8, sau nâng cấp 40; mua thì còn 1.380. Có 100 CR: mua thì còn −20 (thiếu 20) | YC-30 | Unit | |
+| AC-02 | Chính | Mình đủ khu Phố Bí Danh (05, 07, 08), ô 08 chưa có nhà, có 500 CR | `tileInfo` ô 08; rồi ô 08 có 5 cấp | Thuê hiện tại 16 (gấp đôi), sau nâng cấp 40, xây (phí của khu) thì còn 500 trừ phí. Khách sạn: thuê 600, không còn nâng cấp | YC-30 | Unit | |
+| AC-03 | Chính | Ô 04 của Muc có 2 nhà; ô 06 của Muc, Muc có một phà; ô 04 đang thế chấp | `tileInfo` của Kinh có 300 CR | Ô 04: thuê 90, sau nâng cấp 270, trả thuê thì còn 210. Ô 06: thuê 50, có 2 phà thì 100. Đang thế chấp: thuê 0, không có khoản phải trả | YC-30, BR-09 | Unit | |
+| AC-04 | Chính | Nhật ký có 100 dòng, dòng cuối số 100 | Thêm một dòng rồi lưu, dựng lại ván | Còn 100 dòng, dòng cuối số 101, dòng cũ nhất số 2; dựng lại giống hệt. Bản lưu 4 (chưa có nhật ký) vẫn khôi phục được với nhật ký rỗng | YC-31, BR-08 | Unit | |
+| AC-05 | Chính | Hai người chơi trên PC | Bấm vào ô 08 trên bàn | Bảng `tile-info` có "Phòng Thư", "Chưa có chủ", "120 CR", "Mua xong còn 1380 CR" | YC-30 | E2E | |
+| AC-06 | Chính | Một người vừa mua lô | Nhìn nhật ký ở cả hai trang | Cùng một dòng "<tên> mua <lô>" với "−<giá> CR" | YC-31, BR-08 | E2E | |
+| AC-07 | Chính | Màn hình 390 × 844, đang chơi | Mở trang, không cuộn | Nút tung nằm trọn trong 1/4 dưới màn hình; bàn thấy đủ, không có thanh cuộn ngang; bấm thẻ "Nhật ký" thì thấy nhật ký, nút tung vẫn còn đó | YC-31 | E2E | |
+| AC-08 | Trạng thái | Chạy nhiều ván ngẫu nhiên có thuê, thẻ, phí, thế chấp, xây, giao dịch, phá sản | Cộng mọi dòng nhật ký theo người | 1.500 cộng các khoản nhận trừ các khoản trả đúng bằng CR của từng người sau mỗi lệnh | BR-08 | Không (Demo) | |
+| AC-09 | Trạng thái | Quân bị đưa vào ô 09 vì ô 22 hay đôi lần ba, hay thẻ | Nhìn nhật ký | Có dòng ghi lý do, 0 CR | BR-08 | Không (Demo) | |
+| AC-10 | Trạng thái | Tới lượt mình, đủ một khu, đủ CR | Nhìn bàn | Chỉ các ô xây được ngay (xây đều, đủ CR, còn kho) có viền xanh lá; hết lượt thì tắt | YC-30 | Không (Demo) | |
+| AC-11 | Trạng thái | Đã xoay, phóng bàn | Bấm "Toàn bàn" | Bàn về góc ban đầu, vừa khung | YC-31 | Không (Demo) | |
+| AC-12 | Trạng thái | Bật "Giảm chuyển động", hoặc hệ điều hành đang bật | Chọn ô, xoay bàn | Viền sáng ngay không có nhịp, bàn dừng ngay khi thả tay; tải lại trang vẫn nhớ lựa chọn | YC-31, YC-32, BR-10 | Không (Demo) | |
+| AC-13 | Trạng thái | Kinh (Lụa) có ô 11 | Nhìn bàn | Nhãn ô 11 có huy hiệu tam giác của Kinh cạnh chữ, chữ không có quầng sáng | YC-32, BR-10 | Không (Demo) | |
+| AC-14 | Ngoại lệ | Kéo để xoay bàn, thả tay trên một ô | | Không chọn ô đó | [Suy luận] | Không (Demo) | |
+| AC-15 | Trạng thái | Điện thoại dọc, bàn nhỏ | Nhìn nhãn ô | Nhãn là số ô hai chữ số, không đè nhau; phóng to thì hiện tên | YC-31, YC-32 | Không (Demo) | |
+| AC-16 | Trạng thái | Điện thoại dọc, đang đấu giá, có đề nghị giao dịch, có phiếu, hay ván tạm dừng | Đang ở thẻ bất kỳ | Phần cần trả lời vẫn hiện, không nằm trong thẻ bị ẩn | YC-31 | Không (Demo) | |
+
+## 4. Quy tắc riêng
+- **BR-CN15-01**: Mỗi dòng nhật ký là một khoản chuyển từ một bên sang một bên; ngân hàng là bên trống. Dòng 0 CR chỉ dùng cho việc đổi vị trí và rời ván. (nguồn: BR-08)
+- **BR-CN15-02**: Số tiền trong bảng thông tin ô lấy từ hàm luật mà máy chủ dùng, không tính riêng ở web. (nguồn: BR-04)
+- **BR-CN15-03**: Thứ đang chờ người chơi trả lời không bao giờ nằm trong thẻ bị ẩn. (nguồn: YC-31)
+
+## 5. Màn hình
+| Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
+| --- | --- | --- | --- | --- |
+| Bảng thông tin ô | Mọi người trong phòng | Tên, khu, chủ, giá, bảng thuê, thuê hiện tại, sau nâng cấp, số dư sau giao dịch | Đóng; chọn ô khác bằng danh sách | AC-01, 02, 03, 05 |
+| Nhật ký | Khi đang chơi, kết thúc | Dòng mới nhất trên cùng; khoản của mình có dấu + hoặc − | | AC-06, 08, 09 |
+| Đáy cột (PC) hay đáy màn hình (điện thoại) | Người đang chơi | Nút của lượt, đấu giá, trả lời giao dịch, dòng nợ | Tung, Mua, Kết thúc lượt… | AC-07, 16 |
+| Góc bàn | Mọi người | | Toàn bàn, Giảm chuyển động | AC-11, 12 |
+
+## 6. Chốt chỗ còn mơ hồ
+| Mã (Q-xx / [Giả định] / BR) | Mơ hồ ở đâu | Chốt |
+| --- | --- | --- |
+| YC-31 | Nhật ký lưu ở đâu | Trong state của ván, 100 dòng gần nhất: tải lại hay vào từ máy khác vẫn thấy. Không tính ở trình duyệt vì tải lại là mất (quyết định của Claude) |
+| YC-31 | Các dòng "gần nhất" (thuê, thẻ, phí…) hiện có | Giữ nguyên chữ vì các CN trước nghiệm thu theo chúng, chuyển vào phần Nhật ký (quyết định của Claude) |
+| YC-31 | Màn hình dọc chia thế nào | Bàn phần trên, dưới là ba thẻ, đáy là nút hành động. PC vẫn một cột bên, không có thẻ (quyết định của Claude) |
+| YC-30 | "Số dư sau giao dịch" với ô của người khác | Số CR còn lại nếu phải trả thuê hiện tại (quyết định của Claude) |
+| YC-30 | Ô vô chủ có "thuê hiện tại" không | Ghi thuê khi chưa có nhà (quyết định của Claude) |
+| YC-30 | Màu tô ô xây được | Xanh lá `#7CFF6B`, vì bốn màu nhân vật và năm màu khu đã dùng hết màu còn lại (quyết định của Claude) |
+| AC-15 | Tên ô đè nhau trên bàn nhỏ | Hiện số ô khi bàn thu nhỏ (quyết định của Claude) |
+
+## 7. Thiết kế kỹ thuật
+Không có quyết định thiết kế để mở: bố cục theo mục 1 "Ra quyết định" của thiết kế gốc.
+
+### 7.1 Gói, tầng, chiều phụ thuộc
+- `packages/rules/src/info.ts` (mới): `tileInfo`.
+- `packages/protocol/src/index.ts`: `LogEntry`, `GameSnapshot.log`; `PROTOCOL_VERSION = 14`.
+- `apps/server/src/log.ts` (mới): `addLog`. Sửa `state.ts`, `save.ts`, `GameRoom.ts`.
+- `apps/web/src/TilePanel.tsx`, `LogPanel.tsx`, `settings.ts`, `board/View.tsx` (mới). Sửa `App.tsx`, `board/Board.tsx`, `index.css`, `index.html`.
+
+### 7.2 Lệnh và sự kiện (`packages/protocol`)
+Không có lệnh mới.
+
+### 7.3 Luật (`packages/rules`)
+`tileInfo({ tile, me, credits, owners, levels, mortgaged })` trả `{ owner, price, level, mortgaged, rent, nextRent, deal }`; `nextRent` là `null` khi không nâng được; `deal` là `{ kind: 'buy' | 'build' | 'rent', amount, after } | null`. Ô không mua được trả `null`.
+
+### 7.4 State và lưu trữ
+- `log: { seq, from, to, amount, reason, tile }[]`, tối đa `LOG_LIMIT = 100`; `tile` −1 là không gắn ô. `reason`: `salary`, `buy`, `auction`, `rent`, `fee`, `card`, `signal`, `build`, `sell`, `mortgage`, `unmortgage`, `trade`, `bankrupt`, `surrender`, `removed`, `transfer`, `triple-double`.
+- `SAVE_VERSION = 5`; đọc được bản 3 và 4.
+
+### 7.5 Quyền và chống trùng
+Nhật ký ghi trong cùng lệnh làm đổi tiền, nên lưu và hoàn tác cùng ván.
+
+### 7.6 Giao diện và 3D
+- `data-testid`: `tile-info`, `tile-select`, `tile-close`, `log`, `log-row`, `tab-play`, `tab-assets`, `tab-log`, `fit-board`, `reduce-motion`, `actions`.
+- Thẻ chỉ có ở màn hình dọc hẹp (CSS); PC hiện mọi phần.
+- Camera tự tính độ phóng cho vừa khung. Viền ô vẽ bằng mặt phẳng mỏng, `frameloop="demand"` vẫn giữ: chỉ vẽ liên tục trong nhịp sáng 0,4 giây.
+
+### 7.7 Thư viện mới
+Không có.
+
+### 7.8 Chỗ dễ sai
+- Nhãn `Html` của drei có `z-index` rất lớn, đè lên bảng ở điện thoại: khung bàn cần `isolation: isolate`.
+- `applySnapshot` chép mảng giá trị đơn; mảng `log` chứa đối tượng nên phải dựng lại từng dòng.
+- `100vh` trên điện thoại tính cả thanh địa chỉ: dùng `100dvh`.
+- Trả nợ, chủ nợ nhận tài sản phá sản, giao dịch hai chiều CR: dễ sót khoản.
+
+## 8. Hiện trạng code, phạm vi ảnh hưởng và rủi ro
+Dùng lại: `rentOf`, `checkBuild`, `BUILD_COST`, `Badge`, `tilePlacement`, `applySnapshot`.
+
+```
+Phạm vi ảnh hưởng
+- Điểm sửa: packages/protocol/src/index.ts, apps/server/src/{GameRoom,state,save}.ts, apps/web/src/App.tsx, board/Board.tsx, index.css
+- Vùng ảnh hưởng: 10 file, 6 module (protocol, GameRoom, state, save, App, board)
+- CN bị ảnh hưởng: CN-02 … CN-12, CN-20 (nơi đổi CR, vị trí các nút)
+- Vùng dùng chung: GameSnapshot, PROTOCOL_VERSION, SaveData, data-testid
+- Contract: đổi state công khai (14), SaveData (5, đọc được 3 và 4)
+- Test sẽ chạy: apps/server/src/*.test.ts, apps/web/e2e/*.spec.ts
+- Đo bằng: Grep (mọi chỗ gán `credits`, `position` trong GameRoom.ts)
+```
+
+| Thay đổi | Nơi bị ảnh hưởng (file:dòng) | Rủi ro (Thấp / Vừa / Cao) | Cách giảm |
+| --- | --- | --- | --- |
+| Ghi nhật ký ở mọi chỗ đổi CR | `GameRoom.ts:653` … `:1251` (18 chỗ) | Cao | AC-08 chạy nhiều ván ngẫu nhiên |
+| Xếp lại cột bên | `App.tsx` phần `aside` | Vừa | Giữ `data-testid`; chạy cả bộ e2e |
+| `SAVE_VERSION = 5` | `save.ts` | Vừa | AC-04 |
+
+## 9. Lịch sử thay đổi
+- 22-12-2026: Tạo spec.
