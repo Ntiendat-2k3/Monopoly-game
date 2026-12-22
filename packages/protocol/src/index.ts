@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 12
+export const PROTOCOL_VERSION = 13
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -34,6 +34,11 @@ export type Command =
   | (CommandBase & { type: 'declineTrade'; tradeId: string })
   | (CommandBase & { type: 'cancelTrade'; tradeId: string })
   | (CommandBase & { type: 'endTurn' })
+  | (CommandBase & { type: 'requestPause' })
+  | (CommandBase & { type: 'requestRemove'; seat: string })
+  | (CommandBase & { type: 'answerVote'; voteId: string; agree: boolean })
+  | (CommandBase & { type: 'resume' })
+  | (CommandBase & { type: 'surrender' })
 
 /** Một bên của đề nghị giao dịch (CN-09): ô, CR, mã Thẻ thông hành. */
 export type TradeSideCommand = { tiles: number[]; credits: number; cards: string[] }
@@ -51,7 +56,7 @@ export const COMMAND_RESULT = 'commandResult'
  * Máy chủ gửi riêng cho một trang khi vào phòng: mã ghế của trang đó (CN-10).
  * Ván khôi phục sau khi máy chủ bật lại thì mã ghế khác mã phiên.
  * `reason` liên quan: `save-failed` (lệnh chưa lưu được, ván quay về bản đã lưu);
- * lỗi vào phòng khôi phục `no-seat` (tên không có ghế), `seat-taken` (ghế đã có người).
+ * lỗi vào phòng `no-seat` (tài khoản không có ghế).
  */
 export const SEAT = 'seat'
 export type SeatMessage = { seat: string }
@@ -66,17 +71,18 @@ export type JoinOptions = { name: string }
  * Lý do bị từ chối khi vào phòng (CN-11):
  * - `auth-failed`: không xác minh được tài khoản (4401);
  * - `no-seat`: ván đã bắt đầu, tài khoản không có ghế (4404);
- * - `seat-taken`: ghế của tài khoản đang có kết nối ở tab khác (4409);
  * - `room-full`: phòng đã đủ 4 ghế (4410);
  * - `not-found`: không có phòng mang mã đó (lỗi của Colyseus).
  */
-export type JoinError = 'auth-failed' | 'no-seat' | 'seat-taken' | 'room-full' | 'not-found'
+export type JoinError = 'auth-failed' | 'no-seat' | 'room-full' | 'not-found'
 export const JOIN_ERROR_CODES: Record<Exclude<JoinError, 'not-found'>, number> = {
   'auth-failed': 4401,
   'no-seat': 4404,
-  'seat-taken': 4409,
   'room-full': 4410,
 }
+
+/** Mã đóng kết nối khi ghế đã sang kết nối khác của cùng tài khoản (CN-12); trang không tự nối lại. */
+export const SEAT_MOVED_CODE = 4409
 
 /** Đường HTTP: các ván chưa kết thúc mà tài khoản có ghế, ván có lệnh gần nhất trước (CN-11). */
 export const MY_GAMES_PATH = '/games/mine'
@@ -150,8 +156,20 @@ export type FeeSnapshot = { player: string; fee: number; paid: number }
 /** Nợ đang chờ (CN-08); `debtor` rỗng là không nợ, `creditor` rỗng là ngân hàng. */
 export type DebtSnapshot = { debtor: string; creditor: string; amount: number; reason: '' | 'rent' | 'fee' | 'card' | 'signal' }
 
-/** Lần phá sản gần nhất (CN-08); `player` rỗng là chưa có, `creditor` rỗng là ngân hàng. */
-export type BankruptSnapshot = { player: string; creditor: string }
+/**
+ * Lần bị loại gần nhất (CN-08); `player` rỗng là chưa có, `creditor` rỗng là ngân hàng.
+ * `reason` rỗng là phá sản, `surrender` là bỏ cuộc, `removed` là được cho rời ván khi vắng (CN-12).
+ */
+export type BankruptSnapshot = { player: string; creditor: string; reason: '' | 'surrender' | 'removed' }
+
+/**
+ * Tạm dừng (CN-12); `reason` rỗng là đang chạy, `absent` là chờ người vắng, `saved` là cả nhóm lưu và tạm dừng.
+ * `auctionLeft`, `tradeLeft`: mili giây còn lại của đấu giá, giao dịch lúc dừng.
+ */
+export type PauseSnapshot = { reason: '' | 'absent' | 'saved'; auctionLeft: number; tradeLeft: number }
+
+/** Phiếu đang mở (CN-12); `id` rỗng là không có. `target` là ghế được đề nghị cho rời ván. */
+export type VoteSnapshot = { id: string; kind: '' | 'pause' | 'remove'; by: string; target: string; agreed: string[] }
 
 /** Đề nghị giao dịch đang chờ (CN-09); `id` rỗng là không có. `deadline` là mốc ms của máy chủ. */
 export type TradeSnapshot = {
@@ -199,6 +217,8 @@ export type PlayerSnapshot = {
   cards: string[]
   /** Đã phá sản, ra khỏi thứ tự lượt (CN-08). */
   bankrupt: boolean
+  /** Mất kết nối quá 90 giây khi đang chơi, ván chờ người này (CN-12). */
+  absent: boolean
 }
 export type GameSnapshot = {
   protocolVersion: number
@@ -226,6 +246,8 @@ export type GameSnapshot = {
   lastBankrupt: BankruptSnapshot
   trade: TradeSnapshot
   lastTrade: LastTradeSnapshot
+  pause: PauseSnapshot
+  vote: VoteSnapshot
   /** sessionId người thắng khi phase là 'ended'; rỗng là chưa có. */
   winner: string
   players: Record<string, PlayerSnapshot>

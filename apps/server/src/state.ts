@@ -22,6 +22,7 @@ export const PlayerState = schema(
     signalTries: t.uint8(),
     cards: t.array('string'),
     bankrupt: t.boolean(),
+    absent: t.boolean(),
   },
   'PlayerState',
 )
@@ -100,7 +101,7 @@ export const DebtState = schema(
 export type DebtState = SchemaType<typeof DebtState>
 
 /** Lần phá sản gần nhất (CN-08); `creditor` rỗng là ngân hàng. */
-export const BankruptState = schema({ player: t.string(), creditor: t.string() }, 'BankruptState')
+export const BankruptState = schema({ player: t.string(), creditor: t.string(), reason: t.string() }, 'BankruptState')
 export type BankruptState = SchemaType<typeof BankruptState>
 
 /** Đề nghị giao dịch đang chờ (CN-09); `id` rỗng là không có. */
@@ -124,6 +125,17 @@ export type TradeState = SchemaType<typeof TradeState>
 /** Đề nghị gần nhất đã đóng (CN-09); `result` rỗng là chưa có. */
 export const LastTradeState = schema({ id: t.string(), from: t.string(), to: t.string(), result: t.string() }, 'LastTradeState')
 export type LastTradeState = SchemaType<typeof LastTradeState>
+
+/** Tạm dừng (CN-12); `reason` rỗng là đang chạy. */
+export const PauseState = schema({ reason: t.string(), auctionLeft: t.uint32(), tradeLeft: t.uint32() }, 'PauseState')
+export type PauseState = SchemaType<typeof PauseState>
+
+/** Phiếu đang mở (CN-12); `id` rỗng là không có. */
+export const VoteState = schema(
+  { id: t.string(), kind: t.string(), by: t.string(), target: t.string(), agreed: t.array('string') },
+  'VoteState',
+)
+export type VoteState = SchemaType<typeof VoteState>
 
 export const GameState = schema(
   {
@@ -151,6 +163,8 @@ export const GameState = schema(
     winner: t.string(),
     trade: t.ref(TradeState),
     lastTrade: t.ref(LastTradeState),
+    pause: t.ref(PauseState),
+    vote: t.ref(VoteState),
   },
   'GameState',
 )
@@ -180,9 +194,11 @@ export function newGameState(): GameState {
     lastFee: new FeeState({ player: '', fee: 0, paid: 0 }),
     mortgaged: new MapSchema<boolean>(),
     debt: new DebtState({ debtor: '', creditor: '', amount: 0, reason: '' }),
-    lastBankrupt: new BankruptState({ player: '', creditor: '' }),
+    lastBankrupt: new BankruptState({ player: '', creditor: '', reason: '' }),
     winner: '',
     trade: new TradeState({ id: '', from: '', to: '', giveCredits: 0, getCredits: 0, deadline: 0 }),
     lastTrade: new LastTradeState({ id: '', from: '', to: '', result: '' }),
+    pause: new PauseState({ reason: '', auctionLeft: 0, tradeLeft: 0 }),
+    vote: new VoteState({ id: '', kind: '', by: '', target: '' }),
   })
 }

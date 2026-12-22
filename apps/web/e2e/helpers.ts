@@ -17,12 +17,12 @@ export async function createRoom(page: Page, name: string): Promise<string> {
   return (await page.getByTestId('invite-link').textContent())!
 }
 
-/** Hai trang Kinh và Muc cùng phòng (Muc vào bằng link mời), đã kết nối, thấy đủ 2 người. */
-export async function openTwoPlayers(browser: Browser): Promise<{ a: Page; b: Page }> {
+/** Hai trang (mặc định Kinh và Muc) cùng phòng (Muc vào bằng link mời), đã kết nối, thấy đủ 2 người. */
+export async function openTwoPlayers(browser: Browser, names: [string, string] = ['Kinh', 'Muc']): Promise<{ a: Page; b: Page }> {
   const a = await (await browser.newContext()).newPage()
   const b = await (await browser.newContext()).newPage()
-  const invite = await createRoom(a, 'Kinh')
-  await b.goto(`${invite}&name=Muc`)
+  const invite = await createRoom(a, names[0])
+  await b.goto(`${invite}&name=${names[1]}`)
   await expect(b.getByTestId('status')).toHaveText('Đã kết nối')
   await expect(a.getByTestId('player')).toHaveCount(2)
   await expect(b.getByTestId('player')).toHaveCount(2)

@@ -27,6 +27,9 @@ describe('CN-20 dựng lại phòng chờ', () => {
     state.lastAuction.bids.set('s2', 40)
     state.lastRent.tile = 8
     state.lastBankrupt.player = 's1'
+    state.pause.reason = 'saved'
+    state.vote.id = 'v1'
+    state.vote.agreed.push('s2')
 
     resetToLobby(state)
 

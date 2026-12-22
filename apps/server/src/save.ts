@@ -3,8 +3,13 @@ import type { Deck } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { PlayerState, newGameState, type AfterDebt, type GameState } from './state'
 
-/** Dạng bản lưu; đổi cấu trúc `SaveData` thì tăng số này (ván lưu bằng bản khác không khôi phục). */
-export const SAVE_VERSION = 3
+/** Dạng bản lưu; đổi cấu trúc `SaveData` thì tăng số này. */
+export const SAVE_VERSION = 4
+
+/** Bản lưu đọc được: bản hiện tại, và bản 3 (trước CN-12) vì trường thiếu lấy giá trị ban đầu. */
+export function readableSave(version: number): boolean {
+  return version === SAVE_VERSION || version === 3
+}
 
 /** Cả ván, gồm phần chỉ máy chủ giữ (BR-07). Không bao giờ gửi cho trình duyệt. */
 export type SaveData = {
@@ -90,7 +95,8 @@ function assignFlat(target: Plain, src: Plain) {
 export function applySnapshot(target: GameState, s: GameSnapshot, seatOrder: readonly string[] = []) {
   const t = target as unknown as Plain
   for (const [k, v] of Object.entries(s as unknown as Plain)) {
-    if (k === 'players') continue
+    // Bản lưu cũ mang số giao thức cũ; state luôn theo máy chủ đang chạy.
+    if (k === 'players' || k === 'protocolVersion') continue
     const cur = t[k]
     if (cur instanceof ArraySchema) fillArray(cur, v as unknown[])
     else if (cur instanceof MapSchema) fillMap(cur, v as Plain)
@@ -102,7 +108,7 @@ export function applySnapshot(target: GameState, s: GameSnapshot, seatOrder: rea
   for (const id of ids) {
     const p = s.players[id]!
     const { cards, ...rest } = p
-    const player = new PlayerState({ ...rest, cards: new ArraySchema<string>(...cards) })
+    const player = new PlayerState({ ...rest, absent: rest.absent ?? false, cards: new ArraySchema<string>(...cards) })
     target.players.set(id, player)
   }
 }
