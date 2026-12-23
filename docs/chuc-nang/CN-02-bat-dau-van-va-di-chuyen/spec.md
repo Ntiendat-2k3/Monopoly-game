@@ -5,7 +5,7 @@
 
 ## 1. Mục tiêu và phạm vi
 Xong chức năng này, 2–4 người trong phòng tung chọn người đi trước, rồi chơi theo lượt: tung, đi quân, nhận lương khi tới hoặc qua ô 00, ra đôi thì tung tiếp, đôi lần ba thì vào ô 09 ở trạng thái Mất tín hiệu, và tự bấm Kết thúc lượt.
-- **Nguồn:** YC-05, YC-06; BR-01, BR-02, BR-04, BR-06
+- **Nguồn:** YC-51 (DY-07, thay YC-05), YC-06; BR-01, BR-02, BR-04, BR-06
 - **Phụ thuộc:** CN-01 (phòng, lệnh `roll`, chống trùng `commandId`, giữ ghế, `advance()`)
 - **Không làm:**
   - Thoát trạng thái Mất tín hiệu (trả 50, dùng thẻ, tung đôi): CN-06. Trong lúc chờ CN-06, người đang Mất tín hiệu tới lượt thì tung như thường và trạng thái được xoá `(quyết định của Claude)`.
@@ -33,32 +33,35 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Phòng có Kính (vào trước) và Mực, đang chọn thứ tự | Kính tung 2+3, Mực tung 6+3 | Thứ tự chốt: Mực đi trước, rồi Kính; `phase` = `playing`; lượt là Mực ở bước `roll`; mỗi người 1.500 CR, ở ô 00 | YC-05 | Unit | Pass (21-12-2026) |
-| AC-02 | Ngoại lệ | Ba người đang chọn thứ tự | Tung ra tổng 8, 8, 4 | Chỉ hai người tổng 8 được tung lại; người tổng 4 gửi `orderRoll` nhận `reason` = `already-rolled`; ván chưa bắt đầu tới khi phân định được người cao nhất | YC-05, Q-07 | Không (Demo) | Pass (21-12-2026) |
-| AC-03 | Chính | Tới lượt Mực ở ô 20, 1.500 CR | Tung 3+2 | Mực ở ô 01, 1.700 CR (qua ô 00 nhận 200); bước `end`: nút `roll` ẩn, nút `end-turn` hiện | YC-05 | Unit | Pass (21-12-2026) |
-| AC-04 | Ngoại lệ | Tới lượt Mực ở ô 19, 1.500 CR | Tung 2+3 (dừng đúng ô 00) | Mực ở ô 00, 1.700 CR | YC-05 | Không (Demo) | Pass (21-12-2026) |
+| AC-01 | Chính | Phòng có Kính (vào trước) và Mực, đang chọn thứ tự | Kính tung 2+3, Mực tung 6+3 | Thứ tự chốt: Mực đi trước, rồi Kính; `phase` = `playing`; lượt là Mực ở bước `roll`; cả hai ở ô 00 (tiền đầu ván: AC-17) | YC-51 | Unit | Pass (21-12-2026) |
+| AC-02 | Ngoại lệ | Ba người đang chọn thứ tự | Tung ra tổng 8, 8, 4 | Chỉ hai người tổng 8 được tung lại; người tổng 4 gửi `orderRoll` nhận `reason` = `already-rolled`; ván chưa bắt đầu tới khi phân định được người cao nhất | YC-51, Q-07 | Không (Demo) | Pass (21-12-2026) |
+| AC-03 | Chính | Tới lượt Mực ở ô 20, 1.500 CR | Tung 3+2 | Mực ở ô 01, 1.700 CR (qua ô 00 nhận 200); bước `end`: nút `roll` ẩn, nút `end-turn` hiện | YC-51 | Unit | Pass (21-12-2026) |
+| AC-04 | Ngoại lệ | Tới lượt Mực ở ô 19, 1.500 CR | Tung 2+3 (dừng đúng ô 00) | Mực ở ô 00, 1.700 CR | YC-51 | Không (Demo) | Pass (21-12-2026) |
 | AC-05 | Chính | Tới lượt Mực ở ô 00, chưa ra đôi lần nào | Tung 4+4 | Mực ở ô 08; vẫn lượt Mực ở bước `roll`, đếm đôi = 1; gửi `endTurn` nhận `reason` = `must-roll` | YC-06 | Unit | Pass (21-12-2026) |
 | AC-06 | Chính | Tới lượt Mực ở ô 20, đã ra đôi 2 lần trong lượt này | Tung 5+5 | Mực ở ô 09, `signalLost` = true, 1.500 CR (không nhận 200 dù 20 + 10 qua ô 00); bước `end`; tung tiếp nhận `reason` = `must-end-turn` | YC-06 | Unit | Pass (21-12-2026) |
-| AC-07 | Chính | Hai trình duyệt Kính và Mực, đã chọn thứ tự, tới lượt Mực | Mực tung (không đôi) rồi bấm "Kết thúc lượt" | Cả hai thấy cùng `last-roll` và vị trí của Mực; nút `roll` của Kính bật, của Mực tắt với chữ "Chờ lượt" | YC-05, YC-06 | E2E | Pass (21-12-2026) |
+| AC-07 | Chính | Hai trình duyệt Kính và Mực, đã chọn thứ tự, tới lượt Mực | Mực tung (không đôi) rồi bấm "Kết thúc lượt" | Cả hai thấy cùng `last-roll` và vị trí của Mực; nút `roll` của Kính bật, của Mực tắt với chữ "Chờ lượt" | YC-51, YC-06 | E2E | Pass (21-12-2026) |
 | AC-08 | Quyền | Đang lượt Mực | Kính gửi `roll` hoặc `endTurn` | `reason` = `not-your-turn`; `stateVersion` không đổi | Wiki mục Vai trò, BR-01 | Không (Demo) | Pass (21-12-2026) |
 | AC-09 | Quyền | Phòng chỉ có Kính | Kính gửi `orderRoll` | `reason` = `not-enough-players`; không có kết quả tung | Wiki mục Vai trò | Không (Demo) | Pass (21-12-2026) |
 | AC-10 | Quyền | Ván trong phòng đã bắt đầu | Người thứ ba mở trang | Người đó vào một phòng mới (không thấy Kính và Mực), đang chọn thứ tự | YC-02 | Không (Demo) | Pass (21-12-2026) |
 | AC-11 | Ngoại lệ | Đang chọn thứ tự / đang chơi | Gửi `roll` khi đang chọn thứ tự, hoặc `orderRoll` khi đang chơi | `reason` = `wrong-phase` | BR-01 | Không (Demo) | Pass (21-12-2026) |
 | AC-12 | Ngoại lệ | Tới lượt Mực ở bước `roll` | Gửi hai lần cùng `commandId` cho `roll` | Lần hai nhận kết quả cũ kèm `duplicate: true`; quân chỉ đi một lần, `lastRoll` không đổi | BR-02 | Không (Demo) | Pass (21-12-2026) |
-| AC-13 | Trạng thái | Ba người đang chọn thứ tự, hai người đã tung | Người thứ tư vào phòng | Người thứ tư cũng phải tung; ván bắt đầu khi cả bốn có kết quả | YC-05 | Không (Demo) | Pass (21-12-2026) |
+| AC-13 | Trạng thái | Ba người đang chọn thứ tự, hai người đã tung | Người thứ tư vào phòng | Người thứ tư cũng phải tung; ván bắt đầu khi cả bốn có kết quả | YC-51 | Không (Demo) | Pass (21-12-2026) |
 | AC-14 | Trạng thái | Tới lượt Mực, Mực mất kết nối | Kính gửi `roll` | `reason` = `not-your-turn`; Mực nối lại trong 90 giây thì vẫn đúng bước đang dở | BR-06 | Không (Demo) | |
 | AC-15 | Trạng thái | Mực đã tung, đang ở bước `end` | Mực tải lại trang | Vẫn thấy nút "Kết thúc lượt", không thấy nút tung | YC-06 | Không (Demo) | Pass (21-12-2026) |
 | AC-16 | Trạng thái | Phòng đang chọn thứ tự | Một người mất kết nối quá 90 giây | Ghế đó bị bỏ; nếu những người còn lại (≥2) đã tung đủ thì ván bắt đầu | [Suy luận] | Không (Demo) | Pass (21-12-2026) |
+| AC-17 | Chính | Bốn người vừa chốt thứ tự đi | Ván bắt đầu | Tiền đầu ván theo thứ tự đi: 1.500, 1.560, 1.620, 1.680 CR | YC-51 | Unit | Pass (23-12-2026) |
+| AC-18 | Chính | Hai trình duyệt đang chọn thứ tự | Chọn xong thứ tự | Lúc chọn thấy "Đi sau thì được bù: mỗi bậc thêm 60 CR đầu ván."; chọn xong cả hai trang thấy người đi trước 1500 CR, người đi sau 1560 CR, đều ở ô 00 | YC-51 | E2E | Pass (23-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN02-01**: Tiền đầu 1.500 CR, lương 200 CR, số đôi tối đa 3, ô Mất tín hiệu là 09. Các hằng này nằm trong `packages/rules`. (nguồn: YC-05, YC-06)
 - **BR-CN02-02**: Chọn thứ tự chỉ quyết định người đi trước; các lượt sau đi vòng theo thứ tự vào phòng, bắt đầu từ người đi trước. (nguồn: [Suy luận] từ luật C1009 "chọn người đi trước", rồi đi vòng quanh bàn)
 - **BR-CN02-03**: Đếm đôi về 0 khi lượt chuyển sang người khác. Lần tung đưa vào ô 09 không di chuyển quân theo số tung và không nhận lương. (nguồn: YC-06)
+- **BR-CN02-04**: Người đứng thứ n trong thứ tự đi (người đi trước là 0) có 1.500 + 60 × n CR đầu ván. Đặt một lần khi chốt thứ tự; là tiền đầu ván nên không có dòng nhật ký. Ở phòng chờ và khi đang chọn thứ tự ai cũng 1.500. Người bị loại không làm đổi mức của người khác. (nguồn: YC-51, DY-07)
 
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
 | --- | --- | --- | --- | --- |
-| Bảng bên, đang chọn thứ tự | Mọi người có ghế | Chữ "Đang chọn người đi trước"; mỗi người: tổng đã tung hoặc "chưa tung"; người phải tung lại có chữ "tung lại" | Nút `order-roll` "Tung chọn thứ tự" (tắt nếu đã tung hoặc chưa đủ 2 người, kèm chữ "Chờ thêm người") | AC-01, AC-02, AC-09, AC-13 |
+| Bảng bên, đang chọn thứ tự | Mọi người có ghế | Chữ "Đang chọn người đi trước"; câu báo người đi sau được bù 60 CR mỗi bậc (`order-bonus`); mỗi người: tổng đã tung hoặc "chưa tung"; người phải tung lại có chữ "tung lại" | Nút `order-roll` "Tung chọn thứ tự" (tắt nếu đã tung hoặc chưa đủ 2 người, kèm chữ "Chờ thêm người") | AC-01, AC-02, AC-09, AC-13 |
 | Bảng bên, đang chơi | Mọi người có ghế | Danh sách người theo thứ tự lượt; người Mất tín hiệu có chữ "· mất tín hiệu" | Người tới lượt: `roll` "Tung xúc xắc" ở bước `roll`, `end-turn` "Kết thúc lượt" ở bước `end`; người khác: `roll` tắt "Chờ lượt" | AC-03, AC-05, AC-06, AC-07, AC-15 |
 
 `data-testid` mới: `phase`, `order-roll`, `end-turn`. Giữ `status`, `players`, `player`, `position`, `roll`, `last-roll`.
@@ -155,3 +158,4 @@ Phạm vi ảnh hưởng
 ## 9. Lịch sử thay đổi
 - 21-12-2026: Tạo spec. Hai quyết định để mở (thời điểm chọn thứ tự, nút Kết thúc lượt) chốt với người dùng.
 - 21-12-2026: ghi kết quả kiểm cuối CN (AC-14 chưa kiểm riêng).
+- 23-12-2026 · DY-07: người đi sau thêm 60 CR mỗi bậc đầu ván. Sửa AC-01; thêm AC-17, AC-18, BR-CN02-04. Giao thức không đổi. Ván đang dở giữ nguyên số tiền đã có.

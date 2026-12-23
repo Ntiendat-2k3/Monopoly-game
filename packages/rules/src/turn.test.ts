@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { START_CREDITS, resolveOrder, takeRoll, turnOrder } from './turn'
+import { resolveOrder, startCredits, takeRoll, turnOrder } from './turn'
 
 describe('lượt chơi', () => {
-  it('CN-02/AC-01: tổng cao nhất đi trước, rồi đi vòng; mỗi người 1.500 CR', () => {
+  it('CN-02/AC-01: tổng cao nhất đi trước, rồi đi vòng', () => {
     // Kính tung 2+3, Mực tung 6+3
     expect(resolveOrder({ Kinh: 5, Muc: 9 })).toEqual({ first: 'Muc' })
     expect(turnOrder(['Kinh', 'Muc'], 'Muc')).toEqual(['Muc', 'Kinh'])
-    expect(START_CREDITS).toBe(1500)
+  })
+
+  it('CN-02/AC-17: tiền đầu ván theo thứ tự đi là 1.500, 1.560, 1.620, 1.680 CR', () => {
+    expect([0, 1, 2, 3].map(startCredits)).toEqual([1500, 1560, 1620, 1680])
   })
 
   it('CN-02/AC-03: ô 20 tung 3+2 tới ô 01, nhận 200 thành 1.700 CR, hết lượt tung', () => {

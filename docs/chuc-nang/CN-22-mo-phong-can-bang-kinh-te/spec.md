@@ -22,7 +22,7 @@ Xong chức năng này, chủ dự án có số liệu để quyết định gi�
 | AC-05 | Trạng thái | 4 người, 2000 ván | Chạy lệnh | Xong trong một phút, in: số vòng, tỷ lệ chưa kết thúc, thắng theo thứ tự đi và theo kiểu chơi, sức mạnh từng khu, tiền lưu hành, phần ván phải chờ sau khi có người đầu tiên bị loại | YC-49, YC-35 | Không (Demo) | Pass (23-12-2026) |
 | AC-06 | Ngoại lệ | Tham số sai (`--nguoi 5`, khu không có) | Chạy lệnh | Báo tham số nào sai và cách dùng, không chạy | YC-49 | Không (Demo) | Pass (23-12-2026) |
 | AC-07 | Trạng thái | Đã có số liệu | Đọc `docs/can-bang-kinh-te.md` | Có số liệu hiện tại, nhận xét, các mức chỉnh đã thử và đề xuất, giới hạn của mô phỏng | YC-49 | Không (Demo) | Pass (23-12-2026) |
-| AC-08 | Chính | 4 người, hạt `7` | Thử tiền đầu ván 1500, 1520, 1540, 1560 theo thứ tự đi; rồi thử 1500 cho cả bốn | Vòng 1 lưu hành 6120 CR; mức 1500 cho cả bốn cho ván giống hệt khi không thử | YC-49 | Unit | Pass (23-12-2026) |
+| AC-08 | Chính | 4 người, hạt `7` | Thử tiền đầu ván 1500, 1520, 1540, 1560 theo thứ tự đi; rồi thử đúng mức của luật (1500, 1560, 1620, 1680) | Vòng 1 lưu hành 6120 CR; mức của luật cho ván giống hệt khi không thử | YC-49 | Unit | Pass (23-12-2026) |
 | AC-09 | Chính | 4 người, hạt `7` | Thử lương lần đầu của người đi đầu là 100 | Lần đầu người đó tới hoặc qua ô 00 nhận 100 thay vì 200, người khác không đổi; để 200 cho cả bốn thì ván giống hệt khi không thử | YC-49 | Unit | Pass (23-12-2026) |
 | AC-10 | Ngoại lệ | 4 người, tham số `--tien-dau 1500,1520` hoặc `--luong-dau a,b,c,d` | Chạy lệnh | Báo tham số nào sai, cần mấy số; không chạy | YC-49 | Không (Demo) | Pass (23-12-2026) |
 
@@ -42,3 +42,4 @@ Xong chức năng này, chủ dự án có số liệu để quyết định gi�
 - 23-12-2026: Pass AC-01 → 07. 2000 ván bốn người chạy khoảng 7 giây.
 - 23-12-2026: Cách định giá giao dịch chuyển sang `suggestTrades` của CN-23, game và mô phỏng dùng chung; kết quả mô phỏng không đổi.
 - 23-12-2026: Thêm AC-08 → 10: thử tiền đầu ván và lương lần đầu theo thứ tự đi (đề xuất 4 của báo cáo). Pass cả ba. Không sửa luật.
+- 23-12-2026 · DY-07: sửa AC-08 (mức của luật giờ là 1500 / 1560 / 1620 / 1680).

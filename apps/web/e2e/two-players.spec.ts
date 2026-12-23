@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { chooseOrder, clickIfEnabled, createRoom, openTwoPlayers } from './helpers'
+import { chooseOrder, clickIfEnabled, createRoom, openTwoPlayers, readyBoth, rollOrder } from './helpers'
 
 test('CN-02/AC-07: tung rồi Kết thúc lượt, lượt sang người kia, hai bên thấy cùng kết quả', async ({ browser }) => {
   const { a, b } = await openTwoPlayers(browser)
@@ -33,6 +33,14 @@ test('CN-02/AC-07: tung rồi Kết thúc lượt, lượt sang người kia, ha
   await expect(other.getByTestId('last-roll')).toHaveText(rollText!)
   const positions = await mover.getByTestId('position').allTextContents()
   await expect(other.getByTestId('position')).toHaveText(positions)
+})
+
+test('CN-02/AC-18: chọn xong thứ tự thì người đi trước có 1500 CR, người đi sau 1560 CR', async ({ browser }) => {
+  const { a, b } = await openTwoPlayers(browser)
+  await readyBoth(a, b)
+  await expect(a.getByTestId('order-bonus')).toHaveText('Đi sau thì được bù: mỗi bậc thêm 60 CR đầu ván.')
+  await rollOrder(a, b)
+  for (const p of [a, b]) await expect(p.getByTestId('position')).toHaveText(['ô 00 · 1500 CR', 'ô 00 · 1560 CR'])
 })
 
 test('tải lại trang giữ ghế cũ', async ({ browser }) => {

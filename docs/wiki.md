@@ -50,7 +50,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-02 | "thử trước với 2–4 người trong phòng riêng" | Phòng 2–4 ghế; ván bắt đầu khi đủ ít nhất 2 người | Ràng buộc | Mơ hồ (ai bấm bắt đầu) | Thiết kế · 20-12-2026 | Hiệu lực |
 | YC-03 | "Thành phố Bến Đèn có 24 ô, gồm 15 lô trong 5 khu, 2 bến phà, 3 ô sự kiện, 1 ô phí, 1 điểm nhận lương, 1 ô tạm dừng và 1 ô điều chuyển" | Bản đồ cố định theo bảng "Bản đồ thử 24 ô", đi theo chiều tăng mã ô, 23 → 00 | Chức năng | Rõ | Thiết kế · 20-12-2026 | Hiệu lực |
 | YC-04 | "Tiền trong ván tính bằng tín dụng hư cấu, ký hiệu CR. Không cần ví điện tử hay giao dịch tiền thật" | Mọi số tiền là CR, chỉ tồn tại trong ván | Ràng buộc | Rõ | Thiết kế · 20-12-2026 | Hiệu lực |
-| YC-05 | "mỗi người 1.500. Tung hai xúc xắc để chọn người đi trước theo tổng cao nhất. Đến hoặc qua điểm xuất phát nhận 200" | Tiền đầu 1.500 CR; tung chọn thứ tự; đi tới hoặc qua ô 00 bằng bước đi thường nhận 200 CR | Chức năng | Mơ hồ (bằng tổng) | Thiết kế · 20-12-2026 | Hiệu lực |
+| YC-05 | "mỗi người 1.500. Tung hai xúc xắc để chọn người đi trước theo tổng cao nhất. Đến hoặc qua điểm xuất phát nhận 200" | Tiền đầu 1.500 CR; tung chọn thứ tự; đi tới hoặc qua ô 00 bằng bước đi thường nhận 200 CR | Chức năng | Mơ hồ (bằng tổng) | Thiết kế · 20-12-2026 | Thay bởi YC-51 (DY-07) |
 | YC-06 | "Tung đôi: Đi và giải quyết ô rồi được tung tiếp. Lần đôi thứ ba liên tiếp trong một lượt đưa thẳng vào tù" | Đôi thì tung tiếp sau khi xử lý ô; đôi lần 3 vào ô 09 ở trạng thái Mất tín hiệu, không đi theo lần tung đó | Chức năng | Rõ | Thiết kế · 20-12-2026 | Hiệu lực |
 | YC-07 | "Mua theo giá hoặc chuyển sang đấu giá. Người vừa từ chối mua vẫn được đấu. Không ai trả giá thì tài sản vẫn vô chủ" | Đứng ở lô hay phà vô chủ: mua theo giá niêm yết hoặc từ chối; từ chối thì mở đấu giá cho mọi người còn trong ván | Chức năng | Mơ hồ (giá) | Thiết kế · 20-12-2026 | Hiệu lực |
 | YC-08 | "Bản thử dùng một lượt bỏ giá kín, cho phép bỏ qua, không tính người im lặng là đã đặt giá. Nếu bằng nhau, cho các bên đồng giá đấu lại một lần, sau đó dùng thứ tự ưu tiên luân phiên được công bố trước. Máy chủ giữ kín giá đến lúc chốt" | Mỗi người gửi một giá kín hoặc bỏ qua; giá cao nhất thắng; đồng giá đấu lại một lần rồi theo thứ tự ưu tiên luân phiên; giá chỉ công bố khi chốt | Chức năng | Mơ hồ (hết giờ, giá tối thiểu) | Thiết kế · 20-12-2026 | Hiệu lực |
@@ -96,6 +96,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-48 | "Tiếp tục" (duyệt đề xuất: bot chỉ tung xúc xắc và trả nợ tối thiểu; mọi người đang kết nối cùng bỏ phiếu) | Người vắng quá 90 giây thì những người có mặt cùng đồng ý là bot đánh thay được; bot không mua, không xây, không giao dịch; người đó vào lại thì bot dừng | Chức năng | Rõ | DY-04 · trả lời khi lập spec CN-13 · 23-12-2026 | Hiệu lực |
 | YC-49 | "Tiếp tục" (duyệt đề xuất: viết công cụ cho máy tự chơi vài nghìn ván, từ đó mới chỉnh giá và tiền thuê) | Công cụ mô phỏng chạy bằng đúng luật của game, báo độ dài ván, lợi thế người đi trước, sức mạnh từng khu; thử được mức giá mới trước khi sửa luật | Phi chức năng | Rõ | DY-05 · 23-12-2026 | Hiệu lực |
 | YC-50 | "Tiếp tục" (duyệt đề xuất: khi tới lượt, bảng giao dịch chỉ ra lô còn thiếu để đủ khu và ai đang giữ; bấm một cái là điền sẵn đề nghị, vẫn sửa được trước khi gửi) | Gợi ý giao dịch để đủ khu, bấm là điền sẵn đề nghị; không tự gửi | Chức năng | Rõ | DY-06 · 23-12-2026 | Hiệu lực |
+| YC-51 | "Tiếp tục" (duyệt đề xuất sau mô phỏng: người đi sau thêm 60 CR mỗi bậc đầu ván, 1500 / 1560 / 1620 / 1680) | Như YC-05, riêng tiền đầu ván theo thứ tự đi: người đi trước 1.500 CR, mỗi bậc đi sau thêm 60 CR | Chức năng | Rõ | DY-07 · 23-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -103,7 +104,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | Mã | Tên | YC nguồn | Phụ thuộc | Đợt | Spec |
 | --- | --- | --- | --- | --- | --- |
 | CN-01 | Nền móng: phòng, bàn 24 ô, tung theo lượt, chống lệnh trùng | YC-02, YC-03, YC-04, YC-21 | — | 0 | |
-| CN-02 | Bắt đầu ván và di chuyển | YC-05, YC-06 | CN-01 | A | chuc-nang/CN-02-bat-dau-van-va-di-chuyen/spec.md |
+| CN-02 | Bắt đầu ván và di chuyển | YC-51, YC-06 | CN-01 | A | chuc-nang/CN-02-bat-dau-van-va-di-chuyen/spec.md |
 | CN-03 | Mua lô và đấu giá kín | YC-07, YC-08 | CN-02 | A | chuc-nang/CN-03-mua-lo-va-dau-gia-kin/spec.md |
 | CN-04 | Thu tiền thuê lô và phà | YC-09, YC-10 | CN-03 | A | chuc-nang/CN-04-thu-tien-thue-lo-va-pha/spec.md |
 | CN-05 | Xây nhà và khách sạn | YC-11, YC-13 | CN-04 | A | chuc-nang/CN-05-xay-nha-va-khach-san/spec.md |
@@ -214,6 +215,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 23-12-2026: Lập spec CN-13. Trả lời Q-12: A; DY-04 thay YC-25 bằng YC-48, bổ sung BR-06.
 - 23-12-2026: DY-05 thêm YC-49, CN-22; lập spec CN-22.
 - 23-12-2026: DY-06 thêm YC-50, CN-23 và sửa phí xây Thượng Tầng ở Q-01; lập spec CN-23.
+- 23-12-2026: DY-07 thay YC-05 bằng YC-51; sửa spec CN-02, CN-15, CN-22.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -226,3 +228,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-04 | 23-12-2026 | "Tiếp tục" (duyệt đề xuất bật bot bằng phiếu trong ván, thay cho chọn trước khi mở phòng) | sửa YC-25 → YC-48; sửa BR-06 | CN-13 · chưa spec | — | Không cần gì: spec CN-13 viết theo YC-48 |
 | DY-05 | 23-12-2026 | "Tiếp tục" (duyệt đề xuất mô phỏng cân bằng kinh tế) | thêm YC-49 | CN-22 · chưa spec | — | Không cần gì: spec CN-22 viết theo YC-49 |
 | DY-06 | 23-12-2026 | "Tiếp tục" (duyệt đề xuất sau mô phỏng: phí xây Thượng Tầng 150 xuống 120 CR; gợi ý giao dịch) | thêm YC-50; sửa phí xây ở Q-01 | CN-05 · đã merge, CN-08 · đã merge, CN-23 · chưa spec | CN-05: sửa AC-07; CN-08: sửa AC-04 | Làm chung trong nhánh CN-23 |
+| DY-07 | 23-12-2026 | "Tiếp tục" (duyệt đề xuất sau mô phỏng: người đi sau thêm 60 CR mỗi bậc đầu ván) | sửa YC-05 → YC-51 | CN-02 · đã merge, CN-15 · đã merge, CN-22 · đã merge | CN-02: sửa AC-01, thêm AC-17, AC-18; CN-15: sửa AC-08; CN-22: sửa AC-08 | Làm trong nhánh CN-02 (phase 4) |

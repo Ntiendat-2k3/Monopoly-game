@@ -5,6 +5,7 @@ import {
   cardKind,
   BUILD_COST,
   HOTEL_LEVEL,
+  LATER_SEAT_BONUS,
   MAX_SIGNAL_TRIES,
   MIN_BID,
   SIGNAL_FEE,
@@ -1135,9 +1136,12 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
                 </p>
               )}
               {snapshot.phase === 'order' && (
-                <button className="primary" disabled={!canOrderRoll || !online} onClick={orderRoll} data-testid="order-roll">
-                  {!enoughPlayers ? 'Chờ thêm người' : canOrderRoll ? 'Tung chọn thứ tự' : 'Đã tung, chờ người khác'}
-                </button>
+                <>
+                  <p data-testid="order-bonus">Đi sau thì được bù: mỗi bậc thêm {LATER_SEAT_BONUS} CR đầu ván.</p>
+                  <button className="primary" disabled={!canOrderRoll || !online} onClick={orderRoll} data-testid="order-roll">
+                    {!enoughPlayers ? 'Chờ thêm người' : canOrderRoll ? 'Tung chọn thứ tự' : 'Đã tung, chờ người khác'}
+                  </button>
+                </>
               )}
               {playing && snapshot.turnStep === 'buy' && !myTurn && (
                 <p>

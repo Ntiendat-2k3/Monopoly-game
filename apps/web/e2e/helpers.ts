@@ -33,11 +33,21 @@ export async function openTwoPlayers(
   return { a, b }
 }
 
-/** Từ phòng chờ: cả hai Sẵn sàng (CN-20), tung chọn người đi trước tới khi vào ván (hoà thì tung lại); trả trang đang tới lượt. */
-export async function chooseOrder(a: Page, b: Page): Promise<{ mover: Page; other: Page }> {
+/** Từ phòng chờ: cả hai Sẵn sàng (CN-20), sang bước tung chọn người đi trước. */
+export async function readyBoth(a: Page, b: Page) {
   await a.getByTestId('ready').click()
   await b.getByTestId('ready').click()
   await expect(a.getByTestId('phase')).toHaveText('Đang chọn người đi trước')
+}
+
+/** Từ phòng chờ vào thẳng ván: Sẵn sàng rồi tung chọn thứ tự; trả trang đang tới lượt. */
+export async function chooseOrder(a: Page, b: Page): Promise<{ mover: Page; other: Page }> {
+  await readyBoth(a, b)
+  return rollOrder(a, b)
+}
+
+/** Tung chọn người đi trước tới khi vào ván (hoà thì tung lại); trả trang đang tới lượt. */
+export async function rollOrder(a: Page, b: Page): Promise<{ mover: Page; other: Page }> {
   await expect
     .poll(
       async () => {
