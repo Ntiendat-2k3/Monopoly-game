@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
-import { chooseOrder, clickIfEnabled, createRoom, openTwoPlayers, readyBoth, rollOrder } from './helpers'
+import { expect } from '@playwright/test'
+import { chooseOrder, clickIfEnabled, createRoom, openTwoPlayers, readyBoth, rollOrder, test } from './helpers'
 
 test('CN-02/AC-07: tung rồi Kết thúc lượt, lượt sang người kia, hai bên thấy cùng kết quả', async ({ browser }) => {
   test.setTimeout(90_000)

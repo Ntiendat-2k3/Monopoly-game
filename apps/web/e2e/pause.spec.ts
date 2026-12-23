@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
-import { chooseOrder, openTwoPlayers } from './helpers'
+import { expect } from '@playwright/test'
+import { chooseOrder, openTwoPlayers, test } from './helpers'
 
 test('CN-12/AC-04: mở ván ở trình duyệt khác thì lấy ghế, trang cũ mất quyền', async ({ browser }) => {
   const { a, b } = await openTwoPlayers(browser)
@@ -18,7 +18,8 @@ test('CN-12/AC-04: mở ván ở trình duyệt khác thì lấy ghế, trang c�
   expect(errors).toEqual([])
 
   await a.getByTestId('take-back').click()
-  await expect(a.getByText('Kinh (bạn)')).toBeVisible()
+  // Trang nạp lại từ đầu, lúc đó có ba bàn 3D cùng vẽ bằng CPU.
+  await expect(a.getByText('Kinh (bạn)')).toBeVisible({ timeout: 20_000 })
   await expect(again.getByTestId('seat-moved')).toBeVisible()
 })
 

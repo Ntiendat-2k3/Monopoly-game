@@ -1,5 +1,5 @@
-import { expect, test, type BrowserContextOptions, type Page } from '@playwright/test'
-import { chooseOrder, clickIfEnabled, openTwoPlayers } from './helpers'
+import { expect, type BrowserContextOptions, type Page } from '@playwright/test'
+import { chooseOrder, clickIfEnabled, openTwoPlayers, test } from './helpers'
 
 const PHONE: BrowserContextOptions = { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }
 

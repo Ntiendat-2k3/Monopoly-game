@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-import { chooseOrder, clickIfEnabled, openTwoPlayers } from './helpers'
+import { expect, type Page } from '@playwright/test'
+import { chooseOrder, clickIfEnabled, openTwoPlayers, test } from './helpers'
 
 /** CR của một người, đọc từ dòng của họ trong bảng người chơi ("ô 06 · 1440 CR"). */
 async function creditsOf(page: Page, name: string) {

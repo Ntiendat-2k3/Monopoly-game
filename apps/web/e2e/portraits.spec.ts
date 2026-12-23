@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import type { GameSnapshot, LogReason, PlayerSnapshot } from '@benden/protocol'
 import { CHARACTERS } from '@benden/rules'
 import { OWNER_BADGE_RADIUS, STRIP_OFFSET, HOUSE_SLOT_WIDTH, tilePlacement, tokenPlacement } from '../src/board/layout'
 import { compare } from '../src/board/motion'
 import { ownerMarks } from '../src/board/placement'
 import { MOODS, reactions, restingMood } from '../src/moods'
-import { openTwoPlayers } from './helpers'
+import { openTwoPlayers, test } from './helpers'
 
 const PLAYER = { position: 0, doubles: 0, signalLost: false, signalTries: 0, orderRoll: 7, mustReroll: false, bankrupt: false } as PlayerSnapshot
 type Change = Partial<Omit<GameSnapshot, 'players' | 'debt'>> & { a?: Partial<PlayerSnapshot>; debtor?: string }
