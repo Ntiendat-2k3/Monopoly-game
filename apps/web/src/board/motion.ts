@@ -2,7 +2,12 @@ import type { GameSnapshot, LogReason } from '@benden/protocol'
 import { MAX_DOUBLES, SIGNAL_LOST_TILE, TRANSFER_TILE, advance } from '@benden/rules'
 
 /** Thời gian diễn, mili giây (AC-06). */
-export const DICE_MS = 800
+/** Cốc úp xuống đĩa, xóc, rồi mở ra (CN-19/AC-06). Kết quả lộ ra khi cốc bắt đầu mở. */
+export const COVER_MS = 320
+export const SHAKE_END_MS = 3000
+export const OPEN_MS = 500
+/** Mở cốc xong còn để nhìn mặt xúc xắc một nhịp, rồi quân mới đi. */
+export const DICE_MS = 3900
 export const STEP_MS = 160
 export const JUMP_MS = 400
 /** Giảm chuyển động: quân tới ngay, chỉ chờ tiếng lăn xong rồi mới phát tiếng thu thuê. */

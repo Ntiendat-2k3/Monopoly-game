@@ -87,6 +87,8 @@ const MIN_RESUME_MS = 5000
 const RECONCILE_MS = 5000
 /** Bot làm mỗi việc cách nhau chừng này, để mọi người kịp xem (CN-13). */
 const BOT_MS = 2000
+/** Vừa tung thì bot chờ thêm cho các máy xóc xong và quân đi tới nơi (CN-19/AC-06). */
+const BOT_AFTER_ROLL_MS = 4500
 /** Lệnh vẫn nhận khi ván tạm dừng (BR-CN12-03). */
 const PAUSE_COMMANDS: ReadonlySet<Command['type']> = new Set(['requestPause', 'requestRemove', 'requestBot', 'answerVote', 'resume', 'surrender'])
 
@@ -242,6 +244,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private absentTimers = new Map<string, Delayed>()
   /** Nhịp của bot, mili giây (CN-13). */
   static botMs = BOT_MS
+  static botAfterRollMs = BOT_AFTER_ROLL_MS
   /** Hẹn giờ cho việc kế tiếp của bot. */
   private botTimer: Delayed | undefined
   /** Lúc ván có lệnh hay người vào gần nhất, để xếp nút Chơi tiếp (CN-11). */
@@ -1667,13 +1670,15 @@ export class GameRoom extends Room<{ state: GameState }> {
   }
 
   /** Gọi sau mỗi lần ván đổi hay có người vào ra: tính lại nhịp cho việc kế tiếp của bot. */
+  private rolledAt = 0
+
   private armBot() {
     this.botTimer?.clear()
     this.botTimer = undefined
     if (!this.nextBotMove()) return
     this.botTimer = this.clock.setTimeout(
       () => this.runTimer(`timer:bot:${crypto.randomUUID()}`, () => this.playBot()),
-      GameRoom.botMs,
+      GameRoom.botMs + Math.max(0, this.rolledAt + GameRoom.botAfterRollMs - Date.now()),
     )
   }
 
@@ -1723,6 +1728,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   // ---------- Chung ----------
 
   private setLastRoll(dice: Dice) {
+    this.rolledAt = Date.now()
     this.state.lastRoll.clear()
     this.state.lastRoll.push(dice[0], dice[1])
   }

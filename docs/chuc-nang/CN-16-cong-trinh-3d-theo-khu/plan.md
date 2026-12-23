@@ -62,3 +62,16 @@
 - [x] **Bước 1:** Mọc, thu trong 0,3 giây; bỏ khi giảm chuyển động.
 - [x] **Bước 2:** Đục lưới điểm phần trên sảnh khi che quân hay tên ô; chụp bốn hướng.
 - [x] **Bước 3:** `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm e2e`.
+
+## Phase 3 · Nhà riêng từng ô, cốc xóc xúc xắc, vòng chờ (DY-11)
+
+### Task P3.1: 75 mẫu nhà theo ô và cấp
+**Phủ:** AC-01, AC-02
+- [x] `art/source/buildings/nha.py`: thân theo khu và cấp, vật biểu tượng theo ô.
+- [x] `placement.ts`, `Buildings.tsx`: mỗi ô một nhà, tải mẫu khi cần, tải trước cấp kế tiếp.
+
+### Task P3.2: Cốc úp đĩa, giữ kín kết quả (CN-19/AC-06, AC-12)
+- [x] `Cup.tsx`, `Dice.tsx`, tiếng xóc; bảng dừng ở trạng thái trước tới khi mở cốc; bot chờ xóc xong.
+
+### Task P3.3: Một vòng xoay, nút và bảng êm (CN-17/AC-16)
+- [x] `Waiting.tsx`; nút lún, bảng trượt.

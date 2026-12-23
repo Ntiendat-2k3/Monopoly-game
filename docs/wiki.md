@@ -58,7 +58,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-10 | "Giá thuê nhà ga tăng theo số ga cùng chủ" (bản đồ dùng "Phà Đông và Phà Tây") | Thuê phà tăng theo số phà cùng chủ (1 hoặc 2) | Chức năng | Thiếu (con số) | Thiết kế · 20-12-2026 | Hiệu lực |
 | YC-11 | "Đủ nhóm, không ô nào trong nhóm bị thế chấp. Xây đều từng lớp, tối đa 4 nhà mỗi ô. Khi mọi ô đạt 4, trả phí và hoàn 4 nhà … để đổi lấy 1 khách sạn. Kho chung có 32 nhà, 12 khách sạn" | Luật xây: đủ khu, xây đều, cấp 1–4 là nhà, cấp 5 là khách sạn, trả 4 nhà về kho; kho 32 nhà và 12 khách sạn | Chức năng | Mơ hồ (hết kho, phí xây) | Thiết kế · 20-12-2026 | Hiệu lực |
 | YC-12 | "Dùng 1–4 vạch sáng trên đế để chỉ cấp nhà, đổi hẳn dáng công trình khi thành khách sạn" | Hiển thị cấp nhà bằng vạch sáng trên một mô hình | Chức năng | Rõ | Thiết kế · 20-12-2026 | Thay bởi YC-13 (DY-01) |
-| YC-13 | "mỗi lô tối đa 4 nhà riêng (4 khe trên dải trong của ô), cấp 5 là khách sạn; mỗi khu một mẫu NODE và một mẫu HOTEL" | Mỗi nhà là một mô hình riêng trong 4 khe của ô; khách sạn chiếm cả dải; 5 khu × 2 mẫu | Chức năng | Rõ | DY-01 · CLAUDE.md · 21-12-2026 | Hiệu lực |
+| YC-13 | "mỗi lô tối đa 4 nhà riêng (4 khe trên dải trong của ô), cấp 5 là khách sạn; mỗi khu một mẫu NODE và một mẫu HOTEL" | Mỗi nhà là một mô hình riêng trong 4 khe của ô; khách sạn chiếm cả dải; 5 khu × 2 mẫu | Chức năng | Rõ | DY-01 · CLAUDE.md · 21-12-2026 | Thay bởi YC-57 (DY-11) |
 | YC-14 | "Vào thẳng tù thì kết thúc lượt, không nhận thưởng … Vẫn được thu thuê, giao dịch và xây. Có thể trả 50, dùng thẻ, hoặc thử tung đôi tối đa 3 lượt. … Trượt lần ba thì trả 50 và đi theo kết quả vừa tung" | Trạng thái Mất tín hiệu ở ô 09 theo luật tạm giam C1009, phí ra 50 CR | Chức năng | Rõ | Thiết kế · 20-12-2026 | Hiệu lực |
 | YC-15 | "Vào ô 09 bằng bước đi bình thường thì được nghỉ an toàn. Ô 22 đưa quân thẳng tới 09 và áp trạng thái Mất tín hiệu … không nhận lương. Nhật ký ghi rõ lý do quân đổi vị trí" | Ô 09 đi tới thường thì không bị giam; ô 22 đưa vào 09 bị giam, không qua 00 | Chức năng | Rõ | Thiết kế · 20-12-2026 | Hiệu lực |
 | YC-16 | "Sự kiện 03, 12, 20: Mỗi điểm rút một phong bì từ bộ thẻ chung" + ba lá Thư chuyển phát nhanh, Bảo trì máy phát, Thẻ thông hành; "Mỗi lá có mã riêng để khi nối lại giữa lúc lật thẻ, giao dịch chỉ xảy ra một lần" | Bộ thẻ chung xáo ở máy chủ; ba lá mẫu; mỗi lần rút có mã, tiền của lá chỉ trừ hay cộng một lần | Chức năng | Mơ hồ (số lá) | Thiết kế · 20-12-2026 | Hiệu lực |
@@ -102,6 +102,9 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-54 | "về mặt UI/UX đang quá xấu"; "vẽ đc cái đó nhưng cũng phải code đc nhé, chứ k phải vẽ 1 đằng nhưng sản phẩm lại k hề giống"; "giao diện giống thiết kế này nhất có thể" | Mọi màn (đăng nhập, sảnh, phòng chờ, trong ván, giao dịch) và bàn 3D theo bản mẫu đã duyệt; nhân vật kiểu anime | Giao diện | Rõ | DY-09 · 23-12-2026 | Hiệu lực |
 | YC-55 | "tôi đang làm ưu tiên mobile first game này nên tập trung trên mobile nhiều hơn" | Thiết kế cho điện thoại dọc trước. Trong ván, camera tự phóng vào ô đang có việc rồi lùi ra toàn bàn; có nút đổi qua lại | Giao diện | Rõ | DY-09 · 23-12-2026 | Hiệu lực |
 | YC-56 | "Tìm hiểu về các kĩ thuật tối ưu tốc độ … để đảm bảo trải nghiệm web mượt mà smooth nhất có thể"; "ok" (duyệt làm nhóm mở trang nhanh và nhóm phản hồi khi bấm) | Màn đăng nhập hiện hình trong 2,5 giây trên mạng di động chậm; bấm nút thì màn hình phản hồi ngay, kết quả vẫn chờ máy chủ; trong ván không khựng khi vật mới hiện hay khi hạ mức hình | Chất lượng | Rõ | DY-10 · 23-12-2026 | Hiệu lực |
+| YC-57 | "xây nhà tôi thấy có 1 ô con xanh thôi vậy, k có hình dáng ngồi nhà của từng ô à và hình dáng khi nâng cấp nữa" | Mỗi ô đất có nhà riêng một dáng; mỗi cấp 1–4 và khách sạn là một hình khác, to dần | Giao diện | Rõ | DY-11 · 23-12-2026 | Hiệu lực |
+| YC-58 | "tung xúc xắc chưa có hiệu ứng, tôi muốn nó giống cái cốc úp lên cái đĩa bên trong là xúc xắc sóc khoảng 3s" | Bấm tung thì cốc úp lên đĩa, xóc khoảng 3 giây rồi mở ra đúng mặt máy chủ gửi | Giao diện | Rõ | DY-11 · 23-12-2026 | Hiệu lực |
+| YC-59 | "đang tải và đang kết nối đang bị trùng lên nhau … đơn giản là cứ thay bằng icon loading"; "độ mượt khi click chưa smooth lắm" | Mọi lúc chờ chỉ có một vòng xoay; nút lún khi chạm, bảng trượt lên êm | Giao diện | Rõ | DY-11 · 23-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -112,7 +115,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-02 | Bắt đầu ván và di chuyển | YC-51, YC-06 | CN-01 | A | chuc-nang/CN-02-bat-dau-van-va-di-chuyen/spec.md |
 | CN-03 | Mua lô và đấu giá kín | YC-07, YC-08 | CN-02 | A | chuc-nang/CN-03-mua-lo-va-dau-gia-kin/spec.md |
 | CN-04 | Thu tiền thuê lô và phà | YC-09, YC-10 | CN-03 | A | chuc-nang/CN-04-thu-tien-thue-lo-va-pha/spec.md |
-| CN-05 | Xây nhà và khách sạn | YC-11, YC-13 | CN-04 | A | chuc-nang/CN-05-xay-nha-va-khach-san/spec.md |
+| CN-05 | Xây nhà và khách sạn | YC-11, YC-57 | CN-04 | A | chuc-nang/CN-05-xay-nha-va-khach-san/spec.md |
 | CN-06 | Mất tín hiệu (tạm giam) | YC-14, YC-15 | CN-02, CN-04 | A | chuc-nang/CN-06-mat-tin-hieu-tam-giam/spec.md |
 | CN-07 | Thẻ sự kiện và phí hạ tầng | YC-16, YC-17 | CN-04, CN-05, CN-06 | A | chuc-nang/CN-07-the-su-kien-va-phi-ha-tang/spec.md |
 | CN-08 | Trả nợ, thế chấp, phá sản và kết thúc ván | YC-01, YC-19, YC-46 | CN-05, CN-07 | A | chuc-nang/CN-08-tra-no-the-chap-pha-san-va-ket-thuc-van/spec.md |
@@ -123,10 +126,10 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-13 | Bot thay tạm | YC-48 | CN-02, CN-03, CN-06, CN-08, CN-09, CN-12 | D | chuc-nang/CN-13-bot-thay-tam/spec.md |
 | CN-14 | Chọn nhân vật và chân dung 2D | YC-28, YC-29, YC-44, YC-45 | CN-03, CN-04, CN-08, CN-15, CN-19, CN-20 | C | chuc-nang/CN-14-chon-nhan-vat-va-chan-dung-2d/spec.md |
 | CN-15 | Thông tin ô, nhật ký tiền, bố cục điện thoại và PC | YC-30, YC-31, YC-32 | CN-04, CN-05, CN-08, CN-10, CN-20 | C | chuc-nang/CN-15-thong-tin-o-nhat-ky-tien-bo-cuc-dien-thoai-va-pc/spec.md |
-| CN-16 | Công trình 3D theo khu | YC-13, YC-33 | CN-01, CN-05, CN-15 | C | chuc-nang/CN-16-cong-trinh-3d-theo-khu/spec.md |
-| CN-17 | Hiệu năng, tải dần và chỉ số trên thiết bị thật | YC-34, YC-35, YC-41, YC-42, YC-43, YC-56 | CN-10, CN-14, CN-15, CN-16, CN-18, CN-19, CN-21 | D | chuc-nang/CN-17-hieu-nang-tai-dan-va-chi-so-tren-thiet-bi-that/spec.md |
+| CN-16 | Công trình 3D theo khu | YC-57, YC-33 | CN-01, CN-05, CN-15 | C | chuc-nang/CN-16-cong-trinh-3d-theo-khu/spec.md |
+| CN-17 | Hiệu năng, tải dần và chỉ số trên thiết bị thật | YC-34, YC-35, YC-41, YC-42, YC-43, YC-56, YC-59 | CN-10, CN-14, CN-15, CN-16, CN-18, CN-19, CN-21 | D | chuc-nang/CN-17-hieu-nang-tai-dan-va-chi-so-tren-thiet-bi-that/spec.md |
 | CN-18 | Mô hình phà, ô sự kiện, ô đặc biệt và bến cảng | YC-36, YC-33 | CN-15, CN-16 | C | chuc-nang/CN-18-mo-hinh-pha-o-su-kien-o-dac-biet-va-ben-cang/spec.md |
-| CN-19 | Xúc xắc, quân đi từng ô và âm thanh | YC-37, YC-38 | CN-02, CN-06, CN-15 | C | chuc-nang/CN-19-xuc-xac-quan-di-tung-o-va-am-thanh/spec.md |
+| CN-19 | Xúc xắc, quân đi từng ô và âm thanh | YC-37, YC-38, YC-58 | CN-02, CN-06, CN-15 | C | chuc-nang/CN-19-xuc-xac-quan-di-tung-o-va-am-thanh/spec.md |
 | CN-20 | Phòng chờ: tạo phòng, ghế, bắt đầu ván | YC-39 | CN-11, CN-08, CN-10 | B | chuc-nang/CN-20-phong-cho-tao-phong-ghe-bat-dau-van/spec.md |
 | CN-21 | Đưa game lên mạng | YC-40 | CN-01, CN-10, CN-11 | B | chuc-nang/CN-21-dua-game-len-mang/spec.md |
 | CN-22 | Mô phỏng cân bằng kinh tế | YC-49 | CN-02, CN-03, CN-04, CN-05, CN-06, CN-07, CN-08, CN-09, CN-13 | D | chuc-nang/CN-22-mo-phong-can-bang-kinh-te/spec.md |
@@ -226,6 +229,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 23-12-2026: DY-08 thêm YC-52, CN-24; lập spec CN-24.
 - 23-12-2026: DY-09 thêm YC-53 → YC-55, CN-25; lập spec CN-25. "Bến Đèn" còn là tên thành phố trong thiết kế gốc và tên gói code.
 - 23-12-2026: DY-10 thêm YC-56 vào CN-17.
+- 23-12-2026: DY-11 thay YC-13 bằng YC-57, thêm YC-58, YC-59.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -242,3 +246,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-08 | 23-12-2026 | "Tiếp tục" (duyệt đề xuất sau mô phỏng: từ vòng 30 tiền thuê gấp đôi) | thêm YC-52 | CN-24 · chưa spec | — | Không cần gì: spec CN-24 viết theo YC-52 |
 | DY-09 | 23-12-2026 | "đc, hãy triển theo style hài hước và giao diện giống thiết kế này nhất có thể" | thêm YC-53, YC-54, YC-55 | CN-11, CN-14, CN-15, CN-16, CN-17 · đã merge, CN-25 · chưa spec | CN-14: sửa AC-02, AC-05; CN-15: sửa AC-07, AC-15 | Làm chung trong nhánh CN-25 |
 | DY-10 | 23-12-2026 | "ok" (duyệt đề xuất tối ưu tốc độ, nhóm 1 và 2) | thêm YC-56 | CN-17 · đã merge | CN-17: thêm AC-13, AC-14, AC-15 | Làm trong nhánh CN-17 (phase 2) |
+| DY-11 | 23-12-2026 | "xây nhà … k có hình dáng ngồi nhà của từng ô"; "giống cái cốc úp lên cái đĩa … sóc khoảng 3s"; "thay bằng icon loading" | sửa YC-13 → YC-57; thêm YC-58, YC-59 | CN-05, CN-16, CN-17, CN-19 · đã merge | CN-16: sửa AC-01, 02, 04 … 07, 09; CN-17: thêm AC-16; CN-19: sửa AC-05, 06, 07, thêm AC-12 | Làm chung trong nhánh CN-16 (phase 3) |

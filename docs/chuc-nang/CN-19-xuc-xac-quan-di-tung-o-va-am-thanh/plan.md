@@ -28,6 +28,7 @@
 | AC-03 | E2E | P1.1 | apps/web/e2e/motion.spec.ts |
 | AC-04 | E2E | P1.1 | apps/web/e2e/motion.spec.ts |
 | AC-05 | E2E | P1.1 | apps/web/e2e/motion.spec.ts |
+| AC-12 | E2E | P3.1 | apps/web/e2e/two-players.spec.ts |
 
 ## Phase 1 · Diễn lại lần tung
 
@@ -47,3 +48,9 @@
 - [x] **Bước 3:** Âm thanh, nút Âm thanh nhớ lựa chọn.
 - [x] **Bước 4:** Chơi thử hai trang: chụp lúc lăn, lúc đi, giảm chuyển động, tắt tiếng, tab ẩn, không có Web Audio.
 - [x] **Bước 5:** `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm e2e`.
+
+## Phase 3 · Cốc úp đĩa (DY-11)
+
+### Task P3.1: Xóc 3 giây, giữ kín kết quả
+**Phủ:** AC-12
+- [x] Làm chung trong nhánh CN-16 (phase 3).

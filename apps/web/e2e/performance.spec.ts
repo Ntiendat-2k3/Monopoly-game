@@ -135,12 +135,21 @@ test('CN-17/AC-14: bấm tung thì nút đổi ngay, không chờ máy chủ; ch
   const roll = mover.getByTestId('roll')
   holding = true
   await roll.click()
-  await expect(roll).toHaveText('Đang tung…')
+  await expect(roll).toHaveText('Đang xóc…')
   await expect(roll).toBeDisabled()
   // Máy chủ trả lời: hết chờ, quân rời ô 00, không có lệnh trùng nào bị từ chối.
   holding = false
   waiting.forEach((send) => send())
-  await expect(mover.getByText('Đang tung…')).toHaveCount(0)
+  await expect(mover.getByText('Đang xóc…')).toHaveCount(0)
   await expect(mover.getByTestId('position').filter({ hasNotText: 'ô 00' })).toHaveCount(1)
   await expect(mover.getByTestId('command-error')).toHaveCount(0)
+})
+
+test('CN-17/AC-16: vừa chờ máy chủ vừa chờ bàn 3D thì chỉ có một vòng xoay', async ({ page }) => {
+  await page.route(/\/board\/Scene\.tsx/, () => {})
+  await page.routeWebSocket(/:2567/, () => {})
+  await page.goto('/?name=Kinh')
+  await page.getByTestId('create-room').click()
+  await expect(page.locator('.app .spinner').filter({ visible: true })).toHaveCount(1)
+  await expect(page.getByTestId('board-notice')).toBeHidden()
 })

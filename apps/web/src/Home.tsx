@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { Waiting } from './Waiting'
 import { MY_GAMES_PATH, type JoinError, type MyGamesResponse } from '@benden/protocol'
 import { AUTH_DEV, getToken, saveDisplayName, sendEmailLink, signInWithGoogle, signOut, urlName, type SessionUser } from './net/auth'
 import { SERVER_URL } from './net/server'
@@ -42,7 +43,7 @@ function Night() {
 }
 
 /** Màn chờ: giống hệt phần có sẵn trong index.html, để lúc React nhận trang không chớp. */
-export function Splash() {
+export function Splash({ waiting = false }: { waiting?: boolean }) {
   return (
     <div className="gate trio splash">
       <Night />
@@ -51,6 +52,7 @@ export function Splash() {
           <h1 className="logo">Cháy Túi</h1>
           <p className="slogan">Bạn bè là nhất thời, tiền thuê là mãi mãi.</p>
         </header>
+        {waiting && <Waiting label="Đang vào phòng…" />}
       </div>
     </div>
   )

@@ -311,13 +311,14 @@ MODELS = {
 }
 
 
-export_models(
-    {
-        f"{district}-{kind}": lambda m, build=build, accent=ACCENT[district]: build(m, accent)
-        for district, builders in MODELS.items()
-        for kind, build in zip(("node", "hotel"), builders)
-    },
-    OUT,
-    os.path.join(HERE, "buildings.blend"),
-    [((i // 2 - 2) * 3.0, 0 if i % 2 == 0 else 3.4, 0) for i in range(10)],
-)
+if __name__ == "__main__":
+    export_models(
+        {
+            f"{district}-{kind}": lambda m, build=build, accent=ACCENT[district]: build(m, accent)
+            for district, builders in MODELS.items()
+            for kind, build in zip(("node", "hotel"), builders)
+        },
+        OUT,
+        os.path.join(HERE, "buildings.blend"),
+        [((i // 2 - 2) * 3.0, 0 if i % 2 == 0 else 3.4, 0) for i in range(10)],
+    )

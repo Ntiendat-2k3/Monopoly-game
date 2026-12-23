@@ -2,22 +2,21 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import { Color, Matrix4, Quaternion, Vector3, type Group, type InstancedMesh } from 'three'
-import { DICE_MS, type Roll } from './motion'
+import { Cup, Plate } from './Cup'
+import { COVER_MS, DICE_MS, OPEN_MS, SHAKE_END_MS, type Roll } from './motion'
 import { FACES, restingFace } from './pose'
 
 /** Lần tung đang diễn; `start` theo `performance.now()`. */
 export type Playing = Roll & { start: number }
 
 const SIZE = 0.62
-/** Mặt nước giữa bến (CN-18). */
-const FLOOR = -0.04
-/** Chỗ dừng, độ lệch và trục lăn của từng viên: cố định, kết quả không phụ thuộc vào đây (BR-13). */
+/** Mặt đĩa, nổi trên mặt nước giữa bến (CN-18). */
+const FLOOR = 0.1
+/** Chỗ nằm và độ lệch của từng viên trong đĩa: cố định, kết quả không phụ thuộc vào đây (BR-13). */
 const DICE = [
-  { x: -0.5, z: 0.45, yaw: 0.25, spin: new Vector3(1, 0.4, 0.8).normalize(), turns: 3 },
-  { x: 0.55, z: 0, yaw: -0.35, spin: new Vector3(0.7, -0.5, 1).normalize(), turns: 2.5 },
+  { x: -0.42, z: 0.26, yaw: 0.25 },
+  { x: 0.42, z: -0.2, yaw: -0.35 },
 ] as const
-/** Điểm ném, tính từ chỗ dừng. */
-const THROW = { x: -1.3, z: 1.3 }
 
 /** Vị trí chấm trên một mặt, theo nửa cạnh. */
 const S = 0.53
@@ -64,11 +63,6 @@ function Pips() {
   )
 }
 
-const spin = new Quaternion()
-
-/** Từ lúc bấm tung tới khi hai viên bay tới điểm ném, mili giây. */
-const LIFT_MS = 180
-
 /** Một viên xúc xắc, mặt 1 hướng +Z. */
 export function Die() {
   return (
@@ -81,45 +75,75 @@ export function Die() {
   )
 }
 
+const clamp = (t: number) => Math.min(1, Math.max(0, t))
+
 /**
- * Hai xúc xắc giữa bến cảng: lăn rồi dừng đúng mặt máy chủ gửi, nằm lại tới lần tung sau (YC-37).
- * `tossing`: đã bấm tung, chờ máy chủ. Hai viên nhấc lên điểm ném rồi lắc tại đó, nên lúc có kết quả thì lăn tiếp liền mạch.
+ * Đĩa, cốc và hai xúc xắc giữa bến cảng (YC-58): cốc úp xuống, xóc, mở ra đúng mặt máy chủ gửi, nằm lại tới lần tung sau.
+ * `tossing`: đã bấm tung, chờ máy chủ; cốc úp và xóc ngay, có kết quả thì xóc tiếp liền mạch.
  */
 export function Dice({ values, playing, tossing }: { values: readonly number[]; playing: RefObject<Playing | null>; tossing: boolean }) {
   const invalidate = useThree((s) => s.invalidate)
-  const since = useRef<number | null>(null)
+  /** Lúc cốc bắt đầu úp xuống của lần tung đang diễn */
+  const coverAt = useRef<number | null>(null)
+  /** Mặt đang nằm trong đĩa: chỉ đổi khi cốc đã úp kín */
+  const lying = useRef<readonly number[]>(values)
+  const table = useRef<Group>(null)
+  const cup = useRef<Group>(null)
+  const dice = useRef<(Group | null)[]>([])
   useEffect(() => {
-    since.current = tossing ? performance.now() : null
+    if (tossing) coverAt.current = performance.now()
     invalidate()
-  }, [tossing, invalidate])
-  const groups = useRef<(Group | null)[]>([])
+  }, [tossing, values, invalidate])
   useFrame(({ invalidate }) => {
-    const roll = playing.current
-    const p = roll ? Math.min(1, (performance.now() - roll.start) / DICE_MS) : 1
-    const shaking = p === 1 && since.current !== null ? performance.now() - since.current : 0
-    const lift = Math.min(1, shaking / LIFT_MS)
-    if (p < 1 || since.current !== null) invalidate()
-    // Đang lắc: đứng ở đúng chỗ đầu của đường lăn.
-    const left = shaking > 0 ? Math.sqrt(1 - (1 - lift) ** 2) : 1 - p
+    const now = performance.now()
+    const roll = playing.current && now - playing.current.start < DICE_MS ? playing.current : null
+    const busy = tossing || roll !== null
+    if (!busy) coverAt.current = null
+    else coverAt.current ??= roll?.start ?? now
+    const down = coverAt.current === null ? 0 : clamp((now - coverAt.current) / COVER_MS)
+    const lift = roll ? clamp((now - roll.start - SHAKE_END_MS) / OPEN_MS) : 0
+    if (!busy || down === 1) lying.current = values
+    if (busy) invalidate()
+
+    // Chưa tung lần nào thì cốc nằm úp sẵn trên đĩa.
+    const closed = values.length < 2
+    const t = now / 1000
+    const power = busy && down === 1 && lift === 0 ? 1 : 0
+    table.current!.position.set(Math.sin(t * 47) * 0.13 * power, FLOOR + Math.abs(Math.sin(t * 23)) * 0.2 * power, Math.sin(t * 39 + 1) * 0.1 * power)
+    table.current!.rotation.set(Math.sin(t * 41) * 0.09 * power, Math.sin(t * 17) * 0.12 * power, Math.sin(t * 36 + 2) * 0.09 * power)
+
+    const c = cup.current!
+    c.visible = busy ? lift < 1 : closed
+    const above = closed ? 0 : (1 - down) ** 2 * 2.2 * (busy ? 1 : 0)
+    c.position.set(-lift * lift * 1.3, above + (1 - (1 - lift) ** 2) * 2.3, -lift * lift * 1.3)
+    c.rotation.set(-lift * 0.7, 0, lift * 0.7)
+    c.scale.setScalar(1 - 0.75 * lift ** 3)
     DICE.forEach((die, i) => {
-      const group = groups.current[i]
+      const group = dice.current[i]
       if (!group) return
-      restingFace(group.quaternion, values[i] ?? 1, die.yaw)
-      group.quaternion.premultiply(spin.setFromAxisAngle(die.spin, left * left * die.turns * 2 * Math.PI + shaking * 0.022))
-      // Khối đang nghiêng thì góc thấp hơn mặt: nâng thêm lúc còn lăn để không chìm xuống nước.
-      const bounce = (shaking > 0 ? 1 - 0.25 * lift * Math.abs(Math.sin(shaking * 0.018)) : Math.abs(Math.cos(p * 3.5 * Math.PI))) * left * 0.9 + Math.min(1, left * 4) * SIZE * 0.3
-      group.position.set(die.x + THROW.x * left * left, FLOOR + SIZE / 2 + bounce, die.z + THROW.z * left * left)
+      const value = lying.current[i]
+      // Cốc úp kín thì không vẽ xúc xắc: không lộ mặt nào trước khi mở.
+      group.visible = value !== undefined && (!c.visible || power === 0) && !(closed && !busy)
+      restingFace(group.quaternion, value ?? 1, die.yaw)
+      group.position.set(die.x, SIZE / 2 + 0.01 + Math.sin(Math.PI * clamp(lift * 1.6)) * 0.1, die.z)
     })
   })
-  if (values.length < 2) return null
-  return DICE.map((_, i) => (
-    <group
-      key={i}
-      ref={(g) => {
-        groups.current[i] = g
-      }}
-    >
-      <Die />
+  return (
+    <group ref={table} position={[0, FLOOR, 0]}>
+      <Plate />
+      <group ref={cup}>
+        <Cup />
+      </group>
+      {DICE.map((_, i) => (
+        <group
+          key={i}
+          ref={(g) => {
+            dice.current[i] = g
+          }}
+        >
+          <Die />
+        </group>
+      ))}
     </group>
-  ))
+  )
 }

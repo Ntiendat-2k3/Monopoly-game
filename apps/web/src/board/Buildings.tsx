@@ -1,42 +1,40 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
-import { InstancedBufferAttribute, Matrix4, Quaternion, Vector3, type Group, type InstancedMesh, type Material, type Mesh, type MeshStandardMaterial } from 'three'
-import { BOARD, type DistrictId } from '@benden/rules'
+import type { Group, Material, Mesh, Vector3 } from 'three'
+import { HOTEL_LEVEL } from '@benden/rules'
 import { brighten } from './look'
-import { fadingMaterial, hides, type Volume } from './fade'
+import { fadingMaterial, hides } from './fade'
 import { Fallback } from './Fallback'
-import { DISTRICT_COLOR, labelAnchor } from './layout'
+import { DISTRICT_COLOR } from './layout'
 import { useCompiled } from './warm'
 import { placeBuildings, type Levels, type PlacedBuilding } from './placement'
 
 // Vite trả đường dẫn có mã băm nội dung (CN-21); khoá là đường dẫn nguồn.
-const URLS = import.meta.glob<string>('../assets/models/buildings/*.glb', { query: '?url', import: 'default', eager: true })
-// Tải trước để nhà đầu tiên hiện ngay đúng mẫu; bàn không chờ (BR-12).
-for (const url of Object.values(URLS)) useGLTF.preload(url)
+const URLS = import.meta.glob<string>('../assets/models/nha/*.glb', { query: '?url', import: 'default', eager: true })
+const urlOf = (tile: number, level: number) => URLS[`../assets/models/nha/${tile}-${level}.glb`]!
 
-type Kind = PlacedBuilding['kind']
-const urlOf = (district: DistrictId, kind: Kind) => URLS[`../assets/models/buildings/${district}-${kind}.glb`]!
+/** Nhà cũ thu lại, rồi nhà mới bật lên. */
+const SHRINK_MS = 160
+const GROW_MS = 420
+/** Phần trên tầng trệt, theo đơn vị của mẫu; chỉ phần này mờ đi khi che quân (AC-07). */
+const FADE_FROM = 1.05
 
-const GROW_MS = 300
-/** Ba lô mỗi khu: tối đa 12 nhà và 3 khách sạn. */
-const CAPACITY = { node: 12, hotel: 3 } as const
-/** Phần trên sảnh khách sạn, theo đơn vị của mẫu; chỉ phần này mờ đi khi che (AC-07). */
-const UPPER: Volume = { wide: 1.1, deep: 0.85, from: 1.05, top: 4.6 }
+type Mode = 'still' | 'in' | 'out'
+type Shown = { item: PlacedBuilding; mode: Mode; start: number }
 
-type Shown = { item: PlacedBuilding; mode: 'still' | 'in' | 'out'; start: number }
-
-/** Tỷ lệ cao lúc `now`: nhà mới trồi lên, nhà bỏ đi thu lại. */
-function growth(s: Shown, now: number) {
-  if (s.mode === 'still') return 1
-  const t = Math.min(1, Math.max(0, (now - s.start) / GROW_MS))
-  const eased = 1 - (1 - t) ** 3
-  return s.mode === 'in' ? eased : 1 - eased
+/** Cỡ lúc `now`: [ngang, cao]. Nhà mới bật quá một chút rồi lún về đúng cỡ. */
+function growth(mode: Mode, start: number, now: number): [number, number] {
+  if (mode === 'still') return [1, 1]
+  const t = Math.min(1, Math.max(0, (now - start) / (mode === 'in' ? GROW_MS : SHRINK_MS)))
+  if (mode === 'out') return [1 - t * 0.3, 1 - t]
+  const back = 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2
+  return [0.7 + 0.3 * Math.min(1, t * 2), back]
 }
 
 /**
- * Công trình đang hiện, gồm cả căn đang thu lại. Chỉ có hiệu ứng khi ván đang chạy từ trước (`live`):
- * vào lại ván thì công trình có sẵn hiện ngay.
+ * Nhà đang hiện, gồm cả nhà đang thu lại. Chỉ có hiệu ứng khi ván đang chạy từ trước (`live`):
+ * vào lại ván thì nhà có sẵn hiện ngay.
  */
 function useShown(placed: PlacedBuilding[], live: boolean, reduced: boolean): Shown[] {
   const [shown, setShown] = useState<Shown[]>(() => placed.map((item) => ({ item, mode: 'still', start: 0 })))
@@ -57,8 +55,7 @@ function useShown(placed: PlacedBuilding[], live: boolean, reduced: boolean): Sh
     setShown((current) => [
       ...placed.map((item): Shown => {
         if (had.has(item.key)) return current.find((s) => s.item.key === item.key && s.mode !== 'out') ?? { item, mode: 'still', start: 0 }
-        // Đổi nhà sang khách sạn (hay ngược lại): chờ cái cũ thu xong.
-        return { item, mode: 'in', start: now + (changing.has(item.tile) ? GROW_MS : 0) }
+        return { item, mode: 'in', start: now + (changing.has(item.tile) ? SHRINK_MS : 0) }
       }),
       ...gone.map((item): Shown => ({ item, mode: 'out', start: now })),
     ])
@@ -66,158 +63,129 @@ function useShown(placed: PlacedBuilding[], live: boolean, reduced: boolean): Sh
   return shown
 }
 
-const matrix = new Matrix4()
-const position = new Vector3()
-const rotation = new Quaternion()
-const size = new Vector3()
-const UP = new Vector3(0, 1, 0)
-const right = new Vector3()
-
-type SetProps = {
-  district: DistrictId
-  kind: Kind
-  shown: Shown[]
-  /** Vị trí các quân, để khách sạn không che */
+type HouseProps = Shown & {
+  /** Vị trí các quân, để nhà không che */
   tokens: readonly Vector3[]
   onPick: (e: ThreeEvent<MouseEvent>, tile: number) => void
 }
 
-/** Mọi công trình cùng mẫu: mỗi vật liệu một `InstancedMesh`. */
-function BuildingSet({ district, kind, shown, tokens, onPick }: SetProps) {
-  const { scene } = useGLTF(urlOf(district, kind))
-  const meshes = useRef<(InstancedMesh | null)[]>([])
-  const invalidate = useThree((s) => s.invalidate)
-  const capacity = CAPACITY[kind]
+/** Nhà của một ô ở một cấp (YC-57). Che quân thì phần trên tầng trệt đổi sang vật liệu đục lưới điểm. */
+function House({ item, mode, start: planned, tokens, onPick }: HouseProps) {
+  const { scene } = useGLTF(urlOf(item.tile, item.level))
+  // Mẫu tải xong muộn thì hiệu ứng mọc tính từ lúc có mẫu.
+  const [mounted] = useState(() => performance.now())
+  const start = mode === 'in' ? Math.max(planned, mounted) : planned
   const parts = useMemo(() => {
-    const fade = new InstancedBufferAttribute(new Float32Array(capacity), 1)
-    const list: { geometry: Mesh['geometry']; material: Material }[] = []
+    const list: { geometry: Mesh['geometry']; solid: Material; faded: Material }[] = []
+    let top = 0
     brighten(scene)
     scene.traverse((o) => {
       const mesh = o as Mesh
       if (!mesh.isMesh) return
-      const geometry = mesh.geometry.clone()
-      geometry.setAttribute('aFade', fade)
-      list.push({ geometry, material: fadingMaterial(mesh.material as MeshStandardMaterial, UPPER.from, true) })
+      mesh.geometry.computeBoundingBox()
+      top = Math.max(top, mesh.geometry.boundingBox!.max.y)
+      const solid = mesh.material as Material
+      list.push({ geometry: mesh.geometry, solid, faded: fadingMaterial(solid, FADE_FROM, false) })
     })
-    return { fade, list }
-  }, [scene, capacity])
-  useEffect(
-    () => () =>
-      parts.list.forEach((p) => {
-        p.geometry.dispose()
-        p.material.dispose()
-      }),
-    [parts],
-  )
-  useEffect(() => invalidate(), [shown, tokens, parts, invalidate])
-
-  const instances = shown.slice(0, capacity)
-  useFrame(({ camera }) => {
-    const now = performance.now()
-    let moving = false
-    let points: Vector3[] = []
-    if (kind === 'hotel') {
-      right.setFromMatrixColumn(camera.matrixWorld, 0)
-      const labels = BOARD.flatMap((t) => {
-        const a = labelAnchor(t.id)
-        return [-0.25, 0, 0.25].map((k) => new Vector3(a.x, 0.02, a.z).addScaledVector(right, k))
-      })
-      points = [...tokens, ...labels]
-    }
-    instances.forEach((s, i) => {
-      const g = growth(s, now)
-      // Mẫu cao 0 làm hỏng pháp tuyến: giữ tối thiểu, và thu về một điểm khi đã biến mất.
-      const flat = g < 0.01 ? 0 : 1
-      if (s.mode !== 'still' && now < s.start + GROW_MS) moving = true
-      const { x, z, yaw, scale } = s.item
-      matrix.compose(position.set(x, 0.01, z), rotation.setFromAxisAngle(UP, yaw), size.set(scale * flat, scale * Math.max(g, 0.01) * flat, scale * flat))
-      meshes.current.forEach((m) => m?.setMatrixAt(i, matrix))
-      parts.fade.setX(i, kind === 'hotel' && hides(camera, s.item, UPPER, points) ? 1 : 0)
-    })
-    parts.fade.needsUpdate = true
-    meshes.current.forEach((m) => {
-      if (!m) return
-      m.count = instances.length
-      m.instanceMatrix.needsUpdate = true
-      // Hình bao cũ làm chạm trượt; để three tính lại lúc cần.
-      m.boundingSphere = null
-      m.boundingBox = null
-    })
-    if (moving) invalidate()
-  })
+    return { list, volume: { wide: 1.05, deep: 0.85, from: FADE_FROM, top } }
+  }, [scene])
+  useEffect(() => () => parts.list.forEach((p) => p.faded.dispose()), [parts])
+  const invalidate = useThree((s) => s.invalidate)
+  useEffect(() => invalidate(), [mode, start, parts, invalidate])
 
   const group = useRef<Group>(null)
+  const body = useRef<Group>(null)
+  const meshes = useRef<(Mesh | null)[]>([])
   useCompiled(group)
+  useFrame(({ camera }) => {
+    const now = performance.now()
+    const [wide, high] = growth(mode, start, now)
+    // Mẫu cao 0 làm hỏng pháp tuyến: hết cao thì ẩn hẳn.
+    body.current!.visible = high > 0.01
+    body.current!.scale.set(item.scale * wide, item.scale * Math.max(high, 0.01), item.scale * wide)
+    if (mode !== 'still' && now < start + GROW_MS) invalidate()
+    const hiding = hides(camera, item, parts.volume, tokens)
+    meshes.current.forEach((m, i) => {
+      const p = parts.list[i]
+      if (m && p) m.material = hiding ? p.faded : p.solid
+    })
+  })
   return (
-    <group ref={group}>
-      {parts.list.map((p, i) => (
-        <instancedMesh
-          key={i}
-          ref={(m) => {
-            meshes.current[i] = m
-          }}
-          args={[p.geometry, p.material, capacity]}
-          frustumCulled={false}
-          castShadow
-          receiveShadow
-          onClick={(e) => {
-            const hit = e.instanceId === undefined ? undefined : instances[e.instanceId]
-            if (hit) onPick(e, hit.item.tile)
-          }}
-        />
-      ))}
+    <group ref={group} position={[item.x, 0.01, item.z]} rotation={[0, item.yaw, 0]}>
+      <group ref={body} onClick={(e) => onPick(e, item.tile)}>
+        {parts.list.map((p, i) => (
+          <mesh
+            key={i}
+            ref={(m) => {
+              meshes.current[i] = m
+            }}
+            geometry={p.geometry}
+            material={p.solid}
+            castShadow
+            receiveShadow
+            dispose={null}
+          >
+            {/* Bản ẩn dùng vật liệu mờ: biên dịch cùng lúc, tới khi che quân thì đổi không khựng. */}
+            <mesh visible={false} geometry={p.geometry} material={p.faded} receiveShadow dispose={null} />
+          </mesh>
+        ))}
+      </group>
     </group>
   )
 }
 
-/** Khối thay thế khi mẫu chưa tải xong hoặc tải lỗi (BR-12). */
-function Blocks({ kind, shown, onPick }: Pick<SetProps, 'kind' | 'shown' | 'onPick'>) {
-  const height = kind === 'node' ? 1.6 : 3.4
-  return shown
-    .filter((s) => s.mode !== 'out')
-    .map(({ item }) => (
-      <mesh
-        key={item.key}
-        position={[item.x, (height * item.scale) / 2, item.z]}
-        rotation={[0, item.yaw, 0]}
-        onClick={(e) => onPick(e, item.tile)}
-      >
-        <boxGeometry args={[1.8 * item.scale, height * item.scale, 1.4 * item.scale]} />
-        <meshStandardMaterial color={DISTRICT_COLOR[item.district]} />
-      </mesh>
-    ))
+/** Mẫu thường tới trong chớp mắt: chờ lâu hơn mức này mới hiện khối, để khối không nháy lên rồi mất. */
+const BLOCK_AFTER_MS = 700
+
+/** Khối thay thế khi mẫu tải lâu hoặc tải lỗi (BR-12). */
+function Block({ item, onPick }: Pick<HouseProps, 'item' | 'onPick'>) {
+  const [late, setLate] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setLate(true), BLOCK_AFTER_MS)
+    return () => clearTimeout(timer)
+  }, [])
+  const height = (0.8 + item.level * 0.6) * item.scale
+  if (!late) return null
+  return (
+    <mesh position={[item.x, height / 2, item.z]} rotation={[0, item.yaw, 0]} onClick={(e) => onPick(e, item.tile)}>
+      <boxGeometry args={[1.8 * item.scale, height, 1.4 * item.scale]} />
+      <meshStandardMaterial color={DISTRICT_COLOR[item.district]} />
+    </mesh>
+  )
 }
 
-const SETS = [...new Set(BOARD.flatMap((t) => (t.kind === 'lot' ? [t.district] : [])))].flatMap((district) =>
-  (['node', 'hotel'] as const).map((kind) => ({ district, kind })),
-)
-
-/** Nhà và khách sạn của cả bàn (CN-16). Mẫu nào có trên bàn mới tải; bàn không chờ mẫu. */
+/** Nhà trên cả bàn (CN-16). Ô nào có nhà mới tải mẫu của ô đó; bàn không chờ mẫu. */
 export function Buildings({
   levels,
+  buildable,
   live,
   reduced,
   tokens,
   onPick,
 }: {
   levels: Levels
+  /** Các ô xây được ngay: tải trước mẫu cấp kế tiếp để bấm Xây là có hình */
+  buildable: readonly number[]
   live: boolean
   reduced: boolean
   tokens: readonly Vector3[]
-  onPick: SetProps['onPick']
+  onPick: HouseProps['onPick']
 }) {
   // `levels` là đối tượng mới ở mỗi lần nhận state: chỉ xếp lại khi cấp thật sự đổi.
   const key = JSON.stringify(levels)
   const placed = useMemo(() => placeBuildings(JSON.parse(key) as Levels), [key])
   const shown = useShown(placed, live, reduced)
-  return SETS.map(({ district, kind }) => {
-    const mine = shown.filter((s) => s.item.district === district && s.item.kind === kind)
-    if (mine.length === 0) return null
-    const blocks = <Blocks kind={kind} shown={mine} onPick={onPick} />
+  useEffect(() => {
+    for (const tile of buildable) useGLTF.preload(urlOf(tile, Math.min(HOTEL_LEVEL, (levels[tile] ?? 0) + 1)))
+    // Nhà đang có, của ai cũng vậy: người kia nâng cấp thì máy này cũng có sẵn hình.
+    for (const b of placed) if (b.level < HOTEL_LEVEL) useGLTF.preload(urlOf(b.tile, b.level + 1))
+  }, [buildable, levels, placed])
+  return shown.map((s) => {
+    const block = s.mode === 'out' ? null : <Block item={s.item} onPick={onPick} />
     return (
-      <Fallback key={`${district}-${kind}`} fallback={blocks}>
-        <Suspense fallback={blocks}>
-          <BuildingSet district={district} kind={kind} shown={mine} tokens={tokens} onPick={onPick} />
+      <Fallback key={s.item.key} fallback={block}>
+        <Suspense fallback={block}>
+          <House {...s} tokens={tokens} onPick={onPick} />
         </Suspense>
       </Fallback>
     )

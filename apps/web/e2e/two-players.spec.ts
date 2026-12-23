@@ -2,7 +2,7 @@ import { expect } from '@playwright/test'
 import { chooseOrder, clickIfEnabled, createRoom, openTwoPlayers, readyBoth, rollOrder, test } from './helpers'
 
 test('CN-02/AC-07: tung rồi Kết thúc lượt, lượt sang người kia, hai bên thấy cùng kết quả', async ({ browser }) => {
-  test.setTimeout(90_000)
+  test.setTimeout(180_000)
   const { a, b } = await openTwoPlayers(browser, ['Kinh', 'Muc'], { reducedMotion: 'no-preference' })
   const { mover, other } = await chooseOrder(a, b)
   await expect(other.getByTestId('roll')).toBeDisabled()
@@ -19,7 +19,7 @@ test('CN-02/AC-07: tung rồi Kết thúc lượt, lượt sang người kia, ha
         await clickIfEnabled(mover.getByTestId('roll'))
         return false
       },
-      { timeout: 30_000, intervals: [300] },
+      { timeout: 60_000, intervals: [300] },
     )
     .toBe(true)
   const rollText = await mover.getByTestId('last-roll').textContent()
@@ -59,4 +59,21 @@ test('tải lại trang giữ ghế cũ', async ({ browser }) => {
   await expect(page.getByTestId('status')).toHaveText('Đã kết nối')
   await expect(page.getByText('Song (bạn)')).toBeVisible()
   await expect(page.getByTestId('player')).toHaveCount(before)
+})
+
+test('CN-19/AC-12: đang xóc thì hai trang chưa lộ kết quả, mở cốc mới thấy số', async ({ browser }) => {
+  test.setTimeout(120_000)
+  const { a, b } = await openTwoPlayers(browser, ['Kinh', 'Muc'], { reducedMotion: 'no-preference' })
+  const { mover, other } = await chooseOrder(a, b)
+  await expect(mover.getByTestId('roll')).toBeEnabled()
+  const start = Date.now()
+  await mover.getByTestId('roll').click()
+  await expect(mover.getByTestId('roll')).toHaveText('Đang xóc…')
+  await mover.waitForTimeout(1_200)
+  for (const page of [mover, other]) {
+    await expect(page.getByTestId('last-roll')).toHaveCount(0)
+    await expect(page.getByTestId('position').filter({ hasText: 'ô 00' })).toHaveCount(2)
+  }
+  for (const page of [mover, other]) await expect(page.getByTestId('last-roll')).toHaveText(/Tung được \d \+ \d/, { timeout: 10_000 })
+  expect(Date.now() - start).toBeGreaterThan(2_900)
 })

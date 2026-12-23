@@ -29,6 +29,7 @@
 | AC-04 | E2E | P1.2 | apps/web/e2e/performance.spec.ts |
 | AC-13 | E2E | P2.1 | apps/web/e2e/performance.spec.ts |
 | AC-14 | E2E | P2.2 | apps/web/e2e/performance.spec.ts |
+| AC-16 | E2E | P2.3 | apps/web/e2e/performance.spec.ts |
 
 ## Phase 1 · Tải dần, phục hồi, số đo
 
@@ -79,3 +80,7 @@
 - [x] `pending` trong `useGame.ts`; nút "Đang tung…"; xúc xắc lắc tại chỗ.
 - [x] `warm.ts`, `Spares.tsx`, hai tấm chữ vẽ sẵn, nhớ mức hình.
 - [x] Đo trong ván trước và sau.
+
+### Task P2.3: Một vòng xoay cho mọi lúc chờ (DY-11)
+**Phủ:** AC-16
+- [x] Làm chung trong nhánh CN-16 (phase 3).

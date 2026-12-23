@@ -17,7 +17,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 │   │   ├── src/Game.tsx           mọi thứ trong phòng: ghép màn trong ván, diễn lại lần tung (`usePlayback`), khi nào camera phóng vào ô, đấu giá, bảng Xây nhà
 │   │   ├── src/BoardFrame.tsx     nạp gói 3D (`board/Scene.tsx`), thông báo ở chỗ bàn, dựng lại khi mất ngữ cảnh WebGL
 │   │   ├── src/perf.ts            số đo tải và khung hình; MeterPanel.tsx là bảng đo, hiện khi mở `?do=1`
-│   │   ├── src/board/             cảnh 3D: Scene.tsx (Canvas, gốc của gói 3D), Meter.tsx (đếm khung), pose.ts (chỗ đứng khi đi, hướng xúc xắc), layout.ts (toạ độ ô, nhãn, quân, màu khu, khe nhà), placement.ts (cấp lô → chỗ đứng công trình), Buildings.tsx (nhà, khách sạn vẽ gộp, hiệu ứng), Scenery.tsx (mô hình ô, bến cảng), fade.ts (làm mờ khi che quân), Fallback.tsx (khối thay khi tải lỗi), Board.tsx (ô, dải màu, viền chọn), Labels.tsx (nhãn ô HTML), LabelTracker.tsx (đặt nhãn theo góc nhìn), View.tsx (góc nhìn, vừa khung), Tokens.tsx (quân cờ, đi từng ô), Dice.tsx (xúc xắc), motion.ts (so hai trạng thái ra lần tung, đường đi, tiếng cần phát), Owners.tsx (vạch và huy hiệu chủ lô)
+│   │   ├── src/board/             cảnh 3D: Scene.tsx (Canvas, gốc của gói 3D), Meter.tsx (đếm khung), pose.ts (chỗ đứng khi đi, hướng xúc xắc), layout.ts (toạ độ ô, nhãn, quân, màu khu, khe nhà), placement.ts (cấp lô → chỗ đứng công trình), Buildings.tsx (nhà, khách sạn vẽ gộp, hiệu ứng), Scenery.tsx (mô hình ô, bến cảng), fade.ts (làm mờ khi che quân), Fallback.tsx (khối thay khi tải lỗi), Board.tsx (ô, dải màu, viền chọn), Labels.tsx (nhãn ô HTML), LabelTracker.tsx (đặt nhãn theo góc nhìn), View.tsx (góc nhìn, vừa khung), Tokens.tsx (quân cờ, đi từng ô), Dice.tsx (cốc xóc và xúc xắc), Cup.tsx (hình cốc, đĩa), motion.ts (so hai trạng thái ra lần tung, đường đi, tiếng cần phát), Owners.tsx (vạch và huy hiệu chủ lô)
 │   │   ├── src/Home.tsx           màn đăng nhập, màn đầu (Chơi tiếp, Tạo phòng mới), chữ lỗi vào phòng
 │   │   ├── src/TilePanel.tsx      thông tin ô đang chọn, danh sách chọn ô
 │   │   ├── src/LogPanel.tsx       nhật ký tiền
@@ -30,7 +30,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 │   │   ├── src/characters.tsx     màu, hình, huy hiệu của bốn nhân vật
 │   │   ├── src/net/auth.ts        phiên Supabase, chế độ thử theo `?name=`
 │   │   ├── src/net/useGame.ts     kết nối Colyseus, tạo / vào phòng theo mã, nối lại, gửi lệnh
-│   │   ├── src/assets/models/     GLB dùng trong game, nạp bằng `?url` (buildings/<khu>-node.glb, <khu>-hotel.glb; scenery/<mẫu>.glb)
+│   │   ├── src/assets/models/     GLB dùng trong game, nạp bằng `?url` (nha/<số ô>-<cấp>.glb; scenery/<mẫu>.glb)
 │   │   ├── e2e/                   Playwright, 2 người chơi
 │   │   └── playwright.config.ts   tự bật server và web, dùng Edge
 │   └── server/                    @benden/server: Colyseus 0.18
@@ -121,7 +121,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | Hằng số bố cục bàn | `apps/web/src/board/layout.ts` | `HOUSE_SLOT_WIDTH` |
 | Kết nối mạng phía web | `apps/web/src/net/` | `useGame.ts` |
 | E2E | `apps/web/e2e/<luồng>.spec.ts`, Playwright | `two-players.spec.ts` |
-| GLB | `apps/web/src/assets/models/<bộ>/<tên>.glb` | `buildings/ben-cap-node.glb` |
+| GLB | `apps/web/src/assets/models/<bộ>/<tên>.glb` | `nha/10-3.glb` |
 | Spec, plan | `docs/chuc-nang/CN-xx-<slug>/` | |
 | Tên test làn Vừa, Lớn | Chứa `CN-xx/AC-yy` | `it('CN-02/AC-01: qua ô 00 nhận 200 CR', …)` |
 
@@ -312,7 +312,7 @@ Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`
 - Trạng thái kết nối: `connecting`, `online`, `reconnecting`, `offline`.
 - Bàn: vòng vuông 7×7, ô cạnh 1, camera trực giao, OrbitControls (`View.tsx` tự tính độ phóng vừa khung). Nhãn ô là lớp HTML `Labels.tsx`; độ phóng dưới 70 thì chỉ hiện số ô.
 - Bố cục (CN-15): PC là bàn và cột bên hiện mọi phần; màn hình dọc rộng tối đa 720 thì bàn ở trên, ba thẻ (`data-tab`: `play`, `assets`, `log`). Thứ đang chờ người chơi bấm phải đặt trong `.actions`, không đặt trong thẻ.
-- Nhà: 4 khe rộng 0,22 trên dải trong của ô; khách sạn chiếm cả dải.
+- Nhà: mỗi ô một mẫu theo cấp, tỷ lệ 0,30, lùi vào trong 0,34 (`HOUSE_SCALE`, `HOUSE_OFFSET` ở `placement.ts`).
 - `data-testid`: `tile-info`, `tile-select`, `tile-close`, `log`, `log-row`, `tab-trade`, `tab-build`, `tab-log`, `tab-menu`, `offer`, `rent-card`, `speech`, `close-trade`, `chosen-name`, `fit-board`, `reduce-motion`, `actions`, `pause-banner`, `resume`, `remove-<ghế>`, `vote`, `vote-yes`, `vote-no`, `request-pause`, `surrender`, `surrender-confirm`, `seat-moved`, `take-back`, `rejoin`, `empty-seat`, `pick-<nhân vật>`, `ready`, `lobby-hint`, `new-game`, `login`, `home`, `continue`, `create-room`, `display-name`, `join-error`, `invite-link`, `copy-invite`, `logout`, `status`, `phase`, `players`, `player`, `position`, `owned`, `order-roll`, `roll`, `end-turn`, `last-roll`, `buy`, `decline`, `auction`, `auction-timer`, `bid-amount`, `bid`, `pass-bid`, `auction-result`, `last-rent`, `build-list`, `build-row`, `build`, `bank`, `pay-signal`, `last-signal`, `use-card`, `last-card`, `last-fee`. Bàn 3D khi đang chơi vẽ theo `levels` của server; danh sách "Xem thử nhà" chỉ hiện trước khi vào ván.
 - Chủ lô: vạch màu và huy hiệu của chủ ở mép ngoài ô (`Owners.tsx`, vẽ gộp theo hình), màu theo nhân vật (`characterStyle`) như quân và huy hiệu trong bảng.
 
@@ -332,8 +332,8 @@ Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`
 ### Mô hình 3D
 - Gốc giữa đáy, Y lên, mặt tiền +Z (−Y trong Blender). Đế chuẩn 2,40 × 2,04. Trong game nhà thu theo `0,20 / 2,4`, khách sạn theo 0,34, mô hình ô theo 0,24. Bến cảng có đế riêng 4,92 × 4,92, một đơn vị bằng một ô.
 - Ba vật liệu chung `Palette` (màu đỉnh), `Signal` (xanh, phát sáng), `Pulse` (hồng, phát sáng). Không texture ngoài.
-- Ngân sách: NODE ≤ 1.200 tam giác, HOTEL ≤ 5.000. Bàn đầy thật (8 lô đủ nhà, 7 khách sạn, cả 10 mẫu) khoảng 19.000 tam giác, 30 lệnh vẽ với InstancedMesh. Mô hình ô và bến cảng ≤ 5.000 mỗi mẫu, thêm 30 lệnh vẽ; phà ô 18 lật gương bằng tỷ lệ âm nên không vẽ gộp được.
-- Sửa mô hình: sửa `art/source/buildings/build.py`, chạy `blender -b --factory-startup -P art/source/buildings/build.py` (thêm `-- --render <thư mục>` để có ảnh xem thử), rồi chép `art/export/buildings/*.glb` sang `apps/web/src/assets/models/buildings/`. Thử ở 64 px, xoay bốn hướng. Script ghi đè `buildings.blend`, nên đừng sửa tay file đó. Mô hình ô và bến cảng làm y như vậy với `scenery`. Sửa `modelkit.py` thì chạy cả hai script với `-- --out <thư mục tạm>` rồi so GLB.
+- Ngân sách: mỗi mẫu nhà ≤ 1.600 tam giác, 3 lệnh vẽ; bàn đủ 15 nhà là 45 lệnh vẽ. Mô hình ô và bến cảng ≤ 5.000 mỗi mẫu, thêm 30 lệnh vẽ; phà ô 18 lật gương bằng tỷ lệ âm nên không vẽ gộp được.
+- Sửa mô hình nhà: sửa `art/source/buildings/nha.py`, chạy `blender -b --factory-startup -P art/source/buildings/nha.py` (thêm `-- --render <thư mục>` để có ảnh xem thử), rồi chép `art/export/nha/*.glb` sang `apps/web/src/assets/models/nha/`. Thử ở 64 px, xoay bốn hướng. Script ghi đè `buildings.blend`, nên đừng sửa tay file đó. Mô hình ô và bến cảng làm y như vậy với `scenery`. Sửa `modelkit.py` thì chạy cả hai script với `-- --out <thư mục tạm>` rồi so GLB.
 - Không ghi đè file trong `art/source/cypherpunk` (bộ mẫu gốc, bàn không còn dùng).
 - Vật liệu `Palette` để kim loại 0: cảnh không có môi trường phản chiếu nên kim loại sẽ gần như đen.
 - Khách sạn che quân hay tên ô thì phần trên sảnh (`UPPER.from`) bị đục xen kẽ trong shader (`fade.ts`), mô hình ô cũng vậy khi che quân; thêm mẫu mới thì giữ sảnh cao khoảng 1,0.

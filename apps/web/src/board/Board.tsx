@@ -121,7 +121,7 @@ export function Board({
   }
   return (
     <group>
-      <Buildings levels={levels} live={live} reduced={reduced} tokens={tokens} onPick={pick} />
+      <Buildings levels={levels} buildable={buildable} live={live} reduced={reduced} tokens={tokens} onPick={pick} />
       <Scenery tokens={tokens} onPick={pick} />
       {BASE_GROUPS.map((g) => (
         <Slabs key={g.color} items={g.items} color={g.color} strip={false} onPick={pick} />

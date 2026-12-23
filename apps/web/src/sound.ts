@@ -1,4 +1,4 @@
-import type { Cue, Sound } from './board/motion'
+import { COVER_MS, SHAKE_END_MS, type Cue, type Sound } from './board/motion'
 
 /** Âm thanh tổng hợp bằng Web Audio (BR-CN19-02). Mọi lỗi đều bỏ qua: không có tiếng thì ván vẫn chơi (BR-12). */
 
@@ -66,8 +66,10 @@ function knock(ctx: BaseAudioContext, out: AudioNode, at: number, frequency: num
 export function schedule(ctx: BaseAudioContext, out: AudioNode, sound: Sound, at: number) {
   switch (sound) {
     case 'roll':
-      // Các lần chạm thưa dần, khớp lúc xúc xắc dừng ở 0,8 giây.
-      ;[0.04, 0.13, 0.24, 0.31, 0.45, 0.58, 0.76].forEach((s, i) => knock(ctx, out, at + s, 1500 + (i % 3) * 500, 0.9 - i * 0.08))
+      // Cốc úp xuống đĩa, xúc xắc lạch cạch bên trong, rồi tiếng mở cốc (khớp COVER_MS, SHAKE_END_MS).
+      knock(ctx, out, at + COVER_MS / 1000, 700, 0.9)
+      for (let i = 0, s = COVER_MS / 1000 + 0.1; s < SHAKE_END_MS / 1000 - 0.12; i++, s += 0.075 + (i % 3) * 0.022) knock(ctx, out, at + s, 1500 + ((i * 7) % 5) * 330, 0.42 + (i % 4) * 0.1)
+      tone(ctx, out, at + SHAKE_END_MS / 1000, 420, 880, 0.2, 'triangle', 0.2)
       break
     case 'step':
       tone(ctx, out, at, 520, 380, 0.07, 'triangle', 0.22)

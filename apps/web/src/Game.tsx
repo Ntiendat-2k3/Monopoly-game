@@ -24,7 +24,9 @@ import type { GameSnapshot, LogEntry, LogReason } from '@benden/protocol'
 import { BoardFrame } from './BoardFrame'
 import type { Playing } from './board/Dice'
 import { LabelLayer } from './board/Labels'
-import { arrivalMs, compare, cues } from './board/motion'
+import { DICE_SPOT } from './board/layout'
+import { DICE_MS, SHAKE_END_MS, arrivalMs, compare, cues } from './board/motion'
+import { Waiting } from './Waiting'
 import type { Levels } from './board/placement'
 import { Gate, JOIN_ERROR_TEXT, Login, logout, pageUrl } from './Home'
 import { FlyingMoney, Icon, Mine, OfferCard, RentCard, Rivals, RoundPill, Speaker } from './Hud'
@@ -90,6 +92,12 @@ function usePlayback(snapshot: GameSnapshot | null, reduced: boolean, sound: boo
   const last = useRef<GameSnapshot | null>(null)
   const [reaction, setReaction] = useState<Reaction | null>(null)
   const [moving, setMoving] = useState(false)
+  /** Ván ngay trước lần tung đang xóc: bảng dừng ở đây tới khi mở cốc, không lộ kết quả (BR-CN19-03) */
+  const [held, setHeld] = useState<GameSnapshot | null>(null)
+  const reveal = useRef(0)
+  /** Từ lúc xóc tới khi quân bắt đầu đi: camera nhìn vào đĩa */
+  const [watching, setWatching] = useState(false)
+  const leaveDice = useRef(0)
   const [news, setNews] = useState<LogEntry | null>(null)
   /** Ô vừa thu thuê, cho camera */
   const [rentTile, setRentTile] = useState<number | null>(null)
@@ -110,6 +118,8 @@ function usePlayback(snapshot: GameSnapshot | null, reduced: boolean, sound: boo
     () => () => {
       faces.current.forEach(clearTimeout)
       events.current.forEach(clearTimeout)
+      clearTimeout(reveal.current)
+      clearTimeout(leaveDice.current)
     },
     [],
   )
@@ -122,6 +132,10 @@ function usePlayback(snapshot: GameSnapshot | null, reduced: boolean, sound: boo
     // Tab đang ẩn thì không diễn: mở lại là thấy trạng thái mới nhất (CN-17/AC-09).
     if (change === 'missed' || !prev || document.hidden) {
       playing.current = null
+      clearTimeout(reveal.current)
+      clearTimeout(leaveDice.current)
+      setHeld(null)
+      setWatching(false)
       stopReaction()
       stopEvents()
       setNews(null)
@@ -129,6 +143,14 @@ function usePlayback(snapshot: GameSnapshot | null, reduced: boolean, sound: boo
     }
     const roll = change.roll
     if (roll) playing.current = reduced ? null : { ...roll, start: performance.now() }
+    if (roll && !reduced) {
+      clearTimeout(reveal.current)
+      clearTimeout(leaveDice.current)
+      setHeld(prev)
+      setWatching(true)
+      leaveDice.current = window.setTimeout(() => setWatching(false), DICE_MS)
+      reveal.current = window.setTimeout(() => setHeld(null), SHAKE_END_MS)
+    }
     if (sound) play(cues(prev, snapshot, roll, reduced))
 
     const seen = prev.log[prev.log.length - 1]?.seq ?? 0
@@ -154,7 +176,7 @@ function usePlayback(snapshot: GameSnapshot | null, reduced: boolean, sound: boo
     stopReaction()
     faces.current = [window.setTimeout(() => setReaction(react), react.at), window.setTimeout(stopReaction, react.at + REACTION_MS)]
   }, [snapshot, reduced, sound, stopReaction, stopEvents])
-  return { playing, reaction, moving, news, rentTile }
+  return { playing, reaction, moving, news, rentTile, held, watching }
 }
 
 /** Mình còn phải tung chọn thứ tự không: chưa có kết quả, và thuộc nhóm bằng tổng nếu đang có nhóm đó. */
@@ -464,13 +486,14 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     setPanel((p) => (p === next ? null : next))
   }
   const onZoom = useCallback((zoom: number) => setCompact(zoom < COMPACT_ZOOM), [])
-  const { status, snapshot, sessionId, lastResult, joinError, moved, pending, roomId, leave, pickCharacter, setReady, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, bid, passBid, build, payJail, playCard, mortgage, unmortgage, sellBuilding, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
+  const { status, snapshot: live, sessionId, lastResult, joinError, moved, pending, roomId, leave, pickCharacter, setReady, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, bid, passBid, build, payJail, playCard, mortgage, unmortgage, sellBuilding, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
     useGame(target, name)
-  const { playing: playing3d, reaction, moving, news, rentTile } = usePlayback(snapshot, reduced, sound)
+  const { playing: playing3d, reaction, moving, news, rentTile, held, watching } = usePlayback(live, reduced, sound)
+  const snapshot = held ?? live
   const connected = status === 'online'
   const paused = !!snapshot?.pause.reason
   // Ván tạm dừng: mọi nút chơi tắt, chỉ còn dải tạm dừng và phiếu (BR-CN12-03).
-  const online = connected && !paused
+  const online = connected && !paused && !held
   const playing = snapshot?.phase === 'playing'
   const ended = snapshot?.phase === 'ended'
   const inGame = playing || ended
@@ -508,7 +531,8 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
       : NO_TILES
   }, [snapshot, sessionId, myTurn, online, tradePending])
   // Bấm tung thì xúc xắc lắc ngay, mặt nào ngửa vẫn chờ máy chủ (CN-17/AC-14).
-  const tossing = pending === 'roll' || pending === 'orderRoll'
+  const sent = pending === 'roll' || pending === 'orderRoll'
+  const tossing = sent || !!held
 
   // Camera (BR-CN25-02): việc đang diễn ra ở một ô thì phóng vào đó; nút góc phải đổi tay, tới việc kế tiếp thì về tự động.
   const event =
@@ -524,7 +548,8 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     // Quân dừng mà không có việc gì thì giữ góc người chơi vừa chọn.
     if (moving || event !== null) setShot(null)
   }, [event, moving])
-  const focus = shot === 'far' ? null : shot === 'near' ? (mine?.position ?? 0) : event
+  // Đang xóc thì điện thoại phóng vào đĩa, mở cốc xong lùi ra xem quân đi.
+  const focus = portrait && (sent || watching) && !reduced && !lobby ? DICE_SPOT : shot === 'far' ? null : shot === 'near' ? (mine?.position ?? 0) : event
   const switchView = () => {
     if (portrait) setShot(focus === null ? 'near' : 'far')
     setFitKey((n) => n + 1)
@@ -583,7 +608,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   )
 
   return (
-    <div className="app">
+    <div className={reduced ? 'app still' : 'app'}>
       <div className="board">
         <BoardFrame
           levels={levels}
@@ -592,9 +617,9 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
           live={inGame}
           reduced={reduced}
           onSelect={selectOnBoard}
-          snapshot={snapshot}
+          snapshot={live}
           playing={playing3d}
-          tossing={tossing && !reduced}
+          tossing={sent && !reduced}
           labels={labels}
           fitKey={fitKey}
           focus={focus}
@@ -615,11 +640,15 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
 
       {!snapshot && (
         <div className="loading">
-          <p>{STATUS_TEXT[status]}</p>
-          {status === 'offline' && (
-            <button className="primary" data-testid="rejoin" onClick={() => location.reload()}>
-              Vào lại ván
-            </button>
+          {status === 'offline' ? (
+            <>
+              <p>{STATUS_TEXT[status]}</p>
+              <button className="primary" data-testid="rejoin" onClick={() => location.reload()}>
+                Vào lại ván
+              </button>
+            </>
+          ) : (
+            <Waiting label={STATUS_TEXT[status]} />
           )}
         </div>
       )}
@@ -654,7 +683,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
 
           <aside className="deck">
             {sessionId && mine && <Speaker snapshot={snapshot} me={sessionId} reaction={reaction} news={news} />}
-            {sessionId && mine && <Mine snapshot={snapshot} me={sessionId} />}
+            {sessionId && mine && <Mine snapshot={snapshot} me={sessionId} tossing={tossing} />}
 
             <div className="context">
               {/* Mọi thứ đang chờ người chơi bấm nằm trên cùng, thấy ở mọi bảng (BR-CN25-03). */}
@@ -785,27 +814,27 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
                 )}
                 {snapshot.phase === 'order' && (
                   <button className="primary" disabled={!canOrderRoll || !online || tossing} onClick={orderRoll} data-testid="order-roll">
-                    {!enoughPlayers ? 'Chờ thêm người' : tossing ? 'Đang tung…' : canOrderRoll ? 'Tung chọn thứ tự' : 'Đã tung, chờ người khác'}
+                    {!enoughPlayers ? 'Chờ thêm người' : tossing ? 'Đang xóc…' : canOrderRoll ? 'Tung chọn thứ tự' : 'Đã tung, chờ người khác'}
                   </button>
                 )}
                 {playing &&
                   (myTurn && snapshot.turnStep === 'end' ? (
-                    <button className="primary" disabled={!online || tradePending} onClick={endTurn} data-testid="end-turn">
+                    <button className="primary" disabled={!online || tradePending} onClick={endTurn} aria-busy={pending === 'endTurn'} data-testid="end-turn">
                       Kết thúc lượt
                     </button>
                   ) : myTurn && snapshot.turnStep === 'buy' ? (
                     <>
-                      <button className="soft" disabled={!online} onClick={decline} data-testid="decline">
+                      <button className="soft" disabled={!online} onClick={decline} aria-busy={pending === 'decline'} data-testid="decline">
                         Đem đấu giá
                       </button>
-                      <button className="primary" disabled={!online || !canAfford} onClick={buy} data-testid="buy">
+                      <button className="primary" disabled={!online || !canAfford} onClick={buy} aria-busy={pending === 'buy'} data-testid="buy">
                         {canAfford ? `Mua ${offerPrice} CR` : 'Không đủ CR'}
                       </button>
                     </>
                   ) : (
                     <>
                       {myTurn && mine?.signalLost && snapshot.turnStep === 'roll' && (
-                        <button className="soft" disabled={!online || !canPaySignal} onClick={payJail} data-testid="pay-signal">
+                        <button className="soft" disabled={!online || !canPaySignal} onClick={payJail} aria-busy={pending === 'payJail'} data-testid="pay-signal">
                           {canPaySignal ? `Trả ${SIGNAL_FEE} CR` : 'Không đủ CR'}
                         </button>
                       )}
@@ -827,7 +856,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
                         {!myTurn
                           ? 'Chờ lượt'
                           : tossing
-                            ? 'Đang tung…'
+                            ? 'Đang xóc…'
                             : snapshot.turnStep === 'debt'
                               ? 'Đang trả nợ'
                               : snapshot.turnStep === 'auction'

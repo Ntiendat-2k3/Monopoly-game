@@ -5,7 +5,7 @@
 
 ## 1. Mục tiêu và phạm vi
 Xong chức năng này, mỗi lần tung thấy hai xúc xắc lăn giữa bến cảng, quân đi lần lượt từng ô tới đích, và nghe được các việc chính trong ván.
-- **Nguồn:** YC-37, YC-38; BR-08, BR-10, BR-12, BR-13, BR-14
+- **Nguồn:** YC-37, YC-38, YC-58; BR-08, BR-10, BR-12, BR-13, BR-14
 - **Phụ thuộc:** CN-02; dùng lại CN-06 (Mất tín hiệu, Điều chuyển), CN-15 (nhật ký, giảm chuyển động), CN-16, CN-18 (làm mờ khi che quân)
 - **Không làm:**
   - Nhạc nền (Q-18), thanh chỉnh âm lượng.
@@ -28,16 +28,18 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-03 | Chính | Máy chủ gửi một mặt từ 1 tới 6 | Xúc xắc dừng | Đúng mặt đó ngửa lên; hai mặt đối nhau cộng lại bằng 7 | YC-37, BR-13 | E2E | Pass (22-12-2026) |
 | AC-04 | Chính | Lần tung trước là 1 + 2 | Tung lại ra đúng 1 + 2: khi đi, khi thử thoát Mất tín hiệu, khi chọn người đi trước | Vẫn nhận ra là một lần tung mới. Vào lại ván, sang ván mới hay nối lại sau khi lỡ nhiều lệnh thì không diễn lại | YC-37 | E2E | Pass (22-12-2026) |
 | AC-05 | Chính | Đang trong ván | Tung và đi; mua hoặc trúng đấu giá; thu thuê; phá sản hoặc rời ván; có người thắng | Có đúng các tiếng `roll`, `step` mỗi ô, `buy`, `rent`, `bankrupt`, `win`; tiếng thu thuê phát sau khi quân tới nơi | YC-38, Q-18 | E2E | Pass (22-12-2026) |
-| AC-06 | Trạng thái | Đang nhìn bàn | Tung ra 12 | Xúc xắc lăn 0,8 giây rồi quân đi 0,16 giây mỗi ô; quân dừng đúng ô máy chủ gửi; xong thì bàn ngừng vẽ | YC-37 | Không (Demo) | Pass (22-12-2026) |
-| AC-07 | Trạng thái | Quân đang đi | Bấm Mua hay Kết thúc lượt; người kia tung tiếp | Lệnh gửi được ngay; lần tung mới thì quân trước về đích ngay, xúc xắc lăn lần mới | BR-12 | Không (Demo) | Pass (22-12-2026) |
+| AC-06 | Trạng thái | Đang nhìn bàn | Tung ra 12 | Cốc úp xuống đĩa, xóc tới giây thứ 3, mở ra trong 0,5 giây, giây 3,9 quân bắt đầu đi, 0,16 giây mỗi ô; quân dừng đúng ô máy chủ gửi; điện thoại dọc phóng vào đĩa lúc xóc; xong thì bàn ngừng vẽ | YC-37, YC-58 | Không (Demo) | Pass (23-12-2026) |
+| AC-07 | Trạng thái | Cốc đã mở, quân đang đi | Bấm Mua hay Kết thúc lượt; người kia tung tiếp | Lệnh gửi được ngay; lần tung mới thì quân trước về đích ngay, cốc úp xuống lần mới | BR-12 | Không (Demo) | Pass (23-12-2026) |
 | AC-08 | Trạng thái | Bật giảm chuyển động | Tung | Xúc xắc hiện mặt, quân ở ô đích ngay; vẫn có tiếng tung, không có tiếng từng ô | BR-10 | Không (Demo) | Pass (22-12-2026) |
 | AC-09 | Trạng thái | Nút Âm thanh đang bật (mặc định) | Bấm tắt, tải lại trang, tung | Không có tiếng; nút vẫn ở trạng thái tắt | YC-38, Q-18 | Không (Demo) | Pass (22-12-2026) |
 | AC-10 | Ngoại lệ | Trình duyệt chặn âm thanh khi chưa chạm trang, hoặc không có Web Audio | Có việc cần phát tiếng | Không báo lỗi, ván chơi bình thường | BR-12 | Không (Demo) | Pass (22-12-2026) |
 | AC-11 | Trạng thái | Tab đang ẩn | Người kia tung, rồi mở lại tab | Tab ẩn không phát tiếng; mở lại thấy ngay quân ở ô đích | YC-37 | Không (Demo) | Pass (22-12-2026) |
+| AC-12 | Chính | Máy chủ đã trả kết quả, cốc đang xóc | Nhìn bảng ở cả hai máy | Chưa hiện số vừa tung, chỗ đứng mới hay nút mua; nút là "Đang xóc…"; tới khi mở cốc mới hiện | YC-58 | E2E | Pass (23-12-2026) |
 
 ## 4. Quy tắc riêng
-- **BR-CN19-01**: Chữ, số và nút theo trạng thái máy chủ ngay lập tức; hoạt ảnh chỉ diễn ra trên bàn 3D. (nguồn: BR-12)
+- **BR-CN19-01**: Chữ, số và nút theo trạng thái máy chủ ngay lập tức; hoạt ảnh chỉ diễn ra trên bàn 3D. (nguồn: BR-12) Riêng lúc xóc thì theo BR-CN19-03.
 - **BR-CN19-02**: Âm thanh tổng hợp bằng Web Audio trong code, không dùng file ngoài. (nguồn: BR-14)
+- **BR-CN19-03**: Từ lúc có kết quả tới khi mở cốc (3 giây), bảng giữ trạng thái trước lần tung và mọi nút chơi tắt; bật giảm chuyển động thì không giữ. Bot chờ 4,5 giây sau lần tung mới làm việc kế tiếp. (nguồn: YC-58, thời lượng là quyết định của Claude)
 
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
@@ -100,4 +102,5 @@ Phạm vi ảnh hưởng
 | Vị trí quân tính theo khung hình | `Tokens.tsx`, phần làm mờ | Vừa | AC-01, AC-02; chụp lúc đang đi và lúc dừng |
 
 ## 9. Lịch sử thay đổi
+- 23-12-2026 (DY-11): xúc xắc lăn đổi thành cốc úp đĩa, xóc 3 giây (AC-06, AC-07, AC-12, BR-CN19-03).
 - 22-12-2026: Tạo spec.
