@@ -114,6 +114,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | --- | --- | --- |
 | Luật | `packages/rules/src/<chủ đề>.ts`, xuất lại ở `src/index.ts` | `board.ts` |
 | Test luật | Cạnh file luật, `<chủ đề>.test.ts`, Vitest `describe` / `it` | `packages/rules/src/board.test.ts` |
+| Test phần thuần của web | `pnpm --filter @benden/web test` (Vitest, `apps/web/src/**/*.test.ts`) |
 | Test máy chủ | `apps/server/src/GameRoom.test.ts`: dựng thẳng tình huống hai người rồi gửi lệnh qua `messages`, không mở cổng; tên test mang `CN-xx/AC-yy` | `CN-08/AC-21` |
 | Kiểu lệnh, sự kiện, state công khai | `packages/protocol/src/index.ts` | `Command`, `GameSnapshot` |
 | Xử lý lệnh | `apps/server/src/GameRoom.ts`, trong `messages = { <type>: … }` | `roll` |
@@ -337,6 +338,7 @@ Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`
 - Không ghi đè file trong `art/source/cypherpunk` (bộ mẫu gốc, bàn không còn dùng).
 - Vật liệu `Palette` để kim loại 0: cảnh không có môi trường phản chiếu nên kim loại sẽ gần như đen.
 - Khách sạn che quân hay tên ô thì phần trên sảnh (`UPPER.from`) bị đục xen kẽ trong shader (`fade.ts`), mô hình ô cũng vậy khi che quân; thêm mẫu mới thì giữ sảnh cao khoảng 1,0.
+- Mô hình GLB vẽ qua `useModel` và `SOLID` (`board/parts.ts`): mỗi mẫu một lệnh vẽ. Vật chuyển động trên bàn gọi `moved()` (`board/rest.ts`) ở mỗi khung để bóng đi theo.
 
 ### Công cụ AI
 | Loại | Tên | Ghi chú |

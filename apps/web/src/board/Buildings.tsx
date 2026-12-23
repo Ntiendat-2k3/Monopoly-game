@@ -1,13 +1,13 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
-import type { Group, Material, Mesh, Vector3 } from 'three'
+import type { Mesh, Vector3 } from 'three'
 import { HOTEL_LEVEL } from '@benden/rules'
-import { brighten } from './look'
-import { fadingMaterial, hides } from './fade'
+import { hides } from './fade'
 import { Fallback } from './Fallback'
 import { DISTRICT_COLOR } from './layout'
-import { useCompiled } from './warm'
+import { FADED, SOLID, useModel } from './parts'
+import { moved } from './rest'
 import { placeBuildings, type Levels, type PlacedBuilding } from './placement'
 
 // Vite trả đường dẫn có mã băm nội dung (CN-21); khoá là đường dẫn nguồn.
@@ -70,69 +70,42 @@ type HouseProps = Shown & {
 }
 
 /** Nhà của một ô ở một cấp (YC-57). Che quân thì phần trên tầng trệt đổi sang vật liệu đục lưới điểm. */
-function House({ item, mode, start: planned, tokens, onPick }: HouseProps) {
-  const { scene } = useGLTF(urlOf(item.tile, item.level))
+const House = memo(function House({ item, mode, start: planned, tokens, onPick }: HouseProps) {
+  const geometry = useModel(urlOf(item.tile, item.level))
   // Mẫu tải xong muộn thì hiệu ứng mọc tính từ lúc có mẫu.
   const [mounted] = useState(() => performance.now())
   const start = mode === 'in' ? Math.max(planned, mounted) : planned
-  const parts = useMemo(() => {
-    const list: { geometry: Mesh['geometry']; solid: Material; faded: Material }[] = []
-    let top = 0
-    brighten(scene)
-    scene.traverse((o) => {
-      const mesh = o as Mesh
-      if (!mesh.isMesh) return
-      mesh.geometry.computeBoundingBox()
-      top = Math.max(top, mesh.geometry.boundingBox!.max.y)
-      const solid = mesh.material as Material
-      list.push({ geometry: mesh.geometry, solid, faded: fadingMaterial(solid, FADE_FROM, false) })
-    })
-    return { list, volume: { wide: 1.05, deep: 0.85, from: FADE_FROM, top } }
-  }, [scene])
-  useEffect(() => () => parts.list.forEach((p) => p.faded.dispose()), [parts])
+  const volume = useMemo(() => ({ wide: 1.05, deep: 0.85, from: FADE_FROM, top: geometry.boundingBox!.max.y }), [geometry])
   const invalidate = useThree((s) => s.invalidate)
-  useEffect(() => invalidate(), [mode, start, parts, invalidate])
-
-  const group = useRef<Group>(null)
-  const body = useRef<Group>(null)
-  const meshes = useRef<(Mesh | null)[]>([])
-  useCompiled(group)
+  useEffect(() => invalidate(), [mode, start, invalidate])
+  const mesh = useRef<Mesh>(null)
   useFrame(({ camera }) => {
     const now = performance.now()
     const [wide, high] = growth(mode, start, now)
+    const m = mesh.current!
     // Mẫu cao 0 làm hỏng pháp tuyến: hết cao thì ẩn hẳn.
-    body.current!.visible = high > 0.01
-    body.current!.scale.set(item.scale * wide, item.scale * Math.max(high, 0.01), item.scale * wide)
-    if (mode !== 'still' && now < start + GROW_MS) invalidate()
-    const hiding = hides(camera, item, parts.volume, tokens)
-    meshes.current.forEach((m, i) => {
-      const p = parts.list[i]
-      if (m && p) m.material = hiding ? p.faded : p.solid
-    })
+    m.visible = high > 0.01
+    m.scale.set(item.scale * wide, item.scale * Math.max(high, 0.01), item.scale * wide)
+    if (mode !== 'still' && now < start + GROW_MS) {
+      moved()
+      invalidate()
+    }
+    m.material = hides(camera, item, volume, tokens) ? FADED.house : SOLID
   })
   return (
-    <group ref={group} position={[item.x, 0.01, item.z]} rotation={[0, item.yaw, 0]}>
-      <group ref={body} onClick={(e) => onPick(e, item.tile)}>
-        {parts.list.map((p, i) => (
-          <mesh
-            key={i}
-            ref={(m) => {
-              meshes.current[i] = m
-            }}
-            geometry={p.geometry}
-            material={p.solid}
-            castShadow
-            receiveShadow
-            dispose={null}
-          >
-            {/* Bản ẩn dùng vật liệu mờ: biên dịch cùng lúc, tới khi che quân thì đổi không khựng. */}
-            <mesh visible={false} geometry={p.geometry} material={p.faded} receiveShadow dispose={null} />
-          </mesh>
-        ))}
-      </group>
-    </group>
+    <mesh
+      ref={mesh}
+      geometry={geometry}
+      material={SOLID}
+      position={[item.x, 0.01, item.z]}
+      rotation={[0, item.yaw, 0]}
+      castShadow
+      receiveShadow
+      dispose={null}
+      onClick={(e) => onPick(e, item.tile)}
+    />
   )
-}
+})
 
 /** Mẫu thường tới trong chớp mắt: chờ lâu hơn mức này mới hiện khối, để khối không nháy lên rồi mất. */
 const BLOCK_AFTER_MS = 700

@@ -1,18 +1,22 @@
 import { useEffect, type RefObject } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useThree } from '@react-three/fiber'
 import { Vector3 } from 'three'
 import { BOARD } from '@benden/rules'
 import { labelAnchor } from './layout'
+import { useSettled } from './rest'
 
 const point = new Vector3()
 
-/** Đặt nhãn theo góc nhìn trước mỗi khung vẽ; nằm trong Canvas. */
+/**
+ * Đặt nhãn theo góc nhìn; nằm trong Canvas. Nhãn trong suốt, chỉ cho trình đọc màn hình và tìm chữ: chờ camera dừng rồi mới đặt,
+ * để trình duyệt không tính lại 24 phần tử ở mỗi khung (CN-17/AC-17).
+ */
 export function LabelTracker({ layer }: { layer: RefObject<HTMLDivElement | null> }) {
   const invalidate = useThree((s) => s.invalidate)
+  const get = useThree((s) => s.get)
   useEffect(() => invalidate(), [invalidate])
-  useFrame(({ camera, size }) => {
-    if (!layer.current) return
-    camera.updateMatrixWorld()
+  useSettled(() => {
+    const { camera, size } = get()
     BOARD.forEach((tile, i) => {
       const el = layer.current?.children[i] as HTMLElement | undefined
       if (!el) return

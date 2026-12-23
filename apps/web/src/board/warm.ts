@@ -4,15 +4,15 @@ import { HalfFloatType, WebGLRenderTarget, type Camera, type Object3D, type Scen
 import type { Quality } from './look'
 
 /** Mức hình đang vẽ; `Scene` ghi, phần biên dịch ngầm đọc. */
-export const level: { now: Quality } = { now: 2 }
+export const level: { now: Quality; composed: boolean } = { now: 2, composed: true }
 
 /** Trình điều khiển đồ hoạ không báo xong thì cũng thôi chờ: thà khựng một lần còn hơn vật không hiện. */
 const GIVE_UP_MS = 2000
 
 /** Biên dịch vật liệu của `root` ở luồng của GPU, để lần vẽ đầu tiên không bắt trang đứng chờ. */
-export async function compileAhead(gl: WebGLRenderer, root: Object3D, camera: Camera, scene: Scene) {
-  // Có quầng sáng thì cảnh vẽ vào ảnh trung gian, vật liệu biên dịch kiểu khác: đặt đúng chỗ vẽ trước.
-  const target = level.now === 2 ? new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }) : null
+export async function compileAhead(gl: WebGLRenderer, root: Object3D, camera: Camera, scene: Scene, toScreen = !level.composed) {
+  // Có quầng sáng thì cả phiên vẽ vào ảnh trung gian, vật liệu biên dịch kiểu khác: đặt đúng chỗ vẽ trước.
+  const target = !toScreen ? new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }) : null
   const before = gl.getRenderTarget()
   try {
     gl.setRenderTarget(target)

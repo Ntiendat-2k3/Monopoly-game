@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Canvas, events as pointerEvents, useFrame, useThree } from '@react-three/fiber'
 import { OrthographicCamera } from '@react-three/drei'
 import { Vector3, WebGLRenderer } from 'three'
 import type { GameSnapshot } from '@benden/protocol'
@@ -8,7 +8,7 @@ import { Board } from './Board'
 import { Dice, type Playing } from './Dice'
 import { LabelTracker } from './LabelTracker'
 import { Bloom, Watchdog } from './Effects'
-import { EYE, NIGHT, type Quality } from './look'
+import { EYE, LOWER, NIGHT, type Quality } from './look'
 import { Meter } from './Meter'
 import { Owners } from './Owners'
 import { Spares } from './Spares'
@@ -17,6 +17,7 @@ import { Stage } from './Stage'
 import { TileText } from './TileText'
 import { Tokens } from './Tokens'
 import { View } from './View'
+import { ShadowCache } from './rest'
 import { compileAhead, level } from './warm'
 
 export type SceneProps = {
@@ -77,7 +78,7 @@ function firstQuality(): Quality {
   if (ON_CPU) return 0
   try {
     const saved = JSON.parse(localStorage.getItem(QUALITY_KEY) ?? 'null') as { level: number; at: number } | null
-    if (saved && (saved.level === 0 || saved.level === 1) && Date.now() - saved.at < REMEMBER_MS) return saved.level
+    if (saved && (saved.level === 0 || saved.level === 1 || saved.level === 1.5) && Date.now() - saved.at < REMEMBER_MS) return saved.level
   } catch {
     // Trình duyệt chặn lưu: coi như chưa nhớ gì.
   }
@@ -94,6 +95,15 @@ function rememberQuality(level: Quality) {
 }
 
 level.now = firstQuality()
+/** Bắt đầu có quầng sáng thì cả phiên vẽ qua ảnh trung gian: bỏ quầng về sau không phải biên dịch lại mọi vật. */
+level.composed = level.now > 1
+
+/** Bàn chỉ nghe chạm và bấm. Mặc định R3F còn dò từng tam giác ở mỗi lần ngón tay hay chuột nhích. */
+const tapsOnly: typeof pointerEvents = (store) => {
+  const manager = pointerEvents(store)
+  const { onPointerMove: _, ...handlers } = manager.handlers!
+  return { ...manager, handlers: handlers as NonNullable<typeof manager.handlers> }
+}
 
 /** Biên dịch vật liệu ở luồng của GPU trước khi vẽ khung đầu: trang không đứng hình trong lúc chờ. */
 function Warm({ ready, onWarm }: { ready: boolean; onWarm: () => void }) {
@@ -167,13 +177,15 @@ export default function Scene({
   const warmed = useCallback(() => setWarm(true), [])
   const [lit, setLit] = useState(false)
   const onLit = useCallback(() => setLit(true), [])
-  // Đổi mức hình là đổi chương trình vẽ của mọi vật: dừng vẽ một nhịp cho `Warm` biên dịch ngầm, nút vẫn bấm được.
-  const lower = useCallback(() => {
+  // Đổi chương trình vẽ của mọi vật thì dừng vẽ một nhịp cho `Warm` biên dịch ngầm, nút vẫn bấm được.
+  const lower = useCallback((pace: 'slow' | 'crawl') => {
     if (level.now === 0) return
-    level.now = (level.now - 1) as Quality
+    // Chậm hẳn thì bỏ quầng sáng luôn, khỏi thử bớt điểm ảnh.
+    level.now = pace === 'crawl' && level.now === 2 ? 1 : LOWER[level.now]
     rememberQuality(level.now)
     setQuality(level.now)
-    setWarm(false)
+    // Chỉ mức thấp nhất mới đổi ánh sáng, tức đổi chương trình vẽ.
+    if (level.now === 0) setWarm(false)
   }, [])
   // Ảnh phản chiếu nằm trên GPU: mất ngữ cảnh thì phải dựng lại.
   const [restores, setRestores] = useState(0)
@@ -184,9 +196,10 @@ export default function Scene({
   const sharp = window.innerWidth < window.innerHeight ? 2 : 1.5
   return (
     <Canvas
+      events={tapsOnly}
       frameloop={warm ? 'demand' : 'never'}
       shadows="percentage"
-      dpr={ON_CPU ? 0.6 : [1, quality === 2 ? sharp : quality === 1 ? 1.25 : 1]}
+      dpr={ON_CPU ? 0.6 : [1, { 2: sharp, 1.5: sharp * 0.75, 1: 1.25, 0: 1 }[quality]]}
       onCreated={({ gl }) => {
         gl.toneMappingExposure = 1.05
         // Đọc nhật ký biên dịch buộc trang đứng chờ GPU: chỉ cần khi phát triển.
@@ -194,7 +207,7 @@ export default function Scene({
       }}
       gl={(defaults) => {
         try {
-          return new WebGLRenderer({ ...(defaults as ConstructorParameters<typeof WebGLRenderer>[0]), antialias: !ON_CPU })
+          return new WebGLRenderer({ ...(defaults as ConstructorParameters<typeof WebGLRenderer>[0]), antialias: !ON_CPU && !level.composed, alpha: false })
         } catch (err) {
           onFail()
           throw err
@@ -215,8 +228,9 @@ export default function Scene({
       <LabelTracker layer={labels} />
       <View fitKey={fitKey} focus={focus} reduced={board.reduced} onZoom={onZoom} />
       <ContextWatch onReady={onReady} onLost={onLost} onRestored={restored} />
-      {quality === 2 && warm && <Bloom />}
-      <Watchdog quality={quality} onSlow={lower} />
+      <ShadowCache />
+      {level.composed && warm && <Bloom bloom={quality > 1} />}
+      <Watchdog onSlow={lower} />
       {!warm && <Warm ready={lit || quality === 0} onWarm={warmed} />}
       {measuring && <Meter key={measuring.id} measuring={measuring} />}
     </Canvas>

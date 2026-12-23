@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import { Color, Matrix4, Quaternion, Vector3, type Group, type InstancedMesh } from 'three'
 import { Cup, Plate } from './Cup'
+import { moved } from './rest'
 import { COVER_MS, DICE_MS, OPEN_MS, SHAKE_END_MS, type Roll } from './motion'
 import { FACES, restingFace } from './pose'
 
@@ -103,7 +104,10 @@ export function Dice({ values, playing, tossing }: { values: readonly number[]; 
     const down = coverAt.current === null ? 0 : clamp((now - coverAt.current) / COVER_MS)
     const lift = roll ? clamp((now - roll.start - SHAKE_END_MS) / OPEN_MS) : 0
     if (!busy || down === 1) lying.current = values
-    if (busy) invalidate()
+    if (busy) {
+      moved()
+      invalidate()
+    }
 
     // Chưa tung lần nào thì cốc nằm úp sẵn trên đĩa.
     const closed = values.length < 2

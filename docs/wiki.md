@@ -105,6 +105,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-57 | "xây nhà tôi thấy có 1 ô con xanh thôi vậy, k có hình dáng ngồi nhà của từng ô à và hình dáng khi nâng cấp nữa" | Mỗi ô đất có nhà riêng một dáng; mỗi cấp 1–4 và khách sạn là một hình khác, to dần | Giao diện | Rõ | DY-11 · 23-12-2026 | Hiệu lực |
 | YC-58 | "tung xúc xắc chưa có hiệu ứng, tôi muốn nó giống cái cốc úp lên cái đĩa bên trong là xúc xắc sóc khoảng 3s" | Bấm tung thì cốc úp lên đĩa, xóc khoảng 3 giây rồi mở ra đúng mặt máy chủ gửi | Giao diện | Rõ | DY-11 · 23-12-2026 | Hiệu lực |
 | YC-59 | "đang tải và đang kết nối đang bị trùng lên nhau … đơn giản là cứ thay bằng icon loading"; "độ mượt khi click chưa smooth lắm" | Mọi lúc chờ chỉ có một vòng xoay; nút lún khi chạm, bảng trượt lên êm | Giao diện | Rõ | DY-11 · 23-12-2026 | Hiệu lực |
+| YC-60 | "Tối ưu tốc độ của game bằng nhiều cách có thể giảm tải tính toán khi chưa cần thiết, làm cho cpu hay gpu bớt chịu tải để game đỡ lag và chậm, cơ chế cache" | Bớt việc cho CPU và GPU ở mỗi khung, chỉ tính lại thứ đã đổi, giữ lại kết quả dùng được; hình không xấu đi rõ rệt | Phi chức năng | Rõ | DY-12 · 23-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -127,7 +128,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-14 | Chọn nhân vật và chân dung 2D | YC-28, YC-29, YC-44, YC-45 | CN-03, CN-04, CN-08, CN-15, CN-19, CN-20 | C | chuc-nang/CN-14-chon-nhan-vat-va-chan-dung-2d/spec.md |
 | CN-15 | Thông tin ô, nhật ký tiền, bố cục điện thoại và PC | YC-30, YC-31, YC-32 | CN-04, CN-05, CN-08, CN-10, CN-20 | C | chuc-nang/CN-15-thong-tin-o-nhat-ky-tien-bo-cuc-dien-thoai-va-pc/spec.md |
 | CN-16 | Công trình 3D theo khu | YC-57, YC-33 | CN-01, CN-05, CN-15 | C | chuc-nang/CN-16-cong-trinh-3d-theo-khu/spec.md |
-| CN-17 | Hiệu năng, tải dần và chỉ số trên thiết bị thật | YC-34, YC-35, YC-41, YC-42, YC-43, YC-56, YC-59 | CN-10, CN-14, CN-15, CN-16, CN-18, CN-19, CN-21 | D | chuc-nang/CN-17-hieu-nang-tai-dan-va-chi-so-tren-thiet-bi-that/spec.md |
+| CN-17 | Hiệu năng, tải dần và chỉ số trên thiết bị thật | YC-34, YC-35, YC-41, YC-42, YC-43, YC-56, YC-59, YC-60 | CN-10, CN-14, CN-15, CN-16, CN-18, CN-19, CN-21 | D | chuc-nang/CN-17-hieu-nang-tai-dan-va-chi-so-tren-thiet-bi-that/spec.md |
 | CN-18 | Mô hình phà, ô sự kiện, ô đặc biệt và bến cảng | YC-36, YC-33 | CN-15, CN-16 | C | chuc-nang/CN-18-mo-hinh-pha-o-su-kien-o-dac-biet-va-ben-cang/spec.md |
 | CN-19 | Xúc xắc, quân đi từng ô và âm thanh | YC-37, YC-38, YC-58 | CN-02, CN-06, CN-15 | C | chuc-nang/CN-19-xuc-xac-quan-di-tung-o-va-am-thanh/spec.md |
 | CN-20 | Phòng chờ: tạo phòng, ghế, bắt đầu ván | YC-39 | CN-11, CN-08, CN-10 | B | chuc-nang/CN-20-phong-cho-tao-phong-ghe-bat-dau-van/spec.md |
@@ -230,6 +231,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 23-12-2026: DY-09 thêm YC-53 → YC-55, CN-25; lập spec CN-25. "Bến Đèn" còn là tên thành phố trong thiết kế gốc và tên gói code.
 - 23-12-2026: DY-10 thêm YC-56 vào CN-17.
 - 23-12-2026: DY-11 thay YC-13 bằng YC-57, thêm YC-58, YC-59.
+- 23-12-2026: DY-12 thêm YC-60 vào CN-17.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -247,3 +249,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-09 | 23-12-2026 | "đc, hãy triển theo style hài hước và giao diện giống thiết kế này nhất có thể" | thêm YC-53, YC-54, YC-55 | CN-11, CN-14, CN-15, CN-16, CN-17 · đã merge, CN-25 · chưa spec | CN-14: sửa AC-02, AC-05; CN-15: sửa AC-07, AC-15 | Làm chung trong nhánh CN-25 |
 | DY-10 | 23-12-2026 | "ok" (duyệt đề xuất tối ưu tốc độ, nhóm 1 và 2) | thêm YC-56 | CN-17 · đã merge | CN-17: thêm AC-13, AC-14, AC-15 | Làm trong nhánh CN-17 (phase 2) |
 | DY-11 | 23-12-2026 | "xây nhà … k có hình dáng ngồi nhà của từng ô"; "giống cái cốc úp lên cái đĩa … sóc khoảng 3s"; "thay bằng icon loading" | sửa YC-13 → YC-57; thêm YC-58, YC-59 | CN-05, CN-16, CN-17, CN-19 · đã merge | CN-16: sửa AC-01, 02, 04 … 07, 09; CN-17: thêm AC-16; CN-19: sửa AC-05, 06, 07, thêm AC-12 | Làm chung trong nhánh CN-16 (phase 3) |
+| DY-12 | 23-12-2026 | "Tối ưu tốc độ của game … giảm tải tính toán khi chưa cần thiết, làm cho cpu hay gpu bớt chịu tải … cơ chế cache" | thêm YC-60 | CN-17 · đã merge | CN-17: thêm AC-17, AC-18 | Làm trong nhánh CN-17 (phase 3) |

@@ -1,23 +1,18 @@
 import { Box3, Ray, Vector3, type Camera, type Material } from 'three'
 
-/**
- * Vật liệu có phần đục lưới điểm: từ cao độ `from` của mẫu trở lên chỉ còn một nửa điểm ảnh, xen kẽ như bàn cờ.
- * `perInstance`: bật tắt theo thuộc tính `aFade` của từng công trình vẽ gộp; không thì luôn bật.
- */
-export function fadingMaterial(source: Material, from: number, perInstance: boolean): Material {
+/** Vật liệu có phần đục lưới điểm: từ cao độ `from` của mẫu trở lên chỉ còn một nửa điểm ảnh, xen kẽ như bàn cờ. */
+export function fadingMaterial(source: Material, from: number): Material {
   const material = source.clone()
-  material.onBeforeCompile = (shader) => {
+  material.onBeforeCompile = (shader, gl) => {
+    source.onBeforeCompile(shader, gl)
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${perInstance ? 'attribute float aFade;\n' : ''}varying float vFade;\nvarying float vLevel;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvFade = ${perInstance ? 'aFade' : '1.0'};\nvLevel = position.y;`)
+      .replace('#include <common>', '#include <common>\nvarying float vLevel;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLevel = position.y;')
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vFade;\nvarying float vLevel;')
-      .replace(
-        'void main() {',
-        `void main() {\nif (vFade > 0.5 && vLevel > ${from.toFixed(2)} && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;`,
-      )
+      .replace('#include <common>', '#include <common>\nvarying float vLevel;')
+      .replace('void main() {', `void main() {\nif (vLevel > ${from.toFixed(2)} && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;`)
   }
-  material.customProgramCacheKey = () => `benden-fade-${from}-${perInstance}`
+  material.customProgramCacheKey = () => `${source.customProgramCacheKey()}-fade-${from}`
   return material
 }
 
