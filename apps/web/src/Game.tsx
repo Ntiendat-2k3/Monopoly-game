@@ -607,6 +607,13 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     </>
   )
 
+  // Màn dọc: bảng đứng thay hàng nút mở nó, nên có nút đóng riêng.
+  const closePanel = portrait && (
+    <button className="close" aria-label="Đóng bảng" onClick={() => setPanel(null)} data-testid="close-panel">
+      <Icon name="close" size={20} />
+    </button>
+  )
+
   return (
     <div className={reduced ? 'app still' : 'app'}>
       <div className="board">
@@ -674,7 +681,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
           {playing && <RoundPill round={snapshot.round} />}
           <div className="board-tools">
             <button aria-label={focus === null && portrait ? 'Về ô đang đứng' : 'Xem toàn bàn'} onClick={switchView} data-testid="fit-board">
-              <Icon name="view" size={23} />
+              <Icon name={focus === null && portrait ? 'zoomIn' : 'view'} size={23} />
             </button>
             <button aria-label="Tuỳ chọn" aria-pressed={panel === 'menu'} onClick={() => toggle('menu')} data-testid="tab-menu">
               <Icon name="menu" size={23} />
@@ -682,8 +689,8 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
           </div>
 
           <aside className="deck">
-            {sessionId && mine && <Speaker snapshot={snapshot} me={sessionId} reaction={reaction} news={news} />}
-            {sessionId && mine && <Mine snapshot={snapshot} me={sessionId} tossing={tossing} />}
+            {sessionId && mine && <Speaker snapshot={snapshot} me={sessionId} reaction={reaction} news={news} portrait={portrait} />}
+            {sessionId && mine && <Mine snapshot={snapshot} me={sessionId} tossing={tossing} reaction={reaction} portrait={portrait} />}
 
             <div className="context">
               {/* Mọi thứ đang chờ người chơi bấm nằm trên cùng, thấy ở mọi bảng (BR-CN25-03). */}
@@ -741,19 +748,24 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
                   <p className="sr">
                     Mua {tileName(offerTile)} · {offerPrice} CR
                   </p>
-                  {panel === null && selected === null && <OfferCard snapshot={snapshot} tile={offerTile} me={sessionId} />}
+                  {panel === null && selected === null && <OfferCard key={offerTile} snapshot={snapshot} tile={offerTile} me={sessionId} portrait={portrait} />}
                 </div>
               )}
-              {panel === null && selected === null && news?.reason === 'rent' && snapshot.players[news.to] && !snapshot.auction.id && <RentCard snapshot={snapshot} entry={news} />}
+              {/* Màn dọc: thẻ thu thuê đứng chỗ hàng nút Giao dịch, Xây nhà, Nhật ký, nên chỉ hiện cùng lúc bàn phóng vào ô đó. */}
+              {panel === null && selected === null && news?.reason === 'rent' && (!portrait || rentTile !== null) && snapshot.players[news.to] && !snapshot.auction.id && (
+                <RentCard snapshot={snapshot} entry={news} me={sessionId} portrait={portrait} />
+              )}
 
               {inGame && panel === 'trade' && !trading && (
                 <section className="panel">
+                  {closePanel}
                   <h2>Giao dịch</h2>
                   <p>{tradePending ? 'Đang có một đề nghị chờ trả lời.' : 'Tới lượt bạn mới rủ đổi được. Giờ cứ ngồi tính kèo đi đã.'}</p>
                 </section>
               )}
               {inGame && panel === 'build' && (
                 <section className="panel" data-testid="panel-build">
+                  {closePanel}
                   {playing && !tradePending && <BuildPanel snapshot={snapshot} me={sessionId} online={online} onBuild={build} />}
                   {canTrade && sessionId && (
                     <AssetPanel snapshot={snapshot} me={sessionId} online={online} onMortgage={mortgage} onUnmortgage={unmortgage} onSell={sellBuilding} />
@@ -765,6 +777,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
               )}
               {inGame && (
                 <section className="panel" hidden={panel !== 'log'} data-testid="panel-log">
+                  {closePanel}
                   {snapshot.lastAuction.tile >= 0 && <p data-testid="auction-result">{auctionResultText(snapshot)}</p>}
                   {snapshot.lastRent.tile >= 0 && <p data-testid="last-rent">{rentText(snapshot)}</p>}
                   {snapshot.lastSignal.player && <p data-testid="last-signal">{signalText(snapshot)}</p>}
@@ -777,6 +790,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
               )}
               {panel === 'menu' && (
                 <section className="panel menu" data-testid="panel-menu">
+                  {closePanel}
                   <h2>Tuỳ chọn</h2>
                   {switches}
                   <TileSelect
@@ -806,7 +820,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
             </div>
 
             <div className="controls">
-              <div className="moves">
+              <div className={myTurn && mine?.signalLost && snapshot.turnStep === 'roll' ? 'moves lost' : 'moves'}>
                 {ended && (
                   <button className="primary" disabled={!online} onClick={newGame} data-testid="new-game">
                     Chơi ván mới
@@ -825,7 +839,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
                   ) : myTurn && snapshot.turnStep === 'buy' ? (
                     <>
                       <button className="soft" disabled={!online} onClick={decline} aria-busy={pending === 'decline'} data-testid="decline">
-                        Đem đấu giá
+                        {portrait ? 'Đấu giá' : 'Đem đấu giá'}
                       </button>
                       <button className="primary" disabled={!online || !canAfford} onClick={buy} aria-busy={pending === 'buy'} data-testid="buy">
                         {canAfford ? `Mua ${offerPrice} CR` : 'Không đủ CR'}

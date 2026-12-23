@@ -8,18 +8,25 @@ import { EYE } from './look'
 
 const FLY_MS = 650
 
+type Eye = readonly [number, number, number]
 type Shot = { x: number; z: number; zoom: number; shiftX: number; shiftY: number }
+
+/** Màn dọc nhìn thẳng khi thấy cả bàn: cạnh bàn song song bề ngang nên bàn to hơn hẳn hình thoi (CN-25/AC-11). */
+const FRONT: Eye = [0, 17, 12]
+const eyeFor = (width: number, height: number, tile: number | null): Eye => (width < height && (tile === null || tile === DICE_SPOT) ? FRONT : EYE)
+/** Khoảng trống giữa hàng trên và hai hàng đáy lệch lên chừng này so với giữa màn dọc. */
+const LIFT = 0.036
 
 /** Góc máy cho khung cỡ này: cả bàn, hoặc một ô (điện thoại dọc). Số lấy từ bản mẫu 390 × 844 và 1440 × 900. */
 function shotFor(width: number, height: number, tile: number | null): Shot {
   const portrait = width < height
-  if (tile === DICE_SPOT) return { x: 0, z: 0, zoom: Math.min(width / 5.6, height / 9), shiftX: 0, shiftY: -height * 0.16 }
+  if (tile === DICE_SPOT) return { x: 0, z: 0, zoom: Math.min(width / 5.6, height / 9), shiftX: 0, shiftY: -height * LIFT }
   if (tile !== null) {
     const p = tilePlacement(tile)
     // Ngắm lệch vào tâm bàn một chút cho thấy cả phần giữa.
-    return { x: p.x * 0.86, z: p.z * 0.86, zoom: Math.min(width / 4.24, height / 8), shiftX: 0, shiftY: -height * 0.13 }
+    return { x: p.x * 0.86, z: p.z * 0.86, zoom: Math.min(width / 4.24, height / 8), shiftX: 0, shiftY: -height * LIFT }
   }
-  if (portrait) return { x: 0, z: 0, zoom: Math.min(width / 10.4, height / 15), shiftX: 0, shiftY: -height * 0.2 }
+  if (portrait) return { x: 0, z: 0, zoom: Math.min(width / 7.8, height / 12), shiftX: 0, shiftY: -height * LIFT }
   return { x: 0, z: 0, zoom: Math.min(width / 14.8, height / 9.28), shiftX: -width * 0.014, shiftY: height * 0.0155 }
 }
 
@@ -39,7 +46,7 @@ export function View({ fitKey, focus, reduced, onZoom }: { fitKey: number; focus
   const touched = useRef(false)
   const last = useRef<{ fitKey: number; focus: number | null; width: number; height: number } | null>(null)
   const now = useRef<Shot | null>(null)
-  const fly = useRef<{ from: Shot; eye: Vector3; to: Shot; start: number } | null>(null)
+  const fly = useRef<{ from: Shot; eye: Vector3; to: Shot; toEye: Eye; start: number } | null>(null)
 
   const apply = (shot: Shot, eye: Vector3) => {
     now.current = shot
@@ -71,14 +78,16 @@ export function View({ fitKey, focus, reduced, onZoom }: { fitKey: number; focus
       return
     }
     const to = shotFor(width, height, focus)
+    const toEye = eyeFor(width, height, focus)
     if (!now.current || reduced || resized) {
       fly.current = null
-      apply(to, from.set(...EYE))
+      apply(to, from.set(...toEye))
     } else {
       fly.current = {
         from: { ...now.current, x: controls.target.x, z: controls.target.z, zoom: camera.zoom },
         eye: camera.position.clone().sub(controls.target),
         to,
+        toEye,
         start: performance.now(),
       }
     }
@@ -92,7 +101,7 @@ export function View({ fitKey, focus, reduced, onZoom }: { fitKey: number; focus
     if (!f || !controls) return
     const t = Math.min(1, (performance.now() - f.start) / FLY_MS)
     const e = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2
-    const eye = from.copy(f.eye).lerp(new Vector3(...EYE), e)
+    const eye = from.copy(f.eye).lerp(new Vector3(...f.toEye), e)
     apply(
       {
         x: lerp(f.from.x, f.to.x, e),

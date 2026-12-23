@@ -275,60 +275,87 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 .controls nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .controls nav button { display: flex; align-items: center; justify-content: center; padding: 0; }
 
+/* Màn dọc, bản gọn (DY-13): một hàng trên, hai hàng dưới, còn lại là bàn. */
 @media (orientation: portrait) {
-  .players { position: absolute; left: 10px; right: 10px; top: calc(10px + env(safe-area-inset-top)); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 7px; }
-  .players li { position: relative; max-width: 180px; min-height: 54px; padding: 5px; border-radius: 17px; background: var(--cream); box-shadow: 0 4px 0 var(--edge); display: grid; grid-template-columns: 44px minmax(0, 1fr); align-content: center; column-gap: 7px; row-gap: 1px; transition: box-shadow .2s; }
-  .players .turn { box-shadow: 0 4px 0 var(--gold), 0 0 0 3px var(--gold); }
-  .players .hurt { box-shadow: 0 4px 0 #C9246F, 0 0 0 3px #C9246F; }
+  .players { position: absolute; left: 10px; right: 62px; top: calc(10px + env(safe-area-inset-top)); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+  .players li { position: relative; max-width: 150px; height: 46px; padding: 4px 6px 4px 4px; border-radius: 15px; background: var(--cream); box-shadow: 0 3px 0 var(--edge); display: grid; grid-template-columns: 38px minmax(0, 1fr); align-content: center; column-gap: 6px; row-gap: 1px; transition: box-shadow .2s; }
+  .players .turn { box-shadow: 0 3px 0 var(--gold), 0 0 0 3px var(--gold); }
+  .players .hurt { box-shadow: 0 3px 0 #C9246F, 0 0 0 3px #C9246F; }
   .players .out { opacity: .6; }
-  .players .portrait { width: 44px !important; height: 44px !important; grid-row: 1 / span 3; }
-  .players .portrait .badge { display: none; }
-  .players .name { font-size: 14px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .players .cash { font-size: 18px; }
-  .players .cash .unit { display: none; }
-  .players .deeds { flex-wrap: nowrap; gap: 2px; height: 5px; overflow: hidden; }
-  .players .deeds i { flex: 0 1 9px; width: 9px; height: 5px; border-radius: 2px; }
+  .players .portrait { width: 38px !important; height: 38px !important; grid-row: 1 / span 3; }
+  .hud .portrait .badge { display: none; }
+  .players .name { font-size: 12px; line-height: 1.1; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .players .cash { font-size: 17px; }
+  .hud .cash .unit { display: none; }
+  .hud .deeds { flex-wrap: nowrap; gap: 2px; height: 4px; overflow: hidden; }
+  .hud .deeds i { flex: 0 1 9px; width: 9px; height: 4px; border-radius: 2px; }
   .players .note { position: absolute; left: 50%; top: calc(100% + 1px); transform: translateX(-50%); padding: 2px 9px 3px; border-radius: 999px; background: var(--night); color: #fff; font-size: 12px; line-height: 1.2; white-space: nowrap; }
   .players .turn .note { background: var(--gold); color: var(--ink); font-weight: 500; }
-  .round { left: 12px; top: calc(92px + env(safe-area-inset-top)); border-radius: 999px; padding: 9px 15px; font-size: 14px; line-height: 1.3; }
+  .round { left: 10px; top: calc(82px + env(safe-area-inset-top)); border-radius: 999px; padding: 6px 12px; font-size: 13px; line-height: 1.2; box-shadow: none; background: rgb(27 44 99 / .88); }
   .round strong { font-weight: 500; }
   .round .bar, .round:not(.soon) .when { display: none; }
   .round .when { display: block; font-size: 12px; }
-  .round.soon { border-radius: 18px; }
-  .board-tools { right: 12px; top: calc(88px + env(safe-area-inset-top)); }
+  .round.soon { border-radius: 14px; }
+  .board-tools { right: 10px; top: calc(10px + env(safe-area-inset-top)); flex-direction: column-reverse; gap: 9px; }
+  .board-tools button { width: 46px; height: 46px; min-height: 0; border-radius: 15px; box-shadow: 0 3px 0 var(--night-edge); }
 
-  .deck { position: absolute; inset: auto 0 0; background: var(--cream); border-radius: 30px 30px 0 0; padding: 16px 16px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px rgb(4 16 48 / .35); }
-  .speaker { position: absolute; left: 0; bottom: 100%; }
-  .speaker .figure { left: -6px; bottom: 0; width: 172px; max-width: none; }
-  .bubble { left: 142px; bottom: 34px; max-width: 222px; padding: 10px 14px; font-size: 16px; border-radius: 18px 18px 18px 4px; box-shadow: 0 4px 0 rgb(6 20 58 / .35); }
+  .deck { position: absolute; inset: auto 10px calc(15px + env(safe-area-inset-bottom)); display: grid; grid-template: 'talk talk' 'cards cards' 'nav nav' 'mine moves' / auto minmax(0, 1fr); column-gap: 8px; }
+  .deck .controls { display: contents; }
+  .speaker { grid-area: talk; position: relative; }
+  .bubble { left: 0; bottom: 8px; max-width: 100%; padding: 7px 12px; font-size: 14px; line-height: 1.2; border-radius: 15px 15px 15px 4px; box-shadow: 0 3px 0 rgb(6 20 58 / .35); animation: pop .22s ease-out, hush .25s 3.6s forwards; }
   /* Thẻ đáy đã cao thì nhường chỗ cho bàn. */
-  .hud:is(.open, :has(.auction, .pause, .notice, .tile-info)) .speaker { display: none; }
-  .mine { display: grid; grid-template-columns: 1fr auto; align-items: end; margin-bottom: 13px; }
-  .mine .name { font-size: 14px; color: #6B5C8A; }
-  .mine .cash { grid-row: 2; font-size: 32px; }
-  .mine .side { grid-row: 1 / span 2; grid-column: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; font-size: 16px; font-weight: 500; }
-  .mine .side .note { font-size: 14px; color: #A8123F; }
-  .mine .deeds { justify-content: flex-end; max-width: 150px; }
-  .context { max-height: calc(42dvh / var(--k)); overflow-y: auto; overscroll-behavior: contain; margin: 0 -16px; padding: 0 16px; }
-  .context > :not(:empty) { margin-bottom: 13px; }
-  .context > .buy { margin-bottom: 0; }
-  .offer { position: relative; border-radius: 20px; margin-bottom: 13px; }
-  .offer header { padding: 12px 160px 12px 16px; font-size: 15px; min-height: 76px; display: flex; flex-direction: column; justify-content: center; }
-  .offer h2 { font-size: 24px; }
-  .offer dl { position: absolute; right: 16px; top: 0; height: 100%; display: flex; flex-direction: column; justify-content: center; color: #fff; font-size: 15px; line-height: 1.4; }
-  .offer dl div { justify-content: flex-end; }
-  .offer dl div:not(:first-child, :last-child), .offer .holder { display: none; }
-  .offer dd { font-weight: 500; }
-  .moves { gap: 10px; margin-bottom: 12px; }
-  .moves button { height: 66px; font-size: 24px; }
-  .moves .soft { min-width: 108px; max-width: 150px; font-size: 17px; box-shadow: 0 5px 0 var(--edge); }
-  .moves:has(.soft) .primary { font-size: 20px; }
-  .controls nav button { flex-direction: column; gap: 3px; height: 50px; background: none; box-shadow: none; font-size: 14px; }
-  .controls nav [aria-pressed='true'] { background: #FFE3A8; }
+  .hud:is(.open, :has(.auction, .pause, .notice, .tile-info, .offer[open])) .speaker { display: none; }
+  .mine { grid-area: mine; align-self: end; min-width: 128px; height: 60px; padding: 5px 12px 5px 5px; border-radius: 20px; background: var(--cream); box-shadow: 0 5px 0 var(--edge); display: grid; grid-template-columns: 50px auto; align-content: center; column-gap: 7px; row-gap: 2px; }
+  .mine .portrait { grid-row: 1 / span 3; }
+  .mine .name { font-size: 12px; line-height: 1; color: var(--soft); white-space: nowrap; }
+  .mine .name.note { color: #A8123F; font-weight: 500; }
+  .mine .cash { font-size: 22px; }
+  /* Không để hàng thẻ đất kéo rộng thẻ của mình. */
+  .mine .deeds { width: 0; min-width: 100%; margin-top: 2px; }
+  .context { grid-area: cards; max-height: calc(42dvh / var(--k)); overflow-y: auto; overscroll-behavior: contain; margin: 0 -10px; padding: 0 10px; }
+  .context > :not(:empty, .buy, [hidden]) { margin-bottom: 12px; }
+  .context > .panel { padding: 14px 16px 16px; border-radius: 22px; background: var(--cream); box-shadow: 0 4px 0 var(--edge); }
+  .panel .close { position: sticky; top: 8px; z-index: 1; align-self: flex-end; width: 44px; height: 44px; min-height: 0; margin: -4px -6px -52px 0; padding: 0; display: grid; place-items: center; border-radius: 14px; background: #fff; }
+  .panel .close + :is(h2, p), .panel > .close + * > h2:first-child { min-height: 40px; padding-right: 48px; display: flex; align-items: center; }
+  /* Bảng dài thì cuộn trong khung bo góc, cách hàng nút của lượt một khoảng. */
+  .hud.open .context { margin: 0 0 12px; padding: 0; border-radius: 22px; }
+  .hud.open .context > .panel { margin-bottom: 0; box-shadow: none; }
+  .offer { border-radius: 18px; margin-bottom: 14px; color: #fff; box-shadow: 0 4px 0 rgb(43 8 30 / .45); }
+  .offer summary { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 14px; list-style: none; cursor: pointer; }
+  .offer summary::-webkit-details-marker { display: none; }
+  .offer summary > div { flex: 1; min-width: 0; font-size: 13px; line-height: 1.1; }
+  .offer h2 { font-size: 21px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .offer .range { font-size: 15px; font-weight: 500; white-space: nowrap; }
+  .offer[open] summary svg { transform: rotate(180deg); }
+  .offer dl { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; padding: 0 12px 12px; }
+  .offer dl div { flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; border-radius: 11px; background: rgb(20 8 40 / .38); font-size: 12px; line-height: 1.2; }
+  .offer dd { font-size: 15px; }
+  .offer .holder { margin: 0 12px 12px; padding: 6px 10px; color: var(--ink); font-size: 14px; }
+  .rent { height: 56px; padding: 0 14px 0 7px; border-radius: 18px; grid-template-columns: auto 1fr auto; gap: 10px; text-align: left; box-shadow: 0 4px 0 var(--edge); }
+  .rent b { display: block; font-size: 16px; line-height: 1.2; }
+  .rent span:not(.portrait) { display: block; font-size: 13px; color: var(--soft); }
+  .rent strong { font-size: 21px; }
+  .rent .in { color: #0B6B3A; }
+  .rent .out { color: #A8123F; }
+  .moves { grid-area: moves; align-self: end; gap: 8px; }
+  .moves button { min-width: 0; height: 60px; padding: 0 6px; font-size: 21px; border-radius: 20px; }
+  .moves button.primary { box-shadow: 0 5px 0 var(--gold-edge); }
+  .moves button.primary:disabled { font-size: 18px; box-shadow: 0 5px 0 #C9B08A; }
+  .moves .soft { width: 82px; font-size: 16px; box-shadow: 0 5px 0 var(--edge); }
+  /* Mất tín hiệu: nút trả tiền, dùng thẻ đứng trên nút tung. */
+  .moves.lost { flex-wrap: wrap; row-gap: 11px; }
+  .moves.lost .soft { flex: 1; width: auto; height: 44px; font-size: 14px; border-radius: 15px; }
+  .moves.lost .primary { flex: 1 0 100%; font-size: 18px; }
+  .controls nav { grid-area: nav; gap: 8px; margin-bottom: 10px; }
+  .controls nav button { gap: 6px; min-height: 44px; border-radius: 15px; background: rgb(27 44 99 / .92); color: var(--cream); box-shadow: none; font-size: 14px; }
+  .controls nav button svg { width: 19px; height: 19px; }
+  .controls nav [aria-pressed='true'] { background: var(--gold); color: var(--ink); }
+  /* Thẻ ô đang mua, thẻ thu thuê đứng thay hàng nút này. */
+  .hud.open nav, .deck:has(.offer, .rent) nav { display: none; }
 }
+@keyframes hush { to { opacity: 0; visibility: hidden; } }
 
 @media (orientation: landscape) {
-  .tall-only { display: none; }
   .deck { display: contents; }
   .players { position: absolute; left: 28px; top: 24px; width: 292px; display: flex; flex-direction: column; gap: 14px; }
   .players li { display: grid; grid-template-columns: 68px 1fr auto; column-gap: 12px; row-gap: 4px; align-items: baseline; align-content: center; padding: 10px 16px 10px 10px; border-radius: 22px; background: var(--cream); box-shadow: 0 6px 0 var(--edge), var(--drop); }
@@ -472,6 +499,8 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 .meter pre { margin: 10px 0 0; white-space: pre-wrap; word-break: break-word; font: inherit; }
 
 @media (prefers-reduced-motion: reduce) { .spinner, .living, .living .l3nham, .bubble, .portrait.hop { animation: none; } }
+/* Tự tắt không phải chuyển động: giảm chuyển động thì lời nói vẫn nhường chỗ cho bàn, chỉ không mờ dần. */
+@media (prefers-reduced-motion: reduce) and (orientation: portrait) { .bubble { animation: hush 0s 3.6s forwards; } }
 
 /* Bảng, thẻ trượt lên thay vì bật ra; chỉ dùng transform và opacity để không tính lại bố cục. */
 @keyframes rise { from { transform: translateY(14px); opacity: 0; } }

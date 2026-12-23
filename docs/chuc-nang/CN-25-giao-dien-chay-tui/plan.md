@@ -26,6 +26,10 @@
 | AC-04 | E2E | P2.2 | apps/web/e2e/mobile.spec.ts |
 | AC-05 | E2E | P3.2 | apps/web/e2e/voice.spec.ts |
 | AC-07 | E2E | P3.2 | apps/web/e2e/mobile.spec.ts |
+| AC-10 | E2E | P4.1 | apps/web/e2e/mobile.spec.ts |
+| AC-11 | E2E | P4.1 | apps/web/e2e/mobile.spec.ts |
+| AC-12 | E2E | P4.1 | apps/web/e2e/mobile.spec.ts |
+| AC-13 | E2E | P4.1 | apps/web/e2e/mobile.spec.ts |
 
 ## Phase 1 · Nhân vật
 
@@ -53,3 +57,11 @@
 **Phủ:** AC-05, AC-06, AC-07
 - [x] **Bước 1:** `App.tsx`, `Trade.tsx`, `voice.ts`, `index.css`.
 - [x] **Bước 2:** Sửa e2e theo bố cục mới, chạy trọn.
+
+## Phase 4 · Màn trong ván bản gọn (DY-13)
+
+### Task P4.1: Góc nhìn thẳng, một hàng trên, hai hàng dưới
+**Phủ:** AC-03, AC-04, AC-10, AC-11, AC-12, AC-13
+- [x] **Bước 1:** `board/View.tsx`: toàn bàn màn dọc nhìn thẳng, bớt lệch lên.
+- [x] **Bước 2:** `Hud.tsx`, `Game.tsx`, `index.css`: thẻ một hàng, nút đóng bảng; so ảnh với bản mẫu; màn máy tính không đổi.
+- [x] **Bước 3:** e2e ở `mobile.spec.ts`.

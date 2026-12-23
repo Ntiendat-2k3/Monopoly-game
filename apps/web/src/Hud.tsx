@@ -12,6 +12,7 @@ const ICONS = {
   build: 'M4 11 12 4l8 7v9H4zM10 20v-5h4v5',
   log: 'M6 4h12v16H6zM9 9h6M9 13h6M9 17h3',
   view: 'M12 4 21 9l-9 5-9-5zM3 14l9 5 9-5',
+  zoomIn: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5M8 11h6M11 8v6',
   menu: 'M5 7h14M5 12h14M5 17h14',
   sound: 'M4 10v4h4l5 4V6L8 10zM16 9q3 3 0 6M19 7q5 5 0 10',
   mute: 'M4 10v4h4l5 4V6L8 10zM17 10l4 4M21 10l-4 4',
@@ -92,15 +93,28 @@ export function Rivals({ snapshot, me, reaction, reduced }: { snapshot: GameSnap
   )
 }
 
-/** Thẻ của mình: tên, tiền, đất, lần tung gần nhất. */
-export function Mine({ snapshot, me, tossing }: { snapshot: GameSnapshot; me: string; tossing: boolean }) {
+/** Thẻ của mình: tên, tiền, đất, lần tung gần nhất. Màn dọc chỉ còn chân dung, tiền và tình trạng (DY-13). */
+export function Mine({ snapshot, me, tossing, reaction, portrait }: { snapshot: GameSnapshot; me: string; tossing: boolean; reaction: Reaction | null; portrait: boolean }) {
   const p = snapshot.players[me]!
   const text = p.signalLost || p.cards.length > 0 || p.bankrupt || snapshot.phase === 'order' ? note(snapshot, me) : ''
+  if (portrait)
+    return (
+      <div className="mine" data-testid="player" data-seat={me}>
+        <Portrait character={p.character} mood={reaction?.moods[me] ?? restingMood(snapshot, me)} size={50} />
+        <span className="sr">{p.name} (bạn)</span>
+        <span className={text ? 'name note' : 'name'}>{text || 'Bạn có'}</span>
+        <Cash snapshot={snapshot} id={me} />
+        <Deeds snapshot={snapshot} id={me} />
+        {snapshot.lastRoll.length > 0 && !tossing && (
+          <span className="sr" data-testid="last-roll">
+            Tung được {snapshot.lastRoll.join(' + ')}
+          </span>
+        )}
+      </div>
+    )
   return (
     <div className="mine" data-testid="player">
-      <span className="name">
-        {p.name} (bạn)<span className="tall-only"> đang có</span>
-      </span>
+      <span className="name">{p.name} (bạn)</span>
       <Cash snapshot={snapshot} id={me} />
       <span className="side">
         {snapshot.lastRoll.length > 0 && !tossing && <span data-testid="last-roll">Tung được {snapshot.lastRoll.join(' + ')}</span>}
@@ -111,15 +125,15 @@ export function Mine({ snapshot, me, tossing }: { snapshot: GameSnapshot; me: st
   )
 }
 
-/** Nhân vật của mình và bong bóng lời nói (YC-53). */
-export function Speaker({ snapshot, me, reaction, news }: { snapshot: GameSnapshot; me: string; reaction: Reaction | null; news: LogEntry | null }) {
+/** Nhân vật của mình và bong bóng lời nói (YC-53). Màn dọc chỉ có bong bóng, tự tắt sau vài giây (DY-13). */
+export function Speaker({ snapshot, me, reaction, news, portrait }: { snapshot: GameSnapshot; me: string; reaction: Reaction | null; news: LogEntry | null; portrait: boolean }) {
   const p = snapshot.players[me]
   if (!p) return null
   const words = speech(snapshot, me, news)
   const lucky = news?.to === me && news.reason === 'rent'
   return (
-    <div className="speaker" data-seat={me}>
-      <Figure character={p.character} mood={reaction?.moods[me] ?? (lucky ? 'collect' : restingMood(snapshot, me))} />
+    <div className="speaker" data-seat={portrait ? undefined : me}>
+      {!portrait && <Figure character={p.character} mood={reaction?.moods[me] ?? (lucky ? 'collect' : restingMood(snapshot, me))} />}
       {words && (
         <p key={words} className="bubble" data-testid="speech">
           {words}
@@ -146,8 +160,8 @@ export function RoundPill({ round }: { round: number }) {
   )
 }
 
-/** Thẻ lô đang chào mua: khu, tên, các mức thuê, ai đang giữ phần còn lại của khu. */
-export function OfferCard({ snapshot, tile, me }: { snapshot: GameSnapshot; tile: number; me: string | null }) {
+/** Thẻ lô đang chào mua: khu, tên, các mức thuê, ai đang giữ phần còn lại của khu. Màn dọc thu còn một hàng, chạm thì mở đủ (DY-13). */
+export function OfferCard({ snapshot, tile, me, portrait }: { snapshot: GameSnapshot; tile: number; me: string | null; portrait: boolean }) {
   const lot = BOARD[tile]
   if (!lot || (lot.kind !== 'lot' && lot.kind !== 'ferry')) return null
   const k = rentFactor(snapshot.round)
@@ -166,12 +180,15 @@ export function OfferCard({ snapshot, tile, me }: { snapshot: GameSnapshot; tile
   const rest = lot.kind === 'lot' ? lotsIn(lot.district).filter((t) => t.id !== tile) : []
   const holders = [...new Set(rest.map((t) => snapshot.owners[String(t.id)] ?? ''))]
   const holder = holders.length === 1 ? holders[0] : ''
-  return (
-    <div className="offer" data-testid="offer">
-      <header style={{ background: lot.kind === 'lot' ? DISTRICT_DEEP[lot.district] : '#4A5688' }}>
-        <span>{lot.kind === 'lot' ? DISTRICT_NAME[lot.district] : 'Bến phà'}</span>
-        <h2>{lot.name}</h2>
-      </header>
+  const background = lot.kind === 'lot' ? DISTRICT_DEEP[lot.district] : '#4A5688'
+  const title = (
+    <>
+      <span>{lot.kind === 'lot' ? DISTRICT_NAME[lot.district] : 'Bến phà'}</span>
+      <h2>{lot.name}</h2>
+    </>
+  )
+  const details = (
+    <>
       <dl>
         {rows.map(([label, rent]) => (
           <div key={label}>
@@ -186,13 +203,56 @@ export function OfferCard({ snapshot, tile, me }: { snapshot: GameSnapshot; tile
           <span>{holder === me ? 'Mua là đủ khu, xây nhà được luôn' : `${playerName(snapshot, holder)} đang giữ hai lô còn lại của khu này`}</span>
         </p>
       )}
+    </>
+  )
+  if (portrait)
+    return (
+      <details className="offer" data-testid="offer" style={{ background }}>
+        <summary>
+          <div>{title}</div>
+          <span className="range">
+            Thuê {rows[0]![1]} đến {rows[rows.length - 1]![1]} CR
+          </span>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 15l7-7 7 7" />
+          </svg>
+        </summary>
+        {details}
+      </details>
+    )
+  return (
+    <div className="offer" data-testid="offer">
+      <header style={{ background }}>{title}</header>
+      {details}
     </div>
   )
 }
 
 /** Thẻ vừa thu thuê: ai trả ai bao nhiêu, vì lô nào (AC-06). */
-export function RentCard({ snapshot, entry }: { snapshot: GameSnapshot; entry: LogEntry }) {
+export function RentCard({ snapshot, entry, me, portrait }: { snapshot: GameSnapshot; entry: LogEntry; me: string | null; portrait: boolean }) {
   const level = snapshot.lastRent.tile === entry.tile ? snapshot.lastRent.level : 0
+  if (portrait) {
+    const payer = entry.from === me ? 'Bạn' : playerName(snapshot, entry.from)
+    const owner = entry.to === me ? 'bạn' : playerName(snapshot, entry.to)
+    return (
+      <div className="rent" data-testid="rent-card">
+        <Portrait character={snapshot.players[entry.from]?.character ?? ''} mood="pay" size={42} />
+        <p>
+          <b>
+            {payer} trả {owner}
+          </b>
+          <span>
+            Thuê {tileName(entry.tile)}
+            {level > 0 ? `, ${levelText(level)}` : ''}
+          </span>
+        </p>
+        <strong className={entry.to === me ? 'in' : entry.from === me ? 'out' : undefined}>
+          {entry.to === me ? '+' : entry.from === me ? '−' : ''}
+          {entry.amount} CR
+        </strong>
+      </div>
+    )
+  }
   return (
     <div className="rent" data-testid="rent-card">
       <h2>{rentHeadline(snapshot, entry)}</h2>

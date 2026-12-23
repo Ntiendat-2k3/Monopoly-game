@@ -5,7 +5,7 @@
 
 ## 1. Mục tiêu và phạm vi
 Game mang tên Cháy Túi, có bốn cô gái kiểu anime nói năng hài hước, bàn bến cảng đêm có ánh đèn, và mọi màn dùng tốt bằng một tay trên điện thoại dọc. Bản mẫu đã duyệt là chuẩn để so.
-- **Nguồn:** YC-53, YC-54, YC-55 (DY-09)
+- **Nguồn:** YC-53, YC-54, YC-55 (DY-09), YC-61 (DY-13)
 - **Bản mẫu:** artifact "Bến Đèn: giao diện mới", 5 màn điện thoại 390 × 844, 6 màn máy tính 1440 × 900
 - **Phụ thuộc:** CN-11, CN-14, CN-15, CN-16, CN-17, CN-18, CN-19, CN-20, CN-23, CN-24
 - **Không làm:** đổi luật, giao thức, tên ô trên bàn, tên gói code `@benden/*`; hoạt hình Live2D.
@@ -15,13 +15,17 @@ Game mang tên Cháy Túi, có bốn cô gái kiểu anime nói năng hài hư�
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | AC-01 | Chính | Chưa đăng nhập | Mở trang ở 390 × 844 | Thấy "Cháy Túi", nút Google, ô email, nút "Gửi link đăng nhập"; không cuộn ngang | YC-53, YC-54 | E2E | Pass (23-12-2026) |
 | AC-02 | Chính | Phòng chờ ở 390 × 844 | Chọn Mực | Hiện "Mực Một Nắng" cùng lời giới thiệu; nút Sẵn sàng nằm trong 1/4 dưới màn hình | YC-53, YC-55 | E2E | Pass (23-12-2026) |
-| AC-03 | Chính | Đang chơi, 390 × 844 | Có người đứng ở lô chưa chủ | Bàn phóng vào ô đó, hiện tên ô; quyết định xong thì về toàn bàn | YC-55 | E2E | Pass (23-12-2026) |
-| AC-04 | Chính | Đang chơi, 390 × 844, bàn đang ở toàn cảnh | Bấm nút góc phải hai lần | Lần đầu phóng vào ô mình đứng, lần sau về toàn bàn | YC-55 | E2E | Pass (23-12-2026) |
+| AC-03 | Chính | Đang chơi, 390 × 844 | Có người đứng ở lô chưa chủ | Bàn phóng vào ô đó, thẻ một hàng ghi tên ô và khoảng tiền thuê; quyết định xong thì về toàn bàn | YC-55 | E2E | Pass (24-12-2026) |
+| AC-04 | Chính | Đang chơi, 390 × 844, bàn đang ở toàn cảnh | Bấm nút góc phải hai lần | Lần đầu phóng vào ô mình đứng, lần sau về toàn bàn | YC-55 | E2E | Pass (24-12-2026) |
 | AC-05 | Chính | Mực trả 700 CR thuê lô của mình; trả lại; mua lô; tới lượt; đang nợ | Nhân vật nói | Mỗi việc có lời riêng, đúng tên và số tiền; cùng một việc thì lời không đổi giữa hai lần vẽ | YC-53 | E2E | Pass (23-12-2026) |
 | AC-06 | Trạng thái | Vừa có khoản thuê | Quân tới nơi | Thẻ thu tiền ghi rõ số CR, lô, số nhà, người trả, người nhận | YC-54, BR-08 | Không (Demo) | Pass (23-12-2026) |
 | AC-07 | Chính | Tới lượt, bước tung | Mở Giao dịch | Màn hai nửa, mỗi nửa có nhân vật, ô và tiền đưa ra; đủ khu sau khi đổi thì có câu báo | YC-54 | E2E | Pass (23-12-2026) |
 | AC-08 | Trạng thái | Chọn giảm chuyển động | Chơi | Camera chuyển ngay, nhân vật không thở, không chớp mắt | YC-31 | Không (Demo) | Pass (23-12-2026) |
 | AC-09 | Trạng thái | Thế cờ như bản mẫu, 390 × 844 và 1440 × 900 | Chụp game thật, đặt cạnh bản mẫu | Cùng góc nhìn, màu, ánh sáng, bố cục | YC-54 | Không (Demo) | Pass (23-12-2026) |
+| AC-10 | Chính | Tới lượt mình, bước tung, 390 × 844 | Không mở bảng nào | Từ dưới hàng đối thủ tới trên hàng Giao dịch, Xây nhà, Nhật ký còn ít nhất 70% chiều cao màn hình; không có hình nhân vật lớn | YC-61 | E2E | Pass (24-12-2026) |
+| AC-11 | Chính | Đang chơi, 390 × 844, toàn bàn | Nhìn bàn | Bàn nhìn thẳng: cạnh dưới nằm ngang, từ ô 00 tới ô 06 rộng ít nhất 70% bề ngang; thấy đủ 24 ô | YC-61 | E2E | Pass (24-12-2026) |
+| AC-12 | Chính | Đang chơi, 390 × 844 | Mở Nhật ký, rồi bấm nút đóng | Bảng đứng thay hàng ba nút, nút của lượt vẫn thấy; đóng thì ba nút trở lại | YC-61, BR-CN25-03 | E2E | Pass (24-12-2026) |
+| AC-13 | Chính | Mình đang được chào mua, 390 × 844 | Chạm thẻ lô | Thẻ mở ra đủ các mức thuê; chạm lần nữa thì thu lại | YC-61 | E2E | Pass (24-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN25-01**: Lời hài hước chỉ ở lời nhân vật, giới thiệu và câu dẫn. Nút bấm, số tiền, lý do, nhật ký và cảnh báo ghi thẳng nghĩa. (nguồn: YC-53)
@@ -35,10 +39,10 @@ Game mang tên Cháy Túi, có bốn cô gái kiểu anime nói năng hài hư�
 | --- | --- | --- |
 | Đăng nhập, sảnh | Nhân vật ở trên, thẻ kem sát đáy | Thẻ bên trái, nhân vật bên phải |
 | Phòng chờ | Một nhân vật lớn, bốn ô chọn ở đáy | Bốn cột, cột đang chọn rộng hơn |
-| Trong ván | Ba đối thủ ở trên, bàn cả màn hình, thẻ của mình ở đáy | Đối thủ bên trái, thẻ ô bên phải, nút ở góc phải dưới |
+| Trong ván | Hàng trên: ba đối thủ, nút Tuỳ chọn. Hai hàng dưới: ba nút mở bảng (hoặc thẻ đang có việc), rồi thẻ tiền của mình cạnh nút của lượt | Đối thủ bên trái, thẻ ô bên phải, nút ở góc phải dưới |
 | Giao dịch | Hai nửa trên dưới | Hai nửa trái phải |
 
-Bảng Xây nhà, Nhật ký, Tuỳ chọn mở ngay trong thẻ đáy (điện thoại) hay cột phải (máy tính).
+Bảng Xây nhà, Nhật ký, Tuỳ chọn mở trên hàng nút của lượt, có nút đóng riêng (điện thoại), hay cột phải (máy tính).
 
 ## 7. Thiết kế kỹ thuật
 - Nhân vật: nguồn vẽ ở `art/source/nhan-vat`, xuất WebP vào `apps/web/src/assets/nhan-vat`. Chân dung nhỏ có bảy nét theo `Mood`; hình lớn có ba nét.
@@ -55,5 +59,6 @@ Bảng Xây nhà, Nhật ký, Tuỳ chọn mở ngay trong thẻ đáy (điện 
 | Ảnh nhân vật làm nặng màn đầu | Vừa | Tải theo màn; chân dung nhỏ tách tệp |
 
 ## 9. Lịch sử thay đổi
+- 24-12-2026 (DY-13): màn trong ván trên điện thoại dọc theo bản gọn đã duyệt. Sửa AC-03, thêm AC-10 … AC-13. Toàn bàn nhìn thẳng thay cho nhìn chéo; hình nhân vật lớn chỉ còn ở phòng chờ và giao dịch; lời nói tự tắt sau khoảng 3,6 giây; thẻ thu thuê tự nhường chỗ khi bàn lùi ra. Màn máy tính giữ nguyên.
 - 23-12-2026: AC-07 đổi sang E2E. Đo bằng `?do=1` trên Intel HD 530, 1280 × 720, bàn đầy 45 công trình, mức hình cao nhất: 43,6 FPS, p95 34,6 ms. Khác bản mẫu có chủ đích: khách sạn che tên ô thì phần trên mờ đi (YC-33); máy tính gộp nút âm thanh và tạm dừng vào Tuỳ chọn.
 - 23-12-2026: Tạo spec (DY-09). Bản mẫu đã duyệt nên không còn quyết định thiết kế để mở. Spec, plan và code đi chung một nhánh.
