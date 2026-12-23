@@ -10,6 +10,7 @@
     "build": "pnpm -r build",
     "test": "pnpm -r --if-present test",
     "typecheck": "pnpm -r --if-present typecheck",
+    "mo-phong": "pnpm --silent --filter @benden/server sim",
     "e2e": "pnpm --filter @benden/web e2e"
   }
 }

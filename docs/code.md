@@ -1,6 +1,6 @@
 # Cấu trúc code: Bến Đèn 3D · Cypherpunk
 
-> Cập nhật: 23-12-2026 (CN-13). Ai thêm module thì sửa file này trong cùng nhánh.
+> Cập nhật: 23-12-2026 (CN-22). Ai thêm module thì sửa file này trong cùng nhánh.
 
 <!--
 `/qt-code-md` viết lại phần ngoài khối tay khi làm mới.
@@ -41,6 +41,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 │       ├── src/state.ts           state schema Colyseus, `newGameState()`
 │       ├── src/save.ts            bản lưu cả ván (`encodeSave`, `decodeSave`, `applySnapshot`)
 │       ├── src/economy.ts         chỉ số kinh tế của ván (`trackEconomy`), nằm trong bản lưu
+│       ├── src/sim/               mô phỏng cân bằng (`pnpm mo-phong`): game.ts (một ván máy chơi), board.ts (thử mức giá), report.ts, run.ts
 │       ├── src/store.ts           lưu PostgreSQL (`PgStore`) hoặc không lưu (`MemoryStore`)
 │       └── src/schema.sql         bảng `games`, `commands`
 ├── packages/
@@ -84,6 +85,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `apps/server/src/log.ts`, `apps/web/src/LogPanel.tsx` | CN-15 | `addLog`, `LOG_LIMIT`; câu chữ của nhật ký |
 | `packages/rules/src/pause.ts`, `apps/web/src/Pause.tsx` | CN-12 | Lý do tạm dừng, kết quả phiếu, ai được cho rời ván; giao diện. Phần máy chủ ở `GameRoom.ts` mục "Vắng, tạm dừng, rời ván" |
 | `packages/rules/src/bot.ts` | CN-13 | Bot chọn việc gì (`botMove`), ai được bật bot (`canUseBot`). Phần máy chủ ở `GameRoom.ts` mục "Bot thay tạm" |
+| `apps/server/src/sim/` | CN-22 | Máy tự chơi để đo cân bằng; dùng hàm luật chung nhưng viết lại thứ tự bước của `GameRoom`, đổi thứ tự bước thì sửa cả hai. Kết quả: `docs/can-bang-kinh-te.md` |
 | `packages/rules/src/lobby.ts`, `apps/server/src/lobby.ts`, `apps/web/src/Lobby.tsx`, `characters.tsx` | CN-20 | Nhân vật, điều kiện bắt đầu, dựng lại phòng chờ, màn phòng chờ, màu và hình huy hiệu (CN-14 thêm tranh) |
 | `packages/rules/src/turn.ts` | CN-02 | Tiền đầu, lương, chọn người đi trước, một lần tung trong lượt |
 | `packages/protocol/src/index.ts` | CN-01, CN-02, CN-03, CN-04 | Mọi CN có lệnh mới đều sửa file này |
@@ -171,6 +173,7 @@ Lập bằng graphify 0.9.130 (God Nodes trong code: `GameRoom`) cộng Grep nơ
 | Test luật | `pnpm test` (Vitest); một file: `pnpm --filter @benden/rules exec vitest run src/<file>.test.ts` |
 | E2E | `pnpm e2e` (Playwright, tự bật server và web; chạy tuần tự vì mọi người vào chung phòng đang mở) |
 | Build | `pnpm build` |
+| Mô phỏng cân bằng | `pnpm mo-phong --nguoi 4 --van 4000 --hat 1 [--khong-giao-dich] [--sua thuong-tang.xay=0.8]` |
 | Đo hiệu năng trên máy thật | Mở `/?do=1` (cửa sổ ẩn danh để không dùng bộ nhớ đệm), tạo phòng, bấm Đo 10 giây hoặc Đo 30 phút, bấm Chép số đo |
 | Xem chỉ số kinh tế | `select id, phase, data->'economy' from games where save_version >= 6 order by updated_at desc limit 20` trong PostgreSQL |
 | Soát AC | `node scripts/quy-trinh/soat-ac.mjs [--plan \| --ma-tran] [CN-xx]` |

@@ -94,6 +94,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-46 | "Không thể trả nợ thì bị loại. Nợ người chơi thì chuyển tài sản còn lại cho chủ nợ" (thiết kế) + "Trả về ngân hàng, vô chủ" (trả lời khi lập spec CN-08) | Phá sản: nợ người chơi thì tài sản về chủ nợ; nợ ngân hàng thì xoá thế chấp, lô và phà về vô chủ, không đấu giá; người cuối cùng còn lại thắng | Chức năng | Rõ | DY-02 · trả lời khi lập spec CN-08 · 21-12-2026 | Hiệu lực |
 | YC-47 | "Có, như phá sản" (nút Bỏ cuộc); "Những người còn lại cho rời ván" (người vắng quá 90 giây) | Nút Bỏ cuộc tính như phá sản; người vắng làm ván tạm dừng thì những người có mặt cùng đồng ý là cho rời ván được | Chức năng | Rõ | DY-03 · trả lời khi lập spec CN-12 · 22-12-2026 | Hiệu lực |
 | YC-48 | "Tiếp tục" (duyệt đề xuất: bot chỉ tung xúc xắc và trả nợ tối thiểu; mọi người đang kết nối cùng bỏ phiếu) | Người vắng quá 90 giây thì những người có mặt cùng đồng ý là bot đánh thay được; bot không mua, không xây, không giao dịch; người đó vào lại thì bot dừng | Chức năng | Rõ | DY-04 · trả lời khi lập spec CN-13 · 23-12-2026 | Hiệu lực |
+| YC-49 | "Tiếp tục" (duyệt đề xuất: viết công cụ cho máy tự chơi vài nghìn ván, từ đó mới chỉnh giá và tiền thuê) | Công cụ mô phỏng chạy bằng đúng luật của game, báo độ dài ván, lợi thế người đi trước, sức mạnh từng khu; thử được mức giá mới trước khi sửa luật | Phi chức năng | Rõ | DY-05 · 23-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -121,6 +122,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-19 | Xúc xắc, quân đi từng ô và âm thanh | YC-37, YC-38 | CN-02, CN-06, CN-15 | C | chuc-nang/CN-19-xuc-xac-quan-di-tung-o-va-am-thanh/spec.md |
 | CN-20 | Phòng chờ: tạo phòng, ghế, bắt đầu ván | YC-39 | CN-11, CN-08, CN-10 | B | chuc-nang/CN-20-phong-cho-tao-phong-ghe-bat-dau-van/spec.md |
 | CN-21 | Đưa game lên mạng | YC-40 | CN-01, CN-10, CN-11 | B | chuc-nang/CN-21-dua-game-len-mang/spec.md |
+| CN-22 | Mô phỏng cân bằng kinh tế | YC-49 | CN-02, CN-03, CN-04, CN-05, CN-06, CN-07, CN-08, CN-09, CN-13 | D | chuc-nang/CN-22-mo-phong-can-bang-kinh-te/spec.md |
 
 ## 5. Quy tắc chung
 Chỉ ghi quy tắc dùng cho nhiều chức năng. Quy tắc riêng của một chức năng nằm trong spec của chức năng đó.
@@ -184,7 +186,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 | A. Luật | CN-02 → CN-03 → CN-04 → CN-05; CN-06 song song với CN-03 tới CN-05; rồi CN-07, CN-08, CN-09 | Luật trong `packages/rules`, nối vào máy chủ và giao diện tối thiểu. Xong A: chạy được một ván hai người tới phá sản |
 | B. Mạng | CN-21 và CN-11 song song với CN-10; rồi CN-20, CN-12 | CN-21 và CN-11 làm sớm được vì chỉ cần CN-01. Nên có CN-21 trước khi mời người khác chơi thử |
 | C. Hình ảnh | CN-16 rồi CN-18, làm song song với đợt A được; CN-19 sau CN-02; CN-14, CN-15 sau | CN-16 thay hai GLB thử bằng 10 mẫu NODE/HOTEL; CN-18 làm 7–8 mẫu còn lại |
-| D. Tinh chỉnh | CN-17, CN-13 | Phòng 4 người trên thiết bị thật, đo tải và khung hình; bot đánh thay người vắng |
+| D. Tinh chỉnh | CN-17, CN-13, CN-22 | Phòng 4 người trên thiết bị thật, đo tải và khung hình; bot đánh thay người vắng |
 
 ## 9. Lịch sử thay đổi
 - 21-12-2026: Bản đầu theo khuôn quy trình `qt-*`, lập từ thiết kế 20-12-2026. Chế độ Demo. Phần kỹ thuật của wiki cũ (cách chạy, kiến trúc, giao thức, máy chủ, web, mô hình 3D, công cụ AI, kiểm thử, xử lý sự cố, quy ước) chuyển sang `docs/code.md`.
@@ -208,6 +210,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 22-12-2026: Lập spec CN-14. Trả lời Q-13: A. Thêm CN-04, CN-08, CN-15, CN-19 vào cột Phụ thuộc của CN-14.
 - 23-12-2026: Lập spec CN-17. Đo Meshopt theo YC-41: bớt 18 KB so với Brotli sẵn có nên chưa dùng; tách phần 3D thành gói riêng thay vào đó. Thêm CN-10 vào cột Phụ thuộc của CN-17.
 - 23-12-2026: Lập spec CN-13. Trả lời Q-12: A; DY-04 thay YC-25 bằng YC-48, bổ sung BR-06.
+- 23-12-2026: DY-05 thêm YC-49, CN-22; lập spec CN-22.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -218,3 +221,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-02 | 21-12-2026 | "Trả về ngân hàng, vô chủ" (phá sản vì nợ ngân hàng, trả lời khi lập spec CN-08) | sửa YC-20 → YC-46 | CN-08 · chưa spec | — | Không cần gì: spec CN-08 viết theo YC-46 |
 | DY-03 | 22-12-2026 | "Những người còn lại cho rời ván" (người vắng không quay lại, trả lời khi lập spec CN-12) | thêm YC-47; sửa BR-06 | CN-12 · chưa spec | — | Không cần gì: spec CN-12 viết theo YC-47 |
 | DY-04 | 23-12-2026 | "Tiếp tục" (duyệt đề xuất bật bot bằng phiếu trong ván, thay cho chọn trước khi mở phòng) | sửa YC-25 → YC-48; sửa BR-06 | CN-13 · chưa spec | — | Không cần gì: spec CN-13 viết theo YC-48 |
+| DY-05 | 23-12-2026 | "Tiếp tục" (duyệt đề xuất mô phỏng cân bằng kinh tế) | thêm YC-49 | CN-22 · chưa spec | — | Không cần gì: spec CN-22 viết theo YC-49 |
