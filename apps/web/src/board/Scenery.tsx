@@ -2,6 +2,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF, useProgress } from '@react-three/drei'
 import type { Material, Mesh, Vector3 } from 'three'
+import { brighten } from './look'
 import { fadingMaterial, hides, type Volume } from './fade'
 import { Fallback } from './Fallback'
 import { placeTileModels, type PlacedTileModel, type TileModel } from './placement'
@@ -36,6 +37,7 @@ function useParts(name: TileModel | 'ben-cang') {
   const invalidate = useThree((s) => s.invalidate)
   const parts = useMemo(() => {
     const list: Mesh[] = []
+    brighten(scene)
     scene.traverse((o) => {
       if ((o as Mesh).isMesh) list.push(o as Mesh)
     })
@@ -48,7 +50,7 @@ function useParts(name: TileModel | 'ben-cang') {
 // Hình học và vật liệu gốc là của bộ nhớ đệm `useGLTF`: gỡ khỏi bàn thì không huỷ (`dispose={null}`).
 
 function HarborModel() {
-  return useParts('ben-cang').map((p) => <mesh key={p.uuid} geometry={p.geometry} material={p.material} dispose={null} />)
+  return useParts('ben-cang').map((p) => <mesh key={p.uuid} geometry={p.geometry} material={p.material} receiveShadow castShadow dispose={null} />)
 }
 
 /** Mô hình một ô; che quân thì đổi sang vật liệu đục lưới điểm. */
@@ -71,6 +73,8 @@ function Model({ item, tokens }: { item: PlacedTileModel; tokens: readonly Vecto
       }}
       geometry={p.geometry}
       material={p.material}
+      castShadow
+      receiveShadow
       dispose={null}
     />
   ))

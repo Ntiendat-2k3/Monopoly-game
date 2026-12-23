@@ -30,11 +30,20 @@ export function tokenPlacement(tile: number, i: number): { x: number; z: number 
 }
 
 export const DISTRICT_COLOR: Record<DistrictId, string> = {
-  'cho-tin-hieu': '#FFCA34',
-  'pho-bi-danh': '#FF177F',
-  'ben-cap': '#10F5FF',
-  'khu-chuyen-tiep': '#8C7CFF',
-  'thuong-tang': '#E3EFF9',
+  'cho-tin-hieu': '#FFB829',
+  'pho-bi-danh': '#FF4B8B',
+  'ben-cap': '#19C3D6',
+  'khu-chuyen-tiep': '#8A74FF',
+  'thuong-tang': '#7FA6FF',
+}
+
+/** Màu đậm hơn của khu, làm nền cho chữ trắng trong thẻ ô. */
+export const DISTRICT_DEEP: Record<DistrictId, string> = {
+  'cho-tin-hieu': '#A86400',
+  'pho-bi-danh': '#C9246F',
+  'ben-cap': '#0E7A9E',
+  'khu-chuyen-tiep': '#5F57B5',
+  'thuong-tang': '#3F63C4',
 }
 
 export const DISTRICT_NAME: Record<DistrictId, string> = {
@@ -52,8 +61,8 @@ export const STRIP_OFFSET = 0.3
 export const TILE_COUNT = BOARD.length
 
 /** Vạch và huy hiệu của chủ lô: sát mép ngoài ô (đối diện dải nhà), huy hiệu ở đầu vạch, chỗ quân không đứng tới. */
-export const OWNER_STRIP_OFFSET = 0.42
-export const OWNER_STRIP_LENGTH = 0.72
+export const OWNER_STRIP_OFFSET = 0.455
+export const OWNER_STRIP_LENGTH = 0.74
 export const OWNER_BADGE_RADIUS = 0.095
 const OWNER_BADGE_OFFSET = 0.4
 
@@ -61,7 +70,7 @@ export function ownerStripPlacement(id: number): { x: number; z: number; rotatio
   const p = tilePlacement(id)
   // cạnh trên/dưới (hướng vào tâm theo Z) thì vạch nằm theo X, còn lại xoay 90°
   const alongX = p.inZ !== 0
-  const shift = -0.09
+  const shift = -0.1
   return {
     x: p.x - p.inX * OWNER_STRIP_OFFSET + (alongX ? shift : 0),
     z: p.z - p.inZ * OWNER_STRIP_OFFSET + (alongX ? 0 : shift),
