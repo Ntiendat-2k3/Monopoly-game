@@ -12,6 +12,8 @@ export interface GameStore {
   saveCommand(gameId: string, commandId: string, stateVersion: number, result: CommandResult, save: SaveData): Promise<SaveOutcome>
   /** Ván chưa kết thúc, bản lưu còn đọc được (`readableSave`). */
   loadUnfinished(): Promise<SaveData[]>
+  /** Mã này đã có ván dùng chưa, kể cả ván đã kết thúc: dùng lại thì ghi đè lên ván cũ (BR-CN11-07). */
+  hasGame(gameId: string): Promise<boolean>
   /** Kết quả các lệnh gần nhất của một ván, cũ trước mới sau. */
   loadRecentCommands(gameId: string, limit: number): Promise<CommandResult[]>
   close(): Promise<void>
@@ -25,6 +27,9 @@ export class MemoryStore implements GameStore {
   }
   async loadUnfinished() {
     return []
+  }
+  async hasGame(_gameId: string) {
+    return false
   }
   async loadRecentCommands() {
     return []
@@ -96,6 +101,10 @@ export class PgStore implements GameStore {
       out.push(row.data)
     }
     return out
+  }
+
+  async hasGame(gameId: string): Promise<boolean> {
+    return (await this.pool.query('select 1 from games where id = $1', [gameId])).rowCount! > 0
   }
 
   async loadRecentCommands(gameId: string, limit: number): Promise<CommandResult[]> {

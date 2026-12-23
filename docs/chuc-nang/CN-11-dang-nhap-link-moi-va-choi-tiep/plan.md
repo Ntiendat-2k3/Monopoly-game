@@ -40,6 +40,9 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi ch
 | AC-04 | E2E | P3.3 | apps/web/e2e/invite.spec.ts |
 | AC-05 | E2E | P3.3 | apps/web/e2e/invite.spec.ts |
 | AC-06 | Tay | P4.1 | kiểm tay cuối CN |
+| AC-22 | Unit | P5.1 | apps/server/src/roomCode.test.ts |
+| AC-23 | E2E | P5.1 | apps/web/e2e/invite.spec.ts |
+| AC-24 | E2E | P5.1 | apps/web/e2e/invite.spec.ts |
 
 ## Phase 1 · Xác minh tài khoản và luật nhận ghế
 
@@ -196,6 +199,14 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi ch
 - [x] **Bước 3: Đi tay luồng chính chế độ thử** (hai trang Edge): tạo phòng, mời, chơi, đóng tab, Chơi tiếp; ghi `Pass (<ngày>)` cho các AC đã thấy.
 - [x] **Bước 4: Cập nhật `docs/code.md`.**
 - [x] **Bước 5: Commit.** `CN-11 P4.1: kiểm tay đăng nhập Supabase, cập nhật code.md`, thân `Phủ: AC-06`.
+
+## Phase 5 · Mã phòng 5 số (DY-14)
+
+### Task P5.1: Tạo mã, nhập mã, hiện mã
+**Phủ:** AC-22, AC-23, AC-24
+- [x] **Bước 1:** `apps/server/src/roomCode.ts`, `store.hasGame`, `GameRoom.onCreate`; test Unit.
+- [x] **Bước 2:** `JoinByCode` ở `Home.tsx` (màn đầu, màn báo lỗi vào phòng); mã ở phòng chờ.
+- [x] **Bước 3:** e2e ở `invite.spec.ts`.
 
 ## Phạm vi ảnh hưởng
 ```

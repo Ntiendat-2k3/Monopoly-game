@@ -21,6 +21,7 @@ export function Lobby({
   reduced,
   portrait,
   inviteLink,
+  code,
   small,
   onPick,
   onReady,
@@ -33,6 +34,8 @@ export function Lobby({
   /** Điện thoại dọc: một nhân vật lớn và bốn ô chọn; còn lại bốn cột */
   portrait: boolean
   inviteLink: string
+  /** Mã 5 số để bạn nhập ở màn đầu; rỗng là phòng cũ mang mã dài */
+  code: string
   /** Đang đo hiệu năng: thu về dải đáy cho thấy bàn */
   small: boolean
   onPick: (character: string) => void
@@ -60,13 +63,19 @@ export function Lobby({
 
   const invite = async () => {
     // Điện thoại có bảng chia sẻ của máy; không thì chép vào bộ nhớ tạm.
-    if (portrait && navigator.share) return navigator.share({ title: 'Cháy Túi', text: 'Vào cháy túi chung cho vui', url: inviteLink }).catch(() => {})
+    if (portrait && navigator.share) return navigator.share({ title: 'Cháy Túi', text: code ? `Vào cháy túi chung cho vui, mã phòng ${code}` : 'Vào cháy túi chung cho vui', url: inviteLink }).catch(() => {})
     await navigator.clipboard?.writeText(inviteLink).then(() => setCopied(true), () => {})
   }
   const inviteButton = (className: string) => (
     <button className={className} onClick={() => void invite()} data-testid="copy-invite">
       {copied ? 'Đã chép link' : portrait ? 'Mời bạn' : 'Chép link mời'}
     </button>
+  )
+
+  const roomCode = code && (
+    <p className="room-code">
+      Mã phòng <b data-testid="room-code">{code}</b>
+    </p>
   )
 
   return (
@@ -95,7 +104,10 @@ export function Lobby({
               <h1 data-testid="chosen-name">{chosen.nick}</h1>
               <p>{chosen.about}</p>
             </div>
-            {inviteButton('pill')}
+            <div className="invite">
+              {inviteButton('pill')}
+              {roomCode}
+            </div>
           </header>
           <LivingFigure key={chosen.id} character={chosen.id} />
         </>
@@ -143,6 +155,7 @@ export function Lobby({
             Đăng xuất
           </button>
         </div>
+        {!portrait && roomCode}
         {!portrait && inviteButton('soft')}
         {mine && (
           <button className={mine.ready ? 'soft go' : 'primary go'} disabled={!online} onClick={() => onReady(!mine.ready)} data-testid="ready">

@@ -1,4 +1,4 @@
-import { Room, ServerError, type AuthContext, type Client, type Delayed, type Deferred } from 'colyseus'
+import { Room, ServerError, type AuthContext, type Client, type Delayed, type Deferred, matchMaker } from 'colyseus'
 import { AuthError, createVerifier, type Verifier } from './auth'
 import { decideJoin, type JoinDecision } from './seats'
 import { ArraySchema, MapSchema } from '@colyseus/schema'
@@ -7,6 +7,7 @@ import { newGameState, type PlayerState, type AfterDebt, type GameState } from '
 import { trackEconomy, type EconomyLog } from './economy'
 import { applySnapshot, encodeSave, savedRound, type SaveData } from './save'
 import { addLog } from './log'
+import { newRoomCode } from './roomCode'
 import { MemoryStore, type GameStore } from './store'
 import {
   AUCTION_SECONDS,
@@ -254,7 +255,10 @@ export class GameRoom extends Room<{ state: GameState }> {
     // Phát state bằng tay sau khi ghi xong, không theo chu kỳ (BR-CN10-01).
     this.patchRate = null
     const save = options?.restore
-    if (!save) return
+    if (!save) {
+      this.roomId = await newRoomCode((code) => !!matchMaker.getLocalRoomById(code) || GameRoom.store.hasGame(code))
+      return
+    }
     // Giữ mã ván cũ để `gameId` trang gửi vẫn khớp; phòng không tự huỷ khi chưa ai vào lại.
     this.roomId = save.gameId
     this.autoDispose = false

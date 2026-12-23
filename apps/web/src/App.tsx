@@ -65,6 +65,10 @@ export default function App() {
           setName(n)
           setTarget({ kind: 'create' })
         }}
+        onJoin={(n, code) => {
+          setName(n)
+          setTarget({ kind: 'join', roomId: code })
+        }}
       />
     )
   return <Room target={target} name={shown} />

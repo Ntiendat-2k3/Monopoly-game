@@ -45,6 +45,9 @@ describe.skipIf(!url)('CN-10 kho PostgreSQL', () => {
     expect(games.rows[0].state_version).toBe(13)
     expect(games.rows[0].data.state.stateVersion).toBe(13)
     expect(games.rows[0].data.state.lastAuction.price).toBe(2)
+    // CN-11/AC-22: mã đã có ván thì không cấp cho phòng mới.
+    expect(await store.hasGame(g1)).toBe(true)
+    expect(await store.hasGame(`${run}-chua-co`)).toBe(false)
     const commands = await db.query('select command_id from commands where game_id = $1 order by command_id', [g1])
     expect(commands.rows.map((r) => r.command_id)).toEqual(['c1', 'c2'])
   })
