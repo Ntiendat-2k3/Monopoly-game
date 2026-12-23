@@ -34,4 +34,11 @@ describe('CN-15 thông tin ô', () => {
       mortgaged: true, rent: 0, deal: null,
     })
   })
+
+  it('CN-24/AC-03: vòng 30 thì thuê, thuê sau nâng cấp và số dư đều theo mức gấp đôi', () => {
+    const view = { me: 'kinh', credits: 300, levels: { '4': 2 }, mortgaged: {}, round: 30 }
+    expect(tileInfo({ ...view, tile: 4, owners: { '4': 'muc' } })).toMatchObject({
+      rent: 180, nextRent: 540, deal: { kind: 'rent', amount: 180, after: 120 },
+    })
+  })
 })

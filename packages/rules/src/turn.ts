@@ -28,6 +28,14 @@ export function turnOrder(seats: readonly string[], first: string): string[] {
   return [...seats.slice(i), ...seats.slice(0, i)]
 }
 
+/**
+ * Quyền đi chuyển từ `from` sang `to` thì có sang vòng mới không: quay lại người đứng trước hay chính người đó (BR-CN17-01).
+ * `order` là thứ tự trước khi chuyển, vì `from` có thể vừa bị loại.
+ */
+export function startsNewRound(order: readonly string[], from: string, to: string): boolean {
+  return order.indexOf(to) <= order.indexOf(from)
+}
+
 /** Tiền đầu ván của người đứng thứ `index` trong thứ tự lượt; 0 là người đi trước. */
 export function startCredits(index: number): number {
   return START_CREDITS + LATER_SEAT_BONUS * index

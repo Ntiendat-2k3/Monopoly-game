@@ -55,6 +55,7 @@ function TileInfoCard({ snapshot, me, id, onClose }: { snapshot: GameSnapshot; m
     owners: snapshot.owners,
     levels: snapshot.levels,
     mortgaged: snapshot.mortgaged,
+    round: snapshot.round,
   })
   const owner = info?.owner ? snapshot.players[info.owner] : undefined
   return (

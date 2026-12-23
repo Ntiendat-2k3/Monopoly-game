@@ -81,6 +81,13 @@ describe('CN-22 mô phỏng', () => {
     expect(run([200, 200, 200, 200]).result).toEqual(base.result)
   })
 
+  it('CN-24/AC-05: mô phỏng theo luật thuê gấp đôi từ vòng 30', () => {
+    const run = (o: Partial<SimOptions>) => simulate({ seed: 5, players: 4, ...o })
+    expect(run({}).rounds).toBeGreaterThan(30)
+    expect(run({ rentFrom: [{ round: 30, value: 2 }] })).toEqual(run({}))
+    expect(run({ rentFrom: [{ round: 1, value: 1 }] })).not.toEqual(run({}))
+  })
+
   it('CN-22/AC-11: lương đổi từ vòng 4 thì trước đó ván không đổi, lần lương đầu tiên từ vòng 4 ít hơn 100 CR', () => {
     const { round, diff } = firstChange({ salaryFrom: [{ round: 4, value: 100 }] })
     expect(round).toBeGreaterThanOrEqual(4)

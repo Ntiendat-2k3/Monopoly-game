@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveOrder, startCredits, takeRoll, turnOrder } from './turn'
+import { resolveOrder, startCredits, startsNewRound, takeRoll, turnOrder } from './turn'
 
 describe('lượt chơi', () => {
   it('CN-02/AC-01: tổng cao nhất đi trước, rồi đi vòng', () => {
@@ -10,6 +10,14 @@ describe('lượt chơi', () => {
 
   it('CN-02/AC-17: tiền đầu ván theo thứ tự đi là 1.500, 1.560, 1.620, 1.680 CR', () => {
     expect([0, 1, 2, 3].map(startCredits)).toEqual([1500, 1560, 1620, 1680])
+  })
+
+  it('CN-24/AC-02: sang vòng mới khi quyền đi quay lại người đứng trước, kể cả khi người vừa đi bị loại', () => {
+    const order = ['A', 'B', 'C']
+    expect(startsNewRound(order, 'B', 'C')).toBe(false)
+    expect(startsNewRound(order, 'C', 'A')).toBe(true)
+    // `order` luôn là thứ tự cũ, nên người vừa đi bị loại hay không cũng cho cùng kết quả.
+    expect(startsNewRound(order, 'A', 'B')).toBe(false)
   })
 
   it('CN-02/AC-03: ô 20 tung 3+2 tới ô 01, nhận 200 thành 1.700 CR, hết lượt tung', () => {

@@ -47,4 +47,12 @@ describe('CN-20 dựng lại phòng chờ', () => {
       s1: { name: 'Muc', character: 'kinh', connected: false, ...start },
     })
   })
+
+  it('CN-24/AC-09: ván mới thì số vòng về 0', () => {
+    const state = newGameState()
+    state.phase = 'ended'
+    state.round = 31
+    resetToLobby(state)
+    expect(state.round).toBe(0)
+  })
 })

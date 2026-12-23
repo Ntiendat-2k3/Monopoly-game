@@ -43,6 +43,12 @@ test('CN-02/AC-18: chọn xong thứ tự thì người đi trước có 1500 CR
   for (const p of [a, b]) await expect(p.getByTestId('position')).toHaveText(['ô 00 · 1500 CR', 'ô 00 · 1560 CR'])
 })
 
+test('CN-24/AC-06: vào ván thì cả hai trang thấy vòng 1 và báo trước thuê gấp đôi', async ({ browser }) => {
+  const { a, b } = await openTwoPlayers(browser)
+  await chooseOrder(a, b)
+  for (const p of [a, b]) await expect(p.getByTestId('round')).toHaveText('Vòng 1 · từ vòng 30 tiền thuê gấp đôi')
+})
+
 test('tải lại trang giữ ghế cũ', async ({ browser }) => {
   const page = await (await browser.newContext()).newPage()
   await createRoom(page, 'Song')

@@ -1,4 +1,5 @@
 import type { GameSnapshot } from '@benden/protocol'
+import { startsNewRound } from '@benden/rules'
 
 /** Chỉ số cân bằng kinh tế của một ván (YC-35); chỉ ở máy chủ, nằm trong bản lưu. */
 export type EconomyStats = {
@@ -38,7 +39,7 @@ export function trackEconomy(stats: EconomyStats | null, prev: GameSnapshot | nu
   } else if (next.turn !== prev.turn) {
     out.turns++
     // Xét theo thứ tự cũ: người vừa đi có thể đã bị loại khỏi thứ tự mới.
-    if (prev.order.indexOf(next.turn) <= prev.order.indexOf(prev.turn)) {
+    if (startsNewRound(prev.order, prev.turn, next.turn)) {
       out.round++
       out.money.push(circulating(next))
     }

@@ -3,6 +3,7 @@ import { ArraySchema } from '@colyseus/schema'
 import { PlayerState, newGameState } from './state'
 import { PROTOCOL_VERSION } from '@benden/protocol'
 import { SAVE_VERSION, decodeSave, encodeSave, readableSave } from './save'
+import type { EconomyStats } from './economy'
 
 function player(name: string, position: number, credits: number, cards: string[] = []) {
   return new PlayerState({
@@ -72,6 +73,20 @@ function sampleGame() {
     ]),
   }
 }
+
+it('CN-24/AC-04: khôi phục đúng số vòng; bản lưu cũ lấy ở chỉ số kinh tế, không có thì vòng 1', () => {
+  const game = sampleGame()
+  game.state.round = 31
+  const save = encodeSave(game)
+  expect(decodeSave(save).state.round).toBe(31)
+
+  const { round: _r, ...oldState } = save.state
+  const current: EconomyStats = { fromStart: true, turns: 23, round: 12, ownerChanges: [], money: [], firstOutTurn: 0 }
+  const old = { ...save, saveVersion: 7, state: oldState as typeof save.state }
+  expect(readableSave(7)).toBe(true)
+  expect(decodeSave({ ...old, economy: { current, finished: [] } }).state.round).toBe(12)
+  expect(decodeSave({ ...old, saveVersion: 5 }).state.round).toBe(1)
+})
 
 describe('CN-10 bản lưu', () => {
   it('CN-10/AC-01: encodeSave rồi decodeSave cho lại đúng cả ván, gồm bộ thẻ, giá kín, nợ, giao dịch, afterDebt', () => {

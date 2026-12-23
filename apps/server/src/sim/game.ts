@@ -64,7 +64,7 @@ export type SimOptions = {
   firstSalary?: readonly number[]
   /** Lương đổi từ một vòng, CR */
   salaryFrom?: readonly FromRound[]
-  /** Tiền thuê (lô và phà) nhân hệ số từ một vòng */
+  /** Tiền thuê (lô và phà) nhân hệ số từ một vòng, thay cho luật thuê theo vòng; bỏ trống thì theo luật */
   rentFrom?: readonly FromRound[]
   /** Gọi sau mỗi lượt, để test kiểm sổ tiền */
   onTurn?: (g: SimView) => void
@@ -265,7 +265,8 @@ class Sim {
     if (d) this.districts[d].visits++
     if (priceOf(tile) !== null && owner === undefined) return this.offer(s, tile)
     if (owner !== undefined && owner !== s.id) {
-      const due = rentOf(tile, this.h.owners, this.h.levels, this.h.mortgaged)
+      const law = this.rentFrom.length === 0
+      const due = rentOf(tile, this.h.owners, this.h.levels, this.h.mortgaged, law ? this.round : 1)
       if (!due) return
       const rent = Math.round(due.rent * this.now(this.rentFrom, 1))
       if (d) this.districts[d].rent += rent

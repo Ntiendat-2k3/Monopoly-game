@@ -6,6 +6,7 @@ import {
   BUILD_COST,
   HOTEL_LEVEL,
   LATER_SEAT_BONUS,
+  LATE_ROUND,
   MAX_SIGNAL_TRIES,
   MIN_BID,
   SIGNAL_FEE,
@@ -209,12 +210,25 @@ function auctionResultText(snapshot: GameSnapshot) {
   return `${playerName(snapshot, r.winner)} trúng ${tile} với ${r.price} CR · ${bids}`
 }
 
+/** Vòng đang chơi, báo trước lúc thuê gấp đôi; `soon` là còn không quá 5 vòng hay đã tới (CN-24). */
+function RoundLine({ round }: { round: number }) {
+  const left = LATE_ROUND - round
+  const soon = left <= 5
+  const text = left <= 0 ? 'tiền thuê đang gấp đôi' : soon ? `còn ${left} vòng nữa tiền thuê gấp đôi` : `từ vòng ${LATE_ROUND} tiền thuê gấp đôi`
+  return (
+    <p className={soon ? 'warn' : undefined} data-testid="round">
+      Vòng {round} · {text}
+    </p>
+  )
+}
+
 /** Dòng thu thuê gần nhất (CN-04): "Kính trả Mực 4 CR thuê Hẻm Ăng-ten" kèm ghi chú gấp đôi, 2 phà, thiếu. */
 function rentText(snapshot: GameSnapshot) {
   const r = snapshot.lastRent
   const notes = [
     r.doubled ? 'đủ khu, gấp đôi' : '',
     r.ferries === 2 ? 'chủ có 2 phà' : '',
+    r.late ? `từ vòng ${LATE_ROUND}, gấp đôi` : '',
     levelText(r.level),
   ].filter(Boolean)
   // Chưa trả (đang nợ hay đã phá sản, CN-08) thì ghi là nợ.
@@ -1016,6 +1030,7 @@ function Game({ target, name }: { target: GameTarget; name: string }) {
             {snapshot && (
               <>
                 <p data-testid="phase">{lobby ? 'Phòng chờ' : playing ? 'Đang chơi' : ended ? 'Ván đã kết thúc' : 'Đang chọn người đi trước'}</p>
+                {playing && <RoundLine round={snapshot.round} />}
                 {lobby ? (
                   <Lobby snapshot={snapshot} me={sessionId} online={online} onPick={pickCharacter} onReady={setReady} />
                 ) : (

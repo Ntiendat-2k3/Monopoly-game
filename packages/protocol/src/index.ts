@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 15
+export const PROTOCOL_VERSION = 16
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -133,6 +133,8 @@ export type RentSnapshot = {
   level: number
   /** Số phà của chủ (0 với lô) */
   ferries: number
+  /** Thu từ vòng 30 nên gấp đôi (CN-24) */
+  late: boolean
 }
 
 /** Kho chung còn lại (CN-05). */
@@ -255,6 +257,8 @@ export type GameSnapshot = {
   phase: GamePhase
   turn: string
   turnStep: TurnStep
+  /** Vòng đang chơi, từ 1; 0 là chưa vào ván (CN-24). */
+  round: number
   /** sessionId theo thứ tự lượt, có khi phase là 'playing'. */
   order: string[]
   lastRoll: number[]
