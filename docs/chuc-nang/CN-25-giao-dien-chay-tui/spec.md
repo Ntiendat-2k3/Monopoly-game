@@ -1,0 +1,59 @@
+# CN-25 · Giao diện Cháy Túi: Spec
+
+> Wiki: ../../wiki.md › CN-25 · Plan: plan.md · Chế độ: Demo
+> Loại: Đầy đủ (đổi bố cục mọi màn; không đổi giao thức, state công khai, bản lưu)
+
+## 1. Mục tiêu và phạm vi
+Game mang tên Cháy Túi, có bốn cô gái kiểu anime nói năng hài hước, bàn bến cảng đêm có ánh đèn, và mọi màn dùng tốt bằng một tay trên điện thoại dọc. Bản mẫu đã duyệt là chuẩn để so.
+- **Nguồn:** YC-53, YC-54, YC-55 (DY-09)
+- **Bản mẫu:** artifact "Bến Đèn: giao diện mới", 5 màn điện thoại 390 × 844, 6 màn máy tính 1440 × 900
+- **Phụ thuộc:** CN-11, CN-14, CN-15, CN-16, CN-17, CN-18, CN-19, CN-20, CN-23, CN-24
+- **Không làm:** đổi luật, giao thức, tên ô trên bàn, tên gói code `@benden/*`; hoạt hình Live2D.
+
+## 3. Case nghiệm thu
+| Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| AC-01 | Chính | Chưa đăng nhập | Mở trang ở 390 × 844 | Thấy "Cháy Túi", nút Google, ô email, nút "Gửi link đăng nhập"; không cuộn ngang | YC-53, YC-54 | E2E | Pass (23-12-2026) |
+| AC-02 | Chính | Phòng chờ ở 390 × 844 | Chọn Mực | Hiện "Mực Một Nắng" cùng lời giới thiệu; nút Sẵn sàng nằm trong 1/4 dưới màn hình | YC-53, YC-55 | E2E | Pass (23-12-2026) |
+| AC-03 | Chính | Đang chơi, 390 × 844 | Có người đứng ở lô chưa chủ | Bàn phóng vào ô đó, hiện tên ô; quyết định xong thì về toàn bàn | YC-55 | E2E | Pass (23-12-2026) |
+| AC-04 | Chính | Đang chơi, 390 × 844, bàn đang ở toàn cảnh | Bấm nút góc phải hai lần | Lần đầu phóng vào ô mình đứng, lần sau về toàn bàn | YC-55 | E2E | Pass (23-12-2026) |
+| AC-05 | Chính | Mực trả 700 CR thuê lô của mình; trả lại; mua lô; tới lượt; đang nợ | Nhân vật nói | Mỗi việc có lời riêng, đúng tên và số tiền; cùng một việc thì lời không đổi giữa hai lần vẽ | YC-53 | E2E | Pass (23-12-2026) |
+| AC-06 | Trạng thái | Vừa có khoản thuê | Quân tới nơi | Thẻ thu tiền ghi rõ số CR, lô, số nhà, người trả, người nhận | YC-54, BR-08 | Không (Demo) | Pass (23-12-2026) |
+| AC-07 | Chính | Tới lượt, bước tung | Mở Giao dịch | Màn hai nửa, mỗi nửa có nhân vật, ô và tiền đưa ra; đủ khu sau khi đổi thì có câu báo | YC-54 | E2E | Pass (23-12-2026) |
+| AC-08 | Trạng thái | Chọn giảm chuyển động | Chơi | Camera chuyển ngay, nhân vật không thở, không chớp mắt | YC-31 | Không (Demo) | Pass (23-12-2026) |
+| AC-09 | Trạng thái | Thế cờ như bản mẫu, 390 × 844 và 1440 × 900 | Chụp game thật, đặt cạnh bản mẫu | Cùng góc nhìn, màu, ánh sáng, bố cục | YC-54 | Không (Demo) | Pass (23-12-2026) |
+
+## 4. Quy tắc riêng
+- **BR-CN25-01**: Lời hài hước chỉ ở lời nhân vật, giới thiệu và câu dẫn. Nút bấm, số tiền, lý do, nhật ký và cảnh báo ghi thẳng nghĩa. (nguồn: YC-53)
+- **BR-CN25-02**: Camera tự phóng chỉ trên điện thoại dọc, khi có việc ở một ô: đang chào mua, đấu giá, vừa thu thuê. Người chơi tự xoay hay phóng thì thôi tự động tới việc kế tiếp. (nguồn: YC-55)
+- **BR-CN25-03**: Việc đang chờ người chơi bấm (nút của lượt, đấu giá, trả lời giao dịch, phiếu, nợ) luôn thấy, dù đang mở bảng nào; giữ BR-CN15-03.
+- **BR-CN25-04**: Huy hiệu hình của chủ lô vẫn còn trên bàn, để không chỉ dựa vào màu; giữ YC-32, YC-44.
+- **BR-CN25-05**: Danh sách "Xem thử nhà" (công cụ thử của CN-16) bỏ khỏi trang; soi mẫu nhà bằng `?do=1`. (quyết định của Claude)
+
+## 5. Màn hình
+| Màn | Điện thoại dọc | Máy tính |
+| --- | --- | --- |
+| Đăng nhập, sảnh | Nhân vật ở trên, thẻ kem sát đáy | Thẻ bên trái, nhân vật bên phải |
+| Phòng chờ | Một nhân vật lớn, bốn ô chọn ở đáy | Bốn cột, cột đang chọn rộng hơn |
+| Trong ván | Ba đối thủ ở trên, bàn cả màn hình, thẻ của mình ở đáy | Đối thủ bên trái, thẻ ô bên phải, nút ở góc phải dưới |
+| Giao dịch | Hai nửa trên dưới | Hai nửa trái phải |
+
+Bảng Xây nhà, Nhật ký, Tuỳ chọn mở ngay trong thẻ đáy (điện thoại) hay cột phải (máy tính).
+
+## 7. Thiết kế kỹ thuật
+- Nhân vật: nguồn vẽ ở `art/source/nhan-vat`, xuất WebP vào `apps/web/src/assets/nhan-vat`. Chân dung nhỏ có bảy nét theo `Mood`; hình lớn có ba nét.
+- Bàn: `board/look.ts` giữ màu và ánh sáng. Tên ô vẽ vào một ảnh chung thay cho nhãn HTML; lớp nhãn HTML còn lại trong suốt, cho trình đọc màn hình.
+- Ba mức hình (`Quality` ở `board/look.ts`): cao nhất có bóng đổ và quầng sáng toàn màn (`Bloom`), giữa có bóng đổ, thấp nhất dùng tấm sáng. Chạy dưới 30 khung mỗi giây thì `Watchdog` hạ một mức; máy không có GPU vào thẳng mức thấp nhất.
+- Vật liệu biên dịch ngầm (`compileAsync`) trước khung đầu, trang không đứng hình lúc bàn đang dựng.
+- Lời nhân vật: `voice.ts`, hàm thuần từ trạng thái ván.
+
+## 8. Phạm vi ảnh hưởng và rủi ro
+| Thay đổi | Rủi ro | Cách giảm |
+| --- | --- | --- |
+| Dựng lại `App.tsx`, `index.css`, mọi màn | Cao | Giữ `data-testid`; chạy trọn e2e |
+| Bóng đổ, đèn làm chậm máy yếu | Vừa | Chỉ vẽ khi có thay đổi; đo `?do=1` trước và sau |
+| Ảnh nhân vật làm nặng màn đầu | Vừa | Tải theo màn; chân dung nhỏ tách tệp |
+
+## 9. Lịch sử thay đổi
+- 23-12-2026: AC-07 đổi sang E2E. Đo bằng `?do=1` trên Intel HD 530, 1280 × 720, bàn đầy 45 công trình, mức hình cao nhất: 43,6 FPS, p95 34,6 ms. Khác bản mẫu có chủ đích: khách sạn che tên ô thì phần trên mờ đi (YC-33); máy tính gộp nút âm thanh và tạm dừng vào Tuỳ chọn.
+- 23-12-2026: Tạo spec (DY-09). Bản mẫu đã duyệt nên không còn quyết định thiết kế để mở. Spec, plan và code đi chung một nhánh.

@@ -107,4 +107,5 @@ Phạm vi ảnh hưởng
 | Vạch chủ lô vẽ gộp | `board/Owners.tsx` | Thấp | AC-05; chụp bàn |
 
 ## 9. Lịch sử thay đổi
+- 23-12-2026 (DY-09, CN-25): chân dung là ảnh xuất từ `art/source/nhan-vat`, `face.ts` đã bỏ. AC-02 so bảy tệp ảnh của từng nhân vật; AC-05 theo màu nhân vật mới (`#10D5E8`, `#FFC02E`, `#FF3D8E`, `#C9C2FF`). Then của hai AC giữ nguyên.
 - 22-12-2026: Tạo spec.
