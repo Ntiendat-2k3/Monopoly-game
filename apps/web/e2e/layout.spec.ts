@@ -3,7 +3,7 @@ import { chooseOrder, clickIfEnabled, openTwoPlayers } from './helpers'
 
 test('CN-15/AC-05: bấm một ô trên bàn thì thấy chủ, giá và số dư nếu mua', async ({ browser }) => {
   const { a, b } = await openTwoPlayers(browser, ['O1', 'O2'])
-  await chooseOrder(a, b)
+  const { mover } = await chooseOrder(a, b)
   const label = a.locator('.tile-label', { hasText: 'Phòng Thư' })
   await expect(label).toBeVisible()
   const box = (await label.boundingBox())!
@@ -12,7 +12,8 @@ test('CN-15/AC-05: bấm một ô trên bàn thì thấy chủ, giá và số d�
   await expect(info).toContainText('Phòng Thư')
   await expect(info).toContainText('Chưa có chủ')
   await expect(info).toContainText('120 CR')
-  await expect(info).toContainText('Mua xong còn 1380 CR')
+  // Người đi sau có 1.560 CR đầu ván (CN-02, BR-CN02-04).
+  await expect(info).toContainText(`Mua xong còn ${mover === a ? 1380 : 1440} CR`)
 })
 
 test('CN-15/AC-06: mua lô thì cả hai trang có cùng một dòng nhật ký', async ({ browser }) => {

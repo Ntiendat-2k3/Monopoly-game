@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { START_CREDITS, rentOf } from '@benden/rules'
+import { rentOf, startCredits } from '@benden/rules'
 import { parseTweak, withTweaks } from './board'
 import { built, simulate } from './game'
 
@@ -12,6 +12,7 @@ describe('CN-22 mô phỏng', () => {
 
   it.each([2, 3, 4])('CN-22/AC-02: sổ tiền và kho nhà khớp sau mỗi lượt, ván %i người', (players) => {
     const wrong: unknown[] = []
+    const start = Array.from({ length: players }, (_, i) => startCredits(i)).reduce((a, b) => a + b, 0)
     for (let seed = 1; seed <= 100; seed++) {
       simulate({
         seed,
@@ -20,7 +21,7 @@ describe('CN-22 mô phỏng', () => {
           const total = credits.reduce((a, b) => a + b, 0)
           const b = built(holdings)
           const ok =
-            total === players * START_CREDITS + bankNet &&
+            total === start + bankNet &&
             credits.every((c) => Number.isInteger(c) && c >= 0) &&
             b.houses + holdings.bank.houses === 32 &&
             b.hotels + holdings.bank.hotels === 12
@@ -50,7 +51,7 @@ describe('CN-22 mô phỏng', () => {
   it('CN-22/AC-08: tiền đầu ván theo thứ tự đi; để mức như luật thì ván không đổi', () => {
     const run = (startCredits?: number[]) => simulate({ seed: 7, players: 4, startCredits })
     expect(run([1500, 1520, 1540, 1560]).money[0]).toBe(6120)
-    expect(run([1500, 1500, 1500, 1500])).toEqual(run())
+    expect(run([1500, 1560, 1620, 1680])).toEqual(run())
   })
 
   it('CN-22/AC-09: lương lần đầu của người đi đầu là 100 thì chỉ người đó nhận ít hơn 100 CR', () => {

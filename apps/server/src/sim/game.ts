@@ -10,7 +10,6 @@ import {
   MIN_BID,
   SALARY,
   SIGNAL_FEE,
-  START_CREDITS,
   applyTrade,
   auctionPriority,
   bankrupt,
@@ -34,6 +33,7 @@ import {
   returnCard,
   rollWhileLost,
   settleCharge,
+  startCredits,
   suggestTrades,
   takeRoll,
   usePass,
@@ -55,7 +55,7 @@ export type SimOptions = {
   /** Có giao dịch giữa người chơi */
   trade?: boolean
   maxRounds?: number
-  /** CR đầu ván theo thứ tự đi; bỏ trống thì ai cũng START_CREDITS */
+  /** CR đầu ván theo thứ tự đi; bỏ trống thì theo luật (`startCredits`) */
   startCredits?: readonly number[]
   /** Lương lần đầu tới hoặc qua ô 00, theo thứ tự đi; bỏ trống thì như SALARY */
   firstSalary?: readonly number[]
@@ -147,7 +147,7 @@ class Sim {
       id: String(i),
       style: names[Math.floor(this.random() * names.length)]!,
       position: 0,
-      credits: o.startCredits?.[i] ?? START_CREDITS,
+      credits: o.startCredits?.[i] ?? startCredits(i),
       doubles: 0,
       signalLost: false,
       tries: 0,

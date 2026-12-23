@@ -2,6 +2,8 @@ import { advance } from './board'
 
 /** Tiền đầu ván, lương khi tới hoặc qua ô 00, số đôi liên tiếp tối đa, ô Mất tín hiệu (BR-CN02-01). */
 export const START_CREDITS = 1500
+/** Mỗi bậc đi sau được thêm chừng này CR đầu ván, để san lợi thế người đi trước (BR-CN02-04). */
+export const LATER_SEAT_BONUS = 60
 export const SALARY = 200
 export const MAX_DOUBLES = 3
 export const SIGNAL_LOST_TILE = 9
@@ -24,6 +26,11 @@ export function turnOrder(seats: readonly string[], first: string): string[] {
   const i = seats.indexOf(first)
   if (i < 0) return [...seats]
   return [...seats.slice(i), ...seats.slice(0, i)]
+}
+
+/** Tiền đầu ván của người đứng thứ `index` trong thứ tự lượt; 0 là người đi trước. */
+export function startCredits(index: number): number {
+  return START_CREDITS + LATER_SEAT_BONUS * index
 }
 
 export type TurnRoll = {

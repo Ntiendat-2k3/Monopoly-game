@@ -56,6 +56,7 @@ import {
   resolveAuction,
   resolveOrder,
   takeRoll,
+  startCredits,
   turnOrder,
   type Bids,
   type Dice,
@@ -638,7 +639,10 @@ export class GameRoom extends Room<{ state: GameState }> {
     const seats = [...this.state.players.keys()]
     this.state.players.forEach((p) => (p.mustReroll = false))
     this.state.order.clear()
-    this.state.order.push(...turnOrder(seats, outcome.first))
+    const order = turnOrder(seats, outcome.first)
+    this.state.order.push(...order)
+    // Tiền đầu ván, không phải một khoản thu chi, nên không có dòng nhật ký.
+    order.forEach((id, i) => (this.state.players.get(id)!.credits = startCredits(i)))
     this.state.turn = outcome.first
     this.state.turnStep = 'roll' satisfies TurnStep
     this.state.phase = 'playing' satisfies GamePhase

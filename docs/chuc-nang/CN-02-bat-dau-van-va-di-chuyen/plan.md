@@ -173,6 +173,16 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 
 Cuối phase (cuối CN): `pnpm test`, `pnpm e2e`, `node scripts/quy-trinh/soat-ac.mjs CN-02`.
 
+## Phase 4 · Bù tiền cho người đi sau (DY-07)
+
+### Task P4.1: Tiền đầu ván theo thứ tự đi
+**Phủ:** AC-01, AC-17, AC-18
+- [x] **Bước 1:** `LATER_SEAT_BONUS`, `startCredits(index)` trong `packages/rules/src/turn.ts`; `settleOrder` của `GameRoom` đặt tiền; mô phỏng dùng cùng hàm.
+- [x] **Bước 2:** Câu báo `order-bonus` khi đang chọn thứ tự; test Unit và E2E; sửa e2e CN-15/AC-05 theo người đi trước hay sau.
+- [x] **Bước 3:** Chạy lại mô phỏng, cập nhật `docs/can-bang-kinh-te.md`.
+
+Phạm vi: 4 file code, 3 module (rules, server, web); contract không đổi; vùng dùng chung: luật lượt trong `turn.ts`.
+
 ## Phạm vi ảnh hưởng
 ```
 Phạm vi ảnh hưởng
