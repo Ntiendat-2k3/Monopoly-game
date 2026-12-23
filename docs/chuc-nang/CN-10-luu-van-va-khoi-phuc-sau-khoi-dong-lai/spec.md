@@ -51,15 +51,15 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-06 | Trạng thái | PostgreSQL ngừng giữa ván | Kính gửi `roll` | `reason` = `save-failed`; state về đúng ảnh chụp đã lưu gần nhất; không ai thấy xúc xắc của lần tung đó | YC-22 | Không (Demo) | Pass (22-12-2026) |
 | AC-07 | Trạng thái | Lệnh `c1` đã lưu, máy chủ bật lại | Trang gửi lại `c1` | Trả kết quả cũ kèm `duplicate: true`; CR không đổi | BR-02 | Không (Demo) | Pass (22-12-2026) |
 | AC-08 | Trạng thái | Tắt máy chủ khi đấu giá ô 06 đang chạy, Mực đã bỏ giá kín 120 | Bật lại | Đấu giá còn đủ 20 giây kể từ lúc khôi phục; giá 120 của Mực vẫn tính, không lộ ra state công khai | YC-22, BR-07 | Không (Demo) | Pass (22-12-2026) |
-| AC-09 | Trạng thái | Tắt máy chủ khi đề nghị giao dịch đang chờ | Bật lại | Đề nghị còn đủ 30 giây kể từ lúc khôi phục; người được đề nghị đồng ý được | YC-22 | Không (Demo) | |
-| AC-10 | Trạng thái | Đấu giá hoặc đề nghị giao dịch hết giờ | Hẹn giờ chạy | Kết quả chốt cũng được lưu như một lệnh trước khi phát | YC-22 | Không (Demo) | |
+| AC-09 | Trạng thái | Tắt máy chủ khi đề nghị giao dịch đang chờ | Bật lại | Đề nghị còn đủ 30 giây kể từ lúc khôi phục; người được đề nghị đồng ý được | YC-22 | Unit | Pass (23-12-2026) |
+| AC-10 | Trạng thái | Đấu giá hoặc đề nghị giao dịch hết giờ | Hẹn giờ chạy | Kết quả chốt cũng được lưu như một lệnh trước khi phát | YC-22 | Unit | Pass (23-12-2026) |
 | AC-11 | Quyền | Ván `g1` đã khôi phục, ghế Kinh và Muc đang mất kết nối | Trang `?name=Tom` vào | Bị từ chối `no-seat`; trang tự tạo phòng mới, không chiếm ghế nào của `g1` | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
 | AC-12 | Quyền | Ván `g1` đã khôi phục, Kinh đã vào lại | Trang thứ hai `?name=Kinh` vào | Trang thứ hai nhận ghế, trang cũ mất quyền điều khiển (CN-12) | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
 | AC-13 | Trạng thái | Kinh vào lại ghế đã khôi phục | Trang nhận tin `seat` | Trang dùng mã ghế cũ làm "mình": bảng người chơi đánh dấu đúng Kinh, nút tung bật khi tới lượt Kinh | YC-22 | Không (Demo) | Pass (22-12-2026) |
 | AC-14 | Trạng thái | Ván đã khôi phục, mới Kinh vào lại | Tới lượt Mực | Lượt chờ Mực vào lại; không ai bị phá sản, không tự bỏ lượt | BR-06 | Không (Demo) | Pass (22-12-2026) |
 | AC-15 | Trạng thái | Không đặt `DATABASE_URL` | Bật máy chủ, chơi một ván | Chạy như trước CN-10, không lưu; log "Không lưu ván: thiếu DATABASE_URL"; e2e vẫn qua | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
-| AC-16 | Trạng thái | Phòng đang chọn người đi trước | Máy chủ tắt rồi bật | Phòng đó không khôi phục; người chơi vào phòng mới | [Suy luận] | Không (Demo) | |
-| AC-17 | Trạng thái | Ván kết thúc (`winner` có giá trị) | Lưu lệnh cuối | `games.phase` = `ended`; lần bật sau không khôi phục ván này | YC-22, YC-01 | Không (Demo) | |
+| AC-16 | Trạng thái | Phòng đang chọn người đi trước | Máy chủ tắt rồi bật | Phòng đó không khôi phục; người chơi vào phòng mới | [Suy luận] | Unit | Pass (23-12-2026) |
+| AC-17 | Trạng thái | Ván kết thúc (`winner` có giá trị) | Lưu lệnh cuối | `games.phase` = `ended`; lần bật sau không khôi phục ván này | YC-22, YC-01 | Unit | Pass (23-12-2026) |
 | AC-18 | Ngoại lệ | Đã khôi phục | Đọc state công khai trên trình duyệt | Không có thứ tự bộ thẻ, giá kín, `afterDebt`; bản lưu không bao giờ gửi cho trình duyệt | BR-07 | Không (Demo) | Pass (22-12-2026) |
 
 **Kiểm tay** (chỉ AC có "Kiểm bằng" là `Tay`):
@@ -222,3 +222,4 @@ Phạm vi ảnh hưởng
 - 22-12-2026: Pass AC-01 → 08, 11 → 15, 18 (test Unit, chạy thử 2 client với PostgreSQL Docker: tắt bật máy chủ, tắt PostgreSQL giữa ván; kiểm tay AC-05 trên hai trang Edge). Chưa thấy khi chạy: AC-09 (khôi phục khi có đề nghị giao dịch chờ), AC-10 (hẹn giờ chốt rồi lưu), AC-16 (phòng đang chọn thứ tự không khôi phục), AC-17 (ván kết thúc không khôi phục; phần đọc có AC-04). Bản lưu thêm `seatOrder` vì PostgreSQL `jsonb` không giữ thứ tự khoá.
 - 22-12-2026: CN-11 thay BR-CN10-06: ván khôi phục nhận ghế theo tài khoản Supabase (BR-CN11-05), `SaveData` lên bản 2. AC-11, AC-12 của CN-10 còn đúng ở chế độ thử (tài khoản `dev:<tên>`).
 - 22-12-2026: CN-12 cho chuyển thiết bị: AC-12 sửa Then; bỏ `seat-taken`.
+- 23-12-2026: Kiểm nốt case còn trống. AC-09, AC-10, AC-16, AC-17 bằng Unit (`apps/server/src/GameRoom.test.ts`).

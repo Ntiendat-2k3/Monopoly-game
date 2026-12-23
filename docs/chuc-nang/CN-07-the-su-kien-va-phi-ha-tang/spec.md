@@ -37,13 +37,13 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-10 | Trạng thái | Kính không có công trình; lá trên cùng là Bảo trì máy phát | Kính rút | Trả 0 CR; `last-card` "Kính rút Bảo trì máy phát: trả 0 CR" | YC-16 | Không (Demo) | Pass (21-12-2026) |
 | AC-11 | Ngoại lệ | Kính giữ Thẻ thông hành, không Mất tín hiệu | Kính dùng thẻ | `reason` = `not-signal-lost`; không có nút `use-card` | YC-14 | Không (Demo) | Pass (21-12-2026) |
 | AC-12 | Ngoại lệ | Kính Mất tín hiệu, không giữ lá có mã gửi lên | Kính dùng thẻ | `reason` = `no-card` | YC-14, BR-01 | Không (Demo) | Pass (21-12-2026) |
-| AC-13 | Trạng thái | Kính Mất tín hiệu, giữ thẻ, đã tung trượt (bước `end`); lần khác bước `buy` | Kính dùng thẻ | `reason` = `must-end-turn` / `must-decide` | YC-14 | Không (Demo) | |
+| AC-13 | Trạng thái | Kính Mất tín hiệu, giữ thẻ, đã tung trượt (bước `end`); lần khác bước `buy` | Kính dùng thẻ | `reason` = `must-end-turn` / `must-decide` | YC-14 | Unit | Pass (23-12-2026) |
 | AC-14 | Quyền | Tới lượt Kính; Mực Mất tín hiệu và giữ thẻ | Mực dùng thẻ | `reason` = `not-your-turn` | Wiki mục Vai trò | Không (Demo) | Pass (21-12-2026) |
 | AC-15 | Ngoại lệ | Kính gửi `roll` và đứng ô 03 | Gửi lại `roll` cùng `commandId` | Lần hai nhận kết quả cũ kèm `duplicate: true`; chỉ rút một lá, tiền đổi một lần | BR-02, YC-16 | Không (Demo) | Pass (21-12-2026) |
 | AC-16 | Trạng thái | Ván đang chơi | Đọc state công khai | Không có thứ tự bộ thẻ; chỉ có lá đang giữ của từng người và lá vừa rút | BR-07 | Không (Demo) | Pass (21-12-2026) |
-| AC-17 | Trạng thái | Kính và Mực mỗi người giữ một Thẻ thông hành; bộ rút hết | Rút tiếp | Bộ xáo lại chỉ gồm 4 lá đã dùng, không có lá đang bị giữ | YC-16 | Không (Demo) | |
+| AC-17 | Trạng thái | Kính và Mực mỗi người giữ một Thẻ thông hành; bộ rút hết | Rút tiếp | Bộ xáo lại chỉ gồm 4 lá đã dùng, không có lá đang bị giữ | YC-16 | Unit | Pass (23-12-2026) |
 | AC-18 | Trạng thái | Kính tung đôi, đứng ô 03 | Rút xong | Vẫn được tung tiếp | YC-16 | Không (Demo) | Pass (21-12-2026) |
-| AC-19 | Trạng thái | Kính giữ Thẻ thông hành | Kính tải lại trang (nối lại) | Thấy "· giữ Thẻ thông hành", `last-card` như cũ | BR-06 | Không (Demo) | |
+| AC-19 | Trạng thái | Kính giữ Thẻ thông hành | Kính tải lại trang (nối lại) | Thấy "· giữ Thẻ thông hành", `last-card` như cũ | BR-06 | Không (Demo) | Pass (23-12-2026) |
 
 **Kiểm tay AC-07** (rút thẻ phụ thuộc xúc xắc và thứ tự xáo): chạy `pnpm dev:server`, `pnpm dev:web`, mở hai tab `?name=Kinh` và `?name=Muc`, chơi tới khi gặp ba lá và ô 15 (mỗi lượt khoảng 1/4 khả năng đứng ô sự kiện). Trên cả hai tab: chữ `last-card` và `last-fee` đúng; người giữ Thẻ thông hành có "· giữ Thẻ thông hành". Khi người đó Mất tín hiệu và tới lượt: có nút "Dùng Thẻ thông hành"; bấm thì hai tab cùng thấy hết Mất tín hiệu.
 
@@ -154,3 +154,4 @@ Phạm vi ảnh hưởng
 - 21-12-2026: Tạo spec. Hai quyết định để mở (Q-04 phí hạ tầng, Q-05 bộ thẻ) chốt với người dùng.
 - 21-12-2026: Hoàn tất CN-07. Pass: AC-01 → AC-06 (Unit), AC-07 (kiểm tay trên hai trang Edge: đủ ba lá, phí ô 15, giữ và dùng Thẻ thông hành), AC-10 ("trả 0 CR" trên cả hai trang), AC-11, AC-12, AC-14, AC-15, AC-16, AC-18 (chạy thử hai client, 700 bước). Chưa thấy đúng Then: AC-08, AC-09 (chưa gặp thiếu CR khi trả phí hay bảo trì; hàm luật đã kiểm nhanh ở P1.1); AC-13 (đã thấy `must-end-turn`, chưa thấy `must-decide`); AC-17 (đã thấy hai người cùng giữ thẻ và số lá giữ luôn ≤ 2, nhưng không đọc được bộ ẩn để thấy lần xáo lại); AC-19 (chưa tải lại trang khi giữ thẻ).
 - 21-12-2026: CN-08 thay cách tạm "trả hết số đang có" bằng bảng trả nợ (BR-CN08-05): AC-08, AC-09 ghi `Không (bỏ, CN-08)`.
+- 23-12-2026: Kiểm nốt case còn trống. AC-13, AC-17 bằng Unit (`apps/server/src/GameRoom.test.ts`). AC-19 trên trang thật với máy chủ thật.
