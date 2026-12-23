@@ -57,6 +57,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-17 | Quyền | — | Gọi `GET /games/mine` không có token hoặc token sai | HTTP 401, thân `{ "error": "auth-failed" }`; token đúng thì `{ "games": [{ "gameId", "phase" }] }` chỉ gồm ván của tài khoản đó | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
 | AC-18 | Quyền | Hai người trong một ván | Đọc state công khai và tin `seat` | Không có mã tài khoản Supabase hay email trong `GameSnapshot`; tài khoản chỉ nằm ở máy chủ và `SaveData` | BR-07 | Không (Demo) | Pass (22-12-2026) |
 | AC-19 | Trạng thái | Đã đăng nhập | Bấm "Đăng xuất" (`data-testid="logout"`) | Trang rời phòng, về màn đăng nhập; tải lại trang không tự vào phòng cũ | [Suy luận] | Không (Demo) | Pass (23-12-2026) |
+| AC-20 | Chính | Đã xin link đăng nhập qua email, đang ở `/?room=<mã>` | Bấm nút "Vào chơi" trong thư, ở bất kỳ trình duyệt nào | Trang game tự đăng nhập, vào đúng phòng, không hiện lại màn đăng nhập; link đã dùng hay hết hạn thì báo rõ và cho xin link mới; không gửi được thư thì nói vì sao | YC-26 | Unit | Pass (24-12-2026) |
 
 **Kiểm tay** (chỉ AC có "Kiểm bằng" là `Tay`):
 - AC-06: hai người, dự án Supabase phát triển (mục 7.4). Các bước: 1. Kính đăng nhập Google, tạo phòng, chép link mời. 2. Trong cửa sổ ẩn danh, mở link mời, chọn "Gửi link đăng nhập" với email thứ hai, mở link trong thư. 3. Trang quay về đúng `/?room=<mã>` và vào phòng; hai bên thấy 2 người với tên từ tài khoản. Bằng chứng: ảnh chụp hai trang, log máy chủ không có `auth-failed`.
@@ -191,6 +192,7 @@ Phạm vi ảnh hưởng
 | Phụ thuộc dịch vụ ngoài (Supabase) | web, server | Vừa | Chế độ thử; AC-06 kiểm tay với dự án phát triển |
 
 ## 9. Lịch sử thay đổi
+- 24-12-2026: thêm AC-20. Chủ dự án bấm nhầm link "Opt out" trong thư mặc định của Supabase: thay bằng mẫu thư riêng `supabase/templates/dang-nhap.html`, link mở thẳng trang game với `#token_hash`. Đã thử với máy chủ đăng nhập giả; chưa thử với thư thật (chờ dán mẫu vào Supabase).
 - 23-12-2026 (DY-10): thư viện đăng nhập ở `apps/web` đổi từ `supabase-js` sang `auth-js` cho nhẹ màn đầu; khoá lưu phiên giữ nguyên. Đã so hai bản với máy chủ giả: còn phiên cũ, quay về từ link, sang Google, gửi email đều như nhau.
 - 22-12-2026: Tạo spec. Người dùng chốt 4 quyết định ở mục 7 (Q-10 phương án A: Supabase Google hoặc email; Supabase dự án trên mạng; không có mã phòng thì tạo phòng mới; thiếu Supabase thì đăng nhập thử theo tên).
 - 22-12-2026: Pass AC-01 → 05, 08 → 11, 13 → 15, 17, 18 ở chế độ thử (test Unit, e2e, chạy thử hai client và hai trang Edge với PostgreSQL: tắt bật máy chủ, phòng đủ 4 người, mã phòng sai, Chơi tiếp, `/games/mine`). Chưa kiểm: AC-06 (cần dự án Supabase; người dùng chọn đóng CN ở chế độ thử, kiểm khi có dự án, muộn nhất ở CN-21), AC-07 (từ chối vào phòng khi máy chủ có `SUPABASE_URL`; phần xác minh có AC-01, `/games/mine` đã trả 401), AC-12 (cần hai tài khoản Supabase), AC-16, AC-19 (chế độ thử không có màn đăng nhập). Phòng đủ 4 người: Colyseus tự khoá phòng và trả "is locked" trước `onAuth`; trang hiểu lỗi này là `room-full`.
