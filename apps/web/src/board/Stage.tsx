@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useThree } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
-import { AdditiveBlending, Matrix4, PMREMGenerator, type InstancedMesh, type WebGLRenderTarget } from 'three'
+import { AdditiveBlending, Matrix4, PerspectiveCamera, PMREMGenerator, type InstancedMesh, type WebGLRenderTarget } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { glowTexture, paint, type Quality } from './look'
+import { compileAhead } from './warm'
 
 const LAMPS = [
   [3.62, 3.62], [-3.62, 3.62], [3.62, -3.62], [-3.62, -3.62],
@@ -36,11 +37,14 @@ function Reflections({ onReady }: { onReady: () => void }) {
   const invalidate = useThree((s) => s.invalidate)
   useEffect(() => {
     let target: WebGLRenderTarget | null = null
-    const timer = setTimeout(() => {
+    let alive = true
+    const room = new RoomEnvironment()
+    const timer = setTimeout(async () => {
+      // Biên dịch ngầm vật liệu của căn phòng mẫu trước, để lúc chụp trang không đứng chờ GPU.
+      await compileAhead(gl, room, new PerspectiveCamera(90, 1), room, false)
+      if (!alive) return
       const maker = new PMREMGenerator(gl)
-      const room = new RoomEnvironment()
       target = maker.fromScene(room, 0.04)
-      room.dispose()
       maker.dispose()
       scene.environment = target.texture
       scene.environmentIntensity = 0.16
@@ -48,7 +52,9 @@ function Reflections({ onReady }: { onReady: () => void }) {
       onReady()
     })
     return () => {
+      alive = false
       clearTimeout(timer)
+      room.dispose()
       scene.environment = null
       target?.dispose()
     }
@@ -127,19 +133,14 @@ function Lamps({ quality }: { quality: Quality }) {
       </Copies>
       {LAMPS.map(([x, z]) => (
         <group key={`${x},${z}`}>
-          {quality > 0 ? (
-            <pointLight position={[x, 0.62, z]} color="#FFA54A" intensity={0.95} distance={2.4} decay={1.7} />
-          ) : (
-            <mesh position={[x * 0.93, 0.03, z * 0.93]} rotation={[-Math.PI / 2, 0, 0]}>
-              <planeGeometry args={[1.9, 1.9]} />
-              <meshBasicMaterial map={glow} color="#FFA54A" transparent opacity={0.45} blending={AdditiveBlending} depthWrite={false} />
-            </mesh>
-          )}
-          {quality < 2 && (
-            <sprite position={[x, 0.54, z]} scale={0.62}>
-              <spriteMaterial map={glow} color="#FFC46B" transparent opacity={0.75} blending={AdditiveBlending} depthWrite={false} />
-            </sprite>
-          )}
+          <mesh position={[x * 0.93, 0.03, z * 0.93]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[1.9, 1.9]} />
+            <meshBasicMaterial map={glow} color="#FFA54A" transparent opacity={0.45} blending={AdditiveBlending} depthWrite={false} />
+          </mesh>
+          {/* Có quầng sáng thật thì ẩn, không gỡ: hạ mức hình khỏi phải biên dịch thêm. */}
+          <sprite position={[x, 0.54, z]} scale={0.62} visible={quality <= 1}>
+            <spriteMaterial map={glow} color="#FFC46B" transparent opacity={0.75} blending={AdditiveBlending} depthWrite={false} />
+          </sprite>
         </group>
       ))}
     </group>

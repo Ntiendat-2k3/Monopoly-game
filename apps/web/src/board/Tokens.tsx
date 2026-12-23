@@ -8,6 +8,7 @@ import type { Playing } from './Dice'
 import { Fallback } from './Fallback'
 import { tokenPlacement } from './layout'
 import { placeMoving } from './pose'
+import { moved } from './rest'
 import { useCompiled } from './warm'
 
 const ART = import.meta.glob<string>('../assets/nhan-vat/quan/*.webp', { query: '?url', import: 'default', eager: true })
@@ -59,7 +60,10 @@ export function Tokens({
       let walking = false
       if (move?.player === id) {
         walking = placeMoving(group.position, move, i, elapsed)
-        if (walking) invalidate()
+        if (walking) {
+          moved()
+          invalidate()
+        }
       } else {
         const p = tokenPlacement(tile, i)
         group.position.set(p.x, 0, p.z)

@@ -22,6 +22,7 @@ import {
 } from '@benden/rules'
 import type { GameSnapshot, LogEntry, LogReason } from '@benden/protocol'
 import { BoardFrame } from './BoardFrame'
+import { useSame } from './useSame'
 import type { Playing } from './board/Dice'
 import { LabelLayer } from './board/Labels'
 import { DICE_SPOT } from './board/layout'
@@ -510,19 +511,17 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   const canPaySignal = (mine?.credits ?? 0) >= SIGNAL_FEE
   const myPass = mine?.cards.find((c) => cardKind(c) === 'pass')
   // Đang chơi: cấp nhà theo máy chủ (khoá chuỗi → số); trước ván: bàn trống, đang đo thì bàn đầy.
-  // Giữ nguyên đối tượng khi ván không đổi: mở bảng hay chọn ô thì bàn 3D không phải dựng lại (CN-17/AC-14).
-  const levels: Levels = useMemo(
-    () =>
-      inGame && snapshot
-        ? Object.fromEntries(Object.entries(snapshot.levels).map(([tile, level]) => [Number(tile), level]))
-        : METER_ON
-          ? FULL_LEVELS
-          : NO_LEVELS,
-    [inGame, snapshot],
+  // Mỗi lần nhận trạng thái là một đối tượng mới: giữ đối tượng cũ khi nội dung không đổi, bàn 3D khỏi dựng lại (CN-17/AC-17).
+  const levels: Levels = useSame(
+    inGame && snapshot
+      ? Object.fromEntries(Object.entries(snapshot.levels).map(([tile, level]) => [Number(tile), level]))
+      : METER_ON
+        ? FULL_LEVELS
+        : NO_LEVELS,
   )
 
   // Chỉ tô ô bấm Xây được ngay lúc này (YC-30); máy chủ vẫn kiểm lại.
-  const buildable = useMemo(() => {
+  const canBuild = useMemo(() => {
     const mine = snapshot && sessionId ? snapshot.players[sessionId] : undefined
     return snapshot && sessionId && myTurn && online && !tradePending && (snapshot.turnStep === 'roll' || snapshot.turnStep === 'end')
       ? BOARD.filter(
@@ -530,6 +529,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
         ).map((t) => t.id)
       : NO_TILES
   }, [snapshot, sessionId, myTurn, online, tradePending])
+  const buildable = useSame(canBuild)
   // Bấm tung thì xúc xắc lắc ngay, mặt nào ngửa vẫn chờ máy chủ (CN-17/AC-14).
   const sent = pending === 'roll' || pending === 'orderRoll'
   const tossing = sent || !!held

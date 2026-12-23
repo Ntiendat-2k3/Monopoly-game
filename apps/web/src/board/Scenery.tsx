@@ -1,11 +1,10 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
+import { memo, Suspense, useEffect, useRef, useState } from 'react'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF, useProgress } from '@react-three/drei'
-import type { Group, Material, Mesh, Vector3 } from 'three'
-import { brighten } from './look'
-import { useCompiled } from './warm'
-import { fadingMaterial, hides, type Volume } from './fade'
+import type { Mesh, Vector3 } from 'three'
+import { hides, type Volume } from './fade'
 import { Fallback } from './Fallback'
+import { FADED, SOLID, useModel } from './parts'
 import { placeTileModels, type PlacedTileModel, type TileModel } from './placement'
 
 // Vite trả đường dẫn có mã băm nội dung (CN-21); khoá là đường dẫn nguồn.
@@ -32,71 +31,19 @@ const MODEL_COLOR: Record<TileModel, string> = {
   'dieu-chuyen': '#8C7CFF',
 }
 
-/** Các mesh của một mẫu; hình học và vật liệu dùng chung giữa mọi chỗ đặt mẫu đó. */
-function useParts(name: TileModel | 'ben-cang') {
-  const { scene } = useGLTF(urlOf(name))
-  const invalidate = useThree((s) => s.invalidate)
-  const parts = useMemo(() => {
-    const list: Mesh[] = []
-    brighten(scene)
-    scene.traverse((o) => {
-      if ((o as Mesh).isMesh) list.push(o as Mesh)
-    })
-    return list
-  }, [scene])
-  useEffect(() => invalidate(), [parts, invalidate])
-  return parts
-}
-
-// Hình học và vật liệu gốc là của bộ nhớ đệm `useGLTF`: gỡ khỏi bàn thì không huỷ (`dispose={null}`).
-
 function HarborModel() {
-  const parts = useParts('ben-cang')
-  const group = useRef<Group>(null)
-  useCompiled(group)
-  return (
-    <group ref={group}>
-      {parts.map((p) => (
-        <mesh key={p.uuid} geometry={p.geometry} material={p.material} receiveShadow castShadow dispose={null} />
-      ))}
-    </group>
-  )
+  const geometry = useModel(urlOf('ben-cang'))
+  return <mesh geometry={geometry} material={SOLID} receiveShadow castShadow dispose={null} />
 }
 
 /** Mô hình một ô; che quân thì đổi sang vật liệu đục lưới điểm. */
 function Model({ item, tokens }: { item: PlacedTileModel; tokens: readonly Vector3[] }) {
-  const parts = useParts(item.model)
-  const meshes = useRef<(Mesh | null)[]>([])
-  const group = useRef<Group>(null)
-  useCompiled(group)
-  const faded = useMemo(() => parts.map((p) => fadingMaterial(p.material as Material, UPPER.from, false)), [parts])
-  useEffect(() => () => faded.forEach((m) => m.dispose()), [faded])
+  const geometry = useModel(urlOf(item.model))
+  const mesh = useRef<Mesh>(null)
   useFrame(({ camera }) => {
-    const hiding = hides(camera, item, UPPER, tokens)
-    meshes.current.forEach((m, i) => {
-      if (m) m.material = hiding ? faded[i]! : parts[i]!.material
-    })
+    mesh.current!.material = hides(camera, item, UPPER, tokens) ? FADED.tile : SOLID
   })
-  return (
-    <group ref={group}>
-      {parts.map((p, i) => (
-        <mesh
-          key={p.uuid}
-          ref={(m) => {
-            meshes.current[i] = m
-          }}
-          geometry={p.geometry}
-          material={p.material}
-          castShadow
-          receiveShadow
-          dispose={null}
-        >
-          {/* Bản ẩn dùng vật liệu mờ: biên dịch cùng lúc, tới khi che quân thì đổi không khựng. */}
-          <mesh visible={false} geometry={p.geometry} material={faded[i]!} receiveShadow dispose={null} />
-        </mesh>
-      ))}
-    </group>
-  )
+  return <mesh ref={mesh} geometry={geometry} material={SOLID} castShadow receiveShadow dispose={null} />
 }
 
 function Block({ item }: { item: PlacedTileModel }) {
@@ -142,7 +89,7 @@ function Harbor() {
 }
 
 /** Mô hình chín ô không phải lô và bến cảng giữa bàn (CN-18). Không đổi theo ván. */
-export function Scenery({
+export const Scenery = memo(function Scenery({
   tokens,
   onPick,
 }: {
@@ -171,4 +118,4 @@ export function Scenery({
       <Harbor />
     </>
   )
-}
+})

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Matrix4, type InstancedMesh, type MeshBasicMaterial, type Vector3 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
@@ -63,7 +63,7 @@ const STRIP_SHAPE = new RoundedBoxGeometry(0.93, 0.03, 0.32, 2, 0.014)
 type Pick = (e: ThreeEvent<MouseEvent>, tile: number) => void
 
 /** Nhiều khối cùng vật liệu vẽ trong một lệnh (CN-17/AC-06). */
-function Slabs({ items, color, strip, onPick }: { items: Slab[]; color: string; strip: boolean; onPick: Pick }) {
+const Slabs = memo(function Slabs({ items, color, strip, onPick }: { items: Slab[]; color: string; strip: boolean; onPick: Pick }) {
   const mesh = useRef<InstancedMesh>(null)
   useLayoutEffect(() => {
     items.forEach((s, i) => mesh.current!.setMatrixAt(i, s.matrix))
@@ -90,11 +90,12 @@ function Slabs({ items, color, strip, onPick }: { items: Slab[]; color: string; 
       )}
     </instancedMesh>
   )
-}
+})
 
 const NO_TOKENS: readonly Vector3[] = []
 
-export function Board({
+/** Chỉ dựng lại khi thứ nó vẽ đổi: đổi tiền, đổi lượt không đụng tới bàn (CN-17/AC-17). */
+export const Board = memo(function Board({
   levels,
   selected = null,
   buildable = [],
@@ -114,11 +115,14 @@ export function Board({
   tokens?: readonly Vector3[]
   onSelect?: (tile: number) => void
 }) {
-  const pick = (e: ThreeEvent<MouseEvent>, tile: number) => {
-    if (e.delta > DRAG_PIXELS) return
-    e.stopPropagation()
-    onSelect?.(tile)
-  }
+  const pick = useCallback(
+    (e: ThreeEvent<MouseEvent>, tile: number) => {
+      if (e.delta > DRAG_PIXELS) return
+      e.stopPropagation()
+      onSelect?.(tile)
+    },
+    [onSelect],
+  )
   return (
     <group>
       <Buildings levels={levels} buildable={buildable} live={live} reduced={reduced} tokens={tokens} onPick={pick} />
@@ -140,4 +144,4 @@ export function Board({
       })}
     </group>
   )
-}
+})

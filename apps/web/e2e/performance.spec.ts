@@ -153,3 +153,43 @@ test('CN-17/AC-16: vừa chờ máy chủ vừa chờ bàn 3D thì chỉ có m�
   await expect(page.locator('.app .spinner').filter({ visible: true })).toHaveCount(1)
   await expect(page.getByTestId('board-notice')).toBeHidden()
 })
+
+test('CN-17/AC-17: bàn đủ nhà vẫn vẽ ít lệnh, đứng yên thì không vẽ', async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage()
+  // Đếm lệnh vẽ của từng khung ngay ở WebGL.
+  await page.addInitScript(() => {
+    const frames: number[] = []
+    Object.assign(window, { frames })
+    let calls = 0
+    const proto = WebGL2RenderingContext.prototype as unknown as Record<string, (...args: unknown[]) => unknown>
+    for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
+      const draw = proto[name]!
+      proto[name] = function (this: unknown, ...args: unknown[]) {
+        if (calls++ === 0) {
+          queueMicrotask(() => {
+            frames.push(calls)
+            calls = 0
+          })
+        }
+        return draw.apply(this, args)
+      }
+    }
+  })
+  const frames = () => page.evaluate(() => (window as unknown as { frames: number[] }).frames)
+  // `?do=1`: bàn trống được thay bằng bàn đủ nhà ở cả 15 lô.
+  await page.goto('/?do=1&name=Kinh')
+  await page.getByTestId('create-room').click()
+  await expect(page.getByTestId('invite-link').first()).toBeAttached()
+  await expect(notice(page)).toHaveCount(0, { timeout: 20_000 })
+  await expect
+    .poll(async () => {
+      const before = (await frames()).length
+      await page.waitForTimeout(700)
+      return (await frames()).length - before
+    }, { timeout: 20_000 })
+    .toBe(0)
+  const last = (await frames()).at(-1)!
+  // 15 nhà và các mô hình ô, mỗi thứ một lệnh; ba phần một mẫu như trước là hơn 100.
+  expect(last).toBeGreaterThan(30)
+  expect(last).toBeLessThan(80)
+})

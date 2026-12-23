@@ -39,6 +39,8 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-14 | Chính | Tới lượt mình, máy chủ trả lời chậm | Bấm Tung xúc xắc | Nút đổi ngay thành "Đang xóc…" và tắt, cốc úp xuống đĩa và xóc ngay (giảm chuyển động thì không); có kết quả thì xóc tiếp rồi mở ra (CN-19/AC-06); chỉ một lệnh được gửi | YC-56 | E2E | Pass (23-12-2026) |
 | AC-15 | Trạng thái | Đang trong ván | Viền chọn ô, dấu chủ đất, nhà đầu tiên hiện ra; máy chậm phải hạ mức hình | Không biên dịch chương trình vẽ nào trong lúc vẽ quá 20 ms; mức đã hạ được nhớ 7 ngày trên máy đó | YC-56 | Không (Demo) | Pass (23-12-2026) |
 | AC-16 | Chính | Vào phòng khi máy chủ chưa trả lời và bàn 3D chưa tải xong | Nhìn màn hình | Chỉ có một vòng xoay, không có dòng chữ chồng nhau; chữ chỉ dành cho trình đọc màn hình | YC-59 | E2E | Pass (23-12-2026) |
+| AC-17 | Chính | Bàn đủ nhà ở cả 15 lô | Vẽ một khung; rồi để yên | Mỗi nhà, mỗi mô hình ô là một lệnh vẽ (cả bàn dưới 80 khi không có bóng); để yên thì không vẽ khung nào | YC-60, YC-34 | E2E | Pass (23-12-2026) |
+| AC-18 | Trạng thái | Bàn đang có vật chuyển động | Máy vẽ dưới 30 khung mỗi giây, kể cả rất chậm (mỗi khung nửa giây) | Hạ mức hình; bàn nghỉ, tab bị ẩn hay vài khung khựng lẻ thì không hạ | YC-60 | Unit | Pass (23-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN17-01**: Một lượt tính xong khi quyền đi chuyển sang người khác hoặc ván kết thúc. Một vòng tính xong khi quyền đi quay lại người đứng trước hay chính người vừa đi trong thứ tự lượt. Vòng đầu là 1. (quyết định của Claude)
@@ -74,6 +76,11 @@ Không có quyết định thiết kế để mở.
 - `apps/web/src/load.ts` (mới, DY-10): các gói tải sau màn đầu (`Game`, SDK Colyseus, three, cảnh 3D) và thứ tự tải ngầm. `App.tsx` chỉ còn chọn màn; mọi thứ trong phòng ở `Game.tsx`.
 - `index.html` vẽ sẵn nền và tên game, khai tải sớm font và ảnh nhân vật chính; `Splash` trong `Home.tsx` giống hệt phần đó để không chớp.
 - `apps/web/src/net/auth.ts` dùng `@supabase/auth-js`, giữ khoá lưu phiên của `supabase-js`.
+- `board/parts.ts` (mới, DY-12): gộp ba phần của một mẫu GLB thành một hình, một vật liệu chung (`SOLID`, bản đục lưới `FADED`), phần tự sáng nằm ở thuộc tính đỉnh `aGlow`.
+- `board/rest.ts` (mới, DY-12): `moved()` báo có vật đang chuyển động; `ShadowCache` giữ bóng khi chỉ camera chuyển động; `useSettled` đặt nhãn khi camera đã dừng.
+- `board/pace.ts` (mới, DY-12), thuần: xét nhịp vẽ để hạ mức hình. Mức 1,5 là bước đệm: bớt điểm ảnh, vẫn còn quầng sáng.
+- `board/Effects.tsx`: cảnh, quầng sáng và chỉnh màu gộp ít lượt vẽ hơn chuỗi của three; đèn cột là vệt sáng vẽ sẵn thay cho 8 đèn điểm.
+- `useSame.ts` (mới, DY-12): giữ đối tượng cũ khi trạng thái mới có cùng nội dung, để `Board` khỏi dựng lại.
 - `board/warm.ts` (mới): biên dịch vật liệu trước khi hiện; `board/Spares.tsx` (mới): bản ẩn của những thứ giữa ván mới hiện; `TileText.tsx` vẽ sẵn cả hai tấm chữ.
 
 ### 7.2 Lệnh và sự kiện (`packages/protocol`)
@@ -99,6 +106,7 @@ Bảng đo là HTML, nằm trên chỗ bàn. Lúc đo thì vẽ liên tục, kh�
 - Khung bị trễ khi tab ẩn lúc đang đo: bỏ khung đó, không tính là giật.
 - Đổi mức hình là đổi chương trình vẽ của mọi vật: phải ngừng vẽ, biên dịch ngầm rồi mới vẽ tiếp; khung đã xếp hàng cũng phải giữ lại (`Warm`).
 - Thứ mới thêm vào cảnh giữa ván thì thêm bản ẩn vào `Spares`, hoặc dùng `useCompiled` nếu là mô hình tải sau.
+- Vật nào chuyển động trên bàn thì phải gọi `moved()` ở mỗi khung, không thì bóng của nó đứng yên trong lúc camera bay.
 - `imagesizes` trong `index.html` phải trùng `SIZES` ở `Portrait.tsx`, lệch thì ảnh bị tải hai lần.
 - Người thắng: ván kết thúc không có lượt kế, lượt cuối vẫn phải đếm.
 
@@ -121,6 +129,13 @@ Phạm vi ảnh hưởng
 | Vẽ gộp nền ô | `Board.tsx`, bấm chọn ô (CN-15) | Vừa | Thử bấm ô; so ảnh trước và sau |
 
 ## 9. Lịch sử thay đổi
+- 23-12-2026 (DY-12): thêm AC-17, AC-18. Đo trên GPU Intel HD 530, khung 390 × 844 ở độ nét gấp đôi, bàn đủ 15 nhà, trước → sau:
+  - Một khung lúc xoay bàn, tính cả chờ GPU: mức 2 là 47 → 21 ms, mức 1 là 22 → 10 ms; CPU chậm 4 lần ở mức 1 là 36 → 17 ms. Lệnh vẽ mỗi khung 197 → 69 (tính cả bóng).
+  - Trong ván, CPU chậm 4 lần, khoá mức 2: JavaScript mỗi khung khoảng 50 → 27–35 ms. Tổng nhịp dài trong 20 giây (tự hạ mức): 2,5–3,5 → 0,9–1,7 giây, 3 lượt trước và 4 lượt sau. Nhịp dài nhất vẫn khoảng 0,4–0,5 giây, chưa giảm.
+  - Dựng ảnh phản chiếu lúc mở bàn: 0,84 → 0,53 giây (CPU chậm 4 lần).
+  - Đo hai người chơi trên cùng một máy thì sai: hai trang giành nhau một GPU, trang nhẹ hơn lại vẽ nhiều khung hơn. Phải chặn bàn 3D ở trang kia.
+  - Sửa nhận định ở DY-10 rằng tính lại bóng khi cần không đáng làm: thời gian GPU đúng là ít, nhưng bóng chiếm 85 trong 197 lệnh vẽ, tức là tải của CPU.
+  - Không làm service worker: file đã được trình duyệt giữ một năm theo mã băm, thêm nó chỉ thêm nguy cơ người chơi kẹt ở bản cũ. Chưa đo trên điện thoại thật (AC-07).
 - 23-12-2026 (DY-11): thêm AC-16; AC-14 đổi theo cốc xóc. Độ trễ khi bấm, CPU chậm 4 lần, bản trước → bản này (lấy giữa, hai lượt): mở bảng 32 → 24–32 ms, nút góc nhìn 64–72 → 48–64 ms, chạm ô 56–64 → 32–40 ms. Vòng xoay quay theo 12 nấc: quay liền mạch làm bàn 3D mở chậm gần gấp đôi khi vẽ bằng CPU (2,7 → 1,8 giây, trung bình 9 lượt).
 - 23-12-2026 (DY-10): thêm AC-13, AC-14, AC-15. Đo trước và sau trên máy giả lập điện thoại yếu (390 × 844, 1,6 Mbps, trễ 150 ms, CPU chậm 4 lần):
   - Màn đăng nhập, 3 lượt, lấy giữa: hình đầu 1,9 → 0,9 giây; LCP 4,3 → 2,3 giây; JavaScript của màn đầu 208 → 99 KB sau nén.
