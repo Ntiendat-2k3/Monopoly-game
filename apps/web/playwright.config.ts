@@ -19,6 +19,9 @@ export default defineConfig({
   webServer: [
     {
       command: 'pnpm --filter @benden/server start',
+      // Colyseus tự nạp `.env` ở gốc repo; biến đặt sẵn (kể cả rỗng) thì không bị ghi đè.
+      // Test luôn đăng nhập thử theo tên, và chỉ dùng cơ sở dữ liệu khi shell đặt rõ.
+      env: { SUPABASE_URL: '', DATABASE_URL: process.env.DATABASE_URL ?? '' },
       port: 2567,
       reuseExistingServer: true,
       cwd: '../..',
