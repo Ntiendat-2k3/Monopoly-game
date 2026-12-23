@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Waiting } from './Waiting'
 import { MY_GAMES_PATH, type JoinError, type MyGamesResponse } from '@benden/protocol'
-import { AUTH_DEV, getToken, saveDisplayName, sendEmailLink, signInWithGoogle, signOut, urlName, type SessionUser } from './net/auth'
+import { AUTH_DEV, getToken, mailLinkFailed, saveDisplayName, sendEmailLink, signInWithGoogle, signOut, urlName, type SessionUser } from './net/auth'
+import { sendFailure } from './net/mailLink'
 import { SERVER_URL } from './net/server'
 import { METER_ON } from './perf'
 import { Figure, Portrait } from './Portrait'
@@ -99,14 +100,14 @@ const GoogleMark = () => (
 export function Login() {
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(() => (mailLinkFailed() ? 'Link này dùng rồi hoặc hết hạn. Nhập email để lấy link mới nhé' : null))
   const [busy, setBusy] = useState(false)
   const send = () => {
     setError(null)
     setBusy(true)
     sendEmailLink(email.trim())
       .then(() => setSent(email.trim()))
-      .catch(() => setError('Chưa gửi được link, thử lại'))
+      .catch((err: { code?: string }) => setError(sendFailure(err.code)))
       .finally(() => setBusy(false))
   }
   return (
@@ -117,7 +118,9 @@ export function Login() {
             <Portrait character="muc" mood="collect" size={76} />
             <div>
               <h2>Thư đã gửi đi rồi</h2>
-              <p>Mở hộp thư {sent}, bấm link là vào thẳng game. Không thấy thì ngó hộp thư rác giùm Mực.</p>
+              <p>
+                Mở hộp thư {sent}, bấm nút <b>Vào chơi</b> trong thư mới nhất. Đừng bấm “Opt out” ở cuối thư. Không thấy thì ngó hộp thư rác giùm Mực.
+              </p>
             </div>
           </div>
           <button className="soft" disabled={busy} onClick={send}>

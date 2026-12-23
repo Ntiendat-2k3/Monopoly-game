@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AuthClient, type User } from '@supabase/auth-js'
+import { readMailLink } from './mailLink'
 
 const SUPABASE_URL: string | undefined = import.meta.env.VITE_SUPABASE_URL
 const SUPABASE_KEY: string | undefined = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -9,6 +10,12 @@ export const AUTH_DEV = !SUPABASE_URL || !SUPABASE_KEY
 
 /** Chỗ supabase-js cất phiên; giữ nguyên tên để người đã đăng nhập không phải đăng nhập lại. */
 const STORAGE_KEY = AUTH_DEV ? '' : `sb-${new URL(SUPABASE_URL!).hostname.split('.')[0]}-auth-token`
+
+/** Đọc trước khi tạo `AuthClient`: nó dọn phần sau dấu # của địa chỉ. */
+const mailLink = AUTH_DEV ? null : readMailLink(location.hash)
+let mailLinkBroken = mailLink !== null && 'failed' in mailLink
+/** Vừa mở một link đăng nhập đã dùng hoặc hết hạn. */
+export const mailLinkFailed = () => mailLinkBroken
 
 /** Chỉ dùng phần đăng nhập của Supabase: nhẹ hơn cả bộ supabase-js. */
 const auth = AUTH_DEV
@@ -26,6 +33,7 @@ const auth = AUTH_DEV
 /** Có thể đang đăng nhập: có phiên đã lưu, hay vừa quay về từ Google hoặc link email. */
 export function maySignedIn(): boolean {
   if (AUTH_DEV) return true
+  if (mailLink) return true
   try {
     return localStorage.getItem(STORAGE_KEY) !== null || /access_token=|code=|error/.test(location.hash + location.search)
   } catch {
@@ -53,6 +61,21 @@ function devUser(): SessionUser {
   return { uid: `dev:${name}`, defaultName: name }
 }
 
+let entering: Promise<void> | undefined
+
+/** Đổi mã trong link lấy phiên đăng nhập, một lần cho mỗi lần mở trang. */
+function enterByMail(): Promise<void> {
+  return (entering ??= (async () => {
+    if (!auth || !mailLink || !('tokenHash' in mailLink)) return
+    // Mã dùng một lần: bỏ khỏi địa chỉ để tải lại hay chép link không mang theo.
+    history.replaceState(history.state, '', location.pathname + location.search)
+    const { error } = await auth.verifyOtp({ token_hash: mailLink.tokenHash, type: 'email' })
+    mailLinkBroken = !!error
+  })().catch(() => {
+    mailLinkBroken = true
+  }))
+}
+
 /** Phiên đăng nhập hiện tại; `ready` sau khi Supabase đọc xong phiên (kể cả lúc quay về từ Google hay link email). */
 export function useSession(): { ready: boolean; user: SessionUser | null } {
   const [state, setState] = useState<{ ready: boolean; user: SessionUser | null }>(() =>
@@ -62,11 +85,16 @@ export function useSession(): { ready: boolean; user: SessionUser | null } {
   useEffect(() => {
     if (!auth) return
     let alive = true
-    void auth.getSession().then(({ data }) => {
+    // Đang đổi mã thì chưa biết có đăng nhập hay không: đừng để màn đăng nhập nháy lên.
+    let entered = false
+    void enterByMail().then(() => {
+      entered = true
+      return auth.getSession()
+    }).then(({ data }) => {
       if (alive) setState({ ready: true, user: data.session ? fromSupabase(data.session.user) : null })
     })
     const { data } = auth.onAuthStateChange((_event, session) => {
-      if (alive) setState({ ready: true, user: session ? fromSupabase(session.user) : null })
+      if (alive && (entered || session)) setState({ ready: true, user: session ? fromSupabase(session.user) : null })
     })
     return () => {
       alive = false
@@ -100,7 +128,7 @@ export async function signInWithGoogle() {
 
 export async function sendEmailLink(email: string) {
   if (!auth) return
-  const { error } = await auth.signInWithOtp({ email, options: { emailRedirectTo: location.href } })
+  const { error } = await auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname + location.search } })
   if (error) throw error
 }
 

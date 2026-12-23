@@ -324,6 +324,7 @@ Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`
 | Máy chủ | Railway (Singapore), https://monopoly-game-production-5e398eca.up.railway.app | `NODE_ENV=production`, `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `SUPABASE_URL` |
 | PostgreSQL | Railway, cùng dự án, mạng nội bộ | — |
 | Đăng nhập | Supabase (Google, Email) | Site URL là địa chỉ Vercel; Redirect URLs có `<địa chỉ Vercel>/**` và `http://localhost:5173/**` |
+| Thư đăng nhập | Supabase, Authentication → Emails | Mẫu "Magic Link" và "Confirm signup" dán cùng nội dung `supabase/templates/dang-nhap.html`, tiêu đề "Vào chơi Cháy Túi". Phải bật Custom SMTP: dịch vụ có sẵn chỉ gửi cho thành viên dự án và chèn link "Opt out" ở cuối thư |
 
 - Merge vào `main` thì Vercel build lại web. Railway chỉ triển khai lại máy chủ khi có file khớp `watchPatterns` trong `railway.json` thay đổi (`apps/server`, `packages`, khoá pnpm): merge chỉ sửa tài liệu hay web không khởi động lại máy chủ.
 - `GET /health` trả `{ ok, protocolVersion }`, không cần token. `railway.json` khai đường này làm healthcheck cho bản mới.
