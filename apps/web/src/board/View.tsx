@@ -1,47 +1,122 @@
 import { useEffect, useRef } from 'react'
-import { useThree } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
-import type { OrthographicCamera } from 'three'
+import { Vector3, type OrthographicCamera } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js'
+import { tilePlacement } from './layout'
+import { EYE } from './look'
 
-/** Kích thước bàn nhìn từ góc ban đầu, tính bằng đơn vị cảnh, kèm lề cho nhà và quân. */
-const VIEW_WIDTH = 10.4
-const VIEW_HEIGHT = 7
+const FLY_MS = 650
 
-/** Góc nhìn: vừa khung lúc mở và khi đổi `fitKey` (nút Toàn bàn); người chơi đã xoay thì đổi cỡ khung không giật lại. */
-export function View({ fitKey, reduced, onZoom }: { fitKey: number; reduced: boolean; onZoom: (zoom: number) => void }) {
+type Shot = { x: number; z: number; zoom: number; shiftX: number; shiftY: number }
+
+/** Góc máy cho khung cỡ này: cả bàn, hoặc một ô (điện thoại dọc). Số lấy từ bản mẫu 390 × 844 và 1440 × 900. */
+function shotFor(width: number, height: number, tile: number | null): Shot {
+  const portrait = width < height
+  if (tile !== null) {
+    const p = tilePlacement(tile)
+    // Ngắm lệch vào tâm bàn một chút cho thấy cả phần giữa.
+    return { x: p.x * 0.86, z: p.z * 0.86, zoom: Math.min(width / 4.24, height / 8), shiftX: 0, shiftY: -height * 0.13 }
+  }
+  if (portrait) return { x: 0, z: 0, zoom: Math.min(width / 10.4, height / 15), shiftX: 0, shiftY: -height * 0.2 }
+  return { x: 0, z: 0, zoom: Math.min(width / 14.8, height / 9.28), shiftX: -width * 0.014, shiftY: height * 0.0155 }
+}
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+const from = new Vector3()
+
+/**
+ * Góc nhìn: bay tới ô `focus` hay về toàn bàn (YC-55). Người chơi đã tự xoay thì giữ nguyên tới khi có việc kế tiếp
+ * hoặc bấm nút (`fitKey`).
+ */
+export function View({ fitKey, focus, reduced, onZoom }: { fitKey: number; focus: number | null; reduced: boolean; onZoom: (zoom: number) => void }) {
   const camera = useThree((s) => s.camera) as OrthographicCamera
   const controls = useThree((s) => s.controls) as OrbitControlsImpl | null
   const width = useThree((s) => s.size.width)
   const height = useThree((s) => s.size.height)
   const invalidate = useThree((s) => s.invalidate)
   const touched = useRef(false)
-  const lastKey = useRef(fitKey)
+  const last = useRef<{ fitKey: number; focus: number | null; width: number; height: number } | null>(null)
+  const now = useRef<Shot | null>(null)
+  const fly = useRef<{ from: Shot; eye: Vector3; to: Shot; start: number } | null>(null)
+
+  const apply = (shot: Shot, eye: Vector3) => {
+    now.current = shot
+    camera.zoom = shot.zoom
+    camera.setViewOffset(width, height, -shot.shiftX, -shot.shiftY, width, height)
+    controls!.target.set(shot.x, 0, shot.z)
+    camera.position.copy(controls!.target).add(eye)
+    camera.updateProjectionMatrix()
+    // Tắt quán tính khi đặt máy, không thì phần xoay còn dư kéo bàn trôi tiếp.
+    const damping = controls!.enableDamping
+    controls!.enableDamping = false
+    controls!.update()
+    controls!.enableDamping = damping
+    onZoom(shot.zoom)
+  }
 
   useEffect(() => {
-    if (lastKey.current !== fitKey) touched.current = false
-    lastKey.current = fitKey
-    if (touched.current || !controls) return
-    // Tắt quán tính rồi cập nhật để xoá phần xoay còn dư, không thì bàn trôi tiếp sau khi đặt lại.
-    const damping = controls.enableDamping
-    controls.enableDamping = false
-    controls.update()
-    camera.position.set(8, 8, 8)
-    camera.zoom = Math.min(width / VIEW_WIDTH, height / VIEW_HEIGHT)
-    camera.updateProjectionMatrix()
-    controls.target.set(0, 0, 0)
-    controls.update()
-    controls.enableDamping = damping
-    onZoom(camera.zoom)
+    if (!controls || !width || !height) return
+    const before = last.current
+    const asked = !before || before.fitKey !== fitKey || before.focus !== focus
+    const resized = !before || before.width !== width || before.height !== height
+    last.current = { fitKey, focus, width, height }
+    if (asked) touched.current = false
+    if (touched.current) {
+      // Đổi cỡ khung mà người chơi đang tự ngắm: giữ hướng, chỉ sửa phần lệch theo khung mới.
+      const shift = shotFor(width, height, focus)
+      camera.setViewOffset(width, height, -shift.shiftX, -shift.shiftY, width, height)
+      invalidate()
+      return
+    }
+    const to = shotFor(width, height, focus)
+    if (!now.current || reduced || resized) {
+      fly.current = null
+      apply(to, from.set(...EYE))
+    } else {
+      fly.current = {
+        from: { ...now.current, x: controls.target.x, z: controls.target.z, zoom: camera.zoom },
+        eye: camera.position.clone().sub(controls.target),
+        to,
+        start: performance.now(),
+      }
+    }
     invalidate()
-  }, [fitKey, width, height, camera, controls, invalidate, onZoom])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fitKey, focus, width, height, camera, controls, invalidate, reduced])
+
+  // Ưu tiên -2: máy đứng yên chỗ trước khi quân quay mặt theo và nhãn tính chỗ.
+  useFrame(() => {
+    const f = fly.current
+    if (!f || !controls) return
+    const t = Math.min(1, (performance.now() - f.start) / FLY_MS)
+    const e = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2
+    const eye = from.copy(f.eye).lerp(new Vector3(...EYE), e)
+    apply(
+      {
+        x: lerp(f.from.x, f.to.x, e),
+        z: lerp(f.from.z, f.to.z, e),
+        zoom: lerp(f.from.zoom, f.to.zoom, e),
+        shiftX: lerp(f.from.shiftX, f.to.shiftX, e),
+        shiftY: lerp(f.from.shiftY, f.to.shiftY, e),
+      },
+      eye,
+    )
+    if (t >= 1) fly.current = null
+    else invalidate()
+  }, -2)
 
   return (
     <OrbitControls
       makeDefault
       maxPolarAngle={Math.PI / 2.4}
+      minZoom={24}
+      maxZoom={320}
       enableDamping={!reduced}
-      onStart={() => (touched.current = true)}
+      onStart={() => {
+        touched.current = true
+        fly.current = null
+      }}
       onChange={() => onZoom(camera.zoom)}
     />
   )

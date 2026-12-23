@@ -24,9 +24,9 @@ function Marks({ spots, y, children }: { spots: Spot[]; y: number; children: Rea
     if (mesh.current!.instanceColor) mesh.current!.instanceColor.needsUpdate = true
   })
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, spots.length]} frustumCulled={false}>
+    <instancedMesh ref={mesh} args={[undefined, undefined, spots.length]} frustumCulled={false} castShadow>
       {children}
-      <meshBasicMaterial toneMapped={false} />
+      <meshBasicMaterial />
     </instancedMesh>
   )
 }
@@ -45,15 +45,15 @@ export function Owners({ snapshot }: { snapshot: GameSnapshot }) {
   if (marks.length === 0) return null
   return (
     <group>
-      <Marks key={marks.length} y={0.012} spots={marks.map((m) => ({ ...m.strip, color: m.color }))}>
-        <boxGeometry args={[OWNER_STRIP_LENGTH, 0.02, 0.05]} />
+      <Marks key={marks.length} y={0.025} spots={marks.map((m) => ({ ...m.strip, color: m.color }))}>
+        <boxGeometry args={[OWNER_STRIP_LENGTH, 0.09, 0.09]} />
       </Marks>
       {(Object.keys(PRISM) as BadgeShape[]).map((shape) => {
         const spots = marks.filter((m) => m.shape === shape).map((m) => ({ ...m.badge, rotationY: PRISM[shape].turn, color: m.color }))
         if (spots.length === 0) return null
         return (
-          <Marks key={`${shape}-${spots.length}`} y={0.02} spots={spots}>
-            <cylinderGeometry args={[OWNER_BADGE_RADIUS, OWNER_BADGE_RADIUS, 0.03, PRISM[shape].sides]} />
+          <Marks key={`${shape}-${spots.length}`} y={0.04} spots={spots}>
+            <cylinderGeometry args={[OWNER_BADGE_RADIUS, OWNER_BADGE_RADIUS, 0.09, PRISM[shape].sides]} />
           </Marks>
         )
       })}

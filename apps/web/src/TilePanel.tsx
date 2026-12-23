@@ -1,6 +1,6 @@
 import { BOARD, tileInfo } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
-import { DISTRICT_COLOR, DISTRICT_NAME } from './board/layout'
+import { DISTRICT_DEEP, DISTRICT_NAME } from './board/layout'
 import { Badge } from './characters'
 
 const KIND_TEXT = {
@@ -14,37 +14,25 @@ const KIND_TEXT = {
 const DEAL_TEXT = { buy: 'Mua xong', build: 'Xây thêm một cấp thì', rent: 'Trả thuê xong' } as const
 const LEVELS = ['Chưa có nhà', '1 nhà', '2 nhà', '3 nhà', '4 nhà', 'Khách sạn']
 
-/** Chọn ô bằng danh sách, cho người không bấm được trên bàn; dưới là thông tin ô đang chọn (YC-30). */
-export function TilePanel({
-  snapshot,
-  me,
-  tile,
-  onSelect,
-}: {
-  snapshot: GameSnapshot
-  me: string | null
-  tile: number | null
-  onSelect: (tile: number | null) => void
-}) {
+/** Chọn ô bằng danh sách, cho người không bấm được trên bàn (YC-30). */
+export function TileSelect({ tile, onSelect }: { tile: number | null; onSelect: (tile: number | null) => void }) {
   return (
-    <section className="tile-panel">
-      <label className="tile-select">
-        Xem ô
-        <select value={tile ?? ''} onChange={(e) => onSelect(e.target.value === '' ? null : Number(e.target.value))} data-testid="tile-select">
-          <option value="">Chạm trên bàn hoặc chọn ở đây</option>
-          {BOARD.map((t) => (
-            <option key={t.id} value={t.id}>
-              {String(t.id).padStart(2, '0')} {t.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      {tile !== null && <TileInfoCard snapshot={snapshot} me={me} id={tile} onClose={() => onSelect(null)} />}
-    </section>
+    <label className="tile-select">
+      Xem thông tin một ô
+      <select value={tile ?? ''} onChange={(e) => onSelect(e.target.value === '' ? null : Number(e.target.value))} data-testid="tile-select">
+        <option value="">Chạm trên bàn hoặc chọn ở đây</option>
+        {BOARD.map((t) => (
+          <option key={t.id} value={t.id}>
+            {String(t.id).padStart(2, '0')} {t.name}
+          </option>
+        ))}
+      </select>
+    </label>
   )
 }
 
-function TileInfoCard({ snapshot, me, id, onClose }: { snapshot: GameSnapshot; me: string | null; id: number; onClose: () => void }) {
+/** Thông tin ô đang chọn: chủ, giá, thuê, số dư nếu mua hay trả. */
+export function TileInfoCard({ snapshot, me, id, onClose }: { snapshot: GameSnapshot; me: string | null; id: number; onClose: () => void }) {
   const tile = BOARD[id]
   if (!tile) return null
   const viewer = me ? snapshot.players[me] : undefined
@@ -60,19 +48,18 @@ function TileInfoCard({ snapshot, me, id, onClose }: { snapshot: GameSnapshot; m
   const owner = info?.owner ? snapshot.players[info.owner] : undefined
   return (
     <div className="tile-info" data-testid="tile-info">
-      <header>
-        <h2>
-          {String(id).padStart(2, '0')} · {tile.name}
-        </h2>
+      <header style={{ background: tile.kind === 'lot' ? DISTRICT_DEEP[tile.district] : '#4A5688' }}>
+        <div>
+          <span>
+            Ô {String(id).padStart(2, '0')}
+            {tile.kind === 'lot' ? ` · ${DISTRICT_NAME[tile.district]}` : ''}
+          </span>
+          <h2>{tile.name}</h2>
+        </div>
         <button onClick={onClose} data-testid="tile-close">
           Đóng
         </button>
       </header>
-      {tile.kind === 'lot' && (
-        <p>
-          <span className="district" style={{ background: DISTRICT_COLOR[tile.district] }} /> {DISTRICT_NAME[tile.district]}
-        </p>
-      )}
       {tile.kind !== 'lot' && tile.kind !== 'ferry' && <p>{KIND_TEXT[tile.kind]}</p>}
       {info && (
         <dl>

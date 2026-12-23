@@ -1,4 +1,4 @@
-# Wiki: Bến Đèn 3D · Cypherpunk
+# Wiki: Cháy Túi (tên cũ: Bến Đèn 3D · Cypherpunk)
 
 > Chế độ: Demo
 > Nguồn: `ThietKe-CoTyPhu-3D-Cypherpunk.md` (20-12-2026), `ChuanBi-CongNghe.md` (20-12-2026, mục 7 chốt 21-12-2026), quyết định trong `CLAUDE.md` (21-12-2026) · Cập nhật: 21-12-2026
@@ -98,6 +98,9 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-50 | "Tiếp tục" (duyệt đề xuất: khi tới lượt, bảng giao dịch chỉ ra lô còn thiếu để đủ khu và ai đang giữ; bấm một cái là điền sẵn đề nghị, vẫn sửa được trước khi gửi) | Gợi ý giao dịch để đủ khu, bấm là điền sẵn đề nghị; không tự gửi | Chức năng | Rõ | DY-06 · 23-12-2026 | Hiệu lực |
 | YC-51 | "Tiếp tục" (duyệt đề xuất sau mô phỏng: người đi sau thêm 60 CR mỗi bậc đầu ván, 1500 / 1560 / 1620 / 1680) | Như YC-05, riêng tiền đầu ván theo thứ tự đi: người đi trước 1.500 CR, mỗi bậc đi sau thêm 60 CR | Chức năng | Rõ | DY-07 · 23-12-2026 | Hiệu lực |
 | YC-52 | "Tiếp tục" (duyệt đề xuất sau mô phỏng: từ vòng 30, tiền thuê lô và phà gấp đôi) | Từ vòng 30 mọi khoản thuê gấp đôi để ván không kéo quá dài; hiện số vòng và báo trước | Chức năng | Rõ | DY-08 · 23-12-2026 | Hiệu lực |
+| YC-53 | "Tên Bến Đèn vs nhân vật nghe hơi củ chuối, tôi muốn style hài hước 1 chút"; "đc, hãy triển theo style hài hước" (duyệt tên Cháy Túi, bốn biệt danh) | Tên game hiện cho người chơi là Cháy Túi. Bốn nhân vật có biệt danh: Kính Coong, Mực Một Nắng, Sóng Yếu, Lụa Đảo. Lời nhân vật hài hước; nút bấm, số tiền và lý do vẫn ghi rõ ràng | Giao diện | Rõ | DY-09 · 23-12-2026 | Hiệu lực |
+| YC-54 | "về mặt UI/UX đang quá xấu"; "vẽ đc cái đó nhưng cũng phải code đc nhé, chứ k phải vẽ 1 đằng nhưng sản phẩm lại k hề giống"; "giao diện giống thiết kế này nhất có thể" | Mọi màn (đăng nhập, sảnh, phòng chờ, trong ván, giao dịch) và bàn 3D theo bản mẫu đã duyệt; nhân vật kiểu anime | Giao diện | Rõ | DY-09 · 23-12-2026 | Hiệu lực |
+| YC-55 | "tôi đang làm ưu tiên mobile first game này nên tập trung trên mobile nhiều hơn" | Thiết kế cho điện thoại dọc trước. Trong ván, camera tự phóng vào ô đang có việc rồi lùi ra toàn bàn; có nút đổi qua lại | Giao diện | Rõ | DY-09 · 23-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -128,6 +131,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-22 | Mô phỏng cân bằng kinh tế | YC-49 | CN-02, CN-03, CN-04, CN-05, CN-06, CN-07, CN-08, CN-09, CN-13 | D | chuc-nang/CN-22-mo-phong-can-bang-kinh-te/spec.md |
 | CN-23 | Gợi ý giao dịch | YC-50 | CN-09, CN-05 | D | chuc-nang/CN-23-goi-y-giao-dich/spec.md |
 | CN-24 | Thuê gấp đôi từ vòng 30 | YC-52 | CN-04, CN-05, CN-10, CN-15, CN-17, CN-22 | D | chuc-nang/CN-24-thue-gap-doi-tu-vong-30/spec.md |
+| CN-25 | Giao diện Cháy Túi | YC-53, YC-54, YC-55 | CN-11, CN-14, CN-15, CN-16, CN-17, CN-18, CN-19, CN-20, CN-23, CN-24 | D | chuc-nang/CN-25-giao-dien-chay-tui/spec.md |
 
 ## 5. Quy tắc chung
 Chỉ ghi quy tắc dùng cho nhiều chức năng. Quy tắc riêng của một chức năng nằm trong spec của chức năng đó.
@@ -219,6 +223,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 23-12-2026: DY-06 thêm YC-50, CN-23 và sửa phí xây Thượng Tầng ở Q-01; lập spec CN-23.
 - 23-12-2026: DY-07 thay YC-05 bằng YC-51; sửa spec CN-02, CN-15, CN-22.
 - 23-12-2026: DY-08 thêm YC-52, CN-24; lập spec CN-24.
+- 23-12-2026: DY-09 thêm YC-53 → YC-55, CN-25; lập spec CN-25. "Bến Đèn" còn là tên thành phố trong thiết kế gốc và tên gói code.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -233,3 +238,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-06 | 23-12-2026 | "Tiếp tục" (duyệt đề xuất sau mô phỏng: phí xây Thượng Tầng 150 xuống 120 CR; gợi ý giao dịch) | thêm YC-50; sửa phí xây ở Q-01 | CN-05 · đã merge, CN-08 · đã merge, CN-23 · chưa spec | CN-05: sửa AC-07; CN-08: sửa AC-04 | Làm chung trong nhánh CN-23 |
 | DY-07 | 23-12-2026 | "Tiếp tục" (duyệt đề xuất sau mô phỏng: người đi sau thêm 60 CR mỗi bậc đầu ván) | sửa YC-05 → YC-51 | CN-02 · đã merge, CN-15 · đã merge, CN-22 · đã merge | CN-02: sửa AC-01, thêm AC-17, AC-18; CN-15: sửa AC-08; CN-22: sửa AC-08 | Làm trong nhánh CN-02 (phase 4) |
 | DY-08 | 23-12-2026 | "Tiếp tục" (duyệt đề xuất sau mô phỏng: từ vòng 30 tiền thuê gấp đôi) | thêm YC-52 | CN-24 · chưa spec | — | Không cần gì: spec CN-24 viết theo YC-52 |
+| DY-09 | 23-12-2026 | "đc, hãy triển theo style hài hước và giao diện giống thiết kế này nhất có thể" | thêm YC-53, YC-54, YC-55 | CN-11, CN-14, CN-15, CN-16, CN-17 · đã merge, CN-25 · chưa spec | CN-14: sửa AC-02, AC-05; CN-15: sửa AC-07, AC-15 | Làm chung trong nhánh CN-25 |

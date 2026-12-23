@@ -29,7 +29,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-04 | Chính | Nhật ký có 100 dòng, dòng cuối số 100 | Thêm một dòng rồi lưu, dựng lại ván | Còn 100 dòng, dòng cuối số 101, dòng cũ nhất số 2; dựng lại giống hệt. Bản lưu 4 (chưa có nhật ký) vẫn khôi phục được với nhật ký rỗng | YC-31, BR-08 | Unit | Pass (22-12-2026) |
 | AC-05 | Chính | Hai người chơi trên PC | Bấm vào ô 08 trên bàn | Bảng `tile-info` có "Phòng Thư", "Chưa có chủ", "120 CR", "Mua xong còn 1380 CR" | YC-30 | E2E | Pass (22-12-2026) |
 | AC-06 | Chính | Một người vừa mua lô | Nhìn nhật ký ở cả hai trang | Cùng một dòng "<tên> mua <lô>" với "−<giá> CR" | YC-31, BR-08 | E2E | Pass (22-12-2026) |
-| AC-07 | Chính | Màn hình 390 × 844, đang chơi | Mở trang, không cuộn | Nút tung nằm trọn trong 1/4 dưới màn hình; bàn thấy đủ, không có thanh cuộn ngang; bấm thẻ "Nhật ký" thì thấy nhật ký, nút tung vẫn còn đó | YC-31 | E2E | Pass (22-12-2026) |
+| AC-07 | Chính | Màn hình 390 × 844, đang chơi | Mở trang, không cuộn | Nút tung nằm trọn trong 1/4 dưới màn hình; bàn thấy đủ, không có thanh cuộn ngang; bấm "Nhật ký" thì thấy nhật ký, nút tung vẫn còn đó | YC-31 | E2E | Pass (22-12-2026) |
 | AC-08 | Trạng thái | Chạy nhiều ván ngẫu nhiên có thuê, thẻ, phí, thế chấp, xây, giao dịch, phá sản | Cộng mọi dòng nhật ký theo người | Tiền đầu ván của người đó cộng các khoản nhận trừ các khoản trả đúng bằng CR của từng người sau mỗi lệnh | BR-08 | Không (Demo) | Pass (22-12-2026) |
 | AC-09 | Trạng thái | Quân bị đưa vào ô 09 vì ô 22 hay đôi lần ba | Nhìn nhật ký | Có dòng ghi lý do, 0 CR | BR-08 | Không (Demo) | Pass (22-12-2026) |
 | AC-10 | Trạng thái | Tới lượt mình, đủ một khu, đủ CR | Nhìn bàn | Chỉ các ô xây được ngay (xây đều, đủ CR, còn kho) có viền xanh lá; hết lượt thì tắt | YC-30 | Không (Demo) | Pass (22-12-2026) |
@@ -122,5 +122,6 @@ Phạm vi ảnh hưởng
 | `SAVE_VERSION = 5` | `save.ts` | Vừa | AC-04 |
 
 ## 9. Lịch sử thay đổi
+- 23-12-2026 (DY-09, CN-25): không còn ba thẻ Chơi, Tài sản, Nhật ký. AC-07: nút "Nhật ký" mở bảng trong thẻ đáy, danh sách đối thủ vẫn thấy ở trên. AC-15: số và tên ô in thẳng trên bàn 3D, lớp nhãn HTML trong suốt cho trình đọc màn hình.
 - 22-12-2026: Tạo spec.
 - 22-12-2026: Làm xong. AC-09 bỏ "hay thẻ" vì bộ thẻ không có lá đổi vị trí. Nhãn ô chuyển từ `Html` của drei sang lớp HTML riêng (mục 7.1, 7.8). Trên điện thoại, thẻ Nhật ký ẩn bảng thông tin ô; mắc nợ thì tự mở thẻ Tài sản.

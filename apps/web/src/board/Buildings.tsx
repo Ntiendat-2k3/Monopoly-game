@@ -3,6 +3,7 @@ import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import { InstancedBufferAttribute, Matrix4, Quaternion, Vector3, type InstancedMesh, type Material, type Mesh, type MeshStandardMaterial } from 'three'
 import { BOARD, type DistrictId } from '@benden/rules'
+import { brighten } from './look'
 import { fadingMaterial, hides, type Volume } from './fade'
 import { Fallback } from './Fallback'
 import { DISTRICT_COLOR, labelAnchor } from './layout'
@@ -89,6 +90,7 @@ function BuildingSet({ district, kind, shown, tokens, onPick }: SetProps) {
   const parts = useMemo(() => {
     const fade = new InstancedBufferAttribute(new Float32Array(capacity), 1)
     const list: { geometry: Mesh['geometry']; material: Material }[] = []
+    brighten(scene)
     scene.traverse((o) => {
       const mesh = o as Mesh
       if (!mesh.isMesh) return
@@ -151,6 +153,8 @@ function BuildingSet({ district, kind, shown, tokens, onPick }: SetProps) {
       }}
       args={[p.geometry, p.material, capacity]}
       frustumCulled={false}
+      castShadow
+      receiveShadow
       onClick={(e) => {
         const hit = e.instanceId === undefined ? undefined : instances[e.instanceId]
         if (hit) onPick(e, hit.item.tile)

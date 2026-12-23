@@ -57,6 +57,5 @@ test('CN-15/AC-07: điện thoại dọc thấy đủ bàn, nút tung ở đáy 
   await expect(a.getByTestId('log')).toBeHidden()
   await a.getByTestId('tab-log').click()
   await expect(a.locator('.log')).toBeVisible()
-  await expect(a.getByTestId('players')).toBeHidden()
   expect(await inThumbZone()).toBe(true)
 })

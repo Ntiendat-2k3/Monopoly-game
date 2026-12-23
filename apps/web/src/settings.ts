@@ -45,3 +45,28 @@ export function useSound(): [boolean, (value: boolean) => void] {
   const [chosen, choose] = useSaved(SOUND_KEY)
   return [chosen ?? true, choose]
 }
+
+const PORTRAIT = '(orientation: portrait)'
+const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n))
+
+/**
+ * Khổ màn hình (CN-25): trả true khi màn dọc. Đặt `--k`, tỷ lệ phóng của giao diện so với bản mẫu
+ * (dọc 390 × 844, ngang 1440 × 900), để mọi cỡ máy giữ đúng bố cục.
+ */
+export function useScreen(): boolean {
+  const [portrait, setPortrait] = useState(() => matchMedia(PORTRAIT).matches)
+  useEffect(() => {
+    const update = () => {
+      const tall = matchMedia(PORTRAIT).matches
+      const { innerWidth: w, innerHeight: h } = window
+      // Điện thoại nằm ngang: thà chật còn hơn chữ quá nhỏ.
+      const k = tall ? clamp(Math.min(w / 390, h / 740), 0.8, 1.5) : clamp(Math.min(w / 1440, h / 900), h < 480 ? 0.62 : 0.68, 1.4)
+      document.documentElement.style.setProperty('--k', k.toFixed(3))
+      setPortrait(tall)
+    }
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [])
+  return portrait
+}

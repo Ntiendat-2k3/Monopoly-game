@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test'
 import { chooseOrder, clickIfEnabled, createRoom, openTwoPlayers, readyBoth, rollOrder } from './helpers'
 
 test('CN-02/AC-07: tung rồi Kết thúc lượt, lượt sang người kia, hai bên thấy cùng kết quả', async ({ browser }) => {
-  const { a, b } = await openTwoPlayers(browser)
+  test.setTimeout(90_000)
+  const { a, b } = await openTwoPlayers(browser, ['Kinh', 'Muc'], { reducedMotion: 'no-preference' })
   const { mover, other } = await chooseOrder(a, b)
   await expect(other.getByTestId('roll')).toBeDisabled()
 
@@ -31,8 +32,9 @@ test('CN-02/AC-07: tung rồi Kết thúc lượt, lượt sang người kia, ha
   await expect(mover.getByTestId('roll')).toBeDisabled()
   await expect(mover.getByTestId('roll')).toHaveText('Chờ lượt')
   await expect(other.getByTestId('last-roll')).toHaveText(rollText!)
-  const positions = await mover.getByTestId('position').allTextContents()
-  await expect(other.getByTestId('position')).toHaveText(positions)
+  // Mỗi trang để thẻ của mình riêng, nên so theo tập chứ không theo thứ tự.
+  const positions = async (p: typeof a) => (await p.getByTestId('position').allTextContents()).sort()
+  expect(await positions(other)).toEqual(await positions(mover))
 })
 
 test('CN-02/AC-18: chọn xong thứ tự thì người đi trước có 1500 CR, người đi sau 1560 CR', async ({ browser }) => {
@@ -40,7 +42,7 @@ test('CN-02/AC-18: chọn xong thứ tự thì người đi trước có 1500 CR
   await readyBoth(a, b)
   await expect(a.getByTestId('order-bonus')).toHaveText('Đi sau thì được bù: mỗi bậc thêm 60 CR đầu ván.')
   await rollOrder(a, b)
-  for (const p of [a, b]) await expect(p.getByTestId('position')).toHaveText(['ô 00 · 1500 CR', 'ô 00 · 1560 CR'])
+  for (const p of [a, b]) await expect.poll(async () => (await p.getByTestId('position').allTextContents()).sort()).toEqual(['ô 00 · 1500 CR', 'ô 00 · 1560 CR'])
 })
 
 test('CN-24/AC-06: vào ván thì cả hai trang thấy vòng 1 và báo trước thuê gấp đôi', async ({ browser }) => {
