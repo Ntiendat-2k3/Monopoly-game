@@ -1,4 +1,4 @@
-import { BOARD, lotsIn, priceOf } from './board'
+import { BOARD, DISTRICTS, type DistrictId, lotsIn, priceOf } from './board'
 import { type Levels, levelOf } from './build'
 import { cardKind } from './cards'
 import type { Owners } from './rent'
@@ -79,4 +79,40 @@ export function applyTrade(
   cards[from] = [...(cards[from] ?? []).filter((c) => !give.cards.includes(c)), ...get.cards]
   cards[to] = [...(cards[to] ?? []).filter((c) => !get.cards.includes(c)), ...give.cards]
   return { owners, credits, cards }
+}
+
+/** Một cách đủ khu `district` bằng giao dịch (CN-23). */
+export type TradeSuggestion = { district: DistrictId; offer: TradeOffer }
+
+/** Khu mà `player` có ít nhất một lô và mọi lô còn thiếu đều của cùng một người khác. */
+function missingFrom(player: string, district: DistrictId, owners: Owners): { from: string; tiles: number[] } | null {
+  const lots = lotsIn(district)
+  const rest = lots.filter((t) => owners[String(t.id)] !== player)
+  const from = rest[0] && owners[String(rest[0].id)]
+  if (!from || rest.length === lots.length || rest.some((t) => owners[String(t.id)] !== from)) return null
+  return { from, tiles: rest.map((t) => t.id) }
+}
+
+/**
+ * Gợi ý giao dịch để `player` đủ khu (BR-CN23-01, 02). Đổi lô mà cả hai cùng đủ khu thì chỉ bù chênh lệch giá mua;
+ * không thì mua đứt với giá mua cộng nửa giá cả khu, vì người bán đang giao cho đối thủ một khu trọn.
+ */
+export function suggestTrades(player: string, owners: Owners, partners: readonly string[]): TradeSuggestion[] {
+  const sum = (tiles: readonly number[]) => tiles.reduce((n, t) => n + (priceOf(t) ?? 0), 0)
+  return DISTRICTS.flatMap((district) => {
+    const need = missingFrom(player, district, owners)
+    if (!need || need.from === player || !partners.includes(need.from)) return []
+    const back = DISTRICTS.filter((d) => d !== district)
+      .map((d) => missingFrom(need.from, d, owners))
+      .find((m) => m?.from === player)
+    const give = back?.tiles ?? []
+    const cash = back ? sum(need.tiles) - sum(give) : sum(need.tiles) + Math.floor(sum(lotsIn(district).map((t) => t.id)) / 2)
+    const offer: TradeOffer = {
+      from: player,
+      to: need.from,
+      give: { tiles: give, credits: Math.max(cash, 0), cards: [] },
+      get: { tiles: need.tiles, credits: Math.max(-cash, 0), cards: [] },
+    }
+    return [{ district, offer }]
+  })
 }

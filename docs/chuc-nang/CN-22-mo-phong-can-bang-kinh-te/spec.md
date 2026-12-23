@@ -37,3 +37,4 @@ Xong chức năng này, chủ dự án có số liệu để quyết định gi�
 ## 9. Lịch sử thay đổi
 - 23-12-2026: Tạo spec (DY-05). Không có quyết định thiết kế để mở. Spec, plan và code đi chung một nhánh.
 - 23-12-2026: Pass AC-01 → 07. 2000 ván bốn người chạy khoảng 7 giây.
+- 23-12-2026: Cách định giá giao dịch chuyển sang `suggestTrades` của CN-23, game và mô phỏng dùng chung; kết quả mô phỏng không đổi.

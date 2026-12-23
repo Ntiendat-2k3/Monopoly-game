@@ -1,6 +1,6 @@
 # Cấu trúc code: Bến Đèn 3D · Cypherpunk
 
-> Cập nhật: 23-12-2026 (CN-22). Ai thêm module thì sửa file này trong cùng nhánh.
+> Cập nhật: 23-12-2026 (CN-23). Ai thêm module thì sửa file này trong cùng nhánh.
 
 <!--
 `/qt-code-md` viết lại phần ngoài khối tay khi làm mới.
@@ -79,7 +79,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `packages/rules/src/signal.ts` | CN-06 | Ra khỏi Mất tín hiệu: trả phí, tung tìm đôi tối đa 3 lần, trượt lần ba trả phí rồi đi |
 | `packages/rules/src/cards.ts` | CN-07 | Bộ thẻ sự kiện 6 lá (xáo, rút, xáo lại), hiệu ứng lá, Thẻ thông hành, Phí hạ tầng ô 15 |
 | `packages/rules/src/debt.ts` | CN-08 | Thế chấp, chuộc, bán công trình, giá trị thanh lý, trả ngay / mở nợ / phá sản, chia tài sản khi phá sản, người thắng |
-| `packages/rules/src/trade.ts` | CN-09 | Kiểm và áp đề nghị giao dịch (lô, phà, CR, Thẻ thông hành), thời gian chờ 30 giây |
+| `packages/rules/src/trade.ts` | CN-09, CN-23 | Kiểm và áp đề nghị giao dịch (lô, phà, CR, Thẻ thông hành), thời gian chờ 30 giây; `suggestTrades` gợi ý giao dịch để đủ khu (web và mô phỏng dùng chung) |
 | `packages/rules/src/build.ts` | CN-05 | Luật xây (đủ khu, xây đều, kho chung, phí theo khu), `Levels`, `Bank` |
 | `packages/rules/src/info.ts`, `apps/web/src/TilePanel.tsx`, `board/View.tsx`, `board/Labels.tsx`, `settings.ts` | CN-15 | `tileInfo`; bảng thông tin ô, góc nhìn, nhãn ô, giảm chuyển động (CN-19 đọc cùng `useReduceMotion`) |
 | `apps/server/src/log.ts`, `apps/web/src/LogPanel.tsx` | CN-15 | `addLog`, `LOG_LIMIT`; câu chữ của nhật ký |
