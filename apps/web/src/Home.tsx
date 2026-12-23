@@ -155,6 +155,9 @@ export function Login() {
           {error}
         </p>
       )}
+      <p className="about">
+        Cháy Túi là game cờ tỷ phú 3D chơi với bạn bè. <a href="/quyen-rieng-tu.html">Quyền riêng tư</a>
+      </p>
     </Gate>
   )
 }

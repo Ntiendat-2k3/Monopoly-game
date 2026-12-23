@@ -58,6 +58,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-18 | Quyền | Hai người trong một ván | Đọc state công khai và tin `seat` | Không có mã tài khoản Supabase hay email trong `GameSnapshot`; tài khoản chỉ nằm ở máy chủ và `SaveData` | BR-07 | Không (Demo) | Pass (22-12-2026) |
 | AC-19 | Trạng thái | Đã đăng nhập | Bấm "Đăng xuất" (`data-testid="logout"`) | Trang rời phòng, về màn đăng nhập; tải lại trang không tự vào phòng cũ | [Suy luận] | Không (Demo) | Pass (23-12-2026) |
 | AC-20 | Chính | Đã xin link đăng nhập qua email, đang ở `/?room=<mã>` | Bấm nút "Vào chơi" trong thư, ở bất kỳ trình duyệt nào | Trang game tự đăng nhập, vào đúng phòng, không hiện lại màn đăng nhập; link đã dùng hay hết hạn thì báo rõ và cho xin link mới; không gửi được thư thì nói vì sao | YC-26 | Unit | Pass (24-12-2026) |
+| AC-21 | Phụ | Chưa đăng nhập, ở màn đăng nhập | Bấm "Quyền riêng tư" | Mở `/quyen-rieng-tu.html`, đọc được khi chưa đăng nhập: game nhận gì, dùng làm gì, ai thấy, cách yêu cầu xoá; có link về game | YC-26 | Tay | Pass (24-12-2026) |
 
 **Kiểm tay** (chỉ AC có "Kiểm bằng" là `Tay`):
 - AC-06: hai người, dự án Supabase phát triển (mục 7.4). Các bước: 1. Kính đăng nhập Google, tạo phòng, chép link mời. 2. Trong cửa sổ ẩn danh, mở link mời, chọn "Gửi link đăng nhập" với email thứ hai, mở link trong thư. 3. Trang quay về đúng `/?room=<mã>` và vào phòng; hai bên thấy 2 người với tên từ tài khoản. Bằng chứng: ảnh chụp hai trang, log máy chủ không có `auth-failed`.
@@ -192,6 +193,7 @@ Phạm vi ảnh hưởng
 | Phụ thuộc dịch vụ ngoài (Supabase) | web, server | Vừa | Chế độ thử; AC-06 kiểm tay với dự án phát triển |
 
 ## 9. Lịch sử thay đổi
+- 24-12-2026: thêm AC-21. Google chỉ hiện tên và logo game ở trang đăng nhập khi thương hiệu đã xác minh, việc này cần trang quyền riêng tư và phần giới thiệu ở trang chủ.
 - 24-12-2026: thêm AC-20. Chủ dự án bấm nhầm link "Opt out" trong thư mặc định của Supabase: thay bằng mẫu thư riêng `supabase/templates/dang-nhap.html`, link mở thẳng trang game với `#token_hash`. Đã thử với máy chủ đăng nhập giả; chưa thử với thư thật (chờ dán mẫu vào Supabase).
 - 23-12-2026 (DY-10): thư viện đăng nhập ở `apps/web` đổi từ `supabase-js` sang `auth-js` cho nhẹ màn đầu; khoá lưu phiên giữ nguyên. Đã so hai bản với máy chủ giả: còn phiên cũ, quay về từ link, sang Google, gửi email đều như nhau.
 - 22-12-2026: Tạo spec. Người dùng chốt 4 quyết định ở mục 7 (Q-10 phương án A: Supabase Google hoặc email; Supabase dự án trên mạng; không có mã phòng thì tạo phòng mới; thiếu Supabase thì đăng nhập thử theo tên).

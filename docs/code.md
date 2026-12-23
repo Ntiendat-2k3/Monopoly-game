@@ -325,6 +325,7 @@ Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`
 | PostgreSQL | Railway, cùng dự án, mạng nội bộ | — |
 | Đăng nhập | Supabase (Google, Email) | Site URL là địa chỉ Vercel; Redirect URLs có `<địa chỉ Vercel>/**` và `http://localhost:5173/**` |
 | Thư đăng nhập | Supabase, Authentication → Emails | Mẫu "Magic Link" và "Confirm signup" dán cùng nội dung `supabase/templates/dang-nhap.html`, tiêu đề "Vào chơi Cháy Túi". Phải bật Custom SMTP: dịch vụ có sẵn chỉ gửi cho thành viên dự án và chèn link "Opt out" ở cuối thư |
+| Trang quyền riêng tư | `apps/web/public/quyen-rieng-tu.html` | Trang tĩnh, khai ở Google Auth Platform → Branding. Đổi dữ liệu lưu, dịch vụ ngoài, hay quyền xin từ Google thì sửa trang này và ngày cập nhật |
 | Logo, ảnh chia sẻ | `art/source/logo/ve.mjs` | Chạy `node ve.mjs` trong thư mục đó là vẽ lại mọi biểu tượng ở `apps/web/public`. Thẻ `og:image` lấy tên miền từ biến `VERCEL_PROJECT_PRODUCTION_URL` lúc build trên Vercel |
 
 - Merge vào `main` thì Vercel build lại web. Railway chỉ triển khai lại máy chủ khi có file khớp `watchPatterns` trong `railway.json` thay đổi (`apps/server`, `packages`, khoá pnpm): merge chỉ sửa tài liệu hay web không khởi động lại máy chủ.

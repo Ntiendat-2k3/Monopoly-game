@@ -96,6 +96,8 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 .gate .mail-sent { display: flex; align-items: center; gap: 14px; }
 .gate .mail-sent p { margin-top: 3px; font-size: 16px; line-height: 1.35; color: var(--soft); overflow-wrap: anywhere; }
 .gate .error { color: #A8123F; font-size: 17px; font-weight: 500; line-height: 1.35; }
+.gate .about { color: var(--soft); font-size: 14px; line-height: 1.4; text-align: center; }
+.gate .about a { display: inline-block; padding: 4px 0; color: var(--ink); font-weight: 600; }
 .gate .card .resume-game { height: auto; min-height: 84px; padding: 10px 20px; text-align: left; display: flex; flex-direction: column; justify-content: center; }
 .gate .resume-game strong { font-size: 25px; line-height: 1.15; }
 .gate .resume-game span { font-size: 15px; font-weight: 500; }
