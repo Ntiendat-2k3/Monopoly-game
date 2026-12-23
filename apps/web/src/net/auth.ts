@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { createClient, type User } from '@supabase/supabase-js'
+import { AuthClient, type User } from '@supabase/auth-js'
 
 const SUPABASE_URL: string | undefined = import.meta.env.VITE_SUPABASE_URL
 const SUPABASE_KEY: string | undefined = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -7,7 +7,31 @@ const SUPABASE_KEY: string | undefined = import.meta.env.VITE_SUPABASE_PUBLISHAB
 /** Chưa đặt Supabase: chế độ thử, tài khoản lấy từ `?name=` (BR-CN11-06). */
 export const AUTH_DEV = !SUPABASE_URL || !SUPABASE_KEY
 
-const supabase = AUTH_DEV ? null : createClient(SUPABASE_URL!, SUPABASE_KEY!)
+/** Chỗ supabase-js cất phiên; giữ nguyên tên để người đã đăng nhập không phải đăng nhập lại. */
+const STORAGE_KEY = AUTH_DEV ? '' : `sb-${new URL(SUPABASE_URL!).hostname.split('.')[0]}-auth-token`
+
+/** Chỉ dùng phần đăng nhập của Supabase: nhẹ hơn cả bộ supabase-js. */
+const auth = AUTH_DEV
+  ? null
+  : new AuthClient({
+      url: `${SUPABASE_URL!.replace(/\/$/, '')}/auth/v1`,
+      headers: { Authorization: `Bearer ${SUPABASE_KEY}`, apikey: SUPABASE_KEY! },
+      storageKey: STORAGE_KEY,
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: true,
+      flowType: 'implicit',
+    })
+
+/** Có thể đang đăng nhập: có phiên đã lưu, hay vừa quay về từ Google hoặc link email. */
+export function maySignedIn(): boolean {
+  if (AUTH_DEV) return true
+  try {
+    return localStorage.getItem(STORAGE_KEY) !== null || /access_token=|code=|error/.test(location.hash + location.search)
+  } catch {
+    return true
+  }
+}
 
 export type SessionUser = { uid: string; defaultName: string }
 
@@ -32,15 +56,16 @@ function devUser(): SessionUser {
 /** Phiên đăng nhập hiện tại; `ready` sau khi Supabase đọc xong phiên (kể cả lúc quay về từ Google hay link email). */
 export function useSession(): { ready: boolean; user: SessionUser | null } {
   const [state, setState] = useState<{ ready: boolean; user: SessionUser | null }>(() =>
-    AUTH_DEV ? { ready: true, user: devUser() } : { ready: false, user: null },
+    // Chắc chắn chưa đăng nhập thì hiện màn đăng nhập ngay, không chờ Supabase.
+    AUTH_DEV ? { ready: true, user: devUser() } : { ready: !maySignedIn(), user: null },
   )
   useEffect(() => {
-    if (!supabase) return
+    if (!auth) return
     let alive = true
-    void supabase.auth.getSession().then(({ data }) => {
+    void auth.getSession().then(({ data }) => {
       if (alive) setState({ ready: true, user: data.session ? fromSupabase(data.session.user) : null })
     })
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data } = auth.onAuthStateChange((_event, session) => {
       if (alive) setState({ ready: true, user: session ? fromSupabase(session.user) : null })
     })
     return () => {
@@ -53,8 +78,8 @@ export function useSession(): { ready: boolean; user: SessionUser | null } {
 
 /** Token gửi cho máy chủ khi vào phòng; chế độ thử không có. Supabase tự làm mới token hết hạn. */
 export async function getToken(): Promise<string | undefined> {
-  if (!supabase) return undefined
-  const { data } = await supabase.auth.getSession()
+  if (!auth) return undefined
+  const { data } = await auth.getSession()
   return data.session?.access_token
 }
 
@@ -70,15 +95,15 @@ export function saveDisplayName(name: string) {
 
 /** Đăng nhập rồi quay về đúng địa chỉ hiện tại, giữ `?room=` (YC-26). */
 export async function signInWithGoogle() {
-  await supabase?.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href } })
+  await auth?.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href } })
 }
 
 export async function sendEmailLink(email: string) {
-  if (!supabase) return
-  const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: location.href } })
+  if (!auth) return
+  const { error } = await auth.signInWithOtp({ email, options: { emailRedirectTo: location.href } })
   if (error) throw error
 }
 
 export async function signOut() {
-  await supabase?.auth.signOut()
+  await auth?.signOut()
 }

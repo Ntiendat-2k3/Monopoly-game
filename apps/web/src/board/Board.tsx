@@ -16,7 +16,7 @@ const BUILDABLE_COLOR = '#4BE38A'
 const DRAG_PIXELS = 6
 
 /** Viền vuông nằm sát mặt ô; `half` là nửa cạnh ngoài. */
-function Outline({ color, half, pulse }: { color: string; half: number; pulse: boolean }) {
+export function Outline({ color, half, pulse }: { color: string; half: number; pulse: boolean }) {
   const material = useRef<MeshBasicMaterial>(null)
   const elapsed = useRef(0)
   const invalidate = useThree((s) => s.invalidate)

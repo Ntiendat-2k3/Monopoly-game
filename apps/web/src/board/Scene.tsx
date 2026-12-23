@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrthographicCamera } from '@react-three/drei'
-import { HalfFloatType, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three'
+import { Vector3, WebGLRenderer } from 'three'
 import type { GameSnapshot } from '@benden/protocol'
 import type { Measuring } from '../MeterPanel'
 import { Board } from './Board'
@@ -11,11 +11,13 @@ import { Bloom, Watchdog } from './Effects'
 import { EYE, NIGHT, type Quality } from './look'
 import { Meter } from './Meter'
 import { Owners } from './Owners'
+import { Spares } from './Spares'
 import type { Levels } from './placement'
 import { Stage } from './Stage'
 import { TileText } from './TileText'
 import { Tokens } from './Tokens'
 import { View } from './View'
+import { compileAhead, level } from './warm'
 
 export type SceneProps = {
   levels: Levels
@@ -26,6 +28,8 @@ export type SceneProps = {
   onSelect: (tile: number) => void
   snapshot: GameSnapshot | null
   playing: RefObject<Playing | null>
+  /** Đã bấm tung, chờ máy chủ */
+  tossing: boolean
   labels: RefObject<HTMLDivElement | null>
   fitKey: number
   /** Ô đang phóng vào; null là toàn bàn (YC-55) */
@@ -63,30 +67,51 @@ function drawsOnCpu() {
 }
 
 const ON_CPU = drawsOnCpu()
-/** Mức hình đã hạ thì giữ cho tới khi tải lại trang. */
-let remembered: Quality = ON_CPU ? 0 : 2
+
+const QUALITY_KEY = 'benden.quality'
+/** Nhớ mức đã hạ chừng này rồi thử lại mức cao: có khi lần trước máy chỉ đang bận. */
+const REMEMBER_MS = 7 * 24 * 3600_000
+
+/** Mức hình bắt đầu: mức đã phải hạ lần trước trên máy này; máy ít bộ nhớ thì bỏ sẵn quầng sáng toàn màn. */
+function firstQuality(): Quality {
+  if (ON_CPU) return 0
+  try {
+    const saved = JSON.parse(localStorage.getItem(QUALITY_KEY) ?? 'null') as { level: number; at: number } | null
+    if (saved && (saved.level === 0 || saved.level === 1) && Date.now() - saved.at < REMEMBER_MS) return saved.level
+  } catch {
+    // Trình duyệt chặn lưu: coi như chưa nhớ gì.
+  }
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+  return memory !== undefined && memory <= 4 ? 1 : 2
+}
+
+function rememberQuality(level: Quality) {
+  try {
+    localStorage.setItem(QUALITY_KEY, JSON.stringify({ level, at: Date.now() }))
+  } catch {
+    // Không lưu được thì chỉ giữ trong lần mở trang này.
+  }
+}
+
+level.now = firstQuality()
 
 /** Biên dịch vật liệu ở luồng của GPU trước khi vẽ khung đầu: trang không đứng hình trong lúc chờ. */
-function Warm({ quality, onWarm }: { quality: Quality; onWarm: () => void }) {
+function Warm({ ready, onWarm }: { ready: boolean; onWarm: () => void }) {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   const camera = useThree((s) => s.camera)
   useEffect(() => {
+    if (!ready) return
     let alive = true
-    // Có quầng sáng thì cảnh vẽ vào ảnh trung gian, vật liệu biên dịch kiểu khác: đặt đúng chỗ vẽ trước.
-    const target = quality === 2 ? new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }) : null
-    gl.setRenderTarget(target)
-    const compiled = gl.compileAsync(scene, camera)
-    gl.setRenderTarget(null)
-    void compiled.catch(() => {}).then(() => {
-      target?.dispose()
+    void compileAhead(gl, scene, camera, scene).then(() => {
       if (alive) onWarm()
     })
     return () => {
       alive = false
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [ready, gl, scene, camera, onWarm])
+  // Có ưu tiên thì R3F thôi tự vẽ: khung đã xếp hàng từ trước không được vẽ bằng vật liệu chưa biên dịch.
+  useFrame(() => {}, 1)
   return null
 }
 
@@ -121,6 +146,7 @@ function ContextWatch({ onReady, onLost, onRestored }: Omit<Events, 'onFail'>) {
 export default function Scene({
   snapshot,
   playing,
+  tossing,
   labels,
   fitKey,
   focus,
@@ -136,9 +162,18 @@ export default function Scene({
   // Chỗ quân đang đứng do `Tokens` ghi mỗi khung vẽ, cả lúc đang đi.
   const seatCount = Object.keys(snapshot?.players ?? {}).length
   const tokens = useMemo(() => Array.from({ length: seatCount }, () => new Vector3()), [seatCount])
-  const [quality, setQuality] = useState<Quality>(remembered)
+  const [quality, setQuality] = useState<Quality>(level.now)
+  const [warm, setWarm] = useState(false)
+  const warmed = useCallback(() => setWarm(true), [])
+  const [lit, setLit] = useState(false)
+  const onLit = useCallback(() => setLit(true), [])
+  // Đổi mức hình là đổi chương trình vẽ của mọi vật: dừng vẽ một nhịp cho `Warm` biên dịch ngầm, nút vẫn bấm được.
   const lower = useCallback(() => {
-    setQuality((q) => (remembered = q > 0 ? ((q - 1) as Quality) : 0))
+    if (level.now === 0) return
+    level.now = (level.now - 1) as Quality
+    rememberQuality(level.now)
+    setQuality(level.now)
+    setWarm(false)
   }, [])
   // Ảnh phản chiếu nằm trên GPU: mất ngữ cảnh thì phải dựng lại.
   const [restores, setRestores] = useState(0)
@@ -146,8 +181,6 @@ export default function Scene({
     setRestores((n) => n + 1)
     onRestored()
   }, [onRestored])
-  const [warm, setWarm] = useState(false)
-  const warmed = useCallback(() => setWarm(true), [])
   const sharp = window.innerWidth < window.innerHeight ? 2 : 1.5
   return (
     <Canvas
@@ -156,6 +189,8 @@ export default function Scene({
       dpr={ON_CPU ? 0.6 : [1, quality === 2 ? sharp : quality === 1 ? 1.25 : 1]}
       onCreated={({ gl }) => {
         gl.toneMappingExposure = 1.05
+        // Đọc nhật ký biên dịch buộc trang đứng chờ GPU: chỉ cần khi phát triển.
+        gl.debug.checkShaderErrors = import.meta.env.DEV
       }}
       gl={(defaults) => {
         try {
@@ -168,20 +203,21 @@ export default function Scene({
     >
       <color attach="background" args={[NIGHT]} />
       <OrthographicCamera makeDefault position={[...EYE]} zoom={60} near={0.1} far={100} />
-      <Stage key={restores} quality={quality} />
+      <Stage key={restores} quality={quality} onLit={onLit} />
       <Board {...board} tokens={tokens} />
       <TileText numbers={compact} />
       {snapshot && <Owners snapshot={snapshot} />}
       {snapshot && <Tokens snapshot={snapshot} playing={playing} points={tokens} />}
-      {snapshot && <Dice values={snapshot.lastRoll} playing={playing} />}
+      {snapshot && <Dice values={snapshot.lastRoll} playing={playing} tossing={tossing} />}
+      <Spares />
       <Invalidate deps={snapshot} />
       <Invalidate deps={warm} />
       <LabelTracker layer={labels} />
       <View fitKey={fitKey} focus={focus} reduced={board.reduced} onZoom={onZoom} />
       <ContextWatch onReady={onReady} onLost={onLost} onRestored={restored} />
-      {quality === 2 && <Bloom />}
+      {quality === 2 && warm && <Bloom />}
       <Watchdog quality={quality} onSlow={lower} />
-      {!warm && <Warm quality={quality} onWarm={warmed} />}
+      {!warm && <Warm ready={lit || quality === 0} onWarm={warmed} />}
       {measuring && <Meter key={measuring.id} measuring={measuring} />}
     </Canvas>
   )

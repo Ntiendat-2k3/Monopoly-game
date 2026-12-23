@@ -34,14 +34,24 @@ function tone(ctx: BaseAudioContext, out: AudioNode, at: number, from: number, t
   osc.stop(at + seconds + 0.02)
 }
 
+const KNOCK_SECONDS = 0.05
+const noises = new WeakMap<BaseAudioContext, AudioBuffer>()
+/** Mẩu nhiễu tắt dần, tạo một lần cho mỗi đầu phát rồi dùng lại. */
+function noise(ctx: BaseAudioContext) {
+  let buffer = noises.get(ctx)
+  if (!buffer) {
+    buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * KNOCK_SECONDS), ctx.sampleRate)
+    const data = buffer.getChannelData(0)
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 3
+    noises.set(ctx, buffer)
+  }
+  return buffer
+}
+
 /** Tiếng gõ khô: nhiễu qua lọc dải, tắt nhanh. */
 function knock(ctx: BaseAudioContext, out: AudioNode, at: number, frequency: number, volume: number) {
-  const seconds = 0.05
-  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * seconds), ctx.sampleRate)
-  const data = buffer.getChannelData(0)
-  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 3
   const source = ctx.createBufferSource()
-  source.buffer = buffer
+  source.buffer = noise(ctx)
   const filter = ctx.createBiquadFilter()
   filter.type = 'bandpass'
   filter.frequency.value = frequency

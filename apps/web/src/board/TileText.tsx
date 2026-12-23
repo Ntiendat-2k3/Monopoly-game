@@ -7,9 +7,9 @@ import { paint } from './look'
 
 const COLUMNS = 6
 const ROWS = 4
-const CELL = 440
-/** Chữ vẽ theo ô 512, co lại cho vừa ô ảnh. */
-const K = CELL / 512
+/** Cạnh một ô ảnh: tên và giá cần nét, số ô thì chữ to và bàn đang nhỏ. */
+const NAME_CELL = 440
+const NUMBER_CELL = 200
 const HALF = 0.46
 
 const isFlat = (id: number) => tilePlacement(id).inZ !== 0
@@ -32,13 +32,14 @@ function wrap(g: CanvasRenderingContext2D, text: string, width: number) {
   return [...lines, line]
 }
 
-function drawAll(g: CanvasRenderingContext2D, numbers: boolean) {
+function drawAll(g: CanvasRenderingContext2D, numbers: boolean, cell: number) {
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   for (const tile of BOARD) {
     g.save()
-    g.translate((tile.id % COLUMNS) * CELL, Math.floor(tile.id / COLUMNS) * CELL)
-    g.scale(K, K)
+    g.translate((tile.id % COLUMNS) * cell, Math.floor(tile.id / COLUMNS) * cell)
+    // Chữ vẽ theo ô 512, co lại cho vừa ô ảnh.
+    g.scale(cell / 512, cell / 512)
     const side = outsideBelow(tile.id) ? 1 : -1
     g.fillStyle = '#2B2350'
     if (numbers) {
@@ -88,6 +89,7 @@ function textGeometry() {
 
 /** Tên và giá in trên ô; bàn nhỏ thì chỉ còn số ô (CN-15/AC-15). */
 export function TileText({ numbers }: { numbers: boolean }) {
+  const gl = useThree((s) => s.gl)
   const invalidate = useThree((s) => s.invalidate)
   const geometry = useMemo(textGeometry, [])
   const [ready, setReady] = useState(false)
@@ -100,15 +102,21 @@ export function TileText({ numbers }: { numbers: boolean }) {
       alive = false
     }
   }, [])
-  const texture = useMemo(() => (ready ? paint(COLUMNS * CELL, ROWS * CELL, (g) => drawAll(g, numbers)) : null), [ready, numbers])
+  // Vẽ sẵn cả hai: camera phóng vào hay lùi ra chỉ đổi tấm đang hiện, không phải vẽ lại chữ giữa lúc bay.
+  const textures = useMemo(() => {
+    if (!ready) return null
+    const make = (n: boolean, cell: number) => paint(COLUMNS * cell, ROWS * cell, (g) => drawAll(g, n, cell))
+    return [make(false, NAME_CELL), make(true, NUMBER_CELL)] as const
+  }, [ready])
   useEffect(() => {
+    textures?.forEach((texture) => gl.initTexture(texture))
     invalidate()
-    return () => texture?.dispose()
-  }, [texture, invalidate])
-  if (!texture) return null
-  return (
-    <mesh geometry={geometry} frustumCulled={false} renderOrder={1}>
-      <meshBasicMaterial key={texture.uuid} map={texture} transparent depthWrite={false} />
+    return () => textures?.forEach((texture) => texture.dispose())
+  }, [textures, gl, invalidate])
+  useEffect(() => invalidate(), [numbers, invalidate])
+  return textures?.map((texture, i) => (
+    <mesh key={texture.uuid} geometry={geometry} frustumCulled={false} renderOrder={1} visible={numbers === (i === 1)}>
+      <meshBasicMaterial map={texture} transparent depthWrite={false} />
     </mesh>
-  )
+  ))
 }

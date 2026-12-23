@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import { Color, Matrix4, Quaternion, Vector3, type Group, type InstancedMesh } from 'three'
 import { DICE_MS, type Roll } from './motion'
@@ -66,21 +66,48 @@ function Pips() {
 
 const spin = new Quaternion()
 
-/** Hai xúc xắc giữa bến cảng: lăn rồi dừng đúng mặt máy chủ gửi, nằm lại tới lần tung sau (YC-37). */
-export function Dice({ values, playing }: { values: readonly number[]; playing: RefObject<Playing | null> }) {
+/** Từ lúc bấm tung tới khi hai viên bay tới điểm ném, mili giây. */
+const LIFT_MS = 180
+
+/** Một viên xúc xắc, mặt 1 hướng +Z. */
+export function Die() {
+  return (
+    <>
+      <RoundedBox args={[SIZE, SIZE, SIZE]} radius={0.11} smoothness={4} castShadow>
+        <meshStandardMaterial color="#FFFBF2" roughness={0.28} />
+      </RoundedBox>
+      <Pips />
+    </>
+  )
+}
+
+/**
+ * Hai xúc xắc giữa bến cảng: lăn rồi dừng đúng mặt máy chủ gửi, nằm lại tới lần tung sau (YC-37).
+ * `tossing`: đã bấm tung, chờ máy chủ. Hai viên nhấc lên điểm ném rồi lắc tại đó, nên lúc có kết quả thì lăn tiếp liền mạch.
+ */
+export function Dice({ values, playing, tossing }: { values: readonly number[]; playing: RefObject<Playing | null>; tossing: boolean }) {
+  const invalidate = useThree((s) => s.invalidate)
+  const since = useRef<number | null>(null)
+  useEffect(() => {
+    since.current = tossing ? performance.now() : null
+    invalidate()
+  }, [tossing, invalidate])
   const groups = useRef<(Group | null)[]>([])
   useFrame(({ invalidate }) => {
     const roll = playing.current
     const p = roll ? Math.min(1, (performance.now() - roll.start) / DICE_MS) : 1
-    if (p < 1) invalidate()
-    const left = 1 - p
+    const shaking = p === 1 && since.current !== null ? performance.now() - since.current : 0
+    const lift = Math.min(1, shaking / LIFT_MS)
+    if (p < 1 || since.current !== null) invalidate()
+    // Đang lắc: đứng ở đúng chỗ đầu của đường lăn.
+    const left = shaking > 0 ? Math.sqrt(1 - (1 - lift) ** 2) : 1 - p
     DICE.forEach((die, i) => {
       const group = groups.current[i]
       if (!group) return
       restingFace(group.quaternion, values[i] ?? 1, die.yaw)
-      group.quaternion.premultiply(spin.setFromAxisAngle(die.spin, left * left * die.turns * 2 * Math.PI))
+      group.quaternion.premultiply(spin.setFromAxisAngle(die.spin, left * left * die.turns * 2 * Math.PI + shaking * 0.022))
       // Khối đang nghiêng thì góc thấp hơn mặt: nâng thêm lúc còn lăn để không chìm xuống nước.
-      const bounce = Math.abs(Math.cos(p * 3.5 * Math.PI)) * left * 0.9 + Math.min(1, left * 4) * SIZE * 0.3
+      const bounce = (shaking > 0 ? 1 - 0.25 * lift * Math.abs(Math.sin(shaking * 0.018)) : Math.abs(Math.cos(p * 3.5 * Math.PI))) * left * 0.9 + Math.min(1, left * 4) * SIZE * 0.3
       group.position.set(die.x + THROW.x * left * left, FLOOR + SIZE / 2 + bounce, die.z + THROW.z * left * left)
     })
   })
@@ -92,10 +119,7 @@ export function Dice({ values, playing }: { values: readonly number[]; playing: 
         groups.current[i] = g
       }}
     >
-      <RoundedBox args={[SIZE, SIZE, SIZE]} radius={0.11} smoothness={4} castShadow>
-        <meshStandardMaterial color="#FFFBF2" roughness={0.28} />
-      </RoundedBox>
-      <Pips />
+      <Die />
     </group>
   ))
 }

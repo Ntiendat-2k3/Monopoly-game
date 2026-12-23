@@ -1,15 +1,7 @@
-import { Component, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
-import type SceneType from './board/Scene'
+import { Component, memo, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import type { SceneProps } from './board/Scene'
+import { loadScene, type SceneComponent } from './load'
 import { countContextLoss, markBoardReady } from './perf'
-
-type SceneComponent = typeof SceneType
-
-let loading: Promise<SceneComponent> | null = null
-/** Tải gói 3D (three, bàn, mô hình); gọi nhiều lần chỉ tải một lần. */
-export function loadScene(): Promise<SceneComponent> {
-  return (loading ??= import('./board/Scene').then((m) => m.default))
-}
 
 /** Trình duyệt không trả ngữ cảnh WebGL sau chừng này thì dựng khung vẽ mới (spec CN-17 mục 6). */
 const RESTORE_MS = 2000
@@ -40,7 +32,7 @@ class Catch extends Component<{ onError: () => void; children: ReactNode }, { br
 }
 
 /** Chỗ của bàn 3D: tải ngầm, dựng lại khi mất ngữ cảnh WebGL; không bao giờ chặn bảng bên cạnh (CN-17). */
-export function BoardFrame(props: SceneProps) {
+export const BoardFrame = memo(function BoardFrame(props: SceneProps) {
   const [Scene, setScene] = useState<ComponentType<Parameters<SceneComponent>[0]> | null>(null)
   const [status, setStatus] = useState<Status>('loading')
   /** Đổi số là gỡ khung vẽ cũ, dựng khung mới. */
@@ -102,4 +94,4 @@ export function BoardFrame(props: SceneProps) {
       )}
     </>
   )
-}
+})

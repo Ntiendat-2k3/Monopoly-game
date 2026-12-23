@@ -1,12 +1,13 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
-import { InstancedBufferAttribute, Matrix4, Quaternion, Vector3, type InstancedMesh, type Material, type Mesh, type MeshStandardMaterial } from 'three'
+import { InstancedBufferAttribute, Matrix4, Quaternion, Vector3, type Group, type InstancedMesh, type Material, type Mesh, type MeshStandardMaterial } from 'three'
 import { BOARD, type DistrictId } from '@benden/rules'
 import { brighten } from './look'
 import { fadingMaterial, hides, type Volume } from './fade'
 import { Fallback } from './Fallback'
 import { DISTRICT_COLOR, labelAnchor } from './layout'
+import { useCompiled } from './warm'
 import { placeBuildings, type Levels, type PlacedBuilding } from './placement'
 
 // Vite trả đường dẫn có mã băm nội dung (CN-21); khoá là đường dẫn nguồn.
@@ -145,22 +146,28 @@ function BuildingSet({ district, kind, shown, tokens, onPick }: SetProps) {
     if (moving) invalidate()
   })
 
-  return parts.list.map((p, i) => (
-    <instancedMesh
-      key={i}
-      ref={(m) => {
-        meshes.current[i] = m
-      }}
-      args={[p.geometry, p.material, capacity]}
-      frustumCulled={false}
-      castShadow
-      receiveShadow
-      onClick={(e) => {
-        const hit = e.instanceId === undefined ? undefined : instances[e.instanceId]
-        if (hit) onPick(e, hit.item.tile)
-      }}
-    />
-  ))
+  const group = useRef<Group>(null)
+  useCompiled(group)
+  return (
+    <group ref={group}>
+      {parts.list.map((p, i) => (
+        <instancedMesh
+          key={i}
+          ref={(m) => {
+            meshes.current[i] = m
+          }}
+          args={[p.geometry, p.material, capacity]}
+          frustumCulled={false}
+          castShadow
+          receiveShadow
+          onClick={(e) => {
+            const hit = e.instanceId === undefined ? undefined : instances[e.instanceId]
+            if (hit) onPick(e, hit.item.tile)
+          }}
+        />
+      ))}
+    </group>
+  )
 }
 
 /** Khối thay thế khi mẫu chưa tải xong hoặc tải lỗi (BR-12). */

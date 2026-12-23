@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Client, type Room } from '@colyseus/sdk'
+import type { Room } from '@colyseus/sdk'
 import {
   COMMAND_RESULT,
   JOIN_ERROR_CODES,
@@ -15,9 +15,10 @@ import {
   type GameSnapshot,
   type TradeSideCommand,
 } from '@benden/protocol'
+import { loadSdk } from '../load'
 import { getToken } from './auth'
+import { SERVER_URL } from './server'
 
-export const SERVER_URL: string = import.meta.env.VITE_SERVER_URL ?? `http://${location.hostname}:2567`
 /** Token nối lại của phòng đang chơi, kèm mã phòng: `{ roomId, token }`. */
 const TOKEN_KEY = 'benden.reconnectionToken'
 
@@ -67,6 +68,8 @@ class GameConnection {
   joinError: JoinError | null = null
   /** Ghế đã sang kết nối khác của cùng tài khoản (CN-12). */
   moved = false
+  /** Lệnh vừa gửi, chưa có trả lời: màn hình phản hồi ngay, kết quả vẫn chờ máy chủ (CN-17/AC-14). */
+  pending: Command['type'] | null = null
   private listeners = new Set<Listener>()
   private started = false
 
@@ -77,7 +80,9 @@ class GameConnection {
   }
 
   private async connect(target: GameTarget, name: string) {
-    const client = new Client(SERVER_URL)
+    const sdk = await loadSdk().catch(() => null)
+    if (!sdk) return this.set({ status: 'offline' })
+    const client = new sdk.Client(SERVER_URL)
     let room: Room | null = null
     const token = target.kind === 'join' ? savedToken(target.roomId) : null
     if (token) {
@@ -135,6 +140,7 @@ class GameConnection {
       stateVersion: this.snapshot.stateVersion,
     } as Command
     this.room.send(type, command)
+    this.set({ pending: type })
   }
 
   /** Mã phiên đấu giá đang chạy; rỗng là không có. */
@@ -147,7 +153,9 @@ class GameConnection {
     return () => this.listeners.delete(fn)
   }
 
-  private set(patch: Partial<Pick<GameConnection, 'snapshot' | 'status' | 'lastResult' | 'seat' | 'joinError' | 'moved'>>) {
+  private set(patch: Partial<Pick<GameConnection, 'snapshot' | 'status' | 'lastResult' | 'seat' | 'joinError' | 'moved' | 'pending'>>) {
+    // Có trả lời, ván đã đổi hay rớt mạng: hết chờ.
+    if (patch.lastResult || patch.status || (patch.snapshot && patch.snapshot.stateVersion !== this.snapshot?.stateVersion)) this.pending = null
     Object.assign(this, patch)
     this.listeners.forEach((fn) => fn())
   }
@@ -202,6 +210,7 @@ export function useGame(target: GameTarget, name: string) {
     lastResult: connection.lastResult,
     joinError: connection.joinError,
     moved: connection.moved,
+    pending: connection.pending,
     roomId: connection.room?.roomId ?? null,
     leave,
     pickCharacter,

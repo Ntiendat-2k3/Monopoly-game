@@ -13,7 +13,8 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 .
 ├── apps/
 │   ├── web/                       @benden/web: Vite, React 19, R3F 9, three r187
-│   │   ├── src/App.tsx            chọn màn, ghép màn trong ván, diễn lại lần tung và việc vừa xảy ra (`usePlayback`), khi nào camera phóng vào ô, đấu giá, bảng Xây nhà
+│   │   ├── src/App.tsx            chọn màn (đăng nhập, màn đầu, phòng); load.ts (gói nào tải lúc nào)
+│   │   ├── src/Game.tsx           mọi thứ trong phòng: ghép màn trong ván, diễn lại lần tung (`usePlayback`), khi nào camera phóng vào ô, đấu giá, bảng Xây nhà
 │   │   ├── src/BoardFrame.tsx     nạp gói 3D (`board/Scene.tsx`), thông báo ở chỗ bàn, dựng lại khi mất ngữ cảnh WebGL
 │   │   ├── src/perf.ts            số đo tải và khung hình; MeterPanel.tsx là bảng đo, hiện khi mở `?do=1`
 │   │   ├── src/board/             cảnh 3D: Scene.tsx (Canvas, gốc của gói 3D), Meter.tsx (đếm khung), pose.ts (chỗ đứng khi đi, hướng xúc xắc), layout.ts (toạ độ ô, nhãn, quân, màu khu, khe nhà), placement.ts (cấp lô → chỗ đứng công trình), Buildings.tsx (nhà, khách sạn vẽ gộp, hiệu ứng), Scenery.tsx (mô hình ô, bến cảng), fade.ts (làm mờ khi che quân), Fallback.tsx (khối thay khi tải lỗi), Board.tsx (ô, dải màu, viền chọn), Labels.tsx (nhãn ô HTML), LabelTracker.tsx (đặt nhãn theo góc nhìn), View.tsx (góc nhìn, vừa khung), Tokens.tsx (quân cờ, đi từng ô), Dice.tsx (xúc xắc), motion.ts (so hai trạng thái ra lần tung, đường đi, tiếng cần phát), Owners.tsx (vạch và huy hiệu chủ lô)
@@ -96,7 +97,8 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `apps/server/src/auth.ts`, `seats.ts`, `apps/web/src/net/auth.ts`, `apps/web/src/Home.tsx` | CN-11 | Đăng nhập Supabase, luật nhận ghế, màn đăng nhập và màn đầu |
 | `apps/server/src/state.ts` | CN-01 … CN-10 | State schema Colyseus (tách khỏi `GameRoom.ts` ở CN-10) |
 | `apps/server/src/save.ts`, `store.ts`, `schema.sql` | CN-10 | Bản lưu cả ván, kho PostgreSQL, bảng `games`, `commands` |
-| `apps/web/src/App.tsx`, `Hud.tsx`, `index.css` | CN-01, CN-02, CN-03, CN-04, CN-11, CN-25 | px trong `index.css` là px của bản mẫu (dọc 390 × 844, ngang 1440 × 900), cả khung phóng theo `--k` do `useScreen` đặt |
+| `apps/web/src/App.tsx`, `load.ts`, `index.html` | CN-11, CN-17 | Chọn màn và thứ tự tải các gói. `App.tsx`, `Home.tsx`, `net/auth.ts` nằm trong gói đầu: không import `Game.tsx`, SDK Colyseus hay three từ đây |
+| `apps/web/src/Game.tsx`, `Hud.tsx`, `index.css` | CN-01, CN-02, CN-03, CN-04, CN-11, CN-25 | px trong `index.css` là px của bản mẫu (dọc 390 × 844, ngang 1440 × 900), cả khung phóng theo `--k` do `useScreen` đặt |
 | `apps/web/src/voice.ts`, `text.ts`, `Trade.tsx` | CN-25, CN-09, CN-23 | Lời đùa chỉ ở `voice.ts`; nút, số tiền, lý do ghi thẳng ở `text.ts` (BR-CN25-01) |
 | `apps/server/src/env.ts`, `railway.json`, `vercel.json` | CN-21 | Kiểm biến bản thật, cấu hình triển khai |
 | `apps/web/src/BoardFrame.tsx`, `perf.ts`, `MeterPanel.tsx`, `board/Scene.tsx`, `board/Meter.tsx`, `apps/server/src/economy.ts` | CN-17 | File ngoài `board/` không import three, kể cả gián tiếp, để màn đầu nhẹ |
@@ -156,12 +158,12 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 Sửa một thứ ở đây thì nhiều module bị ảnh hưởng: việc chạm mục này ít nhất là làn Vừa.
 | Thứ dùng chung | File | Vì sao chung |
 | --- | --- | --- |
-| `Command`, `CommandResult`, `GameSnapshot`, `PROTOCOL_VERSION`, `ROOM_NAME` | `packages/protocol/src/index.ts` | contract: server, `useGame.ts`, `App.tsx`, `Tokens.tsx` |
+| `Command`, `CommandResult`, `GameSnapshot`, `PROTOCOL_VERSION`, `ROOM_NAME` | `packages/protocol/src/index.ts` | contract: server, `useGame.ts`, `Game.tsx`, `Tokens.tsx` |
 | State schema `PlayerState`, `AuctionState`, `AuctionResultState`, `RentState`, `BankState`, `SignalState`, `CardState`, `FeeState`, `GameState` | `apps/server/src/state.ts` | contract: web đọc qua đồng bộ Colyseus |
 | `BOARD` (kèm giá, thuê, thuê theo cấp), hằng số công trình, `BUILD_COST`, luật lượt, đấu giá, thuê, xây | `packages/rules/src/board.ts`, `turn.ts`, `auction.ts`, `rent.ts`, `build.ts` | server (`takeRoll`, `START_CREDITS`), `App.tsx`, `Board.tsx`, `layout.ts` |
 | `tilePlacement` | `apps/web/src/board/layout.ts` | `Board.tsx`, `Tokens.tsx`, `Owners.tsx` |
 | Quy ước mô hình (đế, gốc, trục, 3 vật liệu) | `art/`, `apps/web/src/assets/models/` | contract: `art/source/modelkit.py` xuất, `Buildings.tsx` và `Scenery.tsx` nạp, `placement.ts` thu theo hệ số |
-| `data-testid` | `apps/web/src/App.tsx` | contract: e2e đọc |
+| `data-testid` | `apps/web/src/Game.tsx`, `Hud.tsx`, `Home.tsx`, `Lobby.tsx` | contract: e2e đọc |
 | `SaveData`, bảng `games`, `commands` | `apps/server/src/save.ts`, `schema.sql` | contract: ván đã lưu; đổi cấu trúc thì tăng `SAVE_VERSION`; bản cũ đọc được hay không do `readableSave` (hiện nhận 3 đến 8) |
 
 Lập bằng graphify 0.9.130 (God Nodes trong code: `GameRoom`) cộng Grep nơi import.
@@ -224,7 +226,7 @@ Trình duyệt (apps/web)                      Máy chủ (apps/server)
 | Mạng | colyseus, @colyseus/sdk, @colyseus/schema | 0.18 / 0.18 / 5.0 |
 | Kiểm thử | Vitest, @playwright/test | 5.1 / 1.66 |
 | Lưu ván | PostgreSQL (Docker), pg | 17 / 8.23 |
-| Đăng nhập | @supabase/supabase-js (web), jose (server) | 2.121 / 6.3 |
+| Đăng nhập | @supabase/auth-js (web), jose (server) | 2.121 / 6.3 |
 | Dự kiến | gltf-transform | chưa tích hợp |
 
 ### Giao thức (`packages/protocol`)
@@ -363,6 +365,7 @@ Lần đầu mở `claude` trong thư mục cần duyệt các MCP trong `.mcp.j
 | Máy chủ sập khi PostgreSQL khởi động lại | Pool `pg` phát `error` cho kết nối rảnh; `PgStore` đã nghe sự kiện này. Thêm pool mới thì nhớ `pool.on('error', …)` |
 | "Ghế của bạn đang được dùng ở nơi khác" | Tài khoản vừa vào ván từ tab hay máy khác. Bấm "Chơi ở đây" để lấy lại; hai trang không tự giành nhau |
 | e2e chạy song song lẫn ván | Các test dùng chung tài khoản thử `dev:Kinh`, `dev:Muc`; giữ `workers: 1` |
+| E2E chạy hai nhóm cùng lúc thì nhóm sau báo `Process from config.webServer was not able to start` | Bật sẵn `pnpm dev:server` và `pnpm dev:web`, hai nhóm sẽ dùng chung |
 | `Found another Vite dev process` | Vite 8 không cho hai dev server cùng dự án; muốn trỏ web tới server khác thì `vite build --outDir <thư mục khác>` với `VITE_SERVER_URL` rồi `vite preview` |
 
 ### Quy ước code

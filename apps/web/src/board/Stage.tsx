@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useThree } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
-import { AdditiveBlending, Matrix4, PMREMGenerator, type InstancedMesh } from 'three'
+import { AdditiveBlending, Matrix4, PMREMGenerator, type InstancedMesh, type WebGLRenderTarget } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { glowTexture, paint, type Quality } from './look'
 
@@ -26,25 +26,33 @@ function Copies({ spots, y, children }: { spots: readonly (readonly [number, num
   )
 }
 
-/** Ánh sáng phản chiếu nhẹ trên mọi vật; dựng lại khi ngữ cảnh WebGL được trả lại. */
-function Reflections() {
+/**
+ * Ánh sáng phản chiếu nhẹ trên mọi vật; dựng lại khi ngữ cảnh WebGL được trả lại. Việc này nặng nên làm ở một nhịp
+ * riêng, xong thì gọi `onReady` để phần biên dịch ngầm biết mà bắt đầu.
+ */
+function Reflections({ onReady }: { onReady: () => void }) {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   const invalidate = useThree((s) => s.invalidate)
   useEffect(() => {
-    const maker = new PMREMGenerator(gl)
-    const room = new RoomEnvironment()
-    const target = maker.fromScene(room, 0.04)
-    scene.environment = target.texture
-    scene.environmentIntensity = 0.16
-    invalidate()
-    return () => {
-      scene.environment = null
-      target.dispose()
+    let target: WebGLRenderTarget | null = null
+    const timer = setTimeout(() => {
+      const maker = new PMREMGenerator(gl)
+      const room = new RoomEnvironment()
+      target = maker.fromScene(room, 0.04)
       room.dispose()
       maker.dispose()
+      scene.environment = target.texture
+      scene.environmentIntensity = 0.16
+      invalidate()
+      onReady()
+    })
+    return () => {
+      clearTimeout(timer)
+      scene.environment = null
+      target?.dispose()
     }
-  }, [gl, scene, invalidate])
+  }, [gl, scene, invalidate, onReady])
   return null
 }
 
@@ -139,11 +147,11 @@ function Lamps({ quality }: { quality: Quality }) {
 }
 
 /** Cảnh nền của bàn: ánh trăng, biển, cầu gỗ, đèn bến (CN-25). Không đổi theo ván. */
-export function Stage({ quality }: { quality: Quality }) {
+export function Stage({ quality, onLit }: { quality: Quality; onLit: () => void }) {
   return (
     <>
       {/* Mức nhẹ nhất bỏ phản chiếu, bù bằng ánh sáng đều. */}
-      {quality > 0 ? <Reflections /> : <ambientLight color="#C9D2FF" intensity={0.35} />}
+      {quality > 0 ? <Reflections onReady={onLit} /> : <ambientLight color="#C9D2FF" intensity={0.35} />}
       <hemisphereLight args={['#A9C4FF', '#2A2F66', 0.62]} />
       <directionalLight
         position={[-3, 11, 7]}

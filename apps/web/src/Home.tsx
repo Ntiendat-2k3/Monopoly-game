@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { MY_GAMES_PATH, type JoinError, type MyGamesResponse } from '@benden/protocol'
 import { AUTH_DEV, getToken, saveDisplayName, sendEmailLink, signInWithGoogle, signOut, urlName, type SessionUser } from './net/auth'
-import { SERVER_URL } from './net/useGame'
+import { SERVER_URL } from './net/server'
 import { METER_ON } from './perf'
 import { Figure, Portrait } from './Portrait'
 import nightTall from './assets/nen-doc.webp?url'
@@ -32,14 +32,35 @@ export async function logout(leave?: () => Promise<void>) {
   location.assign(AUTH_DEV ? '/' : pageUrl({}))
 }
 
+function Night() {
+  return (
+    <picture>
+      <source media="(orientation: portrait)" srcSet={nightTall} />
+      <img className="night" src={nightWide} alt="" />
+    </picture>
+  )
+}
+
+/** Màn chờ: giống hệt phần có sẵn trong index.html, để lúc React nhận trang không chớp. */
+export function Splash() {
+  return (
+    <div className="gate trio splash">
+      <Night />
+      <div className="gate-main">
+        <header>
+          <h1 className="logo">Cháy Túi</h1>
+          <p className="slogan">Bạn bè là nhất thời, tiền thuê là mãi mãi.</p>
+        </header>
+      </div>
+    </div>
+  )
+}
+
 /** Khung chung của màn đăng nhập, màn đầu, màn báo lỗi: bến cảng đêm, tên game, nhân vật, thẻ kem. */
 export function Gate({ testId, cast, corner, children }: { testId: string; cast: 'trio' | 'duo'; corner?: ReactNode; children: ReactNode }) {
   return (
     <div className={`gate ${cast}`} data-testid={testId}>
-      <picture>
-        <source media="(orientation: portrait)" srcSet={nightTall} />
-        <img className="night" src={nightWide} alt="" />
-      </picture>
+      <Night />
       <div className="gate-main">
         <header>
           <h1 className="logo">Cháy Túi</h1>
