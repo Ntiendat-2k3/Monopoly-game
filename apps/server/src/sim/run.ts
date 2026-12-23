@@ -8,7 +8,8 @@ const USAGE = `Cách dùng: pnpm mo-phong [--nguoi 2|3|4] [--van 2000] [--hat 1]
                  [--luong-tu <vòng>=<CR>]… [--thue-tu <vòng>=<hệ số>]…
 Ví dụ: pnpm mo-phong --nguoi 4 --sua thuong-tang.thue=1.2 --sua thuong-tang.xay=0.8
        pnpm mo-phong --nguoi 4 --tien-dau 1500,1520,1540,1560
-       pnpm mo-phong --nguoi 4 --luong-tu 20=100 --thue-tu 20=1.5 --thue-tu 30=2`
+       pnpm mo-phong --nguoi 4 --luong-tu 20=100 --thue-tu 20=1.5 --thue-tu 30=2
+Có --thue-tu thì bỏ luật thuê gấp đôi từ vòng 30; --thue-tu 1=1 là thuê không đổi suốt ván.`
 
 function whole(name: string, text: string, min: number, max: number): number {
   const v = Number(text)

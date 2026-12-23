@@ -5,7 +5,7 @@ import { ArraySchema, MapSchema } from '@colyseus/schema'
 import { newPlayer, resetToLobby } from './lobby'
 import { newGameState, type PlayerState, type AfterDebt, type GameState } from './state'
 import { trackEconomy, type EconomyLog } from './economy'
-import { applySnapshot, encodeSave, type SaveData } from './save'
+import { applySnapshot, encodeSave, savedRound, type SaveData } from './save'
 import { addLog } from './log'
 import { MemoryStore, type GameStore } from './store'
 import {
@@ -56,7 +56,9 @@ import {
   resolveAuction,
   resolveOrder,
   takeRoll,
+  rentFactor,
   startCredits,
+  startsNewRound,
   turnOrder,
   type Bids,
   type Dice,
@@ -366,6 +368,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private restoreFrom(save: SaveData, fresh: boolean) {
     const connected = new Map([...this.state.players.entries()].map(([id, p]) => [id, p.connected]))
     applySnapshot(this.state, save.state, save.seatOrder)
+    this.state.round = savedRound(save)
     this.state.players.forEach((p, id) => (p.connected = fresh ? false : (connected.get(id) ?? false)))
     this.deck = { pile: [...save.deck.pile], used: [...save.deck.used] }
     this.bids = new Map(Object.entries(save.bids))
@@ -644,6 +647,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     // Tiền đầu ván, không phải một khoản thu chi, nên không có dòng nhật ký.
     order.forEach((id, i) => (this.state.players.get(id)!.credits = startCredits(i)))
     this.state.turn = outcome.first
+    this.state.round = 1
     this.state.turnStep = 'roll' satisfies TurnStep
     this.state.phase = 'playing' satisfies GamePhase
     this.deck = newDeck(Math.random)
@@ -842,10 +846,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const order = [...this.state.order]
     const remaining = order.filter((id) => id !== playerId)
     const winner = winnerOf(remaining)
-    if (this.state.turn === playerId) {
-      this.state.turn = order[(order.indexOf(playerId) + 1) % order.length] ?? ''
-      this.state.turnStep = 'roll' satisfies TurnStep
-    }
+    if (this.state.turn === playerId) this.passTurn(order, !winner)
     this.state.order.clear()
     this.state.order.push(...remaining)
     if (winner) {
@@ -1043,7 +1044,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   /** Máy chủ tự thu thuê: trừ người đứng, cộng chủ; thiếu thì vào bảng trả nợ (BR-CN04-05, BR-CN08-05). Lô thế chấp không thu. */
   private collectRent(payerId: string, tile: number): boolean {
     const h = this.holdings()
-    const due = rentOf(tile, h.owners, h.levels, h.mortgaged)
+    const due = rentOf(tile, h.owners, h.levels, h.mortgaged, this.state.round)
     if (!due || !this.state.players.get(payerId)) return true
     const last = this.state.lastRent
     last.tile = tile
@@ -1054,6 +1055,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     last.doubled = due.doubled
     last.ferries = due.ferries
     last.level = due.level
+    last.late = rentFactor(this.state.round) > 1
     return this.charge(payerId, due.owner, due.rent, 'rent', 'finish')
   }
 
@@ -1071,11 +1073,18 @@ export class GameRoom extends Room<{ state: GameState }> {
     const player = this.state.players.get(this.seatOf(client))
     if (player) player.doubles = 0
     const order = [...this.state.order]
-    const i = order.indexOf(this.state.turn)
-    this.state.turn = order[(i + 1) % order.length] ?? ''
-    this.state.turnStep = 'roll' satisfies TurnStep
+    this.passTurn(order)
     this.state.stateVersion++
     return { ok: true }
+  }
+
+  /** Chuyển lượt sang người kế trong `order` (thứ tự trước khi loại ai); quay về đầu thì sang vòng mới (CN-24). */
+  private passTurn(order: readonly string[], countRound = true) {
+    const from = this.state.turn
+    const to = order[(order.indexOf(from) + 1) % order.length] ?? ''
+    if (countRound && startsNewRound(order, from, to)) this.state.round++
+    this.state.turn = to
+    this.state.turnStep = 'roll' satisfies TurnStep
   }
 
   // ---------- Xây nhà và khách sạn (CN-05) ----------

@@ -1,6 +1,6 @@
 import { BOARD, BUILD_COST, HOTEL_LEVEL, lotsIn, priceOf } from './board'
 import { levelOf, type Levels } from './build'
-import { FERRY_RENT, rentOf, type Owners } from './rent'
+import { FERRY_RENT, rentFactor, rentOf, type Owners } from './rent'
 
 /** Việc tiền gần nhất người xem có thể gặp ở ô: mua, xây thêm một cấp, hay trả thuê. `after` âm là thiếu CR. */
 export type TileDeal = { kind: 'buy' | 'build' | 'rent'; amount: number; after: number }
@@ -26,17 +26,20 @@ export function tileInfo(input: {
   owners: Owners
   levels: Levels
   mortgaged: Readonly<Record<string, boolean>>
+  /** Vòng đang chơi; từ vòng 30 thuê gấp đôi (CN-24) */
+  round?: number
 }): TileInfo | null {
-  const { tile: id, me, credits, owners, levels } = input
+  const { tile: id, me, credits, owners, levels, round = 1 } = input
+  const factor = rentFactor(round)
   const tile = BOARD[id]
   const price = priceOf(id)
   if (!tile || price === null) return null
   const owner = owners[String(id)] ?? ''
   const level = levelOf(levels, id)
   const mortgaged = !!input.mortgaged[String(id)]
-  const base = tile.kind === 'lot' ? tile.rent : FERRY_RENT[1]
-  const rent = owner ? (rentOf(id, owners, levels, input.mortgaged)?.rent ?? 0) : base
-  const nextRent = tile.kind === 'lot' && level < HOTEL_LEVEL && !mortgaged ? (tile.houseRent[level] ?? null) : null
+  const base = (tile.kind === 'lot' ? tile.rent : FERRY_RENT[1]) * factor
+  const rent = owner ? (rentOf(id, owners, levels, input.mortgaged, round)?.rent ?? 0) : base
+  const nextRent = tile.kind === 'lot' && level < HOTEL_LEVEL && !mortgaged ? tile.houseRent[level]! * factor : null
 
   const deal = (kind: TileDeal['kind'], amount: number): TileDeal => ({ kind, amount, after: credits - amount })
   let next: TileDeal | null = null

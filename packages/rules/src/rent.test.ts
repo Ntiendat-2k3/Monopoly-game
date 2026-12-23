@@ -20,4 +20,12 @@ describe('tiền thuê', () => {
     expect(rentOf(4, { '4': 'Muc' }, { '4': 2 })?.rent).toBe(90)
     expect(rentOf(23, { '23': 'Muc' }, { '23': 5 })?.rent).toBe(1150)
   })
+
+  it('CN-24/AC-01: từ vòng 30 thuê lô và phà gấp đôi, ô thế chấp vẫn không thu', () => {
+    const owners = { '1': 'Muc', '2': 'Muc', '4': 'Muc', '6': 'Muc', '23': 'Muc' }
+    const rents = (round: number) => [23, 6, 1].map((tile) => rentOf(tile, owners, { '23': 1 }, {}, round)?.rent)
+    expect(rents(29)).toEqual([110, 50, 4])
+    expect(rents(30)).toEqual([220, 100, 8])
+    expect(rentOf(23, owners, {}, { '23': true }, 30)).toBeNull()
+  })
 })
