@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { Measuring } from '../MeterPanel'
 import { frameStats } from '../perf'
+import { level } from './warm'
 
 const MINUTE = 60_000
 
@@ -74,6 +75,7 @@ export function Meter({ measuring }: { measuring: Measuring }) {
       geometries: gl.info.memory.geometries,
       textures: gl.info.memory.textures,
       dpr: viewport.dpr,
+      quality: level.now,
     })
   })
   const invalidate = useThree((s) => s.invalidate)

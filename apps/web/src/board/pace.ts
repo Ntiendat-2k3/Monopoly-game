@@ -3,6 +3,8 @@ const WINDOW = 24
 /** Máy rất chậm thì không bắt chờ đủ khung: đã chuyển động chừng này là xét. */
 const ENOUGH_MS = 2000
 const FEW = 5
+/** Chậm hơn 40 khung mỗi giây: màn hình 60 Hz mà hụt nhịp thì kẹt ở đúng 33,3 ms. */
+const HEAVY_MS = 25
 /** Chậm hơn 30 khung mỗi giây. */
 const SLOW_MS = 34
 /** Chậm hơn 15 khung mỗi giây. */
@@ -12,7 +14,7 @@ const REST_MS = 400
 /** Hở tới mức này là tab bị ẩn hay máy ngủ. */
 const AWAY_MS = 3000
 
-export type Pace = 'ok' | 'slow' | 'crawl'
+export type Pace = 'ok' | 'heavy' | 'slow' | 'crawl'
 
 /**
  * Nhịp vẽ của bàn: đưa vào khoảng hở trước mỗi khung, khung trước có vật đang chuyển động (`moving`) hay không; đủ số liệu thì
@@ -35,6 +37,6 @@ export function createPace() {
     if (times.length < WINDOW && (total < ENOUGH_MS || times.length < FEW)) return 'ok'
     const middle = times.sort((a, b) => a - b)[times.length >> 1]!
     reset()
-    return middle > CRAWL_MS ? 'crawl' : middle > SLOW_MS ? 'slow' : 'ok'
+    return middle > CRAWL_MS ? 'crawl' : middle > SLOW_MS ? 'slow' : middle > HEAVY_MS ? 'heavy' : 'ok'
   }
 }

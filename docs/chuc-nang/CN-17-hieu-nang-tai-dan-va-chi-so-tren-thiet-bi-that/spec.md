@@ -40,7 +40,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-15 | Trạng thái | Đang trong ván | Viền chọn ô, dấu chủ đất, nhà đầu tiên hiện ra; máy chậm phải hạ mức hình | Không biên dịch chương trình vẽ nào trong lúc vẽ quá 20 ms; mức đã hạ được nhớ 7 ngày trên máy đó | YC-56 | Không (Demo) | Pass (23-12-2026) |
 | AC-16 | Chính | Vào phòng khi máy chủ chưa trả lời và bàn 3D chưa tải xong | Nhìn màn hình | Chỉ có một vòng xoay, không có dòng chữ chồng nhau; chữ chỉ dành cho trình đọc màn hình | YC-59 | E2E | Pass (23-12-2026) |
 | AC-17 | Chính | Bàn đủ nhà ở cả 15 lô | Vẽ một khung; rồi để yên | Mỗi nhà, mỗi mô hình ô là một lệnh vẽ (cả bàn dưới 80 khi không có bóng); để yên thì không vẽ khung nào | YC-60, YC-34 | E2E | Pass (23-12-2026) |
-| AC-18 | Trạng thái | Bàn đang có vật chuyển động | Máy vẽ dưới 30 khung mỗi giây, kể cả rất chậm (mỗi khung nửa giây) | Hạ mức hình; bàn nghỉ, tab bị ẩn hay vài khung khựng lẻ thì không hạ | YC-60 | Unit | Pass (23-12-2026) |
+| AC-18 | Trạng thái | Bàn đang có vật chuyển động | Máy vẽ dưới 40 khung mỗi giây, kể cả rất chậm (mỗi khung nửa giây) | Hạ mức hình, từ mức 1 trở xuống chỉ hạ khi dưới 30; bàn nghỉ, tab bị ẩn hay vài khung khựng lẻ thì không hạ | YC-60 | Unit | Pass (23-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN17-01**: Một lượt tính xong khi quyền đi chuyển sang người khác hoặc ván kết thúc. Một vòng tính xong khi quyền đi quay lại người đứng trước hay chính người vừa đi trong thứ tự lượt. Vòng đầu là 1. (quyết định của Claude)
@@ -78,7 +78,7 @@ Không có quyết định thiết kế để mở.
 - `apps/web/src/net/auth.ts` dùng `@supabase/auth-js`, giữ khoá lưu phiên của `supabase-js`.
 - `board/parts.ts` (mới, DY-12): gộp ba phần của một mẫu GLB thành một hình, một vật liệu chung (`SOLID`, bản đục lưới `FADED`), phần tự sáng nằm ở thuộc tính đỉnh `aGlow`.
 - `board/rest.ts` (mới, DY-12): `moved()` báo có vật đang chuyển động; `ShadowCache` giữ bóng khi chỉ camera chuyển động; `useSettled` đặt nhãn khi camera đã dừng.
-- `board/pace.ts` (mới, DY-12), thuần: xét nhịp vẽ để hạ mức hình. Mức 1,5 là bước đệm: bớt điểm ảnh, vẫn còn quầng sáng.
+- `board/pace.ts` (mới, DY-12), thuần: xét nhịp vẽ để hạ mức hình. Mức 1,5 là bước đệm: bớt điểm ảnh, vẫn còn quầng sáng. Dưới mức 2 thì viền làm mịn bằng FXAA thay cho khử răng cưa 4 mẫu.
 - `board/Effects.tsx`: cảnh, quầng sáng và chỉnh màu gộp ít lượt vẽ hơn chuỗi của three; đèn cột là vệt sáng vẽ sẵn thay cho 8 đèn điểm.
 - `useSame.ts` (mới, DY-12): giữ đối tượng cũ khi trạng thái mới có cùng nội dung, để `Board` khỏi dựng lại.
 - `board/warm.ts` (mới): biên dịch vật liệu trước khi hiện; `board/Spares.tsx` (mới): bản ẩn của những thứ giữa ván mới hiện; `TileText.tsx` vẽ sẵn cả hai tấm chữ.
@@ -129,6 +129,10 @@ Phạm vi ảnh hưởng
 | Vẽ gộp nền ô | `Board.tsx`, bấm chọn ô (CN-15) | Vừa | Thử bấm ô; so ảnh trước và sau |
 
 ## 9. Lịch sử thay đổi
+- 23-12-2026: sửa AC-18 theo số đo chủ dự án gửi từ bản thật:
+  - Điện thoại Android (384 × 742): 60,1 FPS, p95 18,2 ms, không mất ngữ cảnh. Phần 10 giây của AC-07 đạt; còn chờ Đo 30 phút.
+  - PC (1920 × 953): 29,1 FPS, p95 50,0 ms, không được hạ mức vì màn hình 60 Hz hụt nhịp cho đúng 33,3 ms, dưới ngưỡng 34 ms. Hạ mức cũng không giúp: phần nặng là khử răng cưa 4 mẫu trên ảnh trung gian (một khung 33,3 → 14,4 ms khi bỏ). Sau khi sửa, đo ở cùng cỡ màn hình trên Intel HD 530: 30 → 74–76 FPS.
+  - Bảng đo đếm công trình theo ô (15, trước ghi 45) và ghi thêm mức hình.
 - 23-12-2026 (DY-12): thêm AC-17, AC-18. Đo trên GPU Intel HD 530, khung 390 × 844 ở độ nét gấp đôi, bàn đủ 15 nhà, trước → sau:
   - Một khung lúc xoay bàn, tính cả chờ GPU: mức 2 là 47 → 21 ms, mức 1 là 22 → 10 ms; CPU chậm 4 lần ở mức 1 là 36 → 17 ms. Lệnh vẽ mỗi khung 197 → 69 (tính cả bóng).
   - Trong ván, CPU chậm 4 lần, khoá mức 2: JavaScript mỗi khung khoảng 50 → 27–35 ms. Tổng nhịp dài trong 20 giây (tự hạ mức): 2,5–3,5 → 0,9–1,7 giây, 3 lượt trước và 4 lượt sau. Nhịp dài nhất vẫn khoảng 0,4–0,5 giây, chưa giảm.

@@ -90,7 +90,7 @@ test('CN-17/AC-04: ?do=1 đo khung hình 10 giây và chép được số đo', 
     /^Lệnh vẽ: [1-9]\d* · tam giác: [1-9]\d*$/m,
     /^Bộ nhớ: /m,
     /^Mất ngữ cảnh WebGL: 0 lần$/m,
-    /^Công trình trên bàn: 45$/m,
+    /^Công trình trên bàn: 15$/m,
   ])
     expect(text).toMatch(line)
 

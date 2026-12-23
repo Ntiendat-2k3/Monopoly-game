@@ -1,6 +1,6 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 
-/** Mức hình: 2 đủ bóng và quầng sáng; 1,5 vẽ ít điểm ảnh hơn; 1 bỏ quầng sáng toàn màn; 0 bỏ cả bóng (máy vẽ bằng CPU). */
+/** Mức hình: 2 đủ bóng và quầng sáng; 1,5 vẽ ít điểm ảnh hơn, viền làm mịn bằng FXAA; 1 bỏ quầng sáng toàn màn; 0 bỏ cả bóng (máy vẽ bằng CPU). */
 export type Quality = 0 | 1 | 1.5 | 2
 export const LOWER: Record<Quality, Quality> = { 2: 1.5, 1.5: 1, 1: 0, 0: 0 }
 

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { HalfFloatType, RawShaderMaterial, UniformsUtils, Vector2, WebGLRenderTarget, type Camera, type Scene, type WebGLRenderer } from 'three'
+import { HalfFloatType, Mesh, PlaneGeometry, ShaderMaterial, RawShaderMaterial, UniformsUtils, Vector2, WebGLRenderTarget, type Camera, type Scene, type WebGLRenderer } from 'three'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js'
 import { OutputShader } from 'three/examples/jsm/shaders/OutputShader.js'
-import { createPace } from './pace'
+import { createPace, type Pace } from './pace'
 import { lastMove } from './rest'
 
 const X = new Vector2(1, 0)
@@ -18,6 +19,16 @@ class Pipeline {
   private scene = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 })
   private blur = new UnrealBloomPass(new Vector2(1, 1), 0.3, 0.5, 1.25)
   private quad = new FullScreenQuad()
+  /** Ảnh đã chỉnh màu, chờ làm mịn viền; chỉ cấp bộ nhớ khi dùng. */
+  private flat = new WebGLRenderTarget(1, 1, { depthBuffer: false })
+  private smooth = new ShaderMaterial({
+    name: 'BenDenFXAA',
+    uniforms: UniformsUtils.clone(FXAAShader.uniforms),
+    vertexShader: FXAAShader.vertexShader,
+    fragmentShader: FXAAShader.fragmentShader,
+    depthTest: false,
+    depthWrite: false,
+  })
   private output = new RawShaderMaterial({
     name: 'BenDenOutput',
     uniforms: { ...UniformsUtils.clone(OutputShader.uniforms), tBloom: { value: null }, bloom: { value: 1 } },
@@ -30,6 +41,13 @@ class Pipeline {
     depthWrite: false,
   })
 
+  /** Biên dịch ngầm lượt làm mịn viền, để lúc hạ mức hình không khựng. */
+  warm(gl: WebGLRenderer, camera: Camera) {
+    const plane = new PlaneGeometry()
+    void gl.compileAsync(new Mesh(plane, this.smooth), camera).finally(() => plane.dispose())
+  }
+
+  /** `samples` 0: bỏ khử răng cưa nhiều mẫu (phần nặng nhất ở màn hình lớn), làm mịn viền bằng FXAA. */
   setSize(width: number, height: number, samples: number) {
     if (this.scene.samples !== samples) {
       this.scene.samples = samples
@@ -37,6 +55,8 @@ class Pipeline {
     }
     this.scene.setSize(width, height)
     this.blur.setSize(width, height)
+    this.flat.setSize(samples ? 1 : width, samples ? 1 : height)
+    this.smooth.uniforms.resolution!.value.set(1 / width, 1 / height)
   }
 
   private pass(gl: WebGLRenderer, material: FullScreenQuad['material'], target: WebGLRenderTarget | null) {
@@ -72,7 +92,12 @@ class Pipeline {
     u.tBloom!.value = b.renderTargetsHorizontal[0]!.texture
     u.bloom!.value = bloom ? 1 : 0
     u.toneMappingExposure!.value = gl.toneMappingExposure
-    this.pass(gl, this.output, null)
+    if (this.scene.samples) this.pass(gl, this.output, null)
+    else {
+      this.pass(gl, this.output, this.flat)
+      this.smooth.uniforms.tDiffuse!.value = this.flat.texture
+      this.pass(gl, this.smooth, null)
+    }
     gl.autoClear = auto
   }
 
@@ -80,19 +105,22 @@ class Pipeline {
     this.scene.dispose()
     this.blur.dispose()
     this.output.dispose()
+    this.flat.dispose()
+    this.smooth.dispose()
     this.quad.dispose()
   }
 }
 
-/** Vẽ qua ảnh trung gian, kèm quầng sáng quanh đèn và cửa sổ khi `bloom`. Ưu tiên 1: thay lượt vẽ của R3F. */
-export function Bloom({ bloom }: { bloom: boolean }) {
+/** Vẽ qua ảnh trung gian, kèm quầng sáng quanh đèn và cửa sổ khi `bloom`, khử răng cưa nhiều mẫu khi `fine`. Ưu tiên 1: thay lượt vẽ của R3F. */
+export function Bloom({ bloom, fine }: { bloom: boolean; fine: boolean }) {
   const { gl, scene, camera, size, viewport } = useThree()
   const pipeline = useMemo(() => new Pipeline(), [])
   const dpr = viewport.dpr
   useEffect(() => {
     // Màn hình nét gấp đôi thì răng cưa đã nhỏ, hai mẫu là đủ.
-    pipeline.setSize(Math.round(size.width * dpr), Math.round(size.height * dpr), dpr >= 1.75 ? 2 : 4)
-  }, [pipeline, size, dpr])
+    pipeline.setSize(Math.round(size.width * dpr), Math.round(size.height * dpr), !fine ? 0 : dpr >= 1.75 ? 2 : 4)
+  }, [pipeline, size, dpr, fine])
+  useEffect(() => pipeline.warm(gl, camera), [pipeline, gl, camera])
   useEffect(() => () => pipeline.dispose(), [pipeline])
   // Nhiều lượt vẽ một khung: cộng dồn cho bảng đo, không để mỗi lượt xoá số của lượt trước.
   useEffect(() => {
@@ -108,8 +136,8 @@ export function Bloom({ bloom }: { bloom: boolean }) {
   return null
 }
 
-/** Bàn đang chuyển động mà vẽ chậm hơn 30 khung mỗi giây thì hạ mức hình (CN-17/AC-18). */
-export function Watchdog({ onSlow }: { onSlow: (pace: 'slow' | 'crawl') => void }) {
+/** Bàn đang chuyển động mà vẽ chậm thì hạ mức hình (CN-17/AC-18). */
+export function Watchdog({ onSlow }: { onSlow: (pace: Exclude<Pace, 'ok'>) => void }) {
   const run = useRef({ last: 0, moving: false, pace: createPace() })
   useFrame(() => {
     const r = run.current
