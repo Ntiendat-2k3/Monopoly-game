@@ -25,6 +25,9 @@ Xong chức năng này, chủ dự án có số liệu để quyết định gi�
 | AC-08 | Chính | 4 người, hạt `7` | Thử tiền đầu ván 1500, 1520, 1540, 1560 theo thứ tự đi; rồi thử đúng mức của luật (1500, 1560, 1620, 1680) | Vòng 1 lưu hành 6120 CR; mức của luật cho ván giống hệt khi không thử | YC-49 | Unit | Pass (23-12-2026) |
 | AC-09 | Chính | 4 người, hạt `7` | Thử lương lần đầu của người đi đầu là 100 | Lần đầu người đó tới hoặc qua ô 00 nhận 100 thay vì 200, người khác không đổi; để 200 cho cả bốn thì ván giống hệt khi không thử | YC-49 | Unit | Pass (23-12-2026) |
 | AC-10 | Ngoại lệ | 4 người, tham số `--tien-dau 1500,1520` hoặc `--luong-dau a,b,c,d` | Chạy lệnh | Báo tham số nào sai, cần mấy số; không chạy | YC-49 | Không (Demo) | Pass (23-12-2026) |
+| AC-11 | Chính | 4 người, hạt `7` | Thử lương 100 từ vòng 4 | Trước vòng 4 ván giống hệt; lần lương đầu tiên từ vòng 4 là 100 thay vì 200, người khác không đổi | YC-49 | Unit | Pass (23-12-2026) |
+| AC-12 | Chính | 4 người, hạt `7` | Thử tiền thuê gấp đôi từ vòng 4 | Trước vòng 4 ván giống hệt; khoản thuê đầu tiên từ vòng 4 gấp đôi: người đứng trả thêm đúng bằng số chủ nhận thêm, ngân hàng không đổi | YC-49 | Unit | Pass (23-12-2026) |
+| AC-13 | Ngoại lệ | Tham số `--luong-tu 20` hoặc `--thue-tu x=2` | Chạy lệnh | Báo tham số nào sai và dạng đúng; không chạy | YC-49 | Không (Demo) | Pass (23-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN22-01**: Mô phỏng gọi các hàm luật của `packages/rules`, không chép lại công thức. ([Suy luận]: chép lại thì sửa luật xong số liệu sai)
@@ -43,3 +46,4 @@ Xong chức năng này, chủ dự án có số liệu để quyết định gi�
 - 23-12-2026: Cách định giá giao dịch chuyển sang `suggestTrades` của CN-23, game và mô phỏng dùng chung; kết quả mô phỏng không đổi.
 - 23-12-2026: Thêm AC-08 → 10: thử tiền đầu ván và lương lần đầu theo thứ tự đi (đề xuất 4 của báo cáo). Pass cả ba. Không sửa luật.
 - 23-12-2026 · DY-07: sửa AC-08 (mức của luật giờ là 1500 / 1560 / 1620 / 1680).
+- 23-12-2026: Thêm AC-11 → 13: thử lương và tiền thuê đổi từ một vòng (rút ngắn ván dài). Pass cả ba. Không sửa luật.
