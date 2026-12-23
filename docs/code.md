@@ -48,6 +48,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 │   ├── rules/                     @benden/rules: luật thuần TS (BOARD, giá, lượt, đấu giá), Vitest
 │   └── protocol/                  @benden/protocol: Command, CommandResult, GameSnapshot, PROTOCOL_VERSION
 ├── art/
+│   ├── source/font/               Fredoka.ttf gốc, giấy phép, build.py thêm chữ tiếng Việt và xuất `apps/web/src/assets/fonts/fredoka-vi.woff2`
 │   ├── source/modelkit.py         bộ dựng khối, vật liệu, xuất GLB dùng chung cho các script mô hình
 │   ├── source/{buildings,scenery}/  build.py và file .blend nó sinh ra; GLB ở export/ cùng tên
 │   ├── source/cypherpunk/         Cypherpunk.blend, ảnh render, README mô hình (không ghi đè)
