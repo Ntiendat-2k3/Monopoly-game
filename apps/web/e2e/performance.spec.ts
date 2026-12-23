@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-import { chooseOrder, createRoom, openTwoPlayers } from './helpers'
+import { expect, type Page } from '@playwright/test'
+import { chooseOrder, createRoom, openTwoPlayers, test } from './helpers'
 
 const notice = (page: Page) => page.getByTestId('board-notice')
 
@@ -97,4 +97,50 @@ test('CN-17/AC-04: ?do=1 đo khung hình 10 giây và chép được số đo', 
   await page.getByTestId('copy-measure').click()
   await expect(page.getByTestId('copy-measure')).toHaveText('Đã chép')
   expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r/g, '')).toBe(text)
+})
+
+test('CN-17/AC-13: màn đầu dùng được khi phần trong phòng chưa tải; tải ngầm sau', async ({ page }) => {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  const asked: string[] = []
+  await page.route(/\/src\/(Game|board\/Scene)\.tsx/, async (route) => {
+    asked.push(new URL(route.request().url()).pathname)
+    await held
+    await route.continue().catch(() => {})
+  })
+  await page.goto('/?name=Kinh')
+  await expect(page.getByTestId('create-room')).toBeEnabled()
+  // Tải ngầm: chưa bấm gì mà gói trong phòng đã được xin.
+  await expect.poll(() => asked).toContain('/src/Game.tsx')
+  await page.getByTestId('create-room').click()
+  await expect(page.locator('.splash')).toBeVisible()
+  release()
+  await expect(page.getByTestId('status')).toHaveText('Đã kết nối', { timeout: 20_000 })
+})
+
+test('CN-17/AC-14: bấm tung thì nút đổi ngay, không chờ máy chủ; chỉ một lệnh được gửi', async ({ browser }) => {
+  let holding = false
+  const waiting: (() => void)[] = []
+  const contexts = await Promise.all([browser.newContext({ reducedMotion: 'reduce' }), browser.newContext({ reducedMotion: 'reduce' })])
+  const [a, b] = await Promise.all(contexts.map((c) => c.newPage()))
+  for (const page of [a!, b!])
+    await page.routeWebSocket(/:2567/, (ws) => {
+      const server = ws.connectToServer()
+      server.onMessage((m) => (holding ? waiting.push(() => ws.send(m)) : ws.send(m)))
+    })
+  const invite = await createRoom(a!, 'Kinh')
+  await b!.goto(`${invite}&name=Muc`)
+  await expect(a!.getByTestId('player')).toHaveCount(2)
+  const { mover } = await chooseOrder(a!, b!)
+  const roll = mover.getByTestId('roll')
+  holding = true
+  await roll.click()
+  await expect(roll).toHaveText('Đang tung…')
+  await expect(roll).toBeDisabled()
+  // Máy chủ trả lời: hết chờ, quân rời ô 00, không có lệnh trùng nào bị từ chối.
+  holding = false
+  waiting.forEach((send) => send())
+  await expect(mover.getByText('Đang tung…')).toHaveCount(0)
+  await expect(mover.getByTestId('position').filter({ hasNotText: 'ô 00' })).toHaveCount(1)
+  await expect(mover.getByTestId('command-error')).toHaveCount(0)
 })

@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
-import { openTwoPlayers } from './helpers'
+import { expect } from '@playwright/test'
+import { openTwoPlayers, test } from './helpers'
 
 test('CN-20/AC-03: chọn nhân vật, cả hai sẵn sàng thì ván bắt đầu', async ({ browser }) => {
   const { a, b } = await openTwoPlayers(browser)

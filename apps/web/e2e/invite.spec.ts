@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
-import { chooseOrder, createRoom, openTwoPlayers } from './helpers'
+import { expect } from '@playwright/test'
+import { chooseOrder, createRoom, openTwoPlayers, test } from './helpers'
 
 test('CN-11/AC-04: tạo phòng có ?room=, link mời đưa người thứ hai vào đúng phòng', async ({ browser }) => {
   const a = await (await browser.newContext()).newPage()

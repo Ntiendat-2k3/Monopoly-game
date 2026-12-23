@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
-import { chooseOrder, clickIfEnabled, openTwoPlayers } from './helpers'
+import { expect } from '@playwright/test'
+import { chooseOrder, clickIfEnabled, openTwoPlayers, test } from './helpers'
 
 test('CN-15/AC-05: bấm một ô trên bàn thì thấy chủ, giá và số dư nếu mua', async ({ browser }) => {
   const { a, b } = await openTwoPlayers(browser, ['O1', 'O2'])

@@ -1,4 +1,15 @@
-import { expect, type Browser, type BrowserContextOptions, type Locator, type Page } from '@playwright/test'
+import { expect, test as base, type Browser, type BrowserContextOptions, type Locator, type Page } from '@playwright/test'
+
+/** Như `test` của Playwright, thêm việc đóng mọi trang đã mở sau mỗi bài: để lại thì bàn 3D của các bài trước dồn hết bộ nhớ máy. */
+export const test = base.extend<{ closePages: void }>({
+  closePages: [
+    async ({ browser }, use) => {
+      await use()
+      await Promise.all(browser.contexts().map((c) => c.close()))
+    },
+    { auto: true },
+  ],
+})
 
 /** Bấm nút nếu đang có và đang bật; nút biến mất giữa chừng (state vừa đổi) thì bỏ qua. */
 export async function clickIfEnabled(button: Locator) {

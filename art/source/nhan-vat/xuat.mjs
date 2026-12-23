@@ -1,4 +1,5 @@
 // Xuất ảnh nhân vật cho web: `node art/source/nhan-vat/xuat.mjs` (chạy ở gốc repo, dùng Edge có sẵn).
+//   mỗi hình lớn và mỗi lớp có thêm bản `-nho` 720×997 cho điện thoại
 //   <id>-{nghi,vui,lo}.webp  hình lớn 950×1315      <id>-{l1..l4,l3nham}.webp  các lớp để nghiêng theo tay
 //   mat/<id>-<nét>.webp      chân dung vuông 160    quan/<id>.webp             tấm quân cờ 256×320
 import fs from 'node:fs'
@@ -19,10 +20,10 @@ const draw = async ({ s, kind, color }) => {
   await i.decode()
   const c = document.createElement('canvas')
   const g = c.getContext('2d')
-  if (kind === 'big') {
-    c.width = 950
-    c.height = 1315
-    g.drawImage(i, 0, 0, 950, 1315)
+  if (kind === 'big' || kind === 'nho') {
+    c.width = kind === 'big' ? 950 : 720
+    c.height = kind === 'big' ? 1315 : 997
+    g.drawImage(i, 0, 0, c.width, c.height)
   } else if (kind === 'mat') {
     c.width = c.height = 160
     g.drawImage(i, -40, -43, 240, 332)
@@ -45,7 +46,7 @@ const draw = async ({ s, kind, color }) => {
     g.fillRect(0, 0, 512, 640)
     g.drawImage(i, -74, -8, 660, 914)
   }
-  return c.toDataURL('image/webp', kind === 'big' ? 0.86 : 0.9)
+  return c.toDataURL('image/webp', kind === 'big' ? 0.86 : kind === 'nho' ? 0.82 : 0.9)
 }
 const b = await chromium.launch({ channel: process.env.PW_CHANNEL ?? 'msedge' })
 const p = await b.newPage()
@@ -58,7 +59,10 @@ const save = async (name, id, mood, layers, kind) => {
   fs.writeFileSync(new URL(`${name}.webp`, OUT), buf)
 }
 for (const id of Object.keys(C)) {
-  for (const [n, [mood, layers]] of Object.entries(BIG)) await save(`${id}-${n}`, id, mood, layers, 'big')
+  for (const [n, [mood, layers]] of Object.entries(BIG)) {
+    await save(`${id}-${n}`, id, mood, layers, 'big')
+    await save(`${id}-${n}-nho`, id, mood, layers, 'nho')
+  }
   for (const [n, mood] of Object.entries(MOODS)) await save(`mat/${id}-${n}`, id, mood, ALL, 'mat')
   await save(`quan/${id}`, id, 'nghi', ALL, 'quan')
 }

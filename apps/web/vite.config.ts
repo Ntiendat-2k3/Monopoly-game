@@ -7,5 +7,13 @@ export default defineConfig(({ command, mode }) => {
   if (command === 'build' && mode === 'production' && !loadEnv(mode, process.cwd(), 'VITE_').VITE_SERVER_URL) {
     throw new Error('Thiếu VITE_SERVER_URL khi build bản thật')
   }
-  return { plugins: [react()] }
+  return {
+    plugins: [react()],
+    build: {
+      // three nằm riêng: đổi code game thì người chơi cũ không phải tải lại nó, và trình duyệt chạy nó thành một nhịp riêng.
+      rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]/ }] } } },
+      // Vượt 500 KB chỉ có three, đã tách và tải ngầm.
+      chunkSizeWarningLimit: 800,
+    },
+  }
 })

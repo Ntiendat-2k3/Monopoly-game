@@ -5,7 +5,7 @@
 
 ## 1. Mục tiêu và phạm vi
 Xong chức năng này, màn đầu hiện mà không chờ phần 3D; ván chơi được cả khi bàn 3D chưa tải xong hay mất ngữ cảnh WebGL; mở `?do=1` thì đo được tải và khung hình ngay trên điện thoại; mỗi ván để lại chỉ số kinh tế.
-- **Nguồn:** YC-34, YC-35, YC-41, YC-42, YC-43; BR-12
+- **Nguồn:** YC-34, YC-35, YC-41, YC-42, YC-43, YC-56; BR-12
 - **Phụ thuộc:** CN-10 (bản lưu), CN-14, CN-15, CN-16, CN-18, CN-19, CN-21
 - **Không làm:**
   - Bàn 2D tối giản: chỉ làm nếu số đo trên điện thoại tầm trung không đạt (wiki mục 1).
@@ -35,11 +35,15 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-10 | Ngoại lệ | Trình duyệt không cho WebGL, hay phần 3D tải lỗi | Vào phòng | Chỗ bàn ghi "Không vẽ được bàn 3D. Ván vẫn chơi được bằng bảng này."; có nút Thử lại; mọi nút của ván dùng được | YC-41, YC-42, BR-12 | Không (Demo) | Pass (23-12-2026) |
 | AC-11 | Trạng thái | Ván kết thúc rồi chơi ván mới trong cùng phòng, máy chủ bật lại giữa chừng | Đọc bản lưu của phòng | Chỉ số đang ghi không mất khi bật lại; chỉ số các ván đã xong của phòng vẫn còn; bản lưu 5 đọc được, chỉ số bắt đầu từ lúc đó | YC-35 | Không (Demo) | Pass (23-12-2026) |
 | AC-12 | Quyền | Người chơi bất kỳ | Xem state công khai, mở trang không có `?do=1` | Không có chỉ số kinh tế trong state; không có bảng đo | YC-35, YC-43 | Không (Demo) | Pass (23-12-2026) |
+| AC-13 | Chính | Lần đầu mở trang, phần trong phòng (`Game`, cảnh 3D) chưa tải | Mở trang, bấm Tạo phòng mới | Màn đầu bấm được mà không chờ các gói đó; chúng được tải ngầm sau; bấm tạo phòng khi chưa tải xong thì thấy màn chờ, tải xong thì vào phòng | YC-56, YC-41 | E2E | Pass (23-12-2026) |
+| AC-14 | Chính | Tới lượt mình, máy chủ trả lời chậm | Bấm Tung xúc xắc | Nút đổi ngay thành "Đang tung…" và tắt, hai viên xúc xắc nhấc lên lắc tại chỗ (giảm chuyển động thì không lắc); có kết quả thì lăn tiếp ra đúng mặt máy chủ gửi; chỉ một lệnh được gửi | YC-56 | E2E | Pass (23-12-2026) |
+| AC-15 | Trạng thái | Đang trong ván | Viền chọn ô, dấu chủ đất, nhà đầu tiên hiện ra; máy chậm phải hạ mức hình | Không biên dịch chương trình vẽ nào trong lúc vẽ quá 20 ms; mức đã hạ được nhớ 7 ngày trên máy đó | YC-56 | Không (Demo) | Pass (23-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN17-01**: Một lượt tính xong khi quyền đi chuyển sang người khác hoặc ván kết thúc. Một vòng tính xong khi quyền đi quay lại người đứng trước hay chính người vừa đi trong thứ tự lượt. Vòng đầu là 1. (quyết định của Claude)
 - **BR-CN17-02**: "Đổi chủ đất" là mọi lần một ô có chủ mới: mua, đấu giá, giao dịch, chia tài sản khi phá sản. Lô về vô chủ không tính. (quyết định của Claude)
 - **BR-CN17-03**: Số đo chỉ nằm trên máy đang đo; người đo bấm mới chép ra. (quyết định của Claude)
+- **BR-CN17-04**: Phản hồi trước khi máy chủ trả lời chỉ là hình thức chờ (nút, xúc xắc lắc). Không đoán mặt xúc xắc, tiền hay chỗ đứng. (quyết định của Claude)
 
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
@@ -66,6 +70,11 @@ Không có quyết định thiết kế để mở.
 - `apps/web/src/board/Board.tsx`: nền ô và dải màu vẽ gộp.
 - `apps/server/src/economy.ts` (mới), thuần: `trackEconomy(stats, prev, next)`.
 
+- `apps/web/src/load.ts` (mới, DY-10): các gói tải sau màn đầu (`Game`, SDK Colyseus, three, cảnh 3D) và thứ tự tải ngầm. `App.tsx` chỉ còn chọn màn; mọi thứ trong phòng ở `Game.tsx`.
+- `index.html` vẽ sẵn nền và tên game, khai tải sớm font và ảnh nhân vật chính; `Splash` trong `Home.tsx` giống hệt phần đó để không chớp.
+- `apps/web/src/net/auth.ts` dùng `@supabase/auth-js`, giữ khoá lưu phiên của `supabase-js`.
+- `board/warm.ts` (mới): biên dịch vật liệu trước khi hiện; `board/Spares.tsx` (mới): bản ẩn của những thứ giữa ván mới hiện; `TileText.tsx` vẽ sẵn cả hai tấm chữ.
+
 ### 7.2 Lệnh và sự kiện (`packages/protocol`)
 Không đổi.
 
@@ -82,11 +91,14 @@ Lệnh ghi lỗi hay trùng thì ván quay về bản lưu trước, chỉ số 
 Bảng đo là HTML, nằm trên chỗ bàn. Lúc đo thì vẽ liên tục, không đo thì vẫn chỉ vẽ khi cần.
 
 ### 7.7 Thư viện mới
-Không có.
+`@supabase/auth-js` 2.121.0 thay `@supabase/supabase-js` ở `apps/web`: chỉ dùng phần đăng nhập.
 
 ### 7.8 Chỗ dễ sai
 - Một gói khác import three thì gói màn đầu nặng lại: xem kích thước file sau build.
 - Khung bị trễ khi tab ẩn lúc đang đo: bỏ khung đó, không tính là giật.
+- Đổi mức hình là đổi chương trình vẽ của mọi vật: phải ngừng vẽ, biên dịch ngầm rồi mới vẽ tiếp; khung đã xếp hàng cũng phải giữ lại (`Warm`).
+- Thứ mới thêm vào cảnh giữa ván thì thêm bản ẩn vào `Spares`, hoặc dùng `useCompiled` nếu là mô hình tải sau.
+- `imagesizes` trong `index.html` phải trùng `SIZES` ở `Portrait.tsx`, lệch thì ảnh bị tải hai lần.
 - Người thắng: ván kết thúc không có lượt kế, lượt cuối vẫn phải đếm.
 
 ## 8. Hiện trạng code, phạm vi ảnh hưởng và rủi ro
@@ -108,5 +120,10 @@ Phạm vi ảnh hưởng
 | Vẽ gộp nền ô | `Board.tsx`, bấm chọn ô (CN-15) | Vừa | Thử bấm ô; so ảnh trước và sau |
 
 ## 9. Lịch sử thay đổi
+- 23-12-2026 (DY-10): thêm AC-13, AC-14, AC-15. Đo trước và sau trên máy giả lập điện thoại yếu (390 × 844, 1,6 Mbps, trễ 150 ms, CPU chậm 4 lần):
+  - Màn đăng nhập, 3 lượt, lấy giữa: hình đầu 1,9 → 0,9 giây; LCP 4,3 → 2,3 giây; JavaScript của màn đầu 208 → 99 KB sau nén.
+  - Bấm Tung (trễ mạng thêm 240 ms cả đi lẫn về): nút đổi sau 425–650 → 5–36 ms.
+  - Trong ván: không còn lần biên dịch nào quá 20 ms, đo ở cả ba mức hình (trước đó mỗi lần hạ mức đứng hình 500–950 ms). Bóng đổ chỉ chiếm 8% thời gian vẽ nên không làm "tính lại bóng khi cần".
+  - Còn lại: lúc dựng bàn và vài giây đầu ván vẫn có nhịp dài 0,3–0,9 giây ở mức CPU chậm 4 lần, không phải do biên dịch. Tổng thời gian nhịp dài trong ván chưa giảm rõ so với trước. Chưa đo trên điện thoại thật (AC-07).
 - 23-12-2026: Tạo spec.
 - 23-12-2026: Đo sau khi làm: JS trước màn đầu 136 KB sau nén (AC-05); bàn đầy 70 lệnh vẽ (AC-06); máy tính phát triển 93 FPS, p95 15,9 ms (AC-08). AC-07 chờ chủ dự án đo trên điện thoại.

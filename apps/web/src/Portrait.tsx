@@ -17,10 +17,14 @@ export function artUrl(character: CharacterId, part: Pose | Layer) {
   return BIG[`./assets/nhan-vat/${character}-${part}.webp`]!
 }
 
+const srcSet = (id: CharacterId, part: Pose | Layer) => `${BIG[`./assets/nhan-vat/${id}-${part}-nho.webp`]} 720w, ${artUrl(id, part)} 950w`
+/** Bề rộng hình trên màn hình, gần đúng; index.html khai cùng giá trị cho ảnh tải sớm. */
+const SIZES = '(orientation: portrait) 60vw, 30vw'
+
 /** Hình lớn nửa người, theo nét mặt. */
 export function Figure({ character, mood = 'idle', className }: { character: string; mood?: Mood; className?: string }) {
   const { id, nick } = characterStyle(character)
-  return <img className={className ? `figure ${className}` : 'figure'} src={artUrl(id, POSE[mood])} alt={nick} data-character={id} draggable={false} />
+  return <img className={className ? `figure ${className}` : 'figure'} src={artUrl(id, POSE[mood])} srcSet={srcSet(id, POSE[mood])} sizes={SIZES} alt={nick} data-character={id} draggable={false} />
 }
 
 /** Hình lớn tách lớp cho màn chọn nhân vật: thở, chớp mắt, nghiêng theo tay (`--x`, `--y` từ -0,5 tới 0,5 ở phần tử bọc). */
@@ -29,7 +33,7 @@ export function LivingFigure({ character }: { character: string }): ReactNode {
   return (
     <span className="living" role="img" aria-label={nick}>
       {(['l1', 'l2', 'l3', 'l3nham', 'l4'] as const).map((l) => (
-        <img key={l} className={l} src={artUrl(id, l)} alt="" draggable={false} />
+        <img key={l} className={l} src={artUrl(id, l)} srcSet={srcSet(id, l)} sizes={SIZES} alt="" draggable={false} />
       ))}
     </span>
   )

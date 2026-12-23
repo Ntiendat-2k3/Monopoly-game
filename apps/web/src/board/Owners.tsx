@@ -7,8 +7,8 @@ import { ownerMarks } from './placement'
 
 type Spot = { x: number; z: number; rotationY: number; color: string }
 
-/** Nhiều khối cùng hình, mỗi khối một màu, vẽ trong một lệnh. */
-function Marks({ spots, y, children }: { spots: Spot[]; y: number; children: ReactNode }) {
+/** Nhiều khối cùng hình, mỗi khối một màu, vẽ trong một lệnh. Dẹt sát mặt ô nên không đổ bóng. */
+export function Marks({ spots, y, children }: { spots: Spot[]; y: number; children: ReactNode }) {
   const mesh = useRef<InstancedMesh>(null)
   useLayoutEffect(() => {
     const at = new Object3D()
@@ -24,7 +24,7 @@ function Marks({ spots, y, children }: { spots: Spot[]; y: number; children: Rea
     if (mesh.current!.instanceColor) mesh.current!.instanceColor.needsUpdate = true
   })
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, spots.length]} frustumCulled={false} castShadow>
+    <instancedMesh ref={mesh} args={[undefined, undefined, spots.length]} frustumCulled={false}>
       {children}
       <meshBasicMaterial />
     </instancedMesh>

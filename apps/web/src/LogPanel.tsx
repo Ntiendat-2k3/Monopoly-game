@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { BOARD, CARD_NAMES, TRANSFER_TILE } from '@benden/rules'
 import type { GameSnapshot, LogEntry } from '@benden/protocol'
 
@@ -55,7 +56,7 @@ function signed(e: LogEntry, me: string | null): { text: string; tone: string } 
 }
 
 /** Nhật ký biến động tiền, dòng mới nhất trên cùng (YC-31). */
-export function LogPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | null }) {
+export const LogPanel = memo(function LogPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | null }) {
   return (
     <div className="log">
       <h2>Nhật ký</h2>
@@ -73,4 +74,4 @@ export function LogPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string 
       </ol>
     </div>
   )
-}
+})

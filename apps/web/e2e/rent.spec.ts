@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-import { chooseOrder, clickIfEnabled, openTwoPlayers } from './helpers'
+import { expect, type Page } from '@playwright/test'
+import { chooseOrder, clickIfEnabled, openTwoPlayers, test } from './helpers'
 
 const NAMES: [string, string] = ['Kinh', 'Muc']
 const RENT_LINE = /^(Kinh|Muc) trả (Kinh|Muc) (\d+) CR thuê (.+?)( · .*)?$/

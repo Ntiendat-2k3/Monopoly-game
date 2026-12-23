@@ -1,13 +1,14 @@
 import { Suspense, useEffect, useRef, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
-import { SRGBColorSpace, type Group, type Vector3 } from 'three'
+import { SRGBColorSpace, type Group, type Mesh, type Vector3 } from 'three'
 import type { GameSnapshot } from '@benden/protocol'
 import { characterStyle } from '../characters'
 import type { Playing } from './Dice'
 import { Fallback } from './Fallback'
 import { tokenPlacement } from './layout'
 import { placeMoving } from './pose'
+import { useCompiled } from './warm'
 
 const ART = import.meta.glob<string>('../assets/nhan-vat/quan/*.webp', { query: '?url', import: 'default', eager: true })
 
@@ -24,8 +25,10 @@ function Card({ url, dim }: { url: string; dim: boolean }) {
   })
   const invalidate = useThree((s) => s.invalidate)
   useEffect(() => invalidate(), [map, invalidate])
+  const card = useRef<Mesh>(null)
+  useCompiled(card)
   return (
-    <mesh position={[0, 0.36, 0]} castShadow>
+    <mesh ref={card} position={[0, 0.36, 0]} castShadow>
       <planeGeometry args={[0.46, 0.575]} />
       <meshStandardMaterial map={map} emissiveMap={map} emissive="#FFFFFF" emissiveIntensity={dim ? 0.05 : 0.3} color={dim ? '#7C86B8' : '#FFFFFF'} alphaTest={0.5} roughness={0.6} side={2} />
     </mesh>

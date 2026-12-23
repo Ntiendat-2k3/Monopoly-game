@@ -1,8 +1,9 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF, useProgress } from '@react-three/drei'
-import type { Material, Mesh, Vector3 } from 'three'
+import type { Group, Material, Mesh, Vector3 } from 'three'
 import { brighten } from './look'
+import { useCompiled } from './warm'
 import { fadingMaterial, hides, type Volume } from './fade'
 import { Fallback } from './Fallback'
 import { placeTileModels, type PlacedTileModel, type TileModel } from './placement'
@@ -50,13 +51,24 @@ function useParts(name: TileModel | 'ben-cang') {
 // Hình học và vật liệu gốc là của bộ nhớ đệm `useGLTF`: gỡ khỏi bàn thì không huỷ (`dispose={null}`).
 
 function HarborModel() {
-  return useParts('ben-cang').map((p) => <mesh key={p.uuid} geometry={p.geometry} material={p.material} receiveShadow castShadow dispose={null} />)
+  const parts = useParts('ben-cang')
+  const group = useRef<Group>(null)
+  useCompiled(group)
+  return (
+    <group ref={group}>
+      {parts.map((p) => (
+        <mesh key={p.uuid} geometry={p.geometry} material={p.material} receiveShadow castShadow dispose={null} />
+      ))}
+    </group>
+  )
 }
 
 /** Mô hình một ô; che quân thì đổi sang vật liệu đục lưới điểm. */
 function Model({ item, tokens }: { item: PlacedTileModel; tokens: readonly Vector3[] }) {
   const parts = useParts(item.model)
   const meshes = useRef<(Mesh | null)[]>([])
+  const group = useRef<Group>(null)
+  useCompiled(group)
   const faded = useMemo(() => parts.map((p) => fadingMaterial(p.material as Material, UPPER.from, false)), [parts])
   useEffect(() => () => faded.forEach((m) => m.dispose()), [faded])
   useFrame(({ camera }) => {
@@ -65,19 +77,26 @@ function Model({ item, tokens }: { item: PlacedTileModel; tokens: readonly Vecto
       if (m) m.material = hiding ? faded[i]! : parts[i]!.material
     })
   })
-  return parts.map((p, i) => (
-    <mesh
-      key={p.uuid}
-      ref={(m) => {
-        meshes.current[i] = m
-      }}
-      geometry={p.geometry}
-      material={p.material}
-      castShadow
-      receiveShadow
-      dispose={null}
-    />
-  ))
+  return (
+    <group ref={group}>
+      {parts.map((p, i) => (
+        <mesh
+          key={p.uuid}
+          ref={(m) => {
+            meshes.current[i] = m
+          }}
+          geometry={p.geometry}
+          material={p.material}
+          castShadow
+          receiveShadow
+          dispose={null}
+        >
+          {/* Bản ẩn dùng vật liệu mờ: biên dịch cùng lúc, tới khi che quân thì đổi không khựng. */}
+          <mesh visible={false} geometry={p.geometry} material={faded[i]!} receiveShadow dispose={null} />
+        </mesh>
+      ))}
+    </group>
+  )
 }
 
 function Block({ item }: { item: PlacedTileModel }) {
