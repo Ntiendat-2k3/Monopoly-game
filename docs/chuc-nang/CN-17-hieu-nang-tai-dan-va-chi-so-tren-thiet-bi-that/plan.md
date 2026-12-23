@@ -27,6 +27,8 @@
 | AC-02 | Unit | P1.3 | apps/server/src/economy.test.ts |
 | AC-03 | E2E | P1.1 | apps/web/e2e/performance.spec.ts |
 | AC-04 | E2E | P1.2 | apps/web/e2e/performance.spec.ts |
+| AC-13 | E2E | P2.1 | apps/web/e2e/performance.spec.ts |
+| AC-14 | E2E | P2.2 | apps/web/e2e/performance.spec.ts |
 
 ## Phase 1 · Tải dần, phục hồi, số đo
 
@@ -63,3 +65,17 @@
 
 - [x] **Bước 1:** `trackEconomy`; ghi vào bản lưu 6.
 - [x] **Bước 2:** `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm e2e`; đo trước và sau.
+
+## Phase 2 · Mở trang nhanh, bấm là phản hồi (DY-10)
+
+### Task P2.1: Màn đầu nhẹ, tải trước đúng thứ cần
+**Phủ:** AC-13
+- [x] Tách `Game.tsx` khỏi `App.tsx`; `load.ts` giữ thứ tự tải ngầm; `auth-js` thay `supabase-js`.
+- [x] `index.html` vẽ sẵn nền, khai tải sớm; ảnh nhân vật thêm cỡ 720.
+- [x] Đo tải trước và sau; đăng nhập, quay về từ link, Google, email chạy như bản cũ.
+
+### Task P2.2: Phản hồi ngay, hết khựng do biên dịch
+**Phủ:** AC-14
+- [x] `pending` trong `useGame.ts`; nút "Đang tung…"; xúc xắc lắc tại chỗ.
+- [x] `warm.ts`, `Spares.tsx`, hai tấm chữ vẽ sẵn, nhớ mức hình.
+- [x] Đo trong ván trước và sau.

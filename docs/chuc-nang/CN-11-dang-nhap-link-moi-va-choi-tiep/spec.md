@@ -156,14 +156,14 @@ Không đổi. `decideJoin` là luật vào phòng của máy chủ, đặt ở 
 ### 7.7 Thư viện mới
 | Gói | Phiên bản | Nơi | Vì sao |
 | --- | --- | --- | --- |
-| `@supabase/supabase-js` | 2.121.0 | `apps/web` | Đăng nhập Google, link email, giữ và làm mới phiên |
+| `@supabase/auth-js` | 2.121.0 | `apps/web` | Đăng nhập Google, link email, giữ và làm mới phiên |
 | `jose` | 6.3.1 | `apps/server` | Xác minh JWT bằng JWKS; test bằng khoá ký thử |
 
 ### 7.8 Chỗ dễ sai
 - Trả ghế đang trong 90 giây giữ cho kết nối mới: huỷ lượt giữ cũ (`allowReconnection` trả về deferred, gọi `reject()`), và `onLeave` của kết nối cũ chạy sau đó không được đánh dấu mất kết nối hay xoá ghế đã có chủ mới (so mã phiên trong `seats`).
 - Đang chọn người đi trước, người rời phòng bị xoá ghế (CN-02): phải xoá cả dòng trong `accounts`.
 - Token Supabase hết hạn sau 1 giờ: chỉ kiểm lúc vào phòng; web lấy token mới từ phiên trước mỗi lần vào.
-- Trang chuyển hướng từ Google về với `#access_token` hay `?code=`: đợi `supabase-js` xử lý xong mới đọc `?room=` và vào phòng.
+- Trang chuyển hướng từ Google về với `#access_token` hay `?code=`: đợi `auth-js` xử lý xong mới đọc `?room=` và vào phòng.
 - Phòng ván kết thúc tự huỷ khi mọi người rời; `GET /games/mine` không trả ván `ended`.
 - Ván khôi phục bản 1 (lưu theo tên) không dùng được: báo trong tóm tắt nhánh để người dùng biết ván đang lưu sẽ mất.
 
@@ -191,6 +191,7 @@ Phạm vi ảnh hưởng
 | Phụ thuộc dịch vụ ngoài (Supabase) | web, server | Vừa | Chế độ thử; AC-06 kiểm tay với dự án phát triển |
 
 ## 9. Lịch sử thay đổi
+- 23-12-2026 (DY-10): thư viện đăng nhập ở `apps/web` đổi từ `supabase-js` sang `auth-js` cho nhẹ màn đầu; khoá lưu phiên giữ nguyên. Đã so hai bản với máy chủ giả: còn phiên cũ, quay về từ link, sang Google, gửi email đều như nhau.
 - 22-12-2026: Tạo spec. Người dùng chốt 4 quyết định ở mục 7 (Q-10 phương án A: Supabase Google hoặc email; Supabase dự án trên mạng; không có mã phòng thì tạo phòng mới; thiếu Supabase thì đăng nhập thử theo tên).
 - 22-12-2026: Pass AC-01 → 05, 08 → 11, 13 → 15, 17, 18 ở chế độ thử (test Unit, e2e, chạy thử hai client và hai trang Edge với PostgreSQL: tắt bật máy chủ, phòng đủ 4 người, mã phòng sai, Chơi tiếp, `/games/mine`). Chưa kiểm: AC-06 (cần dự án Supabase; người dùng chọn đóng CN ở chế độ thử, kiểm khi có dự án, muộn nhất ở CN-21), AC-07 (từ chối vào phòng khi máy chủ có `SUPABASE_URL`; phần xác minh có AC-01, `/games/mine` đã trả 401), AC-12 (cần hai tài khoản Supabase), AC-16, AC-19 (chế độ thử không có màn đăng nhập). Phòng đủ 4 người: Colyseus tự khoá phòng và trả "is locked" trước `onAuth`; trang hiểu lỗi này là `room-full`.
 - 22-12-2026: CN-20 thêm phòng chờ: AC-02 sửa Given, phòng nhận người mới là phòng ở `lobby` (trước là `order`).
