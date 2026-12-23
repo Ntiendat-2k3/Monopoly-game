@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { rentOf, startCredits } from '@benden/rules'
 import { parseTweak, withTweaks } from './board'
-import { built, simulate } from './game'
+import { built, simulate, type SimOptions } from './game'
+
+/** Lượt đầu tiên mà ván thử khác ván thường (hạt 7, bốn người): vòng của lượt đó, CR từng người và ngân hàng lệch bao nhiêu. */
+function firstChange(change: Partial<SimOptions>) {
+  const run = (o: Partial<SimOptions>) => {
+    const seen: number[][] = []
+    simulate({ seed: 7, players: 4, ...o, onTurn: ({ credits, bankNet }) => seen.push([...credits, bankNet]) })
+    return seen
+  }
+  const [base, test] = [run({}), run(change)]
+  const i = base.findIndex((x, k) => x.some((c, j) => c !== test[k]![j]))
+  return { round: Math.floor(i / 4) + 1, diff: base[i]!.map((c, j) => test[i]![j]! - c) }
+}
 
 describe('CN-22 mô phỏng', () => {
   it('CN-22/AC-01: cùng hạt giống thì cùng kết quả, hạt khác thì khác', () => {
@@ -67,5 +79,21 @@ describe('CN-22 mô phỏng', () => {
     expect(i).toBeGreaterThan(0)
     expect(base.seen[i]!.credits.map((c, k) => c - less.seen[i]!.credits[k]!)).toEqual([100, 0, 0, 0])
     expect(run([200, 200, 200, 200]).result).toEqual(base.result)
+  })
+
+  it('CN-22/AC-11: lương đổi từ vòng 4 thì trước đó ván không đổi, lần lương đầu tiên từ vòng 4 ít hơn 100 CR', () => {
+    const { round, diff } = firstChange({ salaryFrom: [{ round: 4, value: 100 }] })
+    expect(round).toBeGreaterThanOrEqual(4)
+    expect(diff.slice(0, 4).sort((a, b) => a - b)).toEqual([-100, 0, 0, 0])
+    expect(diff[4]).toBe(-100)
+  })
+
+  it('CN-22/AC-12: thuê gấp đôi từ vòng 4 thì trước đó ván không đổi, từ vòng 4 phần thêm chuyển từ người đứng sang chủ', () => {
+    const { round, diff } = firstChange({ rentFrom: [{ round: 4, value: 2 }] })
+    expect(round).toBeGreaterThanOrEqual(4)
+    const [least, , , most] = diff.slice(0, 4).sort((a, b) => a - b)
+    expect(most).toBeGreaterThan(0)
+    expect(least).toBe(-most!)
+    expect(diff[4]).toBe(0)
   })
 })

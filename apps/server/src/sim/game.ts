@@ -49,6 +49,9 @@ export type Style = keyof typeof STYLES
 /** Quá chừng này vòng thì coi là không kết thúc (AC-03). */
 export const MAX_ROUNDS = 300
 
+/** Từ vòng `round` trở đi thì dùng `value`; nhiều mốc thì mốc sau cùng đã tới được áp dụng. */
+export type FromRound = { round: number; value: number }
+
 export type SimOptions = {
   seed: number
   players: number
@@ -59,6 +62,10 @@ export type SimOptions = {
   startCredits?: readonly number[]
   /** Lương lần đầu tới hoặc qua ô 00, theo thứ tự đi; bỏ trống thì như SALARY */
   firstSalary?: readonly number[]
+  /** Lương đổi từ một vòng, CR */
+  salaryFrom?: readonly FromRound[]
+  /** Tiền thuê (lô và phà) nhân hệ số từ một vòng */
+  rentFrom?: readonly FromRound[]
   /** Gọi sau mỗi lượt, để test kiểm sổ tiền */
   onTurn?: (g: SimView) => void
 }
@@ -112,8 +119,8 @@ type Seat = {
   doubles: number
   signalLost: boolean
   tries: number
-  /** Lương của lần kế tiếp qua ô 00 */
-  nextSalary: number
+  /** Lương riêng cho lần đầu qua ô 00; đã nhận hay không thử thì bỏ trống */
+  firstSalary: number | undefined
   cards: string[]
   out: boolean
 }
@@ -138,10 +145,14 @@ class Sim {
   trades = 0
   readonly districts: Record<DistrictId, DistrictStats>
   readonly canTrade: boolean
+  readonly salaryFrom: readonly FromRound[]
+  readonly rentFrom: readonly FromRound[]
 
   constructor(o: SimOptions) {
     this.random = seeded(o.seed)
     this.canTrade = o.trade ?? true
+    this.salaryFrom = o.salaryFrom ?? []
+    this.rentFrom = o.rentFrom ?? []
     const names = Object.keys(STYLES) as Style[]
     this.seats = Array.from({ length: o.players }, (_, i) => ({
       id: String(i),
@@ -151,7 +162,7 @@ class Sim {
       doubles: 0,
       signalLost: false,
       tries: 0,
-      nextSalary: o.firstSalary?.[i] ?? SALARY,
+      firstSalary: o.firstSalary?.[i],
       cards: [],
       out: false,
     }))
@@ -171,8 +182,14 @@ class Sim {
   }
 
   private salary(s: Seat) {
-    this.bank(s, s.nextSalary)
-    s.nextSalary = SALARY
+    this.bank(s, s.firstSalary ?? this.now(this.salaryFrom, SALARY))
+    s.firstSalary = undefined
+  }
+
+  /** Mức đang áp dụng ở vòng này. */
+  private now(steps: readonly FromRound[], normal: number): number {
+    const reached = steps.filter((x) => this.round >= x.round).sort((a, b) => b.round - a.round)
+    return reached[0]?.value ?? normal
   }
 
   private districtOf(tile: number): DistrictId | null {
@@ -250,8 +267,9 @@ class Sim {
     if (owner !== undefined && owner !== s.id) {
       const due = rentOf(tile, this.h.owners, this.h.levels, this.h.mortgaged)
       if (!due) return
-      if (d) this.districts[d].rent += due.rent
-      this.charge(s, this.seats[Number(owner)]!, due.rent)
+      const rent = Math.round(due.rent * this.now(this.rentFrom, 1))
+      if (d) this.districts[d].rent += rent
+      this.charge(s, this.seats[Number(owner)]!, rent)
     } else if (EVENT_TILES.includes(tile)) this.card(s)
     else if (tile === INFRA_TILE) this.charge(s, null, INFRA_FEE)
   }

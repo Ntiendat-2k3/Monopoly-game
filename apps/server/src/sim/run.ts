@@ -1,12 +1,14 @@
 import { parseArgs } from 'node:util'
 import { parseTweak, withTweaks, type Tweak } from './board'
-import { simulate } from './game'
+import { simulate, type FromRound } from './game'
 import { report } from './report'
 
 const USAGE = `Cách dùng: pnpm mo-phong [--nguoi 2|3|4] [--van 2000] [--hat 1] [--khong-giao-dich] [--sua <khu>.<gia|thue|xay>=<hệ số>]…
                  [--tien-dau <CR theo thứ tự đi>] [--luong-dau <CR lần lương đầu, theo thứ tự đi>]
+                 [--luong-tu <vòng>=<CR>]… [--thue-tu <vòng>=<hệ số>]…
 Ví dụ: pnpm mo-phong --nguoi 4 --sua thuong-tang.thue=1.2 --sua thuong-tang.xay=0.8
-       pnpm mo-phong --nguoi 4 --tien-dau 1500,1520,1540,1560`
+       pnpm mo-phong --nguoi 4 --tien-dau 1500,1520,1540,1560
+       pnpm mo-phong --nguoi 4 --luong-tu 20=100 --thue-tu 20=1.5 --thue-tu 30=2`
 
 function whole(name: string, text: string, min: number, max: number): number {
   const v = Number(text)
@@ -23,6 +25,13 @@ function perSeat(name: string, text: string | undefined, players: number): numbe
   return parts.map(Number)
 }
 
+/** Đọc `20=1.5`: từ vòng 20 trở đi dùng 1.5. */
+function fromRound(name: string, text: string, value: RegExp, what: string): FromRound {
+  const [round = '', v = '', ...rest] = text.split('=')
+  if (rest.length || !/^[1-9]\d{0,2}$/.test(round) || !value.test(v)) throw new Error(`--${name} ${text}: cần dạng <vòng>=<${what}>`)
+  return { round: Number(round), value: Number(v) }
+}
+
 function read() {
   const { values } = parseArgs({
     // pnpm chuyển cả dấu "--" xuống khi người dùng gõ nó.
@@ -35,6 +44,8 @@ function read() {
       sua: { type: 'string', multiple: true, default: [] },
       'tien-dau': { type: 'string' },
       'luong-dau': { type: 'string' },
+      'luong-tu': { type: 'string', multiple: true, default: [] },
+      'thue-tu': { type: 'string', multiple: true, default: [] },
     },
   })
   const players = whole('nguoi', values.nguoi, 2, 4)
@@ -42,6 +53,8 @@ function read() {
     players,
     startCredits: perSeat('tien-dau', values['tien-dau'], players),
     firstSalary: perSeat('luong-dau', values['luong-dau'], players),
+    salaryFrom: values['luong-tu'].map((t) => fromRound('luong-tu', t, /^\d{1,6}$/, 'CR, số nguyên')),
+    rentFrom: values['thue-tu'].map((t) => fromRound('thue-tu', t, /^\d+(\.\d+)?$/, 'hệ số')),
     games: whole('van', values.van, 1, 100_000),
     seed: whole('hat', values.hat, 0, 1_000_000_000),
     trade: !values['khong-giao-dich'],
@@ -57,14 +70,16 @@ try {
   process.exit(1)
 }
 
-const { players, games, seed, trade, tweaks, startCredits, firstSalary } = options
+const { players, games, seed, trade, tweaks, startCredits, firstSalary, salaryFrom, rentFrom } = options
 const results = withTweaks(tweaks, () =>
-  Array.from({ length: games }, (_, i) => simulate({ seed: seed + i, players, trade, startCredits, firstSalary })),
+  Array.from({ length: games }, (_, i) => simulate({ seed: seed + i, players, trade, startCredits, firstSalary, salaryFrom, rentFrom })),
 )
 const notes = [
   trade ? '' : 'không giao dịch',
   startCredits ? `tiền đầu ván ${startCredits.join(' / ')}` : '',
   firstSalary ? `lương lần đầu ${firstSalary.join(' / ')}` : '',
+  ...salaryFrom.map((x) => `lương ${x.value} từ vòng ${x.round}`),
+  ...rentFrom.map((x) => `thuê × ${x.value} từ vòng ${x.round}`),
   ...tweaks.map((t) => `${t.district}.${t.what} × ${t.factor}`),
 ].filter(Boolean)
 if (notes.length) console.log(`Thử: ${notes.join(', ')}\n`)
