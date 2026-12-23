@@ -1,79 +1,155 @@
+import { useState, type PointerEvent } from 'react'
 import { CHARACTERS, MIN_PLAYERS } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
-import { characterName } from './characters'
-import { Portrait } from './Portrait'
+import { characterName, characterStyle } from './characters'
+import { LivingFigure, Portrait } from './Portrait'
 
 const SEATS = 4
+
+/** Nghiêng các lớp của nhân vật theo tay hay chuột; ghi thẳng vào biến CSS cho khỏi vẽ lại React. */
+function lean(e: PointerEvent<HTMLElement>) {
+  const r = e.currentTarget.getBoundingClientRect()
+  e.currentTarget.style.setProperty('--x', String((e.clientX - r.left) / r.width - 0.5))
+  e.currentTarget.style.setProperty('--y', String((e.clientY - r.top) / r.height - 0.5))
+}
 
 /** Phòng chờ (CN-20): ghế, nhân vật, Sẵn sàng. Mọi người sẵn sàng thì máy chủ tự bắt đầu ván. */
 export function Lobby({
   snapshot,
   me,
   online,
+  reduced,
+  portrait,
+  inviteLink,
+  small,
   onPick,
   onReady,
+  onLeave,
 }: {
   snapshot: GameSnapshot
   me: string | null
   online: boolean
+  reduced: boolean
+  /** Điện thoại dọc: một nhân vật lớn và bốn ô chọn; còn lại bốn cột */
+  portrait: boolean
+  inviteLink: string
+  /** Đang đo hiệu năng: thu về dải đáy cho thấy bàn */
+  small: boolean
   onPick: (character: string) => void
   onReady: (ready: boolean) => void
+  onLeave: () => void
 }) {
+  const [copied, setCopied] = useState(false)
   const seats = Object.entries(snapshot.players)
   const mine = me ? snapshot.players[me] : undefined
   const ready = seats.filter(([, p]) => p.ready).length
+  const chosen = characterStyle(mine?.character ?? 'kinh')
+
+  const people = CHARACTERS.map((c) => {
+    const holder = seats.find(([, p]) => p.character === c.id)
+    const taken = !!holder && holder[0] !== me
+    return {
+      id: c.id,
+      style: characterStyle(c.id),
+      on: mine?.character === c.id,
+      disabled: !online || !mine || taken || mine.ready,
+      who: !holder ? 'Còn trống' : holder[0] === me ? 'Bạn' : holder[1].name,
+      done: !!holder?.[1].ready,
+    }
+  })
+
+  const invite = async () => {
+    // Điện thoại có bảng chia sẻ của máy; không thì chép vào bộ nhớ tạm.
+    if (portrait && navigator.share) return navigator.share({ title: 'Cháy Túi', text: 'Vào cháy túi chung cho vui', url: inviteLink }).catch(() => {})
+    await navigator.clipboard?.writeText(inviteLink).then(() => setCopied(true), () => {})
+  }
+  const inviteButton = (className: string) => (
+    <button className={className} onClick={() => void invite()} data-testid="copy-invite">
+      {copied ? 'Đã chép link' : portrait ? 'Mời bạn' : 'Chép link mời'}
+    </button>
+  )
+
   return (
-    <div className="lobby">
-      <ul className="players" data-testid="players">
+    <div className={`lobby${portrait ? ' tall' : ''}${reduced ? ' still' : ''}${small ? ' small' : ''}`} style={{ background: chosen.back, color: chosen.ink }} onPointerMove={reduced ? undefined : lean}>
+      {/* Ai đang ngồi ghế nào, cho trình đọc màn hình; mắt thường thấy ở các ô nhân vật. */}
+      <ul className="sr" data-testid="players">
         {seats.map(([id, p]) => (
           <li key={id} data-testid="player">
-            <Portrait character={p.character} mood={p.ready ? 'turn' : 'idle'} size={36} />
-            <span>
-              {p.name}
-              {id === me ? ' (bạn)' : ''} · {characterName(p.character)}
-            </span>
-            <span className={p.ready ? 'ready' : 'waiting'}>
-              {!p.connected ? 'Mất kết nối' : p.ready ? 'Sẵn sàng' : 'Chưa sẵn sàng'}
-            </span>
+            <Portrait character={p.character} mood={p.ready ? 'turn' : 'idle'} size={1} />
+            {p.name}
+            {id === me ? ' (bạn)' : ''} · {characterName(p.character)} · {!p.connected ? 'Mất kết nối' : p.ready ? 'Sẵn sàng' : 'Chưa sẵn sàng'}
           </li>
         ))}
         {Array.from({ length: SEATS - seats.length }, (_, i) => (
-          <li key={i} className="empty" data-testid="empty-seat">
-            <span />
-            <span>Ghế trống</span>
+          <li key={i} data-testid="empty-seat">
+            Ghế trống
           </li>
         ))}
       </ul>
-      {mine && (
+
+      {portrait ? (
         <>
-          <h2>Chọn nhân vật</h2>
-          <div className="characters">
-            {CHARACTERS.map((c) => {
-              const taken = seats.some(([id, p]) => id !== me && p.character === c.id)
-              return (
-                <button
-                  key={c.id}
-                  data-testid={`pick-${c.id}`}
-                  aria-pressed={mine.character === c.id}
-                  disabled={!online || taken || mine.ready}
-                  onClick={() => onPick(c.id)}
-                >
-                  <Portrait character={c.id} mood={mine.character === c.id ? 'turn' : 'idle'} size={64} />
-                  {c.name}
-                </button>
-              )
-            })}
+          <span className="disc" style={{ background: chosen.disc }} aria-hidden="true" />
+          <header>
+            <div>
+              <h1 data-testid="chosen-name">{chosen.nick}</h1>
+              <p>{chosen.about}</p>
+            </div>
+            {inviteButton('pill')}
+          </header>
+          <LivingFigure key={chosen.id} character={chosen.id} />
+        </>
+      ) : (
+        <div className="columns">
+          {people.map((p) => (
+            <button key={p.id} className="column" data-testid={`pick-${p.id}`} aria-pressed={p.on} disabled={p.disabled} style={{ background: p.style.back, color: p.style.ink }} onClick={() => onPick(p.id)}>
+              <span className="disc" style={{ background: p.style.disc }} aria-hidden="true" />
+              <LivingFigure character={p.id} />
+              <span className="title">
+                <strong>{p.style.nick}</strong>
+                <span>{p.style.about}</span>
+              </span>
+              {p.who !== 'Còn trống' && (
+                <span className={p.on ? 'tag own' : 'tag'}>
+                  {p.on ? 'Bạn chọn' : `${p.who} đã chọn`}
+                  {p.done ? ', sẵn sàng' : ''}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="dock">
+        {portrait && (
+          <div className="picks">
+            {people.map((p) => (
+              <button key={p.id} data-testid={`pick-${p.id}`} aria-pressed={p.on} disabled={p.disabled} onClick={() => onPick(p.id)}>
+                <span className="ring">
+                  <Portrait character={p.id} mood={p.done ? 'collect' : p.on ? 'turn' : 'idle'} size={70} />
+                </span>
+                <strong>{characterName(p.id)}</strong>
+                <span className="who">{p.done ? `✓ ${p.who}` : p.who}</span>
+              </button>
+            ))}
           </div>
-          <button className={mine.ready ? '' : 'primary'} disabled={!online} onClick={() => onReady(!mine.ready)} data-testid="ready">
+        )}
+        <div className="about">
+          <h2>Phòng chờ cháy túi</h2>
+          <p data-testid="lobby-hint">
+            {seats.length < MIN_PLAYERS ? `Chờ thêm người (cần ít nhất ${MIN_PLAYERS})` : `Ván bắt đầu khi mọi người sẵn sàng (${ready}/${seats.length})`}
+          </p>
+          <button className="plain" data-testid="logout" onClick={onLeave}>
+            Đăng xuất
+          </button>
+        </div>
+        {!portrait && inviteButton('soft')}
+        {mine && (
+          <button className={mine.ready ? 'soft go' : 'primary go'} disabled={!online} onClick={() => onReady(!mine.ready)} data-testid="ready">
             {mine.ready ? 'Bỏ sẵn sàng' : 'Sẵn sàng'}
           </button>
-          <p data-testid="lobby-hint">
-            {seats.length < MIN_PLAYERS
-              ? `Chờ thêm người (cần ít nhất ${MIN_PLAYERS})`
-              : `Ván bắt đầu khi mọi người sẵn sàng (${ready}/${seats.length})`}
-          </p>
-        </>
-      )}
+        )}
+      </div>
     </div>
   )
 }
