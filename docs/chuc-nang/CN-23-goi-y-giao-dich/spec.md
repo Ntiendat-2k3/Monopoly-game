@@ -20,8 +20,8 @@ Xong chức năng này, tới lượt mình người chơi thấy ngay khu nào 
 | AC-03 | Chính | Lô thiếu nằm ở hai người; còn lô vô chủ; chưa có lô nào của khu; đã đủ khu | Gợi ý cho Kính | Không có gợi ý | YC-50 | Unit | Pass (23-12-2026) |
 | AC-04 | Chính | Người giữ lô thiếu đang do bot đánh thay, hoặc đã phá sản | Gợi ý cho Kính | Không có gợi ý | YC-50, YC-48 | Unit | Pass (23-12-2026) |
 | AC-05 | Trạng thái | Có gợi ý, tới lượt mình | Bấm "Điền sẵn", rồi "Gửi đề nghị"; người kia đồng ý | Người nhận, các ô tích và CR đúng như dòng gợi ý; giao dịch chạy như CN-09 | YC-50, YC-18 | Không (Demo) | Pass (23-12-2026) |
-| AC-06 | Ngoại lệ | Gợi ý cần nhiều CR hơn số đang có | Bấm "Điền sẵn" | Vẫn điền; nút gửi tắt, chữ "Không đủ CR"; sửa số CR thì gửi được | YC-50, BR-03 | Không (Demo) | |
-| AC-07 | Trạng thái | Đang nợ | Mở bảng giao dịch | Không có gợi ý; giao dịch tự điền vẫn dùng được | YC-50 | Không (Demo) | |
+| AC-06 | Ngoại lệ | Gợi ý cần nhiều CR hơn số đang có | Bấm "Điền sẵn" | Vẫn điền; nút gửi tắt, chữ "Không đủ CR"; sửa số CR thì gửi được | YC-50, BR-03 | Không (Demo) | Pass (23-12-2026) |
+| AC-07 | Trạng thái | Đang nợ | Mở bảng giao dịch | Không có gợi ý; giao dịch tự điền vẫn dùng được | YC-50 | Không (Demo) | Pass (23-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN23-01**: Gợi ý khi người chơi có ít nhất một lô của khu và mọi lô còn thiếu đều của cùng một người khác giao dịch được. (nguồn: YC-50)
@@ -34,3 +34,4 @@ Xong chức năng này, tới lượt mình người chơi thấy ngay khu nào 
 ## 9. Lịch sử thay đổi
 - 23-12-2026: Tạo spec (DY-06). Không có quyết định thiết kế để mở. Nhánh này cũng giảm phí xây Thượng Tầng 150 → 120 (CN-05, CN-08).
 - 23-12-2026: AC-01 → 04 bằng Unit; AC-05 qua hai trang Edge (điền sẵn, gửi, đồng ý). AC-06, AC-07 chưa thử riêng.
+- 23-12-2026: Kiểm nốt case còn trống. AC-06, AC-07 trên trang thật với máy chủ thật.

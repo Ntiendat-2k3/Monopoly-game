@@ -32,18 +32,18 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-04 | Chính | Kính Mất tín hiệu ở ô 09, đã thử 0 lần | Tung 1 + 2 | Vẫn Mất tín hiệu ở ô 09; số lần thử 1; 1.500 CR; không tung tiếp | YC-14 | Unit | Pass (21-12-2026) |
 | AC-05 | Chính | Kính Mất tín hiệu ở ô 09, đã thử 2 lần, 1.500 CR | Tung 2 + 5 | Trả 50: 1.450 CR; hết Mất tín hiệu; ở ô 16; không tung tiếp | YC-14 | Unit | Pass (21-12-2026) |
 | AC-06 | Chính | Hai trình duyệt; Kính bị đưa vào ô 09 | Cả hai nhìn; tới lượt Kính, Kính trả phí hoặc tung | Cả hai tab: quân Kính ở ô 09, dòng Kính có "· mất tín hiệu", `last-signal` đúng lý do; tab Kính có `pay-signal` "Trả 50 CR" và `roll` "Tung tìm đôi (lần 1/3)"; sau khi ra thì hai tab cùng thấy hết Mất tín hiệu | YC-14, YC-15 | Tay | Pass (21-12-2026) |
-| AC-07 | Trạng thái | Kính ở ô 03 | Tung 3 + 3 (tới ô 09) | Kính ở ô 09, không Mất tín hiệu; được tung tiếp vì ra đôi | YC-15 | Không (Demo) | |
+| AC-07 | Trạng thái | Kính ở ô 03 | Tung 3 + 3 (tới ô 09) | Kính ở ô 09, không Mất tín hiệu; được tung tiếp vì ra đôi | YC-15 | Unit | Pass (23-12-2026) |
 | AC-08 | Trạng thái | Kính ở ô 16, đã ra đôi 1 lần trong lượt | Tung 3 + 3 (tới ô 22) | Kính ở ô 09, Mất tín hiệu; không tung tiếp | YC-14, YC-15 | Không (Demo) | Pass (21-12-2026) |
-| AC-09 | Trạng thái | Kính vào ô 09 bằng đôi lần thứ ba (CN-02) | Tới lượt sau, Kính tung | Lần tung là lần thử tìm đôi (lần 1/3), không đi như thường | YC-14 | Không (Demo) | |
-| AC-10 | Ngoại lệ | Kính Mất tín hiệu, 40 CR | Kính trả phí ra | `reason` = `not-enough-credits`; nút `pay-signal` tắt, chữ "Không đủ CR" | YC-14, BR-03 | Không (Demo) | |
-| AC-11 | Ngoại lệ | Kính không Mất tín hiệu | Kính trả phí ra | `reason` = `not-signal-lost`; không có nút `pay-signal` | YC-14 | Không (Demo) | |
+| AC-09 | Trạng thái | Kính vào ô 09 bằng đôi lần thứ ba (CN-02) | Tới lượt sau, Kính tung | Lần tung là lần thử tìm đôi (lần 1/3), không đi như thường | YC-14 | Unit | Pass (23-12-2026) |
+| AC-10 | Ngoại lệ | Kính Mất tín hiệu, 40 CR | Kính trả phí ra | `reason` = `not-enough-credits`; nút `pay-signal` tắt, chữ "Không đủ CR" | YC-14, BR-03 | Unit | Pass (23-12-2026) |
+| AC-11 | Ngoại lệ | Kính không Mất tín hiệu | Kính trả phí ra | `reason` = `not-signal-lost`; không có nút `pay-signal` | YC-14 | Unit | Pass (23-12-2026) |
 | AC-12 | Ngoại lệ | Kính Mất tín hiệu, đã tung trượt trong lượt này (bước `end`) | Kính trả phí ra | `reason` = `must-end-turn` | YC-14 | Không (Demo) | Pass (21-12-2026) |
 | AC-13 | Ngoại lệ | Kính Mất tín hiệu, đã thử 2 lần, 30 CR | Tung 2 + 5 | Trả 30, còn 0 CR; hết Mất tín hiệu; ở ô 16; `last-signal` "Kính trượt lần thứ ba, trả 30 CR và đi tiếp · thiếu 20 CR" | YC-14, BR-03 | Không (bỏ, CN-08) | |
 | AC-14 | Quyền | Tới lượt Kính, Kính Mất tín hiệu | Mực gửi `payJail` | `reason` = `not-your-turn` | Wiki mục Vai trò | Không (Demo) | Pass (21-12-2026) |
 | AC-15 | Ngoại lệ | Kính Mất tín hiệu | Gửi hai lần cùng `commandId` cho `payJail` | Lần hai nhận kết quả cũ kèm `duplicate: true`; chỉ trừ 50 một lần | BR-02 | Không (Demo) | Pass (21-12-2026) |
-| AC-16 | Trạng thái | Kính Mất tín hiệu, có ô 02 | Mực đứng ô 02 | Mực trả Kính 4 CR thuê như thường | YC-14 | Không (Demo) | |
-| AC-17 | Trạng thái | Kính Mất tín hiệu, đủ khu Chợ Tín Hiệu, bước `roll` | Kính xây ở ô 01 | Xây được (CN-05); vẫn Mất tín hiệu | YC-14 | Không (Demo) | |
-| AC-18 | Trạng thái | Kính Mất tín hiệu, đã thử 1 lần | Kính tải lại trang (nối lại) | Thấy đúng Mất tín hiệu, "đã thử 1/3", nút "Tung tìm đôi (lần 2/3)" khi tới lượt | BR-06 | Không (Demo) | |
+| AC-16 | Trạng thái | Kính Mất tín hiệu, có ô 02 | Mực đứng ô 02 | Mực trả Kính 4 CR thuê như thường | YC-14 | Unit | Pass (23-12-2026) |
+| AC-17 | Trạng thái | Kính Mất tín hiệu, đủ khu Chợ Tín Hiệu, bước `roll` | Kính xây ở ô 01 | Xây được (CN-05); vẫn Mất tín hiệu | YC-14 | Unit | Pass (23-12-2026) |
+| AC-18 | Trạng thái | Kính Mất tín hiệu, đã thử 1 lần | Kính tải lại trang (nối lại) | Thấy đúng Mất tín hiệu, "đã thử 1/3", nút "Tung tìm đôi (lần 2/3)" khi tới lượt | BR-06 | Không (Demo) | Pass (23-12-2026) |
 
 **Kiểm tay AC-06** (vào ô 09 phụ thuộc xúc xắc: đứng ô 22 hay đôi lần thứ ba): chạy `pnpm dev:server`, `pnpm dev:web`, mở hai tab `?name=Kinh` và `?name=Muc`, chơi tới khi một người bị đưa vào ô 09 (mỗi lượt khoảng 1/10 khả năng đứng ô 22). Trên cả hai tab: quân ở ô 09, dòng người chơi có "· mất tín hiệu", dòng `last-signal` đúng lý do. Tới lượt người đó: có nút "Trả 50 CR" và "Tung tìm đôi (lần 1/3)". Thử một lần trả phí và một lần tung (ván khác nếu cần), hai tab cùng thấy kết quả.
 
@@ -145,3 +145,4 @@ Phạm vi ảnh hưởng
 - 21-12-2026: Lúc làm P1.1 thấy mục 7.8 "trượt lần 3 rồi đi tới ô 22" không xảy ra được (từ ô 09 tối đa 12 bước, tới ô 22 cần 13); không viết code cho trường hợp này.
 - 21-12-2026: Kết quả lúc hoàn tất. AC-01 → 05 bằng Unit; AC-06 kiểm tay trên hai trang Edge (vào do ô 22, tới lượt có "Trả 50 CR" và "Tung tìm đôi (lần 1/3)", trả phí, trượt "đã thử 2/3", trượt lần ba trả 50 và đi). AC-08, 12, 14, 15 thấy qua hai client thật (đứng ô 22 bằng đôi 3 + 3 vẫn hết lượt; `must-end-turn`; `not-your-turn`; gửi trùng chỉ trừ 50 một lần). Chưa ghi: AC-07 (9 lần tới ô 09 bằng bước thường không bị Mất tín hiệu, nhưng chưa đối chiếu phần "được tung tiếp"), AC-09 (vào bằng đôi lần thứ ba đã gặp 1 lần, chưa ghi riêng lần tung sau đó), AC-10, AC-11 (`not-signal-lost` đúng ở máy chủ, chưa thấy chữ trên nút), AC-13 (chưa gặp trượt lần ba khi thiếu CR), AC-16 (chủ Mất tín hiệu được thu thuê 10 lần, chưa gặp đúng ô 02), AC-17, AC-18.
 - 21-12-2026: CN-08 thay cách tạm "trả hết số đang có" bằng bảng trả nợ (BR-CN08-05): AC-13 ghi `Không (bỏ, CN-08)`.
+- 23-12-2026: Kiểm nốt case còn trống. AC-07, AC-09, AC-10, AC-11, AC-16, AC-17 bằng Unit (`apps/server/src/GameRoom.test.ts`). AC-18 trên trang thật với máy chủ thật.

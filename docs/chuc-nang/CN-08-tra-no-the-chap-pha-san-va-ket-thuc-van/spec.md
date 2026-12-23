@@ -36,25 +36,25 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-08 | Chính | Kính 20 CR, có ô 06 đã thế chấp và ô 01 cấp 1, 02 cấp 1, 04 cấp 1 (đủ khu); kho 29 nhà | Kính nợ ngân hàng 200 (tổng có thể bán 20 + 75 + 100 = 195 < 200) | Phá sản: ô 01, 02, 04, 06 vô chủ, hết thế chấp, cấp 0; kho 32 nhà | YC-46 | Unit | Pass (21-12-2026) |
 | AC-09 | Chính | Hai người, Kính phá sản | Máy chủ xử lý phá sản | Giai đoạn `ended`, người thắng là Mực; mọi lệnh sau đó nhận `reason` = `game-over` | YC-01, YC-46 | Unit | Pass (21-12-2026) |
 | AC-10 | Chính | Hai trình duyệt, chơi tới khi có người nợ rồi phá sản | Thế chấp, chuộc, bán nhà; nợ; phá sản | Cả hai tab: mục `asset-list` có nút `mortgage` "Thế chấp (+N CR)", `unmortgage` "Chuộc (N CR)", `sell-building` "Bán nhà (+N CR)"; dòng `debt` "Kính đang trả nợ Mực 44 CR"; `last-bankrupt` "Kính phá sản, tài sản về Mực"; `winner` "Mực thắng ván" | YC-01, YC-19, YC-46 | Tay | Pass (21-12-2026) |
-| AC-11 | Ngoại lệ | Kính có 05 cấp 1, 07 cấp 0, 08 cấp 0 | Kính thế chấp ô 07 | `reason` = `has-buildings` | YC-19 | Không (Demo) | |
-| AC-12 | Ngoại lệ | Kính có 05, 07, 08 cấp 2, 2, 1 | Kính bán nhà ở ô 08 | `reason` = `uneven` | YC-19 | Không (Demo) | |
-| AC-13 | Ngoại lệ | Ô 01 cấp 0 | Kính bán nhà ở ô 01 | `reason` = `no-building` | YC-19 | Không (Demo) | |
-| AC-14 | Ngoại lệ | Ô 08 đã thế chấp / chưa thế chấp / Kính 50 CR mà chuộc cần 66 | Kính thế chấp / chuộc / chuộc | `already-mortgaged` / `not-mortgaged` / `not-enough-credits` | YC-19 | Không (Demo) | |
-| AC-15 | Ngoại lệ | Ô 08 thế chấp, Kính có 05 và 07 | Kính xây ở ô 05 | `reason` = `mortgaged` | BR-09 | Không (Demo) | |
+| AC-11 | Ngoại lệ | Kính có 05 cấp 1, 07 cấp 0, 08 cấp 0 | Kính thế chấp ô 07 | `reason` = `has-buildings` | YC-19 | Unit | Pass (23-12-2026) |
+| AC-12 | Ngoại lệ | Kính có 05, 07, 08 cấp 2, 2, 1 | Kính bán nhà ở ô 08 | `reason` = `uneven` | YC-19 | Unit | Pass (23-12-2026) |
+| AC-13 | Ngoại lệ | Ô 01 cấp 0 | Kính bán nhà ở ô 01 | `reason` = `no-building` | YC-19 | Unit | Pass (23-12-2026) |
+| AC-14 | Ngoại lệ | Ô 08 đã thế chấp / chưa thế chấp / Kính 50 CR mà chuộc cần 66 | Kính thế chấp / chuộc / chuộc | `already-mortgaged` / `not-mortgaged` / `not-enough-credits` | YC-19 | Unit | Pass (23-12-2026) |
+| AC-15 | Ngoại lệ | Ô 08 thế chấp, Kính có 05 và 07 | Kính xây ở ô 05 | `reason` = `mortgaged` | BR-09 | Unit | Pass (23-12-2026) |
 | AC-16 | Trạng thái | Ô 08 của Mực đang thế chấp | Kính đứng ô 08 | Không trả thuê; CR hai người không đổi | BR-09 | Không (Demo) | Pass (21-12-2026) |
 | AC-17 | Trạng thái | Kính đang nợ | Kính gửi `roll`, `endTurn`, `build`, `unmortgage`, `useCard`, `payJail` | `reason` = `in-debt` | BR-05, YC-19 | Không (Demo) | Pass (21-12-2026) |
-| AC-18 | Quyền | Tới lượt Kính | Mực thế chấp / bán nhà / chuộc | `reason` = `not-your-turn` | Wiki mục Vai trò, Q-08 | Không (Demo) | |
-| AC-19 | Ngoại lệ | Kính thế chấp ô của Mực | — | `reason` = `not-owner` | BR-01 | Không (Demo) | |
-| AC-20 | Trạng thái | Bước `buy` / đấu giá đang chạy | Kính thế chấp | `must-decide` / `auction-running` | Q-08 | Không (Demo) | |
-| AC-21 | Trạng thái | Kính 40 CR, có ô 08; ô 15 | Kính đứng ô 15 (phí 100) | Nợ ngân hàng 100, lý do phí; thế chấp 08 (+60) thì tự trả: còn 0 | YC-19 | Không (Demo) | |
+| AC-18 | Quyền | Tới lượt Kính | Mực thế chấp / bán nhà / chuộc | `reason` = `not-your-turn` | Wiki mục Vai trò, Q-08 | Unit | Pass (23-12-2026) |
+| AC-19 | Ngoại lệ | Kính thế chấp ô của Mực | — | `reason` = `not-owner` | BR-01 | Unit | Pass (23-12-2026) |
+| AC-20 | Trạng thái | Bước `buy` / đấu giá đang chạy | Kính thế chấp | `must-decide` / `auction-running` | Q-08 | Unit | Pass (23-12-2026) |
+| AC-21 | Trạng thái | Kính 40 CR, có ô 08; ô 15 | Kính đứng ô 15 (phí 100) | Nợ ngân hàng 100, lý do phí; thế chấp 08 (+60) thì tự trả: còn 0 | YC-19 | Unit | Pass (23-12-2026) |
 | AC-22 | Trạng thái | Kính 30 CR, có ô 08; lá trên cùng Bảo trì, Kính có 2 lô cấp 1 (đòi 40) | Kính rút | Nợ ngân hàng 40, lý do thẻ | YC-19 | Không (Demo) | Pass (21-12-2026) |
-| AC-23 | Trạng thái | Kính Mất tín hiệu, đã thử 2 lần, 30 CR, có ô 08 | Trượt lần ba | Nợ ngân hàng 50, lý do Mất tín hiệu; quân đã đi; trả xong mới xử lý ô đứng | YC-19 | Không (Demo) | |
-| AC-24 | Trạng thái | Kính ra đôi rồi đứng ô nợ thuê | Kính trả xong nợ | Vẫn được tung tiếp (bước `roll`) | YC-19 | Không (Demo) | |
+| AC-23 | Trạng thái | Kính Mất tín hiệu, đã thử 2 lần, 30 CR, có ô 08 | Trượt lần ba | Nợ ngân hàng 50, lý do Mất tín hiệu; quân đã đi; trả xong mới xử lý ô đứng | YC-19 | Unit | Pass (23-12-2026) |
+| AC-24 | Trạng thái | Kính ra đôi rồi đứng ô nợ thuê | Kính trả xong nợ | Vẫn được tung tiếp (bước `roll`) | YC-19 | Unit | Pass (23-12-2026) |
 | AC-25 | Trạng thái | Ba người; Kính phá sản trong lượt mình | Máy chủ xử lý phá sản | Ván tiếp tục; lượt sang người sau Kính, bước `roll`; dòng Kính có " · phá sản", không còn tới lượt | YC-46 | Không (Demo) | Pass (21-12-2026) |
-| AC-26 | Trạng thái | Kính phá sản vì nợ Mực, có ô 08 thế chấp và giữ Thẻ thông hành | Máy chủ xử lý phá sản | Mực nhận ô 08 vẫn thế chấp; Thẻ thông hành về cuối bộ thẻ | YC-46 | Không (Demo) | |
-| AC-27 | Trạng thái | Kính đang nợ | Kính đóng tab rồi mở lại | Không phá sản; vẫn nợ như cũ; bảng trả nợ hiện lại | BR-06 | Không (Demo) | |
-| AC-28 | Ngoại lệ | Kính gửi `mortgage` ô 08 | Gửi lại cùng `commandId` | Lần hai nhận kết quả cũ, `duplicate: true`; chỉ cộng 60 một lần | BR-02 | Không (Demo) | |
-| AC-29 | Trạng thái | Kính có khách sạn ô 23, 19 và 21 cấp 4; kho 2 nhà | Kính bán ở ô 23 | Kho không đủ 4 nhà: ô 23 về cấp 0, nhận 375 (nửa giá 5 cấp); kho 2 nhà, khách sạn +1 | YC-19 | Không (Demo) | |
+| AC-26 | Trạng thái | Kính phá sản vì nợ Mực, có ô 08 thế chấp và giữ Thẻ thông hành | Máy chủ xử lý phá sản | Mực nhận ô 08 vẫn thế chấp; Thẻ thông hành về cuối bộ thẻ | YC-46 | Unit | Pass (23-12-2026) |
+| AC-27 | Trạng thái | Kính đang nợ | Kính đóng tab rồi mở lại | Không phá sản; vẫn nợ như cũ; bảng trả nợ hiện lại | BR-06 | Không (Demo) | Pass (23-12-2026) |
+| AC-28 | Ngoại lệ | Kính gửi `mortgage` ô 08 | Gửi lại cùng `commandId` | Lần hai nhận kết quả cũ, `duplicate: true`; chỉ cộng 60 một lần | BR-02 | Unit | Pass (23-12-2026) |
+| AC-29 | Trạng thái | Kính có khách sạn ô 23, 19 và 21 cấp 4; kho 2 nhà | Kính bán ở ô 23 | Kho không đủ 4 nhà: ô 23 về cấp 0, nhận 300 (nửa giá 5 cấp); kho 2 nhà, khách sạn +1 | YC-19 | Unit | Pass (23-12-2026) |
 
 **Kiểm tay AC-10** (nợ và phá sản phụ thuộc xúc xắc): chạy `pnpm dev:server`, `pnpm dev:web`, mở hai tab `?name=Kinh` và `?name=Muc`, mua và xây nhiều, chơi tới khi một người nợ rồi phá sản (có thể dùng script bấm nút tự động). Trên cả hai tab: mục "Tài sản" có đủ ba loại nút và đổi CR đúng số ghi trên nút; khi nợ, dòng `debt` hiện và nút tung, Kết thúc lượt bị khoá; thế chấp đủ thì nợ tự trả; khi phá sản, dòng `last-bankrupt` và `winner` đúng chữ.
 
@@ -187,3 +187,4 @@ Phạm vi ảnh hưởng
 - 21-12-2026: Tạo spec. Ba quyết định để mở (giá thế chấp Q-01, lúc phá sản, tài sản khi nợ ngân hàng) chốt với người dùng; quyết định 3 lệch thiết kế nên ghi DY-02 (YC-20 → YC-46).
 - 21-12-2026: Hoàn tất CN-08. AC-01..09 qua test Unit; AC-16, 17, 22, 25 thấy khi chạy thử bằng client thật; AC-10 kiểm tay trên hai trang Edge (nợ ngân hàng tự trả sau khi bán nhà, phá sản về người chơi, người thắng). Dòng thuê/phí/thẻ/phí Mất tín hiệu chưa trả đổi chữ "thiếu" thành "nợ".
 - 23-12-2026 · DY-06: sửa AC-04 (bán công trình ở Thượng Tầng nhận 60 thay vì 75).
+- 23-12-2026: Kiểm nốt case còn trống. AC-11, AC-12, AC-13, AC-14, AC-15, AC-18, AC-19, AC-20, AC-21, AC-23, AC-24, AC-26, AC-28, AC-29 bằng Unit (`apps/server/src/GameRoom.test.ts`). AC-27 trên trang thật với máy chủ thật. Sửa AC-29 từ 375 xuống 300 CR (sót khi làm DY-06, code đã đúng).

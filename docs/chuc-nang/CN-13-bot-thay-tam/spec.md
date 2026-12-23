@@ -35,7 +35,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-10 | Ngoại lệ | Muc đang có bot, hoặc có giao dịch đang chờ với Muc lúc bật bot | Đề nghị giao dịch với Muc | `seat-is-bot`; trang không cho chọn Muc. Giao dịch đang chờ thì đóng, tài sản không đổi | YC-48 | Không (Demo) | Pass (23-12-2026) |
 | AC-11 | Trạng thái | Muc có bot; mọi người thật đều mất kết nối | Chờ, kể cả máy chủ khởi động lại | Bot không tự đánh khi không ai xem; có người vào lại thì đánh tiếp. Bản lưu giữ việc Muc có bot; bản lưu 6 vẫn đọc được | YC-48, YC-22 | Không (Demo) | Pass (23-12-2026) |
 | AC-12 | Trạng thái | Muc có bot | Người có mặt đề nghị Lưu và tạm dừng, rồi Chơi tiếp; hoặc cho Muc rời ván | Tạm dừng thì bot dừng; Chơi tiếp không cần chờ Muc. Vẫn cho Muc rời ván được bằng phiếu như CN-12 | YC-48, YC-24, YC-47 | Không (Demo) | Pass (23-12-2026) |
-| AC-13 | Quyền | Người đã phá sản, hoặc ván chưa vào `playing` | Gửi `requestBot` | `bankrupt`, hoặc `wrong-phase`; ván không đổi | BR-01 | Không (Demo) | |
+| AC-13 | Quyền | Người đã phá sản, hoặc ván chưa vào `playing` | Gửi `requestBot` | `bankrupt`, hoặc `wrong-phase`; ván không đổi | BR-01 | Unit | Pass (23-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN13-01**: Chỉ bật bot cho người đã vắng quá 90 giây và chưa phá sản, khi mọi người đang kết nối đồng ý. Phiếu theo BR-CN12-02. (nguồn: YC-48)
@@ -122,3 +122,4 @@ Phạm vi ảnh hưởng
 ## 9. Lịch sử thay đổi
 - 23-12-2026: Tạo spec. Q-12 A; DY-04 thay YC-25 bằng YC-48.
 - 23-12-2026: Pass AC-01 → 12: Unit; chạy thử 2–3 client với PostgreSQL (thời gian vắng và nhịp bot rút xuống dưới 1 giây, chưa chờ đủ 90 giây thật). AC-13 chưa chạy riêng: `requestBot` dùng chung `checkMember` đã thử ở AC-19 của CN-12. Nút, phiếu, dòng bot xem trên trình duyệt ở PC và 390×844.
+- 23-12-2026: Kiểm nốt case còn trống. AC-13 bằng Unit (`apps/server/src/GameRoom.test.ts`).

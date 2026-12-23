@@ -46,7 +46,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-11 | Ngoại lệ | Đang chọn thứ tự / đang chơi | Gửi `roll` khi đang chọn thứ tự, hoặc `orderRoll` khi đang chơi | `reason` = `wrong-phase` | BR-01 | Không (Demo) | Pass (21-12-2026) |
 | AC-12 | Ngoại lệ | Tới lượt Mực ở bước `roll` | Gửi hai lần cùng `commandId` cho `roll` | Lần hai nhận kết quả cũ kèm `duplicate: true`; quân chỉ đi một lần, `lastRoll` không đổi | BR-02 | Không (Demo) | Pass (21-12-2026) |
 | AC-13 | Trạng thái | Ba người đang chọn thứ tự, hai người đã tung | Người thứ tư vào phòng | Người thứ tư cũng phải tung; ván bắt đầu khi cả bốn có kết quả | YC-51 | Không (Demo) | Pass (21-12-2026) |
-| AC-14 | Trạng thái | Tới lượt Mực, Mực mất kết nối | Kính gửi `roll` | `reason` = `not-your-turn`; Mực nối lại trong 90 giây thì vẫn đúng bước đang dở | BR-06 | Không (Demo) | |
+| AC-14 | Trạng thái | Tới lượt Mực, Mực mất kết nối | Kính gửi `roll` | `reason` = `not-your-turn`; Mực nối lại trong 90 giây thì vẫn đúng bước đang dở | BR-06 | Unit | Pass (23-12-2026) |
 | AC-15 | Trạng thái | Mực đã tung, đang ở bước `end` | Mực tải lại trang | Vẫn thấy nút "Kết thúc lượt", không thấy nút tung | YC-06 | Không (Demo) | Pass (21-12-2026) |
 | AC-16 | Trạng thái | Phòng đang chọn thứ tự | Một người mất kết nối quá 90 giây | Ghế đó bị bỏ; nếu những người còn lại (≥2) đã tung đủ thì ván bắt đầu | [Suy luận] | Không (Demo) | Pass (21-12-2026) |
 | AC-17 | Chính | Bốn người vừa chốt thứ tự đi | Ván bắt đầu | Tiền đầu ván theo thứ tự đi: 1.500, 1.560, 1.620, 1.680 CR | YC-51 | Unit | Pass (23-12-2026) |
@@ -159,3 +159,4 @@ Phạm vi ảnh hưởng
 - 21-12-2026: Tạo spec. Hai quyết định để mở (thời điểm chọn thứ tự, nút Kết thúc lượt) chốt với người dùng.
 - 21-12-2026: ghi kết quả kiểm cuối CN (AC-14 chưa kiểm riêng).
 - 23-12-2026 · DY-07: người đi sau thêm 60 CR mỗi bậc đầu ván. Sửa AC-01; thêm AC-17, AC-18, BR-CN02-04. Giao thức không đổi. Ván đang dở giữ nguyên số tiền đã có.
+- 23-12-2026: Kiểm nốt case còn trống. AC-14 bằng Unit (`apps/server/src/GameRoom.test.ts`).

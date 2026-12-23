@@ -38,7 +38,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | AC-01 | Chính | Kính 1.500 CR đứng ô 01 Sạp Linh Kiện vô chủ, bước `buy` | Kính mua | Kính 1.440 CR (giá 60), chủ ô 01 là Kính, bước `end` | YC-07, Q-01 | Unit | Pass (21-12-2026) |
-| AC-02 | Ngoại lệ | Kính 50 CR đứng ô 23 Bến Bình Minh (giá 260) | Kính gửi `buy` | `reason` = `not-enough-credits`; vẫn ở bước `buy`; nút `buy` tắt với chữ "Không đủ CR", `decline` vẫn bấm được | YC-07, BR-03 | Không (Demo) | |
+| AC-02 | Ngoại lệ | Kính 50 CR đứng ô 23 Bến Bình Minh (giá 260) | Kính gửi `buy` | `reason` = `not-enough-credits`; vẫn ở bước `buy`; nút `buy` tắt với chữ "Không đủ CR", `decline` vẫn bấm được | YC-07, BR-03 | Unit | Pass (23-12-2026) |
 | AC-03 | Chính | Hai trình duyệt Kính và Mực, tới lượt Kính, Kính đứng một lô vô chủ | Kính bấm "Không mua"; Kính bỏ giá 10, Mực bỏ giá 20 | Cả hai thấy khung `auction` với chữ "Đấu giá <tên lô>" rồi `auction-result` "Mực trúng <tên lô> với 20 CR"; Mực bớt 20 CR; tên lô hiện trong dòng của Mực ở `players` | YC-07, YC-08 | E2E | Pass (21-12-2026) |
 | AC-04 | Chính | Đấu giá vòng 1, Kính bỏ 70, Mực bỏ 90 | Chốt | Mực thắng, trả 90 | YC-08 | Unit | Pass (21-12-2026) |
 | AC-05 | Chính | Đấu giá vòng 1, Kính và Mực đều bỏ qua | Chốt | Không ai thắng; lô vẫn vô chủ, không ai mất CR | YC-07 | Unit | Pass (21-12-2026) |
@@ -175,3 +175,4 @@ Phạm vi ảnh hưởng
 ## 9. Lịch sử thay đổi
 - 21-12-2026: Tạo spec. Ba quyết định để mở (giờ và giá sàn đấu giá Q-06, bảng giá mua Q-01, vạch chủ lô) chốt với người dùng.
 - 21-12-2026: Ghi kết quả. AC-02 để trống: luật từ chối đúng (`not-enough-credits`), nút "Không đủ CR" chưa xem trên trình duyệt. AC-20 xem ở góc camera mặc định.
+- 23-12-2026: Kiểm nốt case còn trống. AC-02 bằng Unit (`apps/server/src/GameRoom.test.ts`).

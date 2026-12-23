@@ -34,16 +34,16 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-06 | Chính | Hai bên | Đề nghị không có gì cả hai bên; gửi cho chính mình; gửi cho người đã phá sản; một ô ghi hai lần; CR âm hoặc lẻ | `reason` = `bad-trade` | BR-01 | Unit | Pass (21-12-2026) |
 | AC-07 | Chính | Hai trình duyệt, đang chơi | Kính gửi đề nghị, Mực đồng ý; lần sau Mực từ chối; lần sau nữa để hết 30 giây | Hai trang cùng thấy dòng đề nghị, rồi dòng kết quả; tài sản và CR đổi đúng một lần | YC-18, Q-08 | Tay | Pass (21-12-2026) |
 | AC-08 | Quyền | Tới lượt Kính | Mực gửi đề nghị | `reason` = `not-your-turn` | Q-08 | Không (Demo) | Pass (21-12-2026) |
-| AC-09 | Trạng thái | Bước `buy` / đấu giá đang chạy | Kính gửi đề nghị | `must-decide` / `auction-running` | Q-08 | Không (Demo) | |
+| AC-09 | Trạng thái | Bước `buy` / đấu giá đang chạy | Kính gửi đề nghị | `must-decide` / `auction-running` | Q-08 | Unit | Pass (23-12-2026) |
 | AC-10 | Trạng thái | Đề nghị của Kính đang chờ | Kính gửi `roll`, `endTurn`, `build`, `mortgage`, `sellBuilding`, `unmortgage`, `payJail`, `useCard`, hay đề nghị thứ hai | `reason` = `trade-pending` | [Suy luận] | Không (Demo) | Pass (21-12-2026) |
 | AC-11 | Trạng thái | Đề nghị đang chờ | Hết 30 giây | Đề nghị bỏ, không gì đổi; "Đề nghị của Kinh hết giờ"; Kính làm tiếp được | Q-14 | Không (Demo) | Pass (21-12-2026) |
 | AC-12 | Trạng thái | Đề nghị đang chờ | Kính huỷ | Không gì đổi; "Kinh huỷ đề nghị" | [Suy luận] | Không (Demo) | Pass (21-12-2026) |
 | AC-13 | Trạng thái | Đề nghị đang chờ | Mực từ chối | Không gì đổi; "Muc từ chối giao dịch với Kinh" | YC-18 | Không (Demo) | Pass (21-12-2026) |
 | AC-14 | Quyền | Ba người, đề nghị Kính → Mực đang chờ | Song đồng ý / từ chối; Mực huỷ; ai đó gửi `tradeId` cũ | `not-trade-target` / `not-trade-target` / `not-trade-owner` / `no-trade` | Wiki mục Vai trò | Không (Demo) | Pass (21-12-2026) |
-| AC-15 | Trạng thái | Kính đang nợ Mực 44, có 30 CR và ô 06 | Kính đưa ô 06 lấy 20 CR của Mực, Mực đồng ý | Kính có 50 CR, máy chủ tự trả nợ: Kính còn 6, Mực −20 +44; hết nợ | Q-08, BR-05 | Không (Demo) | |
-| AC-16 | Trạng thái | Đề nghị đang chờ, Mực mất kết nối | Mực mở lại trang trong 30 giây | Mực thấy đề nghị và trả lời được; không mở lại thì hết giờ như AC-11; không ai phá sản | BR-06 | Không (Demo) | |
+| AC-15 | Trạng thái | Kính đang nợ Mực 44, có 30 CR và ô 06 | Kính đưa ô 06 lấy 20 CR của Mực, Mực đồng ý | Kính có 50 CR, máy chủ tự trả nợ: Kính còn 6, Mực −20 +44; hết nợ | Q-08, BR-05 | Unit | Pass (23-12-2026) |
+| AC-16 | Trạng thái | Đề nghị đang chờ, Mực mất kết nối | Mực mở lại trang trong 30 giây | Mực thấy đề nghị và trả lời được; không mở lại thì hết giờ như AC-11; không ai phá sản | BR-06 | Không (Demo) | Pass (23-12-2026) |
 | AC-17 | Ngoại lệ | Mực gửi `acceptTrade` | Gửi lại cùng `commandId` | Lần hai nhận kết quả cũ, `duplicate: true`; tài sản và CR chuyển một lần | BR-02 | Không (Demo) | Pass (21-12-2026) |
-| AC-18 | Ngoại lệ | Đề nghị đang chờ | Tài sản đổi trước lúc đồng ý (không xảy ra trong luồng thường vì Kính bị khoá) | Máy chủ kiểm lại khi đồng ý; không hợp lệ thì `reason` = `trade-invalid`, đề nghị bỏ, không gì đổi | BR-01 | Không (Demo) | |
+| AC-18 | Ngoại lệ | Đề nghị đang chờ | Tài sản đổi trước lúc đồng ý (không xảy ra trong luồng thường vì Kính bị khoá) | Máy chủ kiểm lại khi đồng ý; không hợp lệ thì `reason` = `trade-invalid`, đề nghị bỏ, không gì đổi | BR-01 | Unit | Pass (23-12-2026) |
 
 **Kiểm tay** (chỉ AC có "Kiểm bằng" là `Tay`):
 - AC-07: hai trang Edge `?name=Kinh`, `?name=Muc`, chơi tới khi Kính có lô và Mực có lô hay phà. 1. Trong lượt Kính, mục "Giao dịch" chọn Mực, đưa một lô và 50 CR, lấy một ô của Mực, gửi; hai trang thấy `trade-offer`. 2. Mực bấm Đồng ý; dòng người chơi hai bên đổi ô và CR. 3. Gửi đề nghị khác, Mực Từ chối. 4. Gửi đề nghị khác, chờ 30 giây. Bằng chứng: ảnh chụp hai trang ở mỗi bước.
@@ -149,3 +149,4 @@ Phạm vi ảnh hưởng
 ## 9. Lịch sử thay đổi
 - 21-12-2026: Tạo spec. Ba quyết định để mở (gồm gì Q-14, lô thế chấp, vòng đời đề nghị) chốt với người dùng, đều theo phương án đề xuất.
 - 21-12-2026: Hoàn tất CN-09. AC-01..06 qua test Unit; AC-07 kiểm tay trên hai trang Edge (đồng ý, từ chối, hết giờ); AC-08, 10–14, 17 thấy khi chạy thử ba client thật. AC-15 (đổi để trả nợ) chưa gặp khi chạy thử.
+- 23-12-2026: Kiểm nốt case còn trống. AC-09, AC-15, AC-18 bằng Unit (`apps/server/src/GameRoom.test.ts`). AC-16 trên trang thật với máy chủ thật.
