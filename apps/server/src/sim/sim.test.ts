@@ -46,4 +46,25 @@ describe('CN-22 mô phỏng', () => {
     expect(() => withTweaks([parseTweak('thuong-tang.thue=2')], () => { throw new Error('x') })).toThrow('x')
     expect(rents()).toEqual([110, 40])
   })
+
+  it('CN-22/AC-08: tiền đầu ván theo thứ tự đi; để mức như luật thì ván không đổi', () => {
+    const run = (startCredits?: number[]) => simulate({ seed: 7, players: 4, startCredits })
+    expect(run([1500, 1520, 1540, 1560]).money[0]).toBe(6120)
+    expect(run([1500, 1500, 1500, 1500])).toEqual(run())
+  })
+
+  it('CN-22/AC-09: lương lần đầu của người đi đầu là 100 thì chỉ người đó nhận ít hơn 100 CR', () => {
+    const run = (firstSalary?: number[]) => {
+      const seen: { credits: number[]; bankNet: number }[] = []
+      const result = simulate({ seed: 7, players: 4, firstSalary, onTurn: ({ credits, bankNet }) => seen.push({ credits, bankNet }) })
+      return { result, seen }
+    }
+    const base = run()
+    const less = run([100, 200, 200, 200])
+    // Lượt đầu tiên hai ván khác nhau là lượt người đi đầu nhận lương.
+    const i = base.seen.findIndex((x, k) => x.bankNet !== less.seen[k]!.bankNet)
+    expect(i).toBeGreaterThan(0)
+    expect(base.seen[i]!.credits.map((c, k) => c - less.seen[i]!.credits[k]!)).toEqual([100, 0, 0, 0])
+    expect(run([200, 200, 200, 200]).result).toEqual(base.result)
+  })
 })

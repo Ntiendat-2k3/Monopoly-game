@@ -55,6 +55,10 @@ export type SimOptions = {
   /** Có giao dịch giữa người chơi */
   trade?: boolean
   maxRounds?: number
+  /** CR đầu ván theo thứ tự đi; bỏ trống thì ai cũng START_CREDITS */
+  startCredits?: readonly number[]
+  /** Lương lần đầu tới hoặc qua ô 00, theo thứ tự đi; bỏ trống thì như SALARY */
+  firstSalary?: readonly number[]
   /** Gọi sau mỗi lượt, để test kiểm sổ tiền */
   onTurn?: (g: SimView) => void
 }
@@ -108,6 +112,8 @@ type Seat = {
   doubles: number
   signalLost: boolean
   tries: number
+  /** Lương của lần kế tiếp qua ô 00 */
+  nextSalary: number
   cards: string[]
   out: boolean
 }
@@ -141,10 +147,11 @@ class Sim {
       id: String(i),
       style: names[Math.floor(this.random() * names.length)]!,
       position: 0,
-      credits: START_CREDITS,
+      credits: o.startCredits?.[i] ?? START_CREDITS,
       doubles: 0,
       signalLost: false,
       tries: 0,
+      nextSalary: o.firstSalary?.[i] ?? SALARY,
       cards: [],
       out: false,
     }))
@@ -161,6 +168,11 @@ class Sim {
   private bank(s: Seat, amount: number) {
     s.credits += amount
     this.bankNet += amount
+  }
+
+  private salary(s: Seat) {
+    this.bank(s, s.nextSalary)
+    s.nextSalary = SALARY
   }
 
   private districtOf(tile: number): DistrictId | null {
@@ -205,7 +217,8 @@ class Sim {
     const r = takeRoll(s, dice)
     s.position = r.position
     s.doubles = r.doubles
-    this.bank(s, r.credits - s.credits)
+    // `takeRoll` chỉ đổi CR khi có lương; trả qua `salary` để thử được mức lương lần đầu.
+    if (r.passedSalary) this.salary(s)
     if (r.signalLost) {
       s.signalLost = true
       s.tries = 0
@@ -221,7 +234,7 @@ class Sim {
     if (!r.released) return false
     s.signalLost = false
     s.position = r.position
-    if (r.passedSalary) this.bank(s, SALARY)
+    if (r.passedSalary) this.salary(s)
     // Trượt lần thứ ba: nợ đủ 50 rồi mới xử lý ô (BR-CN08-05).
     if (r.reason === 'forced' && !this.charge(s, null, SIGNAL_FEE)) return false
     this.land(s)

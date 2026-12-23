@@ -48,9 +48,29 @@ Thử trên bảng giá cũ (phí xây Thượng Tầng 150 CR).
 1. **Phí xây Thượng Tầng 150 → 120 CR: đã làm (DY-06).** Sửa đúng khu yếu, không làm khu nào quá mạnh, không đổi độ dài ván.
 2. **Giữ nguyên tiền thuê.** Độ dài ván đang ổn. Nếu chơi thật thấy ván dài thì thử tăng thuê mọi khu 25%.
 3. **Giúp người chơi giao dịch dễ hơn: đã làm (CN-23),** gợi ý lô còn thiếu để đủ khu, giá theo đúng công thức của mô phỏng. Đây là điều ảnh hưởng tới độ dài ván nhiều nhất, và thiết kế gốc cũng ưu tiên việc này trước khi chỉnh tiền thuê.
-4. **Lợi thế đi trước:** chưa thử cách sửa nào. Có thể cho người đi sau thêm ít CR đầu ván, cần mô phỏng trước khi quyết.
+4. **Lợi thế đi trước: đề xuất người đi sau thêm 60 CR mỗi bậc đầu ván** (1500 / 1560 / 1620 / 1680), chờ chủ dự án quyết. Số liệu ở mục 5.
 
-## 5. Giới hạn
+## 5. Giảm lợi thế người đi trước
+Đo ngày 23-12-2026. Ván bốn người: 20.000 ván mỗi mức (hai loạt hạt giống, sai số khoảng 0,6), trừ dòng có dấu * là 10.000. Ván 2 và 3 người: 10.000 ván mỗi mức (sai số khoảng 1). Số trong bảng là tỷ lệ thắng (%) theo thứ tự đi; "–" là chưa đo.
+
+| Thử | 2 người | 3 người | 4 người |
+| --- | --- | --- | --- |
+| Như hiện tại | 51,2 / 48,8 | 36,9 / 33,2 / 29,9 | 28,8 / 26,4 / 23,8 / 20,9 |
+| Người đi sau thêm 40 CR mỗi bậc * | – | – | 26,9 / 26,0 / 24,6 / 22,5 |
+| **Thêm 60 CR mỗi bậc (đề xuất)** | 49,5 / 50,5 | 33,8 / 33,4 / 32,8 | 25,8 / 26,0 / 24,9 / 23,4 |
+| Thêm 80 CR mỗi bậc | 48,6 / 51,4 | 33,0 / 33,3 / 33,7 | 25,2 / 25,7 / 25,2 / 24,0 |
+| Thêm 100 CR mỗi bậc | 47,7 / 52,3 | 32,2 / 32,9 / 34,9 | 24,2 / 25,5 / 25,5 / 24,9 |
+| Lương lần đầu của người đi đầu còn 0, tăng dần tới 200 ở người đi cuối | 43,5 / 56,5 | 31,1 / 33,9 / 34,9 | 24,9 / 25,6 / 25,1 / 24,5 |
+
+- **Thêm tiền đầu ván** san được lợi thế ở mọi cỡ bàn bằng một mức chung. Mức 60 không làm người đi đầu thiệt rõ ở cỡ bàn nào; mức 80 đều hơn khi bốn người, đổi lại người đi sau hơi lợi khi hai người.
+- **Giảm lương lần đầu** san tốt khi bốn người nhưng lật ngược khi hai người, nên phải đặt mức riêng cho từng cỡ bàn. Không đề xuất.
+- Các mức trên gần như không đổi độ dài ván (giữa 28 / 29 / 32 vòng) và tỷ lệ chưa kết thúc.
+- Trong game, thứ tự đi do tung xúc xắc quyết định, nên tính qua nhiều ván thì không ai bị thiệt. Việc này chỉ làm từng ván cân hơn.
+- Chưa đo khi tắt giao dịch.
+
+Chạy lại: `pnpm mo-phong --van 10000 --nguoi 4 --tien-dau 1500,1560,1620,1680`; thử lương lần đầu bằng `--luong-dau 0,70,130,200`.
+
+## 6. Giới hạn
 - Người chơi máy đơn giản: ba mức liều, luôn đồng ý giao dịch theo một công thức giá. Người thật mặc cả, từ chối, liên minh, nên con số thật nằm đâu đó giữa "có giao dịch" và "không giao dịch".
 - Dùng để so sánh mức giá này với mức giá kia, không để đoán đúng độ dài một ván thật. Khi có ván thật, đối chiếu với chỉ số kinh tế máy chủ đang lưu (CN-17).
 - Thứ tự các bước trong lượt được viết lại theo `GameRoom` ở `apps/server/src/sim/game.ts`; chỉ công thức luật là dùng chung. Đổi thứ tự bước ở `GameRoom` thì phải sửa cả ở đó.
