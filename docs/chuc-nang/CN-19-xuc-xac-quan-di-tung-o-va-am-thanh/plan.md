@@ -29,6 +29,7 @@
 | AC-04 | E2E | P1.1 | apps/web/e2e/motion.spec.ts |
 | AC-05 | E2E | P1.1 | apps/web/e2e/motion.spec.ts |
 | AC-12 | E2E | P3.1 | apps/web/e2e/two-players.spec.ts |
+| AC-13 | Unit | P3.1 | apps/server/src/GameRoom.test.ts |
 
 ## Phase 1 · Diễn lại lần tung
 
@@ -52,5 +53,5 @@
 ## Phase 3 · Cốc úp đĩa (DY-11)
 
 ### Task P3.1: Xóc 3 giây, giữ kín kết quả
-**Phủ:** AC-12
+**Phủ:** AC-12, AC-13
 - [x] Làm chung trong nhánh CN-16 (phase 3).

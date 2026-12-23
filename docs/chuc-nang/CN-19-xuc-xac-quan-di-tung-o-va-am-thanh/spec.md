@@ -35,6 +35,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-10 | Ngoại lệ | Trình duyệt chặn âm thanh khi chưa chạm trang, hoặc không có Web Audio | Có việc cần phát tiếng | Không báo lỗi, ván chơi bình thường | BR-12 | Không (Demo) | Pass (22-12-2026) |
 | AC-11 | Trạng thái | Tab đang ẩn | Người kia tung, rồi mở lại tab | Tab ẩn không phát tiếng; mở lại thấy ngay quân ở ô đích | YC-37 | Không (Demo) | Pass (22-12-2026) |
 | AC-12 | Chính | Máy chủ đã trả kết quả, cốc đang xóc | Nhìn bảng ở cả hai máy | Chưa hiện số vừa tung, chỗ đứng mới hay nút mua; nút là "Đang xóc…"; tới khi mở cốc mới hiện | YC-58 | E2E | Pass (23-12-2026) |
+| AC-13 | Chính | Tới lượt bot | Bot tung | Bot tung sau 2 giây; việc kế tiếp chỉ làm sau lần tung ít nhất 6 giây, khi các máy đã xóc và đi xong | YC-58 | Unit | Pass (23-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN19-01**: Chữ, số và nút theo trạng thái máy chủ ngay lập tức; hoạt ảnh chỉ diễn ra trên bàn 3D. (nguồn: BR-12) Riêng lúc xóc thì theo BR-CN19-03.
@@ -102,5 +103,5 @@ Phạm vi ảnh hưởng
 | Vị trí quân tính theo khung hình | `Tokens.tsx`, phần làm mờ | Vừa | AC-01, AC-02; chụp lúc đang đi và lúc dừng |
 
 ## 9. Lịch sử thay đổi
-- 23-12-2026 (DY-11): xúc xắc lăn đổi thành cốc úp đĩa, xóc 3 giây (AC-06, AC-07, AC-12, BR-CN19-03).
+- 23-12-2026 (DY-11): xúc xắc lăn đổi thành cốc úp đĩa, xóc 3 giây (AC-06, AC-07, AC-12, AC-13, BR-CN19-03).
 - 22-12-2026: Tạo spec.

@@ -435,3 +435,23 @@ it('CN-13/AC-13: người phá sản, hay ván chưa chơi, không mở được
   expect(t.state.vote.id).toBe('')
   expect(t.M.bot).toBe(false)
 })
+
+it('CN-19/AC-13: bot tung xong thì chờ các máy xóc và đi hết rồi mới làm việc kế tiếp', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'performance'] })
+  const t = table({ step: 'end', owners: { 19: 'M' }, M: { position: 16 } })
+  t.M.bot = true
+  const later = async (ms: number) => {
+    t.room.clock.tick()
+    vi.advanceTimersByTime(ms)
+    t.room.clock.tick()
+    await t.room.queue
+  }
+  expect(await t.send('K', 'endTurn')).toEqual(ok)
+  dice(1, 2)
+  await later(2_100)
+  expect([t.M.position, t.state.turn]).toEqual([19, 'M'])
+  await later(6_000)
+  expect(t.state.turn).toBe('M')
+  await later(600)
+  expect(t.state.turn).toBe('K')
+})

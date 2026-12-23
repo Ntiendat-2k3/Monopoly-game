@@ -1669,9 +1669,10 @@ export class GameRoom extends Room<{ state: GameState }> {
     return null
   }
 
-  /** Gọi sau mỗi lần ván đổi hay có người vào ra: tính lại nhịp cho việc kế tiếp của bot. */
+  /** Lúc tung gần nhất, để bot chờ các máy xóc xong. */
   private rolledAt = 0
 
+  /** Gọi sau mỗi lần ván đổi hay có người vào ra: tính lại nhịp cho việc kế tiếp của bot. */
   private armBot() {
     this.botTimer?.clear()
     this.botTimer = undefined
