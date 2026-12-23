@@ -1,0 +1,28 @@
+{
+  "name": "Cháy Túi",
+  "short_name": "Cháy Túi",
+  "description": "Cờ tỷ phú 3D chơi với bạn bè.",
+  "lang": "vi",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#10244D",
+  "theme_color": "#10244D",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-vuong-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
