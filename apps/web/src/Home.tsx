@@ -28,6 +28,37 @@ export const JOIN_ERROR_TEXT: Record<Exclude<JoinError, 'auth-failed'>, string> 
   'no-seat': 'Ván đã bắt đầu, bạn không có ghế trong phòng này',
 }
 
+const CODE_LENGTH = 5
+/** Ván tạo trước khi có mã 5 số vẫn mang mã dài, chỉ vào được bằng link. */
+export const isRoomCode = (roomId: string) => /^\d{5}$/.test(roomId)
+
+/** Ô nhập mã phòng bạn đọc cho (BR-CN11-07); dán cả link mời cũng được. */
+export function JoinByCode({ onJoin }: { onJoin: (code: string) => void }) {
+  const [code, setCode] = useState('')
+  return (
+    <form
+      className="join-code"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (isRoomCode(code)) onJoin(code)
+      }}
+    >
+      <input
+        data-testid="room-code-input"
+        aria-label="Mã phòng 5 số"
+        placeholder="Mã phòng 5 số"
+        inputMode="numeric"
+        autoComplete="off"
+        value={code}
+        onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH))}
+      />
+      <button type="submit" className="soft" disabled={!isRoomCode(code)} data-testid="join-code">
+        Vào phòng
+      </button>
+    </form>
+  )
+}
+
 export async function logout(leave?: () => Promise<void>) {
   await leave?.()
   await signOut()
@@ -173,8 +204,8 @@ async function myGames(): Promise<MyGamesResponse['games']> {
   return ((await res.json()) as MyGamesResponse).games
 }
 
-/** Màn đầu khi không có mã phòng: Chơi tiếp (nếu có ghế), tên hiển thị, Tạo phòng mới, Đăng xuất. */
-export function Home({ user, name, onCreate }: { user: SessionUser; name: string; onCreate: (name: string) => void }) {
+/** Màn đầu khi không có mã phòng: Chơi tiếp (nếu có ghế), Tạo phòng mới, nhập mã phòng, tên hiển thị, Đăng xuất. */
+export function Home({ user, name, onCreate, onJoin }: { user: SessionUser; name: string; onCreate: (name: string) => void; onJoin: (name: string, code: string) => void }) {
   const [games, setGames] = useState<MyGamesResponse['games'] | null>(null)
   const [draft, setDraft] = useState(name)
   useEffect(() => {
@@ -183,6 +214,11 @@ export function Home({ user, name, onCreate }: { user: SessionUser; name: string
       .catch(() => setGames([]))
   }, [user.uid])
   const latest = games?.[0]
+  const keepName = () => {
+    const n = draft.trim().slice(0, 24) || name
+    if (!AUTH_DEV) saveDisplayName(n)
+    return n
+  }
   return (
     <Gate
       testId="home"
@@ -202,14 +238,11 @@ export function Home({ user, name, onCreate }: { user: SessionUser; name: string
       <button
         className={latest ? 'soft' : 'primary'}
         data-testid="create-room"
-        onClick={() => {
-          const n = draft.trim().slice(0, 24) || name
-          if (!AUTH_DEV) saveDisplayName(n)
-          onCreate(n)
-        }}
+        onClick={() => onCreate(keepName())}
       >
         Tạo phòng mới
       </button>
+      <JoinByCode onJoin={(code) => onJoin(keepName(), code)} />
       <label>
         Tên bạn bè sẽ thấy
         <input data-testid="display-name" maxLength={24} value={draft} readOnly={AUTH_DEV} onChange={(e) => setDraft(e.target.value)} />

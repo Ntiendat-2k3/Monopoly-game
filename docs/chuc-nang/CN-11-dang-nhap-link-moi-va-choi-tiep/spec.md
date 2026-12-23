@@ -5,7 +5,7 @@
 
 ## 1. Mục tiêu và phạm vi
 Xong chức năng này, người chơi đăng nhập bằng Google hoặc link gửi qua email trước khi vào bàn. Người mở game không có mã phòng thì được một phòng riêng và một link mời để gửi bạn. Mở link mời thì đăng nhập xong quay lại đúng phòng đó. Ghế gắn với tài khoản do máy chủ xác minh: biết link hay biết tên cũng không lấy được ghế của người khác. Người đang có ghế trong ván chưa kết thúc thấy nút **Chơi tiếp** ngay ở màn đầu.
-- **Nguồn:** YC-26, YC-27; BR-01, Wiki mục Vai trò; Q-10 (trả lời: A, Supabase email hoặc Google)
+- **Nguồn:** YC-26, YC-27, YC-62 (DY-14); BR-01, Wiki mục Vai trò; Q-10 (trả lời: A, Supabase email hoặc Google)
 - **Phụ thuộc:** CN-01 (kết nối web ↔ máy chủ); dùng lại mã ghế, tin `seat`, hàng đợi phòng và bản lưu của CN-10
 - **Không làm:**
   - Phòng chờ có danh sách ghế, chủ phòng bấm Bắt đầu, chọn nhân vật: CN-20 (và CN-14). CN-11 giữ cách bắt đầu ván hiện có (mọi ghế tung chọn người đi trước khi có từ 2 người).
@@ -59,6 +59,9 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-19 | Trạng thái | Đã đăng nhập | Bấm "Đăng xuất" (`data-testid="logout"`) | Trang rời phòng, về màn đăng nhập; tải lại trang không tự vào phòng cũ | [Suy luận] | Không (Demo) | Pass (23-12-2026) |
 | AC-20 | Chính | Đã xin link đăng nhập qua email, đang ở `/?room=<mã>` | Bấm nút "Vào chơi" trong thư, ở bất kỳ trình duyệt nào | Trang game tự đăng nhập, vào đúng phòng, không hiện lại màn đăng nhập; link đã dùng hay hết hạn thì báo rõ và cho xin link mới; không gửi được thư thì nói vì sao | YC-26 | Unit | Pass (24-12-2026) |
 | AC-21 | Phụ | Chưa đăng nhập, ở màn đăng nhập | Bấm "Quyền riêng tư" | Mở `/quyen-rieng-tu.html`, đọc được khi chưa đăng nhập: game nhận gì, dùng làm gì, ai thấy, cách yêu cầu xoá; có link về game | YC-26 | Tay | Pass (24-12-2026) |
+| AC-22 | Chính | Có phòng đang mở và ván đã lưu, kể cả ván đã kết thúc | Tạo phòng mới | Mã phòng có đúng 5 chữ số, số đầu khác 0, không trùng phòng đang mở hay ván đã lưu | YC-62 | Unit | Pass (24-12-2026) |
+| AC-23 | Chính | Trang A vừa tạo phòng, phòng chờ hiện mã 5 số | Trang B ở màn đầu nhập mã đó, bấm "Vào phòng" | Trang B vào đúng phòng của A; chưa đủ 5 số thì nút tắt | YC-62 | E2E | Pass (24-12-2026) |
+| AC-24 | Ngoại lệ | Không có phòng nào mang mã vừa nhập | Bấm "Vào phòng" | "Không tìm thấy phòng", kèm ô nhập mã để thử lại | YC-62 | E2E | Pass (24-12-2026) |
 
 **Kiểm tay** (chỉ AC có "Kiểm bằng" là `Tay`):
 - AC-06: hai người, dự án Supabase phát triển (mục 7.4). Các bước: 1. Kính đăng nhập Google, tạo phòng, chép link mời. 2. Trong cửa sổ ẩn danh, mở link mời, chọn "Gửi link đăng nhập" với email thứ hai, mở link trong thư. 3. Trang quay về đúng `/?room=<mã>` và vào phòng; hai bên thấy 2 người với tên từ tài khoản. Bằng chứng: ảnh chụp hai trang, log máy chủ không có `auth-failed`.
@@ -70,6 +73,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 - **BR-CN11-04**: Mở trang không có `?room=` thì không tự ghép vào phòng của người khác; người chơi tạo phòng mới hoặc bấm Chơi tiếp. (nguồn: người dùng chọn khi lập spec, mục 7)
 - **BR-CN11-05**: Thay BR-CN10-06: ván khôi phục nhận ghế theo tài khoản, không theo tên. (nguồn: BR-CN10-06 ghi "tạm tới CN-11")
 - **BR-CN11-06**: Máy chủ không có `SUPABASE_URL` thì chạy chế độ thử: tài khoản là `dev:<name>` lấy từ `?name=`. Máy chủ có `SUPABASE_URL` thì từ chối mọi lần vào không có token hợp lệ, kể cả có `name`. (nguồn: người dùng chọn khi lập spec, mục 7)
+- **BR-CN11-07**: Mã phòng là 5 chữ số (10000 đến 99999) do máy chủ tạo ngẫu nhiên, cũng là mã trong link mời. Mã không mang quyền, như BR-CN11-03: ai nhập đúng mã khi phòng còn chờ và còn ghế thì vào được. Ván tạo trước DY-14 giữ mã cũ, vào bằng link hay Chơi tiếp. (nguồn: YC-62)
 
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
@@ -193,6 +197,7 @@ Phạm vi ảnh hưởng
 | Phụ thuộc dịch vụ ngoài (Supabase) | web, server | Vừa | Chế độ thử; AC-06 kiểm tay với dự án phát triển |
 
 ## 9. Lịch sử thay đổi
+- 24-12-2026 (DY-14): thêm AC-22 … AC-24, BR-CN11-07. Đổi chính mã phòng của Colyseus thành 5 số, không thêm bảng tra mã; giao thức và bản lưu giữ nguyên.
 - 24-12-2026: thêm AC-21. Google chỉ hiện tên và logo game ở trang đăng nhập khi thương hiệu đã xác minh, việc này cần trang quyền riêng tư và phần giới thiệu ở trang chủ.
 - 24-12-2026: thêm AC-20. Chủ dự án bấm nhầm link "Opt out" trong thư mặc định của Supabase: thay bằng mẫu thư riêng `supabase/templates/dang-nhap.html`, link mở thẳng trang game với `#token_hash`. Đã thử với máy chủ đăng nhập giả; chưa thử với thư thật (chờ dán mẫu vào Supabase).
 - 23-12-2026 (DY-10): thư viện đăng nhập ở `apps/web` đổi từ `supabase-js` sang `auth-js` cho nhẹ màn đầu; khoá lưu phiên giữ nguyên. Đã so hai bản với máy chủ giả: còn phiên cũ, quay về từ link, sang Google, gửi email đều như nhau.

@@ -29,7 +29,7 @@ import { DICE_SPOT } from './board/layout'
 import { DICE_MS, SHAKE_END_MS, arrivalMs, compare, cues } from './board/motion'
 import { Waiting } from './Waiting'
 import type { Levels } from './board/placement'
-import { Gate, JOIN_ERROR_TEXT, Login, logout, pageUrl } from './Home'
+import { Gate, JOIN_ERROR_TEXT, JoinByCode, Login, isRoomCode, logout, pageUrl } from './Home'
 import { FlyingMoney, Icon, Mine, OfferCard, RentCard, Rivals, RoundPill, Speaker } from './Hud'
 import { Lobby } from './Lobby'
 import { LogPanel } from './LogPanel'
@@ -589,6 +589,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
         <p className="error" data-testid="join-error">
           {JOIN_ERROR_TEXT[joinError]}
         </p>
+        <JoinByCode onJoin={(code) => location.assign(pageUrl({ room: code }))} />
         <button className="primary" data-testid="create-room" onClick={() => location.assign(pageUrl({ create: true }))}>
           Tạo phòng mới
         </button>
@@ -668,6 +669,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
           reduced={reduced}
           portrait={portrait}
           inviteLink={inviteLink}
+          code={roomId && isRoomCode(roomId) ? roomId : ''}
           small={METER_ON}
           onPick={pickCharacter}
           onReady={setReady}
