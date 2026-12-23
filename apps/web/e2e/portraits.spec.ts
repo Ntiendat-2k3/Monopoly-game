@@ -4,9 +4,9 @@ import { fileURLToPath } from 'node:url'
 import { expect } from '@playwright/test'
 import type { GameSnapshot, LogReason, PlayerSnapshot } from '@benden/protocol'
 import { CHARACTERS } from '@benden/rules'
-import { OWNER_BADGE_RADIUS, STRIP_OFFSET, HOUSE_SLOT_WIDTH, tilePlacement, tokenPlacement } from '../src/board/layout'
+import { OWNER_BADGE_RADIUS, tilePlacement, tokenPlacement } from '../src/board/layout'
 import { compare } from '../src/board/motion'
-import { ownerMarks } from '../src/board/placement'
+import { HOUSE_OFFSET, HOUSE_SCALE, ownerMarks } from '../src/board/placement'
 import { MOODS, reactions, restingMood } from '../src/moods'
 import { openTwoPlayers, test } from './helpers'
 
@@ -48,7 +48,7 @@ test('CN-14/AC-03: trả tiền thuê thì người trả nhăn, người nhận
   const change = compare(prev, next)
   if (typeof change === 'string') throw new Error('phải nhận ra lần tung')
   expect(reactions(prev, next, change.roll, false)).toEqual({
-    at: 1280,
+    at: 4380,
     moods: { a: 'pay', b: 'collect' },
     transfers: [{ from: 'a', to: 'b', amount: 10 }],
     lead: 'b',
@@ -81,7 +81,7 @@ test('CN-14/AC-05: huy hiệu đúng hình, màu của chủ, nằm trong mép n
     const reach = Math.max(Math.abs(badge.x - p.x), Math.abs(badge.z - p.z)) + OWNER_BADGE_RADIUS
     expect(reach).toBeLessThanOrEqual(0.5)
     const outward = -(badge.x - p.x) * p.inX - (badge.z - p.z) * p.inZ
-    expect(outward - OWNER_BADGE_RADIUS).toBeGreaterThan(-STRIP_OFFSET + HOUSE_SLOT_WIDTH / 2)
+    expect(outward - OWNER_BADGE_RADIUS).toBeGreaterThan(-HOUSE_OFFSET + (2.04 / 2) * HOUSE_SCALE)
     // Đế quân bán kính 0,12.
     for (const seat of [0, 1, 2, 3]) {
       const t = tokenPlacement(tile, seat)

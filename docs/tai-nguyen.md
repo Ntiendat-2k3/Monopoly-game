@@ -6,7 +6,7 @@ Mọi tranh, mô hình, âm thanh đưa vào game đều ghi ở đây (YC-45, B
 | --- | --- | --- | --- |
 | Kính, Mực, Sóng, Lụa: chân dung bảy nét, hình lớn, hình tách lớp, quân cờ; huy hiệu | `art/source/nhan-vat/` (nguồn), `apps/web/src/assets/nhan-vat/` (WebP), `characters.tsx` | Vẽ vector bằng code cho dự án (CN-14, CN-25); chạy `node art/source/nhan-vat/xuat.mjs` để xuất lại. Không dùng tranh, rig hay mẫu của LangCore, LivLiv, Live2D | Của dự án |
 | Ảnh nền màn đăng nhập, màn đầu | `apps/web/src/assets/nen-doc.webp`, `nen-ngang.webp` | Chụp từ chính bàn 3D của dự án (CN-25) | Của dự án |
-| Công trình NODE, HOTEL theo khu (10 GLB) | `apps/web/src/assets/models/buildings`, nguồn `art/source/buildings` | Dựng bằng script Blender của dự án (CN-16) | Của dự án |
+| Nhà theo ô và cấp (75 GLB) | `apps/web/src/assets/models/nha`, nguồn `art/source/buildings/nha.py` | Dựng bằng script Blender của dự án (CN-16) | Của dự án |
 | Phà, ô sự kiện, ô đặc biệt, bến cảng (7 GLB) | `apps/web/src/assets/models/scenery`, nguồn `art/source/scenery` | Dựng bằng script Blender của dự án (CN-18) | Của dự án |
 | Xúc xắc, quân cờ, vạch và huy hiệu chủ lô | `apps/web/src/board` | Hình khối dựng bằng code | Của dự án |
 | Tiếng hiệu ứng | `apps/web/src/sound.ts` | Tổng hợp bằng Web Audio (CN-19), không có file âm thanh | Của dự án |

@@ -46,14 +46,14 @@ export function Owners({ snapshot }: { snapshot: GameSnapshot }) {
   return (
     <group>
       <Marks key={marks.length} y={0.025} spots={marks.map((m) => ({ ...m.strip, color: m.color }))}>
-        <boxGeometry args={[OWNER_STRIP_LENGTH, 0.09, 0.09]} />
+        <boxGeometry args={[OWNER_STRIP_LENGTH, 0.03, 0.09]} />
       </Marks>
       {(Object.keys(PRISM) as BadgeShape[]).map((shape) => {
         const spots = marks.filter((m) => m.shape === shape).map((m) => ({ ...m.badge, rotationY: PRISM[shape].turn, color: m.color }))
         if (spots.length === 0) return null
         return (
           <Marks key={`${shape}-${spots.length}`} y={0.04} spots={spots}>
-            <cylinderGeometry args={[OWNER_BADGE_RADIUS, OWNER_BADGE_RADIUS, 0.09, PRISM[shape].sides]} />
+            <cylinderGeometry args={[OWNER_BADGE_RADIUS, OWNER_BADGE_RADIUS, 0.03, PRISM[shape].sides]} />
           </Marks>
         )
       })}

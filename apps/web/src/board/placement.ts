@@ -1,51 +1,46 @@
-import { BOARD, HOTEL_LEVEL, MAX_HOUSES_PER_LOT, type DistrictId, type Tile } from '@benden/rules'
+import { BOARD, HOTEL_LEVEL, type DistrictId, type Tile } from '@benden/rules'
 import { characterStyle, type BadgeShape } from '../characters'
-import { HOUSE_SLOT_WIDTH, STRIP_OFFSET, ownerBadgePlacement, ownerStripPlacement, tilePlacement } from './layout'
+import { ownerBadgePlacement, ownerStripPlacement, tilePlacement } from './layout'
 
 /** Cấp công trình mỗi lô: 0 trống, 1–4 nhà, 5 khách sạn. */
 export type Levels = Record<number, number>
 
-/** Đế mọi mẫu rộng 2,40; nhà chừa khe hở để đếm được từng căn (AC-04). */
-const NODE_SCALE = (HOUSE_SLOT_WIDTH - 0.02) / 2.4
-const HOTEL_SCALE = 0.34
+/** Đế mọi mẫu rộng 2,40: nhà gần kín bề ngang ô, chừa khe với ô bên. */
+export const HOUSE_SCALE = 0.3
+/** Lùi vào trong hơn dải màu một chút để chừa chỗ cho tên ô. */
+export const HOUSE_OFFSET = 0.34
 
 export type PlacedBuilding = {
-  /** Cố định cho một chỗ trên bàn: nhà cũ giữ nguyên khi xây thêm */
+  /** Ô và cấp: lên cấp là một nhà khác */
   key: string
   tile: number
   district: DistrictId
-  kind: 'node' | 'hotel'
+  /** 1–4 là nhà, 5 là khách sạn */
+  level: number
   x: number
   z: number
   yaw: number
   scale: number
 }
 
-/** Mọi công trình trên bàn theo cấp từng lô (YC-13): nhà lấp khe từ 0, cấp 5 chỉ còn một khách sạn. */
+/** Mọi nhà trên bàn (YC-57): mỗi ô một nhà, dáng theo ô và theo cấp. */
 export function placeBuildings(levels: Levels): PlacedBuilding[] {
   return BOARD.flatMap((tile): PlacedBuilding[] => {
-    const level = levels[tile.id] ?? 0
+    const level = Math.min(levels[tile.id] ?? 0, HOTEL_LEVEL)
     if (tile.kind !== 'lot' || level < 1) return []
     const p = tilePlacement(tile.id)
-    const base = {
-      tile: tile.id,
-      district: tile.district,
-      x: p.x + p.inX * STRIP_OFFSET,
-      z: p.z + p.inZ * STRIP_OFFSET,
-      yaw: Math.atan2(-p.inX, -p.inZ), // mặt tiền (+Z) quay ra ngoài bàn
-    }
-    if (level >= HOTEL_LEVEL) return [{ ...base, key: `${tile.id}:hotel`, kind: 'hotel', scale: HOTEL_SCALE }]
-    return Array.from({ length: Math.min(level, MAX_HOUSES_PER_LOT) }, (_, slot) => {
-      const offset = (slot - (MAX_HOUSES_PER_LOT - 1) / 2) * HOUSE_SLOT_WIDTH
-      return {
-        ...base,
-        key: `${tile.id}:${slot}`,
-        kind: 'node' as const,
-        scale: NODE_SCALE,
-        x: base.x + (p.inZ !== 0 ? offset : 0),
-        z: base.z + (p.inX !== 0 ? offset : 0),
-      }
-    })
+    return [
+      {
+        key: `${tile.id}:${level}`,
+        tile: tile.id,
+        district: tile.district,
+        level,
+        x: p.x + p.inX * HOUSE_OFFSET,
+        z: p.z + p.inZ * HOUSE_OFFSET,
+        yaw: Math.atan2(-p.inX, -p.inZ), // mặt tiền (+Z) quay ra ngoài bàn
+        scale: HOUSE_SCALE,
+      },
+    ]
   })
 }
 

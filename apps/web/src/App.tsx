@@ -38,7 +38,7 @@ function Room({ target, name }: { target: GameTarget; name: string }) {
         </button>
       </Gate>
     )
-  return Game ? <Game target={target} name={name} /> : <Splash />
+  return Game ? <Game target={target} name={name} /> : <Splash waiting />
 }
 
 /** Đăng nhập → màn đầu (không có mã phòng) → bàn (CN-11). */

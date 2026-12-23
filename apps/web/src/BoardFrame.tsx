@@ -1,5 +1,6 @@
 import { Component, memo, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import type { SceneProps } from './board/Scene'
+import { Waiting } from './Waiting'
 import { loadScene, type SceneComponent } from './load'
 import { countContextLoss, markBoardReady } from './perf'
 
@@ -88,7 +89,7 @@ export const BoardFrame = memo(function BoardFrame(props: SceneProps) {
       )}
       {status !== 'ready' && (
         <div className="board-notice" data-testid="board-notice">
-          <p>{NOTICE[status]}</p>
+          {status === 'failed' ? <p>{NOTICE.failed}</p> : <Waiting label={NOTICE[status]} />}
           {status === 'failed' && <button onClick={() => location.reload()}>Thử lại</button>}
         </div>
       )}

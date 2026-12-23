@@ -14,7 +14,7 @@ function readGlb(path: string): Gltf {
 }
 
 /** Quy ước chung của mọi mẫu: một mesh, ba vật liệu, đáy ở 0, gốc giữa đế, không quá `maxTriangles`. Trả về bề rộng và sâu. */
-export function checkModel(path: string, maxTriangles: number): { width: number; depth: number } {
+export function checkModel(path: string, maxTriangles: number): { width: number; depth: number; height: number } {
   const gltf = readGlb(path)
   expect(gltf.meshes, path).toHaveLength(1)
   const parts = gltf.meshes[0]!.primitives
@@ -27,5 +27,5 @@ export function checkModel(path: string, maxTriangles: number): { width: number;
   expect(min[1], path).toBeCloseTo(0, 3)
   expect(Math.abs(max[0]! + min[0]!) / 2, path).toBeLessThanOrEqual(0.05)
   expect(Math.abs(max[2]! + min[2]!) / 2, path).toBeLessThanOrEqual(0.05)
-  return { width: max[0]! - min[0]!, depth: max[2]! - min[2]! }
+  return { width: max[0]! - min[0]!, depth: max[2]! - min[2]!, height: max[1]! }
 }

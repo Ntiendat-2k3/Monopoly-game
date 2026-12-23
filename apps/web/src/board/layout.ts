@@ -55,8 +55,10 @@ export const DISTRICT_NAME: Record<DistrictId, string> = {
 }
 
 /** 4 khe nhà nằm trên dải phía trong ô (mục 7 ChuanBi-CongNghe.md). */
-export const HOUSE_SLOT_WIDTH = 0.22
 export const STRIP_OFFSET = 0.3
+
+/** Giá trị `focus` nghĩa là phóng vào đĩa xúc xắc giữa bàn. */
+export const DICE_SPOT = -1
 
 export const TILE_COUNT = BOARD.length
 

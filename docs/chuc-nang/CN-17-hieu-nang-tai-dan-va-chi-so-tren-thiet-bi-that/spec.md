@@ -5,7 +5,7 @@
 
 ## 1. Mục tiêu và phạm vi
 Xong chức năng này, màn đầu hiện mà không chờ phần 3D; ván chơi được cả khi bàn 3D chưa tải xong hay mất ngữ cảnh WebGL; mở `?do=1` thì đo được tải và khung hình ngay trên điện thoại; mỗi ván để lại chỉ số kinh tế.
-- **Nguồn:** YC-34, YC-35, YC-41, YC-42, YC-43, YC-56; BR-12
+- **Nguồn:** YC-34, YC-35, YC-41, YC-42, YC-43, YC-56, YC-59; BR-12
 - **Phụ thuộc:** CN-10 (bản lưu), CN-14, CN-15, CN-16, CN-18, CN-19, CN-21
 - **Không làm:**
   - Bàn 2D tối giản: chỉ làm nếu số đo trên điện thoại tầm trung không đạt (wiki mục 1).
@@ -36,8 +36,9 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-11 | Trạng thái | Ván kết thúc rồi chơi ván mới trong cùng phòng, máy chủ bật lại giữa chừng | Đọc bản lưu của phòng | Chỉ số đang ghi không mất khi bật lại; chỉ số các ván đã xong của phòng vẫn còn; bản lưu 5 đọc được, chỉ số bắt đầu từ lúc đó | YC-35 | Không (Demo) | Pass (23-12-2026) |
 | AC-12 | Quyền | Người chơi bất kỳ | Xem state công khai, mở trang không có `?do=1` | Không có chỉ số kinh tế trong state; không có bảng đo | YC-35, YC-43 | Không (Demo) | Pass (23-12-2026) |
 | AC-13 | Chính | Lần đầu mở trang, phần trong phòng (`Game`, cảnh 3D) chưa tải | Mở trang, bấm Tạo phòng mới | Màn đầu bấm được mà không chờ các gói đó; chúng được tải ngầm sau; bấm tạo phòng khi chưa tải xong thì thấy màn chờ, tải xong thì vào phòng | YC-56, YC-41 | E2E | Pass (23-12-2026) |
-| AC-14 | Chính | Tới lượt mình, máy chủ trả lời chậm | Bấm Tung xúc xắc | Nút đổi ngay thành "Đang tung…" và tắt, hai viên xúc xắc nhấc lên lắc tại chỗ (giảm chuyển động thì không lắc); có kết quả thì lăn tiếp ra đúng mặt máy chủ gửi; chỉ một lệnh được gửi | YC-56 | E2E | Pass (23-12-2026) |
+| AC-14 | Chính | Tới lượt mình, máy chủ trả lời chậm | Bấm Tung xúc xắc | Nút đổi ngay thành "Đang xóc…" và tắt, cốc úp xuống đĩa và xóc ngay (giảm chuyển động thì không); có kết quả thì xóc tiếp rồi mở ra (CN-19/AC-06); chỉ một lệnh được gửi | YC-56 | E2E | Pass (23-12-2026) |
 | AC-15 | Trạng thái | Đang trong ván | Viền chọn ô, dấu chủ đất, nhà đầu tiên hiện ra; máy chậm phải hạ mức hình | Không biên dịch chương trình vẽ nào trong lúc vẽ quá 20 ms; mức đã hạ được nhớ 7 ngày trên máy đó | YC-56 | Không (Demo) | Pass (23-12-2026) |
+| AC-16 | Chính | Vào phòng khi máy chủ chưa trả lời và bàn 3D chưa tải xong | Nhìn màn hình | Chỉ có một vòng xoay, không có dòng chữ chồng nhau; chữ chỉ dành cho trình đọc màn hình | YC-59 | E2E | Pass (23-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN17-01**: Một lượt tính xong khi quyền đi chuyển sang người khác hoặc ván kết thúc. Một vòng tính xong khi quyền đi quay lại người đứng trước hay chính người vừa đi trong thứ tự lượt. Vòng đầu là 1. (quyết định của Claude)
@@ -120,6 +121,7 @@ Phạm vi ảnh hưởng
 | Vẽ gộp nền ô | `Board.tsx`, bấm chọn ô (CN-15) | Vừa | Thử bấm ô; so ảnh trước và sau |
 
 ## 9. Lịch sử thay đổi
+- 23-12-2026 (DY-11): thêm AC-16; AC-14 đổi theo cốc xóc. Độ trễ khi bấm, CPU chậm 4 lần, bản trước → bản này (lấy giữa, hai lượt): mở bảng 32 → 24–32 ms, nút góc nhìn 64–72 → 48–64 ms, chạm ô 56–64 → 32–40 ms. Vòng xoay quay theo 12 nấc: quay liền mạch làm bàn 3D mở chậm gần gấp đôi khi vẽ bằng CPU (2,7 → 1,8 giây, trung bình 9 lượt).
 - 23-12-2026 (DY-10): thêm AC-13, AC-14, AC-15. Đo trước và sau trên máy giả lập điện thoại yếu (390 × 844, 1,6 Mbps, trễ 150 ms, CPU chậm 4 lần):
   - Màn đăng nhập, 3 lượt, lấy giữa: hình đầu 1,9 → 0,9 giây; LCP 4,3 → 2,3 giây; JavaScript của màn đầu 208 → 99 KB sau nén.
   - Bấm Tung (trễ mạng thêm 240 ms cả đi lẫn về): nút đổi sau 425–650 → 5–36 ms.

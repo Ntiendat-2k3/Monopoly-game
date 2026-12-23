@@ -33,7 +33,10 @@ h1, h2, h3, strong, b { font-weight: 600; }
 /* Nút, ô nhập */
 button, input, select { font: inherit; color: inherit; }
 button { border: 0; color: var(--ink); border-radius: 18px; padding: 0 16px; min-height: 44px; background: #fff; box-shadow: 0 4px 0 var(--edge); font-weight: 500; line-height: 1.15; cursor: pointer; touch-action: manipulation; }
-button:active:not(:disabled) { transform: translateY(3px); }
+button { transition: transform .09s ease-out, box-shadow .09s ease-out, filter .12s, background-color .16s; }
+/* Lún xuống tức thì khi chạm, nảy lên êm khi thả; lệnh chưa có trả lời thì nút giữ nguyên thế lún. */
+button:is(:active:not(:disabled), [aria-busy='true']) { transform: translateY(4px) scale(.985); filter: brightness(.96); transition-duration: 0s; }
+button[aria-busy='true'] { pointer-events: none; }
 button:disabled { cursor: default; opacity: .55; }
 :is(button, input, select, select):focus-visible, label.thing:has(input:focus-visible) { outline: 4px solid #7FE7FF; outline-offset: 2px; }
 button.primary { background: var(--gold); font-weight: 600; box-shadow: 0 7px 0 var(--gold-edge), 0 16px 26px rgb(4 16 48 / .35); border-radius: 22px; }
@@ -51,6 +54,11 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 .board-notice { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; color: #fff; font-size: 18px; font-weight: 500; pointer-events: none; }
 .board-notice button { pointer-events: auto; color: var(--ink); }
 .loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; color: #fff; font-size: 20px; font-weight: 500; }
+.app:has(> .loading) .board-notice { display: none; }
+/* Vòng xoay chờ: quay theo 12 nấc. Quay liền mạch thì trình duyệt ghép hình 60 lần mỗi giây đúng lúc bàn 3D đang dựng, máy yếu bị đứng. */
+.spinner { width: 56px; height: 56px; border-radius: 50%; border: 6px solid rgb(255 255 255 / .22); border-top-color: var(--gold); animation: spin .96s steps(12) infinite; }
+.gate .spinner { display: block; margin: 28px auto 0; }
+@keyframes spin { to { transform: rotate(1turn); } }
 .loading button { height: 60px; padding: 0 28px; color: var(--ink); }
 
 /* Hình nhân vật */
@@ -461,4 +469,9 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 .meter button { margin-right: 8px; background: #fff; }
 .meter pre { margin: 10px 0 0; white-space: pre-wrap; word-break: break-word; font: inherit; }
 
-@media (prefers-reduced-motion: reduce) { .living, .living .l3nham, .bubble, .portrait.hop { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .spinner, .living, .living .l3nham, .bubble, .portrait.hop { animation: none; } }
+
+/* Bảng, thẻ trượt lên thay vì bật ra; chỉ dùng transform và opacity để không tính lại bố cục. */
+@keyframes rise { from { transform: translateY(14px); opacity: 0; } }
+.app:not(.still) :is(.panel, .buy, .tile-info, .auction, .notice, .winner, .urgent > p) { animation: rise .2s cubic-bezier(.2, .8, .3, 1); }
+.app:not(.still) > .trade { animation: rise .22s cubic-bezier(.2, .8, .3, 1); }

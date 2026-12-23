@@ -85,7 +85,7 @@ test('CN-19/AC-05: đúng tiếng cho từng việc, thu thuê phát khi quân t
 
   const rent = heard(state(), next({ lastRoll: [1, 2], a: { position: 3 }, log: line('rent') }))
   expect(names(rent)).toEqual(['roll', 'step', 'step', 'step', 'rent'])
-  expect(rent.at(-1)!.at).toBe(800 + 3 * 160)
+  expect(rent.at(-1)!.at).toBe(3900 + 3 * 160)
   expect(names(heard(state(), next({ a: { position: 3 }, log: line('rent') }), true))).toEqual(['roll', 'rent'])
 
   expect(names(heard(state(), next({ log: line('buy') })))).toEqual(['buy'])

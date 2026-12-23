@@ -24,7 +24,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | AC-01 | Chính | Kinh và Mực ở phòng chờ | Mực bấm thẻ Sóng | Bốn thẻ có bốn chân dung khác nhau; hai trang thấy ghế của Mực có chân dung `song` | YC-28 | E2E | Pass (23-12-2026) |
 | AC-02 | Chính | Đang chơi | Tới lượt; đang nợ; mất tín hiệu; phá sản; thắng; còn lại | Nét mặt lần lượt là `turn`, `trouble`, `trouble`, `trouble`, `win`, `idle`; mỗi nhân vật có đủ bảy nét khác nhau | YC-29 | E2E | Pass (23-12-2026) |
-| AC-03 | Chính | Kinh đi 3 ô tới lô của Mực | Kinh trả 10 CR tiền thuê | Kinh `pay`, Mực `collect`, có một khoản 10 CR bay từ Kinh sang Mực, bắt đầu khi quân tới nơi (1280 ms) | YC-29 | E2E | Pass (23-12-2026) |
+| AC-03 | Chính | Kinh đi 3 ô tới lô của Mực | Kinh trả 10 CR tiền thuê | Kinh `pay`, Mực `collect`, có một khoản 10 CR bay từ Kinh sang Mực, bắt đầu khi quân tới nơi (4380 ms, tính cả lúc xóc) | YC-29 | E2E | Pass (23-12-2026) |
 | AC-04 | Chính | Đang chơi | Mua lô, trúng đấu giá, trả phí; xây nhà, nhận lương; vào lại ván | Mua và trúng đấu giá: `buy`. Trả phí: `pay`, không có tiền bay. Xây, nhận lương: không đổi nét. Vào lại hay lỡ lệnh: không diễn lại | YC-29, BR-12 | E2E | Pass (23-12-2026) |
 | AC-05 | Chính | Lô 01 của Kính, lô 07 của Sóng, lô 13 của Mực, lô 19 của Lụa | Vẽ bàn | Mỗi lô có huy hiệu đúng hình và màu của chủ, nằm trọn trong mép ngoài ô, không chạm dải nhà và chỗ đứng của quân | YC-44 | E2E | Pass (23-12-2026) |
 | AC-06 | Trạng thái | Vừa mua lô hoặc trúng đấu giá | Máy chủ chốt | Huy hiệu hiện trên mép ô ngay, không chờ hoạt ảnh | YC-44, BR-12 | Không (Demo) | Pass (23-12-2026) |
@@ -107,5 +107,6 @@ Phạm vi ảnh hưởng
 | Vạch chủ lô vẽ gộp | `board/Owners.tsx` | Thấp | AC-05; chụp bàn |
 
 ## 9. Lịch sử thay đổi
+- 23-12-2026 (DY-11): AC-03 đổi 1280 ms thành 4380 ms vì xúc xắc nay xóc 3,9 giây (CN-19/AC-06).
 - 23-12-2026 (DY-09, CN-25): chân dung là ảnh xuất từ `art/source/nhan-vat`, `face.ts` đã bỏ. AC-02 so bảy tệp ảnh của từng nhân vật; AC-05 theo màu nhân vật mới (`#10D5E8`, `#FFC02E`, `#FF3D8E`, `#C9C2FF`). Then của hai AC giữ nguyên.
 - 22-12-2026: Tạo spec.

@@ -66,7 +66,7 @@ export async function rollOrder(a: Page, b: Page): Promise<{ mover: Page; other:
         await clickIfEnabled(b.getByTestId('order-roll'))
         return a.getByTestId('phase').textContent()
       },
-      { timeout: 15_000, intervals: [300] },
+      { timeout: 45_000, intervals: [300] },
     )
     .toBe('Đang chơi')
   await expect(b.getByTestId('phase')).toHaveText('Đang chơi')

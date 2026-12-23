@@ -93,7 +93,7 @@ export function Rivals({ snapshot, me, reaction, reduced }: { snapshot: GameSnap
 }
 
 /** Thẻ của mình: tên, tiền, đất, lần tung gần nhất. */
-export function Mine({ snapshot, me }: { snapshot: GameSnapshot; me: string }) {
+export function Mine({ snapshot, me, tossing }: { snapshot: GameSnapshot; me: string; tossing: boolean }) {
   const p = snapshot.players[me]!
   const text = p.signalLost || p.cards.length > 0 || p.bankrupt || snapshot.phase === 'order' ? note(snapshot, me) : ''
   return (
@@ -103,7 +103,7 @@ export function Mine({ snapshot, me }: { snapshot: GameSnapshot; me: string }) {
       </span>
       <Cash snapshot={snapshot} id={me} />
       <span className="side">
-        {snapshot.lastRoll.length > 0 && <span data-testid="last-roll">Tung được {snapshot.lastRoll.join(' + ')}</span>}
+        {snapshot.lastRoll.length > 0 && !tossing && <span data-testid="last-roll">Tung được {snapshot.lastRoll.join(' + ')}</span>}
         {text && <span className="note">{text}</span>}
         <Deeds snapshot={snapshot} id={me} />
       </span>
