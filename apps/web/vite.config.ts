@@ -8,9 +8,22 @@ export default defineConfig(({ command, mode }) => {
   if (command === 'build' && mode === 'production' && !server) {
     throw new Error('Thiếu VITE_SERVER_URL khi build bản thật')
   }
+  // Vercel cho biết tên miền bản thật lúc build; ứng dụng nhắn tin cần địa chỉ ảnh đầy đủ.
+  const site = process.env.VERCEL_PROJECT_PRODUCTION_URL
   return {
     plugins: [
       react(),
+      {
+        name: 'benden-share-image',
+        transformIndexHtml: () =>
+          site
+            ? [
+                ['og:image', `https://${site}/chia-se.png`],
+                ['og:image:width', '1200'],
+                ['og:image:height', '630'],
+              ].map(([property, content]) => ({ tag: 'meta', attrs: { property: property!, content: content! }, injectTo: 'head' as const }))
+            : [],
+      },
       {
         // Bắt tay sẵn với máy chủ game trong lúc tải trang: lần gọi đầu khỏi chờ DNS và TLS.
         name: 'benden-preconnect',
