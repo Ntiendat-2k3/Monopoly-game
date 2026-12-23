@@ -25,6 +25,7 @@ test('CN-12/AC-04: mở ván ở trình duyệt khác thì lấy ghế, trang c�
 test('CN-12/AC-05: cả hai đồng ý thì lưu và tạm dừng, Chơi tiếp thì lượt giữ nguyên', async ({ browser }) => {
   const { a, b } = await openTwoPlayers(browser)
   const { mover, other } = await chooseOrder(a, b)
+  await a.getByTestId('tab-menu').click()
   await a.getByTestId('request-pause').click()
   await expect(b.getByTestId('vote')).toContainText('Kinh đề nghị lưu và tạm dừng (1/2 đồng ý)')
   await b.getByTestId('vote-yes').click()
@@ -46,6 +47,7 @@ test('CN-12/AC-05: cả hai đồng ý thì lưu và tạm dừng, Chơi tiếp 
 test('CN-12/AC-06: bỏ cuộc khi còn hai người thì người kia thắng', async ({ browser }) => {
   const { a, b } = await openTwoPlayers(browser)
   await chooseOrder(a, b)
+  await a.getByTestId('tab-menu').click()
   await a.getByTestId('surrender').click()
   await a.getByTestId('surrender-confirm').click()
   for (const p of [a, b]) {

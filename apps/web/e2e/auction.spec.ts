@@ -33,7 +33,7 @@ test('CN-03/AC-03: từ chối mua thì hai bên đấu giá kín, giá cao trú
     .toBe(true)
   const rival = decider === a ? b : a
   const rivalName = rival === b ? 'Muc' : 'Kinh'
-  const offer = await decider!.locator('.buy p').textContent()
+  const offer = await decider!.locator('.buy > p').textContent()
   const lot = /^Mua (.+) · \d+ CR$/.exec(offer ?? '')?.[1]
   expect(lot).toBeTruthy()
   const rivalBefore = await creditsOf(a, rivalName)

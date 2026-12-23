@@ -11,6 +11,8 @@ export default defineConfig({
   workers: 1,
   use: {
     baseURL: 'http://localhost:5173',
+    // Trình duyệt thử vẽ bằng CPU: bỏ hoạt ảnh cho khỏi quá giờ. CN-02/AC-07 vẫn chạy đủ hoạt ảnh.
+    contextOptions: { reducedMotion: 'reduce' },
     channel: process.env.PW_CHANNEL ?? 'msedge',
     launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
   },

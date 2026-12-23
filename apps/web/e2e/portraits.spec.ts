@@ -1,10 +1,12 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 import type { GameSnapshot, LogReason, PlayerSnapshot } from '@benden/protocol'
 import { CHARACTERS } from '@benden/rules'
 import { OWNER_BADGE_RADIUS, STRIP_OFFSET, HOUSE_SLOT_WIDTH, tilePlacement, tokenPlacement } from '../src/board/layout'
 import { compare } from '../src/board/motion'
 import { ownerMarks } from '../src/board/placement'
-import { FACE } from '../src/face'
 import { MOODS, reactions, restingMood } from '../src/moods'
 import { openTwoPlayers } from './helpers'
 
@@ -19,7 +21,7 @@ const line = (reason: LogReason, from = 'a', to = '') => [{ seq: 4, from, to, am
 
 test('CN-14/AC-01: bốn chân dung khác nhau, chọn Sóng thì hai trang cùng thấy', async ({ browser }) => {
   const { a, b } = await openTwoPlayers(browser)
-  const drawings = await Promise.all(CHARACTERS.map((c) => b.getByTestId(`pick-${c.id}`).locator('.portrait > svg').first().innerHTML()))
+  const drawings = await Promise.all(CHARACTERS.map((c) => b.getByTestId(`pick-${c.id}`).locator('img').first().getAttribute('src')))
   expect(new Set(drawings).size).toBe(4)
   await b.getByTestId('pick-song').click()
   for (const p of [a, b]) {
@@ -34,7 +36,10 @@ test('CN-14/AC-02: nét thường theo tình huống, bảy nét khác nhau', ()
   expect(restingMood(state({ a: { bankrupt: true } }), 'a')).toBe('trouble')
   expect(restingMood(state({ phase: 'ended', winner: 'a' }), 'a')).toBe('win')
   expect(restingMood(state(), 'a')).toBe('idle')
-  expect(new Set(MOODS.map((m) => JSON.stringify(FACE[m]))).size).toBe(7)
+  for (const { id } of CHARACTERS) {
+    const drawing = (mood: string) => readFileSync(fileURLToPath(new URL(`../src/assets/nhan-vat/mat/${id}-${mood}.webp`, import.meta.url)))
+    expect(new Set(MOODS.map((m) => createHash('sha1').update(drawing(m)).digest('hex'))).size, id).toBe(7)
+  }
 })
 
 test('CN-14/AC-03: trả tiền thuê thì người trả nhăn, người nhận cười, tiền bay khi quân tới nơi', () => {
@@ -66,10 +71,10 @@ test('CN-14/AC-05: huy hiệu đúng hình, màu của chủ, nằm trong mép n
   const players = Object.fromEntries(CHARACTERS.map((c) => [c.id, { character: c.id }]))
   const marks = ownerMarks({ 1: 'kinh', 7: 'song', 13: 'muc', 19: 'lua' }, players)
   expect(marks.map((m) => [m.tile, m.shape, m.color])).toEqual([
-    [1, 'diamond', '#10F5FF'],
-    [7, 'circle', '#FFCA34'],
-    [13, 'square', '#FF177F'],
-    [19, 'triangle', '#E3EFF9'],
+    [1, 'diamond', '#10D5E8'],
+    [7, 'circle', '#FFC02E'],
+    [13, 'square', '#FF3D8E'],
+    [19, 'triangle', '#C9C2FF'],
   ])
   for (const { tile, badge } of marks) {
     const p = tilePlacement(tile)

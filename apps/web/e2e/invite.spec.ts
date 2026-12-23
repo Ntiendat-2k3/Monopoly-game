@@ -32,7 +32,7 @@ test('CN-11/AC-05: đóng trang rồi mở lại thì có nút Chơi tiếp, b�
   const again = await (await browser.newContext()).newPage()
   await again.goto(`/?name=${name}`)
   const cont = again.getByTestId('continue')
-  await expect(cont).toHaveText('Chơi tiếp')
+  await expect(cont).toContainText('Chơi tiếp')
   const roomId = new URL(b.url()).searchParams.get('room')!
   const y = async (testId: string) => (await again.getByTestId(testId).boundingBox())!.y
   expect(await y('continue')).toBeLessThan(await y('create-room'))
