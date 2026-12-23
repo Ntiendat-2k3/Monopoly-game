@@ -106,6 +106,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-58 | "tung xúc xắc chưa có hiệu ứng, tôi muốn nó giống cái cốc úp lên cái đĩa bên trong là xúc xắc sóc khoảng 3s" | Bấm tung thì cốc úp lên đĩa, xóc khoảng 3 giây rồi mở ra đúng mặt máy chủ gửi | Giao diện | Rõ | DY-11 · 23-12-2026 | Hiệu lực |
 | YC-59 | "đang tải và đang kết nối đang bị trùng lên nhau … đơn giản là cứ thay bằng icon loading"; "độ mượt khi click chưa smooth lắm" | Mọi lúc chờ chỉ có một vòng xoay; nút lún khi chạm, bảng trượt lên êm | Giao diện | Rõ | DY-11 · 23-12-2026 | Hiệu lực |
 | YC-60 | "Tối ưu tốc độ của game bằng nhiều cách có thể giảm tải tính toán khi chưa cần thiết, làm cho cpu hay gpu bớt chịu tải để game đỡ lag và chậm, cơ chế cache" | Bớt việc cho CPU và GPU ở mỗi khung, chỉ tính lại thứ đã đổi, giữ lại kết quả dùng được; hình không xấu đi rõ rệt | Phi chức năng | Rõ | DY-12 · 23-12-2026 | Hiệu lực |
+| YC-61 | "do thiết kế trên moblie lúc chơi bị tốn diện tích quá mất hết không gian nhìn màn hình, thiết kế lại giúp tôi"; "ok đó" (duyệt bản gọn) | Màn trong ván trên điện thoại dọc chỉ còn một hàng trên và hai hàng dưới; phần giữa để nhìn bàn | Giao diện | Rõ | DY-13 · 24-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -136,7 +137,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-22 | Mô phỏng cân bằng kinh tế | YC-49 | CN-02, CN-03, CN-04, CN-05, CN-06, CN-07, CN-08, CN-09, CN-13 | D | chuc-nang/CN-22-mo-phong-can-bang-kinh-te/spec.md |
 | CN-23 | Gợi ý giao dịch | YC-50 | CN-09, CN-05 | D | chuc-nang/CN-23-goi-y-giao-dich/spec.md |
 | CN-24 | Thuê gấp đôi từ vòng 30 | YC-52 | CN-04, CN-05, CN-10, CN-15, CN-17, CN-22 | D | chuc-nang/CN-24-thue-gap-doi-tu-vong-30/spec.md |
-| CN-25 | Giao diện Cháy Túi | YC-53, YC-54, YC-55 | CN-11, CN-14, CN-15, CN-16, CN-17, CN-18, CN-19, CN-20, CN-23, CN-24 | D | chuc-nang/CN-25-giao-dien-chay-tui/spec.md |
+| CN-25 | Giao diện Cháy Túi | YC-53, YC-54, YC-55, YC-61 | CN-11, CN-14, CN-15, CN-16, CN-17, CN-18, CN-19, CN-20, CN-23, CN-24 | D | chuc-nang/CN-25-giao-dien-chay-tui/spec.md |
 
 ## 5. Quy tắc chung
 Chỉ ghi quy tắc dùng cho nhiều chức năng. Quy tắc riêng của một chức năng nằm trong spec của chức năng đó.
@@ -232,6 +233,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 23-12-2026: DY-10 thêm YC-56 vào CN-17.
 - 23-12-2026: DY-11 thay YC-13 bằng YC-57, thêm YC-58, YC-59.
 - 23-12-2026: DY-12 thêm YC-60 vào CN-17.
+- 24-12-2026: DY-13 thêm YC-61 vào CN-25.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -250,3 +252,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-10 | 23-12-2026 | "ok" (duyệt đề xuất tối ưu tốc độ, nhóm 1 và 2) | thêm YC-56 | CN-17 · đã merge | CN-17: thêm AC-13, AC-14, AC-15 | Làm trong nhánh CN-17 (phase 2) |
 | DY-11 | 23-12-2026 | "xây nhà … k có hình dáng ngồi nhà của từng ô"; "giống cái cốc úp lên cái đĩa … sóc khoảng 3s"; "thay bằng icon loading" | sửa YC-13 → YC-57; thêm YC-58, YC-59 | CN-05, CN-16, CN-17, CN-19 · đã merge | CN-16: sửa AC-01, 02, 04 … 07, 09; CN-17: thêm AC-16; CN-19: sửa AC-05, 06, 07, thêm AC-12 | Làm chung trong nhánh CN-16 (phase 3) |
 | DY-12 | 23-12-2026 | "Tối ưu tốc độ của game … giảm tải tính toán khi chưa cần thiết, làm cho cpu hay gpu bớt chịu tải … cơ chế cache" | thêm YC-60 | CN-17 · đã merge | CN-17: thêm AC-17, AC-18 | Làm trong nhánh CN-17 (phase 3) |
+| DY-13 | 24-12-2026 | "thiết kế trên moblie lúc chơi bị tốn diện tích quá mất hết không gian nhìn màn hình" | thêm YC-61 | CN-25 · đã merge | CN-25: sửa AC-03, thêm AC-10 … AC-13 | Làm trong nhánh CN-25 (phase 4) |
