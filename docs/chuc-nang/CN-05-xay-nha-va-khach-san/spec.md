@@ -34,7 +34,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-04 | Chính | Hai trình duyệt, Kính có đủ một khu | Kính xây một nhà, rồi tới khách sạn ở một lô | Trên cả hai tab: lô đó có 1 nhà ở khe đầu dải trong; tới cấp 4 đủ 4 khe; cấp 5 thay 4 nhà bằng một khách sạn; kho trong bảng bên đổi đúng | YC-11, YC-13 | Tay | Pass (21-12-2026) |
 | AC-05 | Ngoại lệ | 01 cấp 1, 02 và 04 cấp 0 | Kính xây ở ô 01 | `reason` = `uneven`; dòng ô 01 tắt nút, chữ "Xây đều: xây Hẻm Ăng-ten trước" | YC-11 | Không (Demo) | |
 | AC-06 | Ngoại lệ | Kính có 01, 02, thiếu 04 | Kính xây ở ô 01 | `reason` = `need-district`; ô 01 không có trong mục "Xây" | YC-11 | Không (Demo) | |
-| AC-07 | Ngoại lệ | Kính đủ khu Thượng Tầng, 100 CR | Kính xây ở ô 19 (phí 150) | `reason` = `not-enough-credits`; nút tắt, chữ "Không đủ CR" | YC-11, BR-03 | Không (Demo) | |
+| AC-07 | Ngoại lệ | Kính đủ khu Thượng Tầng, 100 CR | Kính xây ở ô 19 (phí 120) | `reason` = `not-enough-credits`; nút tắt, chữ "Không đủ CR" | YC-11, BR-03 | Không (Demo) | |
 | AC-08 | Ngoại lệ | Kho 0 nhà; lần khác: kho 0 khách sạn, lô đủ cấp 4 | Kính xây | `reason` = `no-houses` / `no-hotels`; nút tắt, chữ "Hết nhà trong kho" / "Hết khách sạn trong kho" | YC-11, Q-09 | Không (Demo) | |
 | AC-09 | Ngoại lệ | Ô 01 cấp 5 | Kính xây ở ô 01 | `reason` = `max-level`; dòng ghi "Khách sạn", không có nút | YC-11 | Không (Demo) | Pass (21-12-2026) |
 | AC-10 | Quyền | Tới lượt Kính; Mực có đủ khu | Mực xây | `reason` = `not-your-turn` | Q-08, Wiki mục Vai trò | Không (Demo) | Pass (21-12-2026) |
@@ -48,7 +48,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 **Kiểm tay AC-04** (chưa có công cụ test cảnh 3D, và đủ khu do xúc xắc mới có): chạy `pnpm dev:server`, `pnpm dev:web`, mở hai tab `?name=Kinh` và `?name=Muc`, cả hai mua mọi lô gặp được tới khi một người đủ một khu (hai người mua hết thì khoảng 3/4 ván có người đủ khu; không có thì mở ván mới). Người đó xây lần lượt tới khách sạn ở một lô. Trên cả hai tab: nhà xuất hiện theo thứ tự khe trên dải trong của ô, tới cấp 4 đủ 4 nhà, cấp 5 chỉ còn một khách sạn; dòng kho đổi đúng; xoay bàn vẫn thấy.
 
 ## 4. Quy tắc riêng
-- **BR-CN05-01**: Phí mỗi lần xây (nhà hay khách sạn), CR: Chợ Tín Hiệu 50, Phố Bí Danh 50, Bến Cáp 100, Khu Chuyển Tiếp 100, Thượng Tầng 150. (nguồn: Q-01, chốt 21-12-2026)
+- **BR-CN05-01**: Phí mỗi lần xây (nhà hay khách sạn), CR: Chợ Tín Hiệu 50, Phố Bí Danh 50, Bến Cáp 100, Khu Chuyển Tiếp 100, Thượng Tầng 120. (nguồn: Q-01, chốt 21-12-2026; Thượng Tầng từ 150 xuống 120 theo DY-06)
 - **BR-CN05-02**: Thuê theo cấp (1 / 2 / 3 / 4 nhà / khách sạn), CR: 01 = 10 / 30 / 90 / 160 / 250; 02 = 20 / 60 / 180 / 320 / 450; 04, 05, 07 = 30 / 90 / 270 / 400 / 550; 08 = 40 / 100 / 300 / 450 / 600; 10, 11 = 50 / 150 / 450 / 625 / 750; 13 = 60 / 180 / 500 / 700 / 900; 14, 16 = 70 / 200 / 550 / 750 / 950; 17 = 80 / 220 / 600 / 800 / 1.000; 19, 21 = 90 / 250 / 700 / 875 / 1.050; 23 = 110 / 330 / 800 / 975 / 1.150. Gấp đôi khi đủ khu (BR-CN04-02) chỉ áp cho lô cấp 0. (nguồn: Q-01, chốt 21-12-2026)
 - **BR-CN05-03**: Xây được khi: là lô (không phải phà), người xây là chủ của mọi lô trong khu, lô đang ở cấp thấp nhất của khu (xây đều), cấp < 5, đủ CR, kho còn nhà (cấp 0–3 → +1 nhà) hoặc còn khách sạn (cấp 4 → 5). Lên cấp 5 thì trả 4 nhà về kho. (nguồn: YC-11)
 - **BR-CN05-04**: Chỉ người tới lượt, khi `turnStep` là `roll` hoặc `end`; mỗi lệnh xây một cấp. Hết kho thì chờ có công trình trả về. (nguồn: Q-08 A, Q-09 A, chốt 21-12-2026)
@@ -158,3 +158,4 @@ Phạm vi ảnh hưởng
 ## 9. Lịch sử thay đổi
 - 21-12-2026: Tạo spec. Ba quyết định để mở (phí xây và thuê có nhà Q-01; khi nào xây và hết kho Q-08, Q-09; cách bấm xây) chốt với người dùng.
 - 21-12-2026: Kết quả lúc hoàn tất. AC-01 → 03 bằng Unit; AC-04 kiểm tay trên hai trang Edge (cấp 1, 4, 5, xoay bàn). AC-09, 10, 13, 14 thấy qua hai client thật (`max-level`, dòng "Khách sạn" không có nút, `not-your-turn`, xây ở bước `roll` và `end`, gửi trùng `commandId`). Chưa ghi: AC-05, 07, 08 (chưa thấy chữ lý do trên nút; `uneven`, `not-enough-credits` đã đúng ở máy chủ), AC-06 (`need-district` chỉ kiểm ở hàm luật), AC-11 (chưa thử lô vô chủ), AC-12 (chưa gặp `auction-running` khi xây), AC-15 (thuê có nhà đúng bảng, ví dụ ô 07 có 4 nhà thu 400 CR, nhưng chưa gặp đúng ô 01 có 1 nhà), AC-16 (chưa tải lại trang khi có nhà).
+- 23-12-2026 · DY-06: sửa AC-07 và BR-CN05-01 (phí xây Thượng Tầng 150 → 120).

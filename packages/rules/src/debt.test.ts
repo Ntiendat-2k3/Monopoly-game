@@ -25,11 +25,11 @@ describe('trả nợ, thế chấp, phá sản', () => {
     })
   })
 
-  it('CN-08/AC-04: bán khách sạn ô 23 nhận 75, cấp 4, kho 10 → 6 nhà, 11 → 12 khách sạn', () => {
+  it('CN-08/AC-04: bán khách sạn ô 23 nhận 60, cấp 4, kho 10 → 6 nhà, 11 → 12 khách sạn', () => {
     const tt = { '19': 'kinh', '21': 'kinh', '23': 'kinh' }
     expect(checkSell(23, 'kinh', tt, { '19': 4, '21': 4, '23': 5 }, { houses: 10, hotels: 11 })).toEqual({
       ok: true,
-      refund: 75,
+      refund: 60,
       level: 4,
       bank: { houses: 6, hotels: 12 },
     })

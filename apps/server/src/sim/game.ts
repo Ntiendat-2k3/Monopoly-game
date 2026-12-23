@@ -34,6 +34,7 @@ import {
   returnCard,
   rollWhileLost,
   settleCharge,
+  suggestTrades,
   takeRoll,
   usePass,
   type Deck,
@@ -402,43 +403,18 @@ class Sim {
     s.tries = 0
   }
 
-  /** Khu `d` thiếu đúng các lô đang nằm trong tay một người khác thì trả về các lô đó và người đó. */
-  private missing(id: string, d: DistrictId): { from: string; tiles: number[] } | null {
-    const lots = lotsIn(d)
-    const rest = lots.filter((t) => this.h.owners[t.id] !== id)
-    const from = rest[0] && this.h.owners[rest[0].id]
-    if (rest.length === 0 || rest.length === lots.length || !from) return null
-    return rest.every((t) => this.h.owners[t.id] === from) ? { from, tiles: rest.map((t) => t.id) } : null
-  }
-
-  /**
-   * Tìm một giao dịch để đủ khu. Hai bên cùng đủ khu thì đổi lô, bù chênh lệch giá; không thì mua đứt với giá
-   * niêm yết cộng nửa giá cả khu, vì người bán đang giao cho đối thủ một khu trọn.
-   */
+  /** Tìm một giao dịch để đủ khu, theo đúng gợi ý mà người chơi thấy trong game (CN-23). */
   private tradeForDistrict(s: Seat) {
-    const sum = (tiles: readonly number[]) => tiles.reduce((n, t) => n + priceOf(t)!, 0)
-    for (const d of DISTRICTS) {
-      const need = this.missing(s.id, d)
-      if (!need) continue
-      const other = this.seats[Number(need.from)]!
-      const back = DISTRICTS.filter((x) => x !== d)
-        .map((x) => this.missing(other.id, x))
-        .find((m) => m?.from === s.id)
-      const give = back?.tiles ?? []
-      const cash = back ? sum(need.tiles) - sum(give) : sum(need.tiles) + Math.floor(sum(lotsIn(d).map((t) => t.id)) / 2)
-      if (s.credits - Math.max(cash, 0) < (back ? 0 : STYLES[s.style])) continue
-      const offer = {
-        from: s.id,
-        to: other.id,
-        give: { tiles: give, credits: Math.max(cash, 0), cards: [] },
-        get: { tiles: need.tiles, credits: Math.max(-cash, 0), cards: [] },
-      }
+    const partners = this.active().map((x) => x.id)
+    for (const { offer } of suggestTrades(s.id, this.h.owners, partners)) {
+      const other = this.seats[Number(offer.to)]!
+      if (s.credits - offer.give.credits < (offer.give.tiles.length ? 0 : STYLES[s.style])) continue
       const assets = {
         owners: this.h.owners,
         levels: this.h.levels,
         credits: Object.fromEntries(this.seats.map((x) => [x.id, x.credits])),
         cards: Object.fromEntries(this.seats.map((x) => [x.id, x.cards])),
-        active: this.active().map((x) => x.id),
+        active: partners,
       }
       if (!checkTrade(offer, assets).ok) continue
       const r = applyTrade(offer, assets)

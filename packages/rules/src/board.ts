@@ -66,7 +66,7 @@ export const BUILD_COST: Record<DistrictId, number> = {
   'pho-bi-danh': 50,
   'ben-cap': 100,
   'khu-chuyen-tiep': 100,
-  'thuong-tang': 150,
+  'thuong-tang': 120,
 }
 
 export function lotsIn(district: DistrictId): Tile[] {

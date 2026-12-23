@@ -29,7 +29,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-01 | Chính | Kính 100 CR, có cả khu Phố Bí Danh (05, 07, 08) chưa có nhà | Kính thế chấp ô 08 (giá 120) | Kính 160 CR; ô 08 thế chấp | YC-19, Q-01 | Unit | Pass (21-12-2026) |
 | AC-02 | Chính | Kính 160 CR, ô 08 đang thế chấp | Kính chuộc ô 08 | Trả 66 (60 + 10%): còn 94 CR; ô 08 hết thế chấp | YC-19 | Unit | Pass (21-12-2026) |
 | AC-03 | Chính | Kính có 05, 07, 08 cấp 2, 2, 2; kho 26 nhà | Kính bán nhà ở ô 05 | Nhận 25 (nửa phí xây 50): ô 05 cấp 1; kho 27 nhà | YC-19 | Unit | Pass (21-12-2026) |
-| AC-04 | Chính | Kính có ô 23 khách sạn (cấp 5), 19 và 21 cấp 4; kho 10 nhà, 11 khách sạn | Kính bán ở ô 23 | Nhận 75 (nửa phí xây 150): ô 23 cấp 4; kho 6 nhà, 12 khách sạn | YC-19 | Unit | Pass (21-12-2026) |
+| AC-04 | Chính | Kính có ô 23 khách sạn (cấp 5), 19 và 21 cấp 4; kho 10 nhà, 11 khách sạn | Kính bán ở ô 23 | Nhận 60 (nửa phí xây 120): ô 23 cấp 4; kho 6 nhà, 12 khách sạn | YC-19 | Unit | Pass (23-12-2026) |
 | AC-05 | Chính | Mực có cả khu Thượng Tầng chưa có nhà; Kính 30 CR, có ô 08 chưa thế chấp | Kính đứng ô 23 (thuê 44) | Mở nợ: Kính nợ Mực 44, lý do thuê; Kính vẫn 30, Mực chưa nhận gì (tổng có thể bán 90 ≥ 44) | YC-19, BR-05 | Unit | Pass (21-12-2026) |
 | AC-06 | Chính | Kính đang nợ Mực 44, có 30 CR | Kính thế chấp ô 08 | Đủ thì tự trả: Kính 46, Mực +44; hết nợ | YC-19 | Unit | Pass (21-12-2026) |
 | AC-07 | Chính | Kính 10 CR, có ô 01 (thế chấp được 30), không công trình; Mực đòi thuê 44 | Kính đứng ô của Mực | Phá sản (10 + 30 < 44): Mực +10 CR và nhận ô 01; Kính bị loại | YC-46 | Unit | Pass (21-12-2026) |
@@ -186,3 +186,4 @@ Phạm vi ảnh hưởng
 ## 9. Lịch sử thay đổi
 - 21-12-2026: Tạo spec. Ba quyết định để mở (giá thế chấp Q-01, lúc phá sản, tài sản khi nợ ngân hàng) chốt với người dùng; quyết định 3 lệch thiết kế nên ghi DY-02 (YC-20 → YC-46).
 - 21-12-2026: Hoàn tất CN-08. AC-01..09 qua test Unit; AC-16, 17, 22, 25 thấy khi chạy thử bằng client thật; AC-10 kiểm tay trên hai trang Edge (nợ ngân hàng tự trả sau khi bán nhà, phá sản về người chơi, người thắng). Dòng thuê/phí/thẻ/phí Mất tín hiệu chưa trả đổi chữ "thiếu" thành "nợ".
+- 23-12-2026 · DY-06: sửa AC-04 (bán công trình ở Thượng Tầng nhận 60 thay vì 75).

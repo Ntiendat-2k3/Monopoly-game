@@ -16,6 +16,7 @@ import {
   checkUnmortgage,
   mortgageValue,
   redeemCost,
+  suggestTrades,
   levelOf,
   lotsIn,
   priceOf,
@@ -25,6 +26,7 @@ import type { GameSnapshot, TradeSideCommand } from '@benden/protocol'
 import { BoardFrame, loadScene } from './BoardFrame'
 import type { Playing } from './board/Dice'
 import { compare, cues } from './board/motion'
+import { DISTRICT_COLOR, DISTRICT_NAME } from './board/layout'
 import type { Levels } from './board/placement'
 import { LabelLayer } from './board/Labels'
 import { MeterPanel, type Measuring } from './MeterPanel'
@@ -608,12 +610,9 @@ function TradePanel({
   const [giveCredits, setGiveCredits] = useState(0)
   const [getCredits, setGetCredits] = useState(0)
   const target = others.includes(to) ? to : (others[0] ?? '')
-  useEffect(() => {
-    setGet([])
-    setGetCards([])
-    setGetCredits(0)
-  }, [target])
   if (!target) return null
+  // Đang nợ thì cần tiền, không gợi ý mua thêm lô (BR-CN23-03).
+  const suggestions = snapshot.turnStep === 'debt' ? [] : suggestTrades(me, snapshot.owners, others)
 
   const owned = (id: string) =>
     Object.keys(snapshot.owners)
@@ -625,6 +624,20 @@ function TradePanel({
     return lot?.kind === 'lot' && lotsIn(lot.district).some((t) => levelOf(snapshot.levels, t.id) > 0)
   }
   const toggle = <T,>(list: T[], set: (v: T[]) => void, x: T) => set(list.includes(x) ? list.filter((y) => y !== x) : [...list, x])
+  const fill = (o: (typeof suggestions)[number]['offer']) => {
+    setTo(o.to)
+    setGive(o.give.tiles)
+    setGet(o.get.tiles)
+    setGiveCards([])
+    setGetCards([])
+    setGiveCredits(o.give.credits)
+    setGetCredits(o.get.credits)
+  }
+  const sideText = (s: { tiles: number[]; credits: number }) =>
+    [
+      ...s.tiles.map((t) => tileName(t) + (snapshot.mortgaged[String(t)] ? ' (thế chấp)' : '')),
+      ...(s.credits ? [`${s.credits} CR`] : []),
+    ].join(', ')
   const offer = {
     to: target,
     give: { tiles: give, credits: giveCredits, cards: giveCards },
@@ -699,9 +712,33 @@ function TradePanel({
   return (
     <div className="build trade" data-testid="trade-panel">
       <h2>Giao dịch</h2>
+      {suggestions.length > 0 && (
+        <ul className="suggestions" data-testid="trade-suggestions">
+          {suggestions.map(({ district, offer: o }) => (
+            <li key={district} data-testid="trade-suggestion">
+              <span>
+                <span className="district" style={{ background: DISTRICT_COLOR[district] }} /> <b>Để đủ {DISTRICT_NAME[district]}:</b> lấy{' '}
+                {sideText(o.get)} của {playerName(snapshot, o.to)}, đưa {sideText(o.give)}
+              </span>
+              <button onClick={() => fill(o)} data-testid="fill-trade">
+                Điền sẵn
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <label>
         Với{' '}
-        <select value={target} onChange={(e) => setTo(e.target.value)} data-testid="trade-to">
+        <select
+          value={target}
+          onChange={(e) => {
+            setTo(e.target.value)
+            setGet([])
+            setGetCards([])
+            setGetCredits(0)
+          }}
+          data-testid="trade-to"
+        >
           {others.map((id) => (
             <option key={id} value={id}>
               {playerName(snapshot, id)}
