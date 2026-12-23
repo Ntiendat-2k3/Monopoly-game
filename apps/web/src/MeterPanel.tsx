@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import { HOTEL_LEVEL } from '@benden/rules'
 import type { Levels } from './board/placement'
 import { report, type Measured } from './perf'
 
@@ -24,7 +23,7 @@ export function MeterPanel({
   const [text, setText] = useState('')
   const [copied, setCopied] = useState(false)
   const count = useRef(0)
-  const buildings = Object.values(levels).reduce((sum, level) => sum + (level >= HOTEL_LEVEL ? 1 : level), 0)
+  const buildings = Object.values(levels).filter((level) => level > 0).length
   const start = (ms: number) => {
     setText('')
     setCopied(false)

@@ -46,6 +46,7 @@ export type Measured = {
   geometries: number
   textures: number
   dpr: number
+  quality: number
 }
 
 const round = (n: number, digits = 0) => n.toFixed(digits).replace('.', ',')
@@ -66,7 +67,7 @@ export function report(m: Measured, buildings: number): string {
     `Bộ nhớ: ${heap ? `${round(heap / 1024 / 1024)} MB JS` : 'trình duyệt không cho đọc'} · ${m.geometries} hình khối, ${m.textures} ảnh`,
     `Mất ngữ cảnh WebGL: ${loaded.contextLosses} lần`,
     `Công trình trên bàn: ${buildings}`,
-    `Màn hình: ${innerWidth} × ${innerHeight}, vẽ ở ${round(m.dpr, 2)}`,
+    `Màn hình: ${innerWidth} × ${innerHeight}, vẽ ở ${round(m.dpr, 2)}, mức hình ${String(m.quality).replace('.', ',')}`,
     `Máy: ${navigator.userAgent}`,
   ].join('\n')
 }

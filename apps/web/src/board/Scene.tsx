@@ -17,6 +17,7 @@ import { Stage } from './Stage'
 import { TileText } from './TileText'
 import { Tokens } from './Tokens'
 import { View } from './View'
+import type { Pace } from './pace'
 import { ShadowCache } from './rest'
 import { compileAhead, level } from './warm'
 
@@ -98,6 +99,21 @@ level.now = firstQuality()
 /** Bắt đầu có quầng sáng thì cả phiên vẽ qua ảnh trung gian: bỏ quầng về sau không phải biên dịch lại mọi vật. */
 level.composed = level.now > 1
 
+/** Số điểm ảnh vẽ trên mỗi điểm màn hình ở một mức hình. */
+function maxDpr(quality: Quality) {
+  const sharp = window.innerWidth < window.innerHeight ? 2 : 1.5
+  return { 2: sharp, 1.5: sharp * 0.75, 1: 1.25, 0: 1 }[quality]
+}
+
+/** Mức kế tiếp khi máy vẽ không kịp. */
+function lowerQuality(now: Quality, pace: Exclude<Pace, 'ok'>): Quality {
+  // Kẹt ở 30 khung mỗi giây thì bỏ quầng sáng; bóng đổ chỉ bỏ khi còn chậm hơn thế.
+  if (pace === 'heavy' && now <= 1) return now
+  // Chậm hẳn thì bỏ quầng sáng luôn, khỏi thử mức đệm.
+  if (now === 2 && pace === 'crawl') return 1
+  return LOWER[now]
+}
+
 /** Bàn chỉ nghe chạm và bấm. Mặc định R3F còn dò từng tam giác ở mỗi lần ngón tay hay chuột nhích. */
 const tapsOnly: typeof pointerEvents = (store) => {
   const manager = pointerEvents(store)
@@ -178,10 +194,10 @@ export default function Scene({
   const [lit, setLit] = useState(false)
   const onLit = useCallback(() => setLit(true), [])
   // Đổi chương trình vẽ của mọi vật thì dừng vẽ một nhịp cho `Warm` biên dịch ngầm, nút vẫn bấm được.
-  const lower = useCallback((pace: 'slow' | 'crawl') => {
-    if (level.now === 0) return
-    // Chậm hẳn thì bỏ quầng sáng luôn, khỏi thử bớt điểm ảnh.
-    level.now = pace === 'crawl' && level.now === 2 ? 1 : LOWER[level.now]
+  const lower = useCallback((pace: Exclude<Pace, 'ok'>) => {
+    const next = lowerQuality(level.now, pace)
+    if (next === level.now) return
+    level.now = next
     rememberQuality(level.now)
     setQuality(level.now)
     // Chỉ mức thấp nhất mới đổi ánh sáng, tức đổi chương trình vẽ.
@@ -193,13 +209,12 @@ export default function Scene({
     setRestores((n) => n + 1)
     onRestored()
   }, [onRestored])
-  const sharp = window.innerWidth < window.innerHeight ? 2 : 1.5
   return (
     <Canvas
       events={tapsOnly}
       frameloop={warm ? 'demand' : 'never'}
       shadows="percentage"
-      dpr={ON_CPU ? 0.6 : [1, { 2: sharp, 1.5: sharp * 0.75, 1: 1.25, 0: 1 }[quality]]}
+      dpr={ON_CPU ? 0.6 : [1, maxDpr(quality)]}
       onCreated={({ gl }) => {
         gl.toneMappingExposure = 1.05
         // Đọc nhật ký biên dịch buộc trang đứng chờ GPU: chỉ cần khi phát triển.
@@ -229,7 +244,7 @@ export default function Scene({
       <View fitKey={fitKey} focus={focus} reduced={board.reduced} onZoom={onZoom} />
       <ContextWatch onReady={onReady} onLost={onLost} onRestored={restored} />
       <ShadowCache />
-      {level.composed && warm && <Bloom bloom={quality > 1} />}
+      {level.composed && warm && <Bloom bloom={quality > 1} fine={quality === 2} />}
       <Watchdog onSlow={lower} />
       {!warm && <Warm ready={lit || quality === 0} onWarm={warmed} />}
       {measuring && <Meter key={measuring.id} measuring={measuring} />}
