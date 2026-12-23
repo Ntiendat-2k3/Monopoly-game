@@ -171,6 +171,7 @@ export function useGame(target: GameTarget, name: string) {
   const newGame = useCallback(() => connection.send('newGame'), [])
   const requestPause = useCallback(() => connection.send('requestPause'), [])
   const requestRemove = useCallback((seat: string) => connection.send('requestRemove', { seat }), [])
+  const requestBot = useCallback((seat: string) => connection.send('requestBot', { seat }), [])
   const answerVote = useCallback((voteId: string, agree: boolean) => connection.send('answerVote', { voteId, agree }), [])
   const resume = useCallback(() => connection.send('resume'), [])
   const surrender = useCallback(() => connection.send('surrender'), [])
@@ -208,6 +209,7 @@ export function useGame(target: GameTarget, name: string) {
     newGame,
     requestPause,
     requestRemove,
+    requestBot,
     answerVote,
     resume,
     surrender,

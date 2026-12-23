@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 14
+export const PROTOCOL_VERSION = 15
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -36,6 +36,7 @@ export type Command =
   | (CommandBase & { type: 'endTurn' })
   | (CommandBase & { type: 'requestPause' })
   | (CommandBase & { type: 'requestRemove'; seat: string })
+  | (CommandBase & { type: 'requestBot'; seat: string })
   | (CommandBase & { type: 'answerVote'; voteId: string; agree: boolean })
   | (CommandBase & { type: 'resume' })
   | (CommandBase & { type: 'surrender' })
@@ -168,8 +169,8 @@ export type BankruptSnapshot = { player: string; creditor: string; reason: '' | 
  */
 export type PauseSnapshot = { reason: '' | 'absent' | 'saved'; auctionLeft: number; tradeLeft: number }
 
-/** Phiếu đang mở (CN-12); `id` rỗng là không có. `target` là ghế được đề nghị cho rời ván. */
-export type VoteSnapshot = { id: string; kind: '' | 'pause' | 'remove'; by: string; target: string; agreed: string[] }
+/** Phiếu đang mở (CN-12); `id` rỗng là không có. `target` là ghế được đề nghị cho rời ván, hay cho bot đánh thay (CN-13). */
+export type VoteSnapshot = { id: string; kind: '' | 'pause' | 'remove' | 'bot'; by: string; target: string; agreed: string[] }
 
 /** Vì sao có dòng nhật ký (CN-15). `transfer`, `triple-double`: quân bị đưa vào ô 09, 0 CR. */
 export type LogReason =
@@ -245,6 +246,8 @@ export type PlayerSnapshot = {
   bankrupt: boolean
   /** Mất kết nối quá 90 giây khi đang chơi, ván chờ người này (CN-12). */
   absent: boolean
+  /** Bot đang đánh thay người vắng này; vào lại là tắt (CN-13). */
+  bot: boolean
 }
 export type GameSnapshot = {
   protocolVersion: number

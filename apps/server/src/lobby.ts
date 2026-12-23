@@ -19,6 +19,7 @@ export function newPlayer(p: { name: string; character: string; connected: boole
     cards: new ArraySchema<string>(),
     bankrupt: false,
     absent: false,
+    bot: false,
   })
 }
 

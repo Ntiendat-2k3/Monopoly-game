@@ -20,6 +20,7 @@ function player(name: string, position: number, credits: number, cards: string[]
     cards: new ArraySchema<string>(...cards),
     bankrupt: false,
     absent: false,
+    bot: false,
   })
 }
 
@@ -108,12 +109,16 @@ describe('CN-10 bản lưu', () => {
     delete old.state.pause
     delete old.state.vote
     delete old.state.lastBankrupt.reason
-    for (const p of Object.values<Record<string, unknown>>(old.state.players)) delete p.absent
+    for (const p of Object.values<Record<string, unknown>>(old.state.players)) {
+      delete p.absent
+      delete p.bot
+    }
 
     const s = decodeSave(old).state.toJSON()
     expect(s.pause).toEqual({ reason: '', auctionLeft: 0, tradeLeft: 0 })
     expect(s.vote).toEqual({ id: '', kind: '', by: '', target: '', agreed: [] })
     expect(Object.values(s.players).map((p) => p.absent)).toEqual([false, false])
+    expect(Object.values(s.players).map((p) => p.bot)).toEqual([false, false])
     expect(s.protocolVersion).toBe(PROTOCOL_VERSION)
     expect(s.stateVersion).toBe(37)
     expect(s.players.kinh?.credits).toBe(1250)

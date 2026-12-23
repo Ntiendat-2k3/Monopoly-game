@@ -5,9 +5,9 @@ import type { EconomyLog } from './economy'
 import { LogState, PlayerState, newGameState, type AfterDebt, type GameState } from './state'
 
 /** Dạng bản lưu; đổi cấu trúc `SaveData` thì tăng số này. */
-export const SAVE_VERSION = 6
+export const SAVE_VERSION = 7
 
-/** Bản lưu đọc được: bản hiện tại, bản 5 (trước CN-17), bản 4 (trước CN-15) và bản 3 (trước CN-12), vì trường thiếu lấy giá trị ban đầu. */
+/** Bản lưu đọc được: bản hiện tại, bản 6 (trước CN-13), bản 5 (trước CN-17), bản 4 (trước CN-15) và bản 3 (trước CN-12), vì trường thiếu lấy giá trị ban đầu. */
 export function readableSave(version: number): boolean {
   return version >= 3 && version <= SAVE_VERSION
 }
@@ -114,7 +114,7 @@ export function applySnapshot(target: GameState, s: GameSnapshot, seatOrder: rea
   for (const id of ids) {
     const p = s.players[id]!
     const { cards, ...rest } = p
-    const player = new PlayerState({ ...rest, absent: rest.absent ?? false, cards: new ArraySchema<string>(...cards) })
+    const player = new PlayerState({ ...rest, absent: rest.absent ?? false, bot: rest.bot ?? false, cards: new ArraySchema<string>(...cards) })
     target.players.set(id, player)
   }
 }
