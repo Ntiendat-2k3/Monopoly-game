@@ -43,7 +43,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Ván đang chơi: Kính 1.250 CR ở ô 08; ô 08 của Kính cấp 2; hội chợ ở ô 08; hai bộ thẻ đã xáo; Kính giữ một Thẻ thông hành; đề nghị giao dịch đang chờ; Kính nợ Mực 60 CR; vòng 21 | `encodeSave` rồi `decodeSave` | Ván giải mã bằng đúng ván ban đầu ở mọi trường, gồm phần chỉ máy chủ giữ | YC-22 | Chờ (Unit) | |
+| AC-01 | Chính | Ván đang chơi: Kính 1.250 CR ở ô 08; ô 08 của Kính cấp 2; hội chợ ở ô 08; hai bộ thẻ đã xáo; Kính giữ một Thẻ thông hành; đề nghị giao dịch đang chờ; Kính nợ Mực 60 CR; vòng 21 | `encodeSave` rồi `decodeSave` | Ván giải mã bằng đúng ván ban đầu ở mọi trường, gồm phần chỉ máy chủ giữ | YC-22 | Unit | Pass (24-12-2026) |
 | AC-02 | Chính | Bảng trống | Lưu lệnh `c1` của ván `g1` ở `stateVersion` 12, rồi `c2` ở 13 | `games` có một dòng `g1`, `state_version` = 13, ảnh chụp là bản của `c2`; `commands` có hai dòng `(g1, c1)`, `(g1, c2)` | YC-22 | Unit | Pass (22-12-2026) |
 | AC-03 | Chính | Đã lưu `(g1, c1)` với kết quả `{ ok: true }` ở `stateVersion` 12 | Lưu lại `(g1, c1)` với ảnh chụp khác | Không ghi gì; trả kết quả cũ `{ ok: true }`; `games.state_version` vẫn 12 | YC-22, BR-02 | Unit | Pass (22-12-2026) |
 | AC-04 | Chính | `games` có `g1` đang chơi, `g2` đã kết thúc (`phase` = `ended`), `g3` lưu bằng `save_version` cũ | Máy chủ bật lại, gọi `loadUnfinished()` | Trả đúng `g1`; `g2` không khôi phục; `g3` bỏ qua, log "Bỏ qua ván g3: bản lưu 0, cần 1" | YC-22 | Unit | Pass (22-12-2026) |
@@ -52,7 +52,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-07 | Trạng thái | Lệnh `c1` đã lưu, máy chủ bật lại | Trang gửi lại `c1` | Trả kết quả cũ kèm `duplicate: true`; CR không đổi | BR-02 | Không (Demo) | Pass (22-12-2026) |
 | AC-08 | Trạng thái | Tắt máy chủ khi đấu giá ô 06 đang chạy, Mực đã bỏ giá kín 120 | Bật lại | Đấu giá còn đủ 20 giây kể từ lúc khôi phục; giá 120 của Mực vẫn tính, không lộ ra state công khai | YC-22, BR-07 | Không (bỏ, DY-17) | |
 | AC-09 | Trạng thái | Tắt máy chủ khi đề nghị giao dịch đang chờ | Bật lại | Đề nghị còn đủ 30 giây kể từ lúc khôi phục; người được đề nghị đồng ý được | YC-22 | Unit | Pass (23-12-2026) |
-| AC-10 | Trạng thái | Đề nghị giao dịch hết giờ | Hẹn giờ chạy | Kết quả chốt cũng được lưu như một lệnh trước khi phát | YC-22 | Chờ (Unit) | |
+| AC-10 | Trạng thái | Đề nghị giao dịch hết giờ | Hẹn giờ chạy | Kết quả chốt cũng được lưu như một lệnh trước khi phát | YC-22 | Unit | Pass (24-12-2026) |
 | AC-11 | Quyền | Ván `g1` đã khôi phục, ghế Kinh và Muc đang mất kết nối | Trang `?name=Tom` vào | Bị từ chối `no-seat`; trang tự tạo phòng mới, không chiếm ghế nào của `g1` | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
 | AC-12 | Quyền | Ván `g1` đã khôi phục, Kinh đã vào lại | Trang thứ hai `?name=Kinh` vào | Trang thứ hai nhận ghế, trang cũ mất quyền điều khiển (CN-12) | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
 | AC-13 | Trạng thái | Kinh vào lại ghế đã khôi phục | Trang nhận tin `seat` | Trang dùng mã ghế cũ làm "mình": bảng người chơi đánh dấu đúng Kinh, nút tung bật khi tới lượt Kinh | YC-22 | Không (Demo) | Pass (22-12-2026) |

@@ -44,9 +44,9 @@ export function onTile(id: number, along: number, out: number): { x: number; z: 
 /** Ô ở cạnh trái và cạnh trên: chữ in ngược lại để người ngồi trước bàn đọc được. */
 export const isTurned = (id: number) => id > PER_SIDE && id < 3 * PER_SIDE && !isCorner(id)
 
-/** Chỗ đứng của quân: phía ngoài ô. Đứng chung thì mỗi quân một góc. */
+/** Chỗ đứng của quân: phía ngoài ô. Đứng chung thì so le, chừa góc có huy hiệu của chủ. */
 const TOKEN_OUT = 0.5
-const SHARED = [[-0.24, 0.52], [0.24, 0.52], [-0.24, 0.12], [0.24, 0.12]] as const
+const SHARED = [[0.32, 0.52], [-0.2, 0.14], [0.24, 0.14], [0, 0.52]] as const
 export function tokenPlacement(tile: number, slot = 0, count = 1): { x: number; z: number } {
   const [along, out] = count > 1 ? SHARED[slot % SHARED.length]! : [0, TOKEN_OUT]
   return onTile(tile, along, out)

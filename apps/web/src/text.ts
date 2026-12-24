@@ -66,8 +66,8 @@ export function rentText(snapshot: GameSnapshot) {
   // Chưa trả (đang nợ hay đã phá sản, CN-08) thì ghi là nợ.
   const base =
     r.paid < r.rent
-      ? `${playerName(snapshot, r.payer)} nợ ${playerName(snapshot, r.owner)} ${r.rent} CR thuê ${tileName(r.tile)}`
-      : `${playerName(snapshot, r.payer)} trả ${playerName(snapshot, r.owner)} ${r.paid} CR thuê ${tileName(r.tile)}`
+      ? `${playerName(snapshot, r.payer)} nợ ${playerName(snapshot, r.owner)} ${cr(r.rent)} thuê ${tileName(r.tile)}`
+      : `${playerName(snapshot, r.payer)} trả ${playerName(snapshot, r.owner)} ${cr(r.paid)} thuê ${tileName(r.tile)}`
   return [base, ...notes].join(' · ')
 }
 
@@ -83,7 +83,7 @@ export function signalText(snapshot: GameSnapshot) {
     case 'lost-card':
       return `${who} ra Đảo Mất Sóng: rút thẻ`
     case 'paid':
-      return `${who} trả ${s.paid} CR, rời Đảo Mất Sóng`
+      return `${who} trả ${cr(s.paid)}, rời Đảo Mất Sóng`
     case 'double':
       return `${who} tung đôi, rời Đảo Mất Sóng`
     case 'failed':
@@ -91,7 +91,7 @@ export function signalText(snapshot: GameSnapshot) {
     case 'card':
       return `${who} dùng ${PASS_NAME}, rời Đảo Mất Sóng`
     case 'forced': {
-      return s.paid < s.fee ? `${who} trượt lần thứ ba, nợ ${s.fee} CR và đi tiếp` : `${who} trượt lần thứ ba, trả ${s.paid} CR và đi tiếp`
+      return s.paid < s.fee ? `${who} trượt lần thứ ba, nợ ${cr(s.fee)} và đi tiếp` : `${who} trượt lần thứ ba, trả ${cr(s.paid)} và đi tiếp`
     }
   }
 }
@@ -104,7 +104,7 @@ export function cardText(snapshot: GameSnapshot) {
   const head = `${playerName(snapshot, c.player)} rút ${card.name}: `
   switch (card.effect.kind) {
     case 'gain':
-      return `${head}nhận ${c.amount} CR`
+      return `${head}nhận ${cr(c.amount)}`
     case 'home':
       return `${head}tới ${tileName(0)}`
     case 'lost':
@@ -112,7 +112,7 @@ export function cardText(snapshot: GameSnapshot) {
     case 'keep':
       return `${head}giữ để rời Đảo Mất Sóng`
     default:
-      return c.paid < c.amount ? `${head}nợ ${c.amount} CR` : `${head}trả ${c.paid} CR`
+      return c.paid < c.amount ? `${head}nợ ${cr(c.amount)}` : `${head}trả ${cr(c.paid)}`
   }
 }
 
@@ -120,15 +120,15 @@ export function cardText(snapshot: GameSnapshot) {
 export function feeText(snapshot: GameSnapshot) {
   const f = snapshot.lastFee
   const who = playerName(snapshot, f.player)
-  return f.paid < f.fee ? `${who} nợ ${f.fee} CR` : `${who} trả ${f.paid} CR`
+  return f.paid < f.fee ? `${who} nợ ${cr(f.fee)}` : `${who} trả ${cr(f.paid)}`
 }
 
 /** Dòng nợ đang chờ (CN-08): "Kính đang trả nợ Mực 44 CR"; người nợ thấy thêm số CR đang có. */
 export function debtText(snapshot: GameSnapshot, me: string | null) {
   const d = snapshot.debt
   const to = d.creditor ? playerName(snapshot, d.creditor) : 'ngân hàng'
-  const base = `${playerName(snapshot, d.debtor)} đang trả nợ ${to} ${d.amount} CR`
-  return d.debtor === me ? `${base} · đang có ${snapshot.players[d.debtor]?.credits ?? 0} CR` : base
+  const base = `${playerName(snapshot, d.debtor)} đang trả nợ ${to} ${cr(d.amount)}`
+  return d.debtor === me ? `${base} · đang có ${cr(snapshot.players[d.debtor]?.credits ?? 0)}` : base
 }
 
 /** Dòng phá sản gần nhất (CN-08). */
@@ -140,7 +140,7 @@ export function bankruptText(snapshot: GameSnapshot) {
 
 /** Liệt kê một bên đề nghị: "Ngõ Trà Đá, 50 CR, Thẻ thông hành"; rỗng là "không gì". */
 export function sideText(tiles: number[], credits: number, cards: string[]) {
-  const parts = [...tiles.map(tileName), ...(credits > 0 ? [`${credits} CR`] : []), ...cards.map(() => PASS_NAME)]
+  const parts = [...tiles.map(tileName), ...(credits > 0 ? [`${cr(credits)}`] : []), ...cards.map(() => PASS_NAME)]
   return parts.length ? parts.join(', ') : 'không gì'
 }
 

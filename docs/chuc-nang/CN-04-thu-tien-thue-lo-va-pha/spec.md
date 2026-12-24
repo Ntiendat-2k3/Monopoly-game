@@ -33,9 +33,9 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Mực chỉ có ô 03 Hẻm Hết Tiền trong Xóm Cuối Tháng; Kính 2.000 CR | Kính đứng ô 03 | Thuê 4 CR: Kính còn 1.996, Mực được cộng 4 | YC-09, YC-67 | Chờ (Unit) | |
-| AC-02 | Chính | Mực có đủ 01 và 03 (cả Xóm Cuối Tháng), chưa có nhà | Kính đứng ô 01 | Thuê 8 CR (4 × 2) | YC-09, Q-02 | Chờ (Unit) | |
-| AC-03 | Chính | Mực có bến xe 05; rồi thêm 15; thêm 25; thêm 35 | Kính đứng ô 05 | Thuê 25, 50, 100, 200 CR | YC-71 | Chờ (Unit) | |
+| AC-01 | Chính | Mực chỉ có ô 03 Hẻm Hết Tiền trong Xóm Cuối Tháng; Kính 2.000 CR | Kính đứng ô 03 | Thuê 4 CR: Kính còn 1.996, Mực được cộng 4 | YC-09, YC-67 | Unit | Pass (24-12-2026) |
+| AC-02 | Chính | Mực có đủ 01 và 03 (cả Xóm Cuối Tháng), chưa có nhà | Kính đứng ô 01 | Thuê 8 CR (4 × 2) | YC-09, Q-02 | Unit | Pass (24-12-2026) |
+| AC-03 | Chính | Mực có bến xe 05; rồi thêm 15; thêm 25; thêm 35 | Kính đứng ô 05 | Thuê 25, 50, 100, 200 CR | YC-71 | Unit | Pass (24-12-2026) |
 | AC-04 | Chính | Hai trình duyệt Kính và Mực, mỗi bên mua mọi lô gặp được | Chơi tới khi một người đứng lô của người kia | Cả hai trang thấy `last-rent` cùng chữ "<người đứng> trả <chủ> <N> CR thuê <tên ô>"; dòng của chủ có tên ô đó trong `owned` | YC-09 | E2E | Pass (21-12-2026) |
 | AC-05 | Ngoại lệ | Mực có đủ khu Thượng Tầng (19, 21, 23); Kính 30 CR | Kính đứng ô 23 Bến Bình Minh (thuê 44) | Kính còn 0, Mực được cộng 30; `last-rent` "Kính trả Mực 30 CR thuê Bến Bình Minh · thiếu 14 CR"; lượt đi tiếp như thường | BR-03, BR-CN04-04 | Không (bỏ, CN-08) | |
 | AC-06 | Ngoại lệ | Mực có 06, 08, thiếu 09 | Kính đứng ô 06 | Thuê 6 CR (chưa đủ khu, không gấp đôi) | YC-09 | Không (Demo) | |

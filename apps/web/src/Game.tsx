@@ -547,7 +547,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
             <Icon name="menu" size={22} />
           </button>
           {portrait && !spinning && (
-            <button className="tool zoom-button" aria-label={focus === null ? 'Về ô đang đứng' : 'Xem cả bàn'} onClick={switchView} data-testid="fit-board">
+            <button className="tool zoom-button" aria-label={focus === null ? 'Về ô đang đứng' : 'Xem toàn bàn'} onClick={switchView} data-testid="fit-board">
               <Icon name={focus === null ? 'zoomIn' : 'view'} size={22} />
             </button>
           )}
@@ -639,7 +639,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
                 {switches}
                 {!portrait && (
                   <button onClick={switchView} data-testid="fit-board">
-                    Xem cả bàn
+                    Xem toàn bàn
                   </button>
                 )}
                 {inDebt && (

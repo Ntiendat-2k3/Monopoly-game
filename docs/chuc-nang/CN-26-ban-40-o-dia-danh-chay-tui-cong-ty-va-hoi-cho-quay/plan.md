@@ -49,8 +49,8 @@ CN khác: CN-02/AC-01, 03, 06, 17; CN-06/AC-01 … 05.
 
 **Interfaces:** `BOARD`, `Tile` (`lot` có `joke`, `station`, `utility`, `event` có `deck`, `fee` có `amount`, bốn góc), `DistrictId` 8 khu, `BUILD_COST`, `HOTEL_LEVEL`, `MAX_HOUSES_PER_LOT`, `purchase(credits, tile, build = 0)`, `FESTIVAL_TILE`.
 
-- [ ] Bước 1: viết dữ liệu và hàm. Giá, thuê theo bảng "Bàn 40 ô" của wiki.
-- [ ] Bước 2: sửa test theo cột Then, chạy `pnpm --filter @benden/rules test`.
+- [x] Bước 1: viết dữ liệu và hàm. Giá, thuê theo bảng "Bàn 40 ô" của wiki.
+- [x] Bước 2: sửa test theo cột Then, chạy `pnpm --filter @benden/rules test`.
 
 ### Task P1.2: Thuê, xây, mua lại, hội chợ
 **Phủ:** AC-03, AC-04, AC-06
@@ -65,7 +65,7 @@ CN khác: CN-03/AC-01, 21; CN-04/AC-01 … 03; CN-05/AC-01 … 03, 19; CN-24/AC-
 - `takeOverPrice(tile, level)`, `canTakeOver({ tile, player, credits, owners, levels }): number | null`.
 - `canPickFestival(tile, player, owners)`, `festivalChoices(player, owners)`, `festivalAfter(festival, owners)`.
 
-- [ ] Bước 1: viết hàm. Bước 2: test theo cột Then.
+- [x] Bước 1: viết hàm. Bước 2: test theo cột Then.
 
 ### Task P1.3: Thẻ, nợ, phá sản, giao dịch, thông tin ô, bot
 **Phủ:** —
@@ -80,7 +80,7 @@ CN khác: CN-07/AC-01 … 06; CN-08/AC-03 … 08; CN-09/AC-01, 02; CN-13/AC-01 �
 - `botMove` trả `payDebt` kèm `sales`, `pickFestival` kèm `tile`, `skipBuild`, `declineTakeOver`.
 - `suggestTrades(player, owners, partners, levels = {})`.
 
-- [ ] Bước 1: viết hàm. Bước 2: test. Bước 3: `pnpm --filter @benden/rules test` và typecheck gói xanh.
+- [x] Bước 1: viết hàm. Bước 2: test. Bước 3: `pnpm --filter @benden/rules test` và typecheck gói xanh.
 
 ## Phase 2 · Giao thức, máy chủ, mô phỏng
 
@@ -91,7 +91,7 @@ CN khác: CN-10/AC-01; CN-20/AC-05; CN-24/AC-04.
 
 **Files:** Sửa `packages/protocol/src/index.ts`, `apps/server/src/{state,save,lobby}.ts` và test.
 
-- [ ] Bước 1: bỏ `auction`, `lastAuction`, `bank`, `mortgaged`, `bids`, `auctionLeft`; thêm `festival`, các lệnh và bước mới. Bước 2: test.
+- [x] Bước 1: bỏ `auction`, `lastAuction`, `bank`, `mortgaged`, `bids`, `auctionLeft`; thêm `festival`, các lệnh và bước mới. Bước 2: test.
 
 ### Task P2.2: GameRoom theo luật mới
 **Phủ:** AC-05
@@ -100,7 +100,7 @@ CN khác: CN-03/AC-02; CN-05/AC-07, 11, 12, 15; CN-06/AC-07, 09, 16; CN-07/AC-13
 
 **Files:** Sửa `apps/server/src/GameRoom.ts`, `GameRoom.test.ts`.
 
-- [ ] Bước 1: `resolveLanding` chọn một trong mua, xây, thuê rồi mua lại, thẻ, phí, hội chợ. Bước 2: test theo cột Then.
+- [x] Bước 1: `resolveLanding` chọn một trong mua, xây, thuê rồi mua lại, thẻ, phí, hội chợ. Bước 2: test theo cột Then.
 
 ### Task P2.3: Mô phỏng cân bằng
 **Phủ:** —
@@ -109,7 +109,7 @@ CN khác: CN-22/AC-02, 04, 08, 14; CN-24/AC-05.
 
 **Files:** Sửa `apps/server/src/sim/{game,board,report,run,sim.test}.ts`, `docs/can-bang-kinh-te.md`.
 
-- [ ] Bước 1: máy chơi theo luật mới. Bước 2: test. Bước 3: `pnpm mo-phong` 2, 3, 4 người, ghi kết quả; ván chưa xong trên 5% hay chênh thắng trên 5 điểm thì nêu đề xuất, không tự sửa giá.
+- [x] Bước 1: máy chơi theo luật mới. Bước 2: test. Bước 3: `pnpm mo-phong` 2, 3, 4 người, ghi kết quả; ván chưa xong trên 5% hay chênh thắng trên 5 điểm thì nêu đề xuất, không tự sửa giá.
 
 ## Phase 3 · Mô hình nhà
 
@@ -120,7 +120,7 @@ CN khác: CN-16/AC-01.
 
 **Files:** Mới script trong `art/source/buildings/` (không sửa file nguồn cũ), GLB ở `apps/web/src/assets/models/nha/`; sửa `apps/web/e2e/buildings.spec.ts`.
 
-- [ ] Bước 1: xếp 15 khách sạn cũ vào ô hợp chủ đề, dựng 7 mẫu mới và 3 mái nhà con mới bằng Blender nền. Bước 2: ảnh kiểm từng mẫu. Bước 3: test đọc GLB.
+- [x] Bước 1: xếp 15 khách sạn cũ vào ô hợp chủ đề, dựng 7 mẫu mới và 3 mái nhà con mới bằng Blender nền. Bước 2: ảnh kiểm từng mẫu. Bước 3: test đọc GLB.
 
 ## Phase 4 · Bàn 3D
 
@@ -133,14 +133,14 @@ CN khác: CN-14/AC-05; CN-16/AC-02; CN-19/AC-01, 02; CN-25/AC-11.
 
 **Interfaces:** `tilePlacement(id)` trả `{ x, z, rotation, width, depth }`.
 
-- [ ] Bước 1: chuyển số từ `scene.html` của bản mẫu. Bước 2: test. Bước 3: chụp so với bản mẫu.
+- [x] Bước 1: chuyển số từ `scene.html` của bản mẫu. Bước 2: test. Bước 3: chụp so với bản mẫu.
 
 ### Task P4.2: Thị trấn quanh hồ, cốc trên hồ
 **Phủ:** —
 
 **Files:** Mới `apps/web/src/board/town.ts`, `Town.tsx`; sửa `Dice.tsx`, `Cup.tsx`, `Scene.tsx`.
 
-- [ ] Bước 1: chuyển từ mẫu đã duyệt, gộp lưới, màu theo đỉnh, dựng lúc rảnh. Bước 2: đếm tam giác, lệnh vẽ. Bước 3: chụp so.
+- [x] Bước 1: chuyển từ mẫu đã duyệt, gộp lưới, màu theo đỉnh, dựng lúc rảnh. Bước 2: đếm tam giác, lệnh vẽ. Bước 3: chụp so.
 
 ## Phase 5 · Giao diện trong ván
 
@@ -151,7 +151,7 @@ CN khác: CN-03/AC-22; CN-05/AC-18; CN-24/AC-06; CN-25/AC-03, 10, 13, 14, 15; CN
 
 **Files:** Sửa `Game.tsx`, `Hud.tsx`, `text.ts`, `voice.ts`, `moods.ts`, `index.css`.
 
-- [ ] Bước 1: chuyển từ mẫu. Bước 2: chụp so hai cỡ màn.
+- [x] Bước 1: chuyển từ mẫu. Bước 2: chụp so hai cỡ màn.
 
 ### Task P5.2: Hội chợ, Đất của tôi, thiếu tiền, giao dịch, thông tin ô, nhật ký
 **Phủ:** AC-08
@@ -160,7 +160,7 @@ CN khác: CN-05/AC-17; CN-08/AC-30; CN-09/AC-19; CN-14/AC-04; CN-15/AC-05; CN-25
 
 **Files:** Sửa như P5.1, `Trade.tsx`, `TilePanel.tsx`, `LogPanel.tsx`, `Lobby.tsx`; mới `Land.tsx`.
 
-- [ ] Bước 1: chuyển từ mẫu; màn chưa có mẫu dùng lại khối của mẫu gần nhất. Bước 2: chụp so.
+- [x] Bước 1: chuyển từ mẫu; màn chưa có mẫu dùng lại khối của mẫu gần nhất. Bước 2: chụp so.
 
 ## Phase 6 · E2E, hiệu năng, tài liệu
 
@@ -169,12 +169,12 @@ CN khác: CN-05/AC-17; CN-08/AC-30; CN-09/AC-19; CN-14/AC-04; CN-15/AC-05; CN-25
 
 CN khác: mọi case `Chờ (E2E)` còn lại của đợt E.
 
-- [ ] Bước 1: sửa từng file trong `apps/web/e2e`, đổi `auction.spec.ts` thành `buy.spec.ts`. Bước 2: chạy trọn bộ. Bước 3: đo tải và khung hình.
+- [x] Bước 1: sửa từng file trong `apps/web/e2e`, đổi `auction.spec.ts` thành `buy.spec.ts`. Bước 2: chạy trọn bộ. Bước 3: đo tải và khung hình.
 
 ### Task P6.2: Kết quả, code.md, PR
 **Phủ:** —
 
-- [ ] Bước 1: điền "Kiểm bằng", "Kết quả" cho mọi spec; `docs/code.md`. Bước 2: soát AC, typecheck, test, build. Bước 3: PR, merge khi CI xanh.
+- [x] Bước 1: điền "Kiểm bằng", "Kết quả" cho mọi spec; `docs/code.md`. Bước 2: soát AC, typecheck, test, build. Bước 3: PR, merge khi CI xanh.
 
 ## Phạm vi ảnh hưởng
 ```

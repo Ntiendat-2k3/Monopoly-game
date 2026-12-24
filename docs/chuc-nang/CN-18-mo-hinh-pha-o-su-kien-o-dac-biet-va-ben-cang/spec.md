@@ -22,9 +22,9 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Mười GLB: `ben-xe`, `dien`, `nuoc`, `the`, `phat-nguoi`, `mua-cuoi`, `lanh-luong`, `dao-mat-song`, `hoi-cho`, `bi-tom` | Đọc từng file | Mỗi file một mesh, đúng ba vật liệu Palette, Signal, Pulse, đáy ở 0, gốc giữa đế, tối đa 5.000 tam giác | YC-82 | Chờ (bỏ) | |
-| AC-02 | Chính | Bàn 40 ô | Xếp mô hình ô | Đúng 18 mô hình: bến xe ở 05, 15, 25, 35; điện ở 12, nước ở 28; thẻ ở 02, 07, 17, 22, 33, 36; Phạt Nguội 04, Mùa Cưới 38; bốn góc 00, 10, 20, 30 | YC-82, Q-19 | Chờ (bỏ) | |
-| AC-03 | Chính | Mọi ô đất đều có khách sạn | So chân đế các mô hình | Không mô hình ô nào chồng lên khách sạn của ô bên cạnh | YC-82 | Chờ (bỏ) | |
+| AC-01 | Chính | Mười GLB: `ben-xe`, `dien`, `nuoc`, `the`, `phat-nguoi`, `mua-cuoi`, `lanh-luong`, `dao-mat-song`, `hoi-cho`, `bi-tom` | Đọc từng file | Mỗi file một mesh, đúng ba vật liệu Palette, Signal, Pulse, đáy ở 0, gốc giữa đế, tối đa 5.000 tam giác | YC-82 | Không (bỏ, DY-20) | |
+| AC-02 | Chính | Bàn 40 ô | Xếp mô hình ô | Đúng 18 mô hình: bến xe ở 05, 15, 25, 35; điện ở 12, nước ở 28; thẻ ở 02, 07, 17, 22, 33, 36; Phạt Nguội 04, Mùa Cưới 38; bốn góc 00, 10, 20, 30 | YC-82, Q-19 | Không (bỏ, DY-20) | |
+| AC-03 | Chính | Mọi ô đất đều có khách sạn | So chân đế các mô hình | Không mô hình ô nào chồng lên khách sạn của ô bên cạnh | YC-82 | Không (bỏ, DY-20) | |
 | AC-04 | Trạng thái | Mười mẫu cạnh nhau, cao 64 px | Nhìn ảnh | Phân biệt được mười mẫu với nhau | YC-33, YC-82 | Không (bỏ, DY-20) | |
 | AC-05 | Trạng thái | Quân đứng ở ô có mô hình | Xoay bàn bốn hướng | Thấy được hình huy hiệu của quân, đọc được tên ô; mô hình che quân thì phần trên đế mờ đi | YC-33 | Không (bỏ, DY-20) | |
 | AC-06 | Trạng thái | Ô có mô hình | Chạm vào mô hình | Chọn đúng ô đó; kéo để xoay thì không chọn | YC-82 | Không (bỏ, DY-20) | |

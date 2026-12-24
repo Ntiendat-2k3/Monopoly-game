@@ -24,14 +24,14 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Bàn mới | Đọc `BOARD` | 40 ô, mã 0–39 liên tục: 22 đất trong 8 khu, 4 bến xe (05, 15, 25, 35), 2 công ty (12, 28), 6 ô thẻ (Hên Xui 02, 17, 33; Trời Ơi 07, 22, 36), 2 ô mất tiền (04, 38), 4 góc (00, 10, 20, 30). Tên, giá mua, thuê 6 mức, phí xây đúng bảng "Bàn 40 ô" của wiki; mỗi ô đất có một câu đùa | YC-67 | Unit | |
-| AC-02 | Chính | Quân ở ô 38 | Đi 5 bước | Tới ô 03, có qua ô 00 | YC-67 | Unit | |
-| AC-03 | Chính | Mực có ô 12, không có ô 28, vòng 1 | Kính tung 3+4 và dừng ở ô 12 | Kính trả Mực 28 CR (7 × 4) | YC-72 | Unit | |
-| AC-04 | Chính | Mực có cả ô 12 và 28, vòng 1 | Kính tung 3+4 và dừng ở ô 28 | Kính trả Mực 70 CR (7 × 10) | YC-72 | Unit | |
-| AC-05 | Chính | Tới lượt Kính, có ô 01 và ô 39 | Kính dừng ở ô 20 rồi gửi `pickFestival` ô 39 | Bước `festival`, rồi hội chợ ở ô 39; xong thì sang bước `end`, hoặc `roll` nếu vừa ra đôi | YC-76 | Unit | |
-| AC-06 | Chính | Hội chợ ở ô 39 của Kính, chưa có nhà, Kính không có ô 37, vòng 1 | Mực dừng ở ô 39 | Mực trả 100 CR (50 × 2) | YC-76 | Unit | |
-| AC-07 | Chính | Khung ảnh toàn bàn | Xếp 40 ô bằng `tilePlacement` | Bàn 12 × 12: góc 1,5 × 1,5, ô cạnh 1 × 1,5; không ô nào chồng nhau; ô 00 ở góc dưới phải, đi theo chiều kim đồng hồ | YC-67 | Unit | |
-| AC-08 | Chính | Hai trình duyệt, tới lượt Kính, Kính có ô 01 và đứng ở ô 20 | Kính chọn ô 01 | Trước khi chọn, trang Kính có `festival-pick`; trang Mực thấy "Kính đang chọn chỗ mở hội chợ". Sau khi chọn, hai trang cùng thấy "Hội chợ ở Xóm Mì Gói: thuê gấp đôi" | YC-76 | E2E | |
+| AC-01 | Chính | Bàn mới | Đọc `BOARD` | 40 ô, mã 0–39 liên tục: 22 đất trong 8 khu, 4 bến xe (05, 15, 25, 35), 2 công ty (12, 28), 6 ô thẻ (Hên Xui 02, 17, 33; Trời Ơi 07, 22, 36), 2 ô mất tiền (04, 38), 4 góc (00, 10, 20, 30). Tên, giá mua, thuê 6 mức, phí xây đúng bảng "Bàn 40 ô" của wiki; mỗi ô đất có một câu đùa | YC-67 | Unit | Pass (24-12-2026) |
+| AC-02 | Chính | Quân ở ô 38 | Đi 5 bước | Tới ô 03, có qua ô 00 | YC-67 | Unit | Pass (24-12-2026) |
+| AC-03 | Chính | Mực có ô 12, không có ô 28, vòng 1 | Kính tung 3+4 và dừng ở ô 12 | Kính trả Mực 28 CR (7 × 4) | YC-72 | Unit | Pass (24-12-2026) |
+| AC-04 | Chính | Mực có cả ô 12 và 28, vòng 1 | Kính tung 3+4 và dừng ở ô 28 | Kính trả Mực 70 CR (7 × 10) | YC-72 | Unit | Pass (24-12-2026) |
+| AC-05 | Chính | Tới lượt Kính, có ô 01 và ô 39 | Kính dừng ở ô 20 rồi gửi `pickFestival` ô 39 | Bước `festival`, rồi hội chợ ở ô 39; xong thì sang bước `end`, hoặc `roll` nếu vừa ra đôi | YC-76 | Unit | Pass (24-12-2026) |
+| AC-06 | Chính | Hội chợ ở ô 39 của Kính, chưa có nhà, Kính không có ô 37, vòng 1 | Mực dừng ở ô 39 | Mực trả 100 CR (50 × 2) | YC-76 | Unit | Pass (24-12-2026) |
+| AC-07 | Chính | Khung ảnh toàn bàn | Xếp 40 ô bằng `tilePlacement` | Bàn 12 × 12: góc 1,5 × 1,5, ô cạnh 1 × 1,5; không ô nào chồng nhau; ô 00 ở góc dưới phải, đi theo chiều kim đồng hồ | YC-67 | Unit | Pass (24-12-2026) |
+| AC-08 | Chính | Hai trình duyệt, tới lượt Kính, Kính có ô 01 và đứng ở ô 20 | Kính chọn ô 01 | Trước khi chọn, trang Kính có `festival-pick`; trang Mực thấy "Kính đang chọn chỗ mở hội chợ". Sau khi chọn, hai trang cùng thấy "Hội chợ ở Xóm Mì Gói: thuê gấp đôi" | YC-76 | E2E | Pass (24-12-2026) |
 | AC-09 | Ngoại lệ | Kính chưa có ô đất nào, có hoặc không có bến xe, công ty | Kính dừng ở ô 20 | Không vào bước `festival`; hội chợ cũ giữ nguyên; lượt đi tiếp | YC-76, Q-21 | Không (Demo) | |
 | AC-10 | Ngoại lệ | Kính ở bước `festival` | Gửi `pickFestival` ô 05 của mình, ô 03 của Mực, ô 06 vô chủ, ô 40 | `reason` = `not-a-lot`, `not-owner`, `not-owner`, `bad-command`; hội chợ không đổi | YC-76, BR-01 | Không (Demo) | |
 | AC-11 | Quyền | Kính ở bước `festival` | Mực gửi `pickFestival`; người không có ghế gửi | `reason` = `not-your-turn`; `no-seat` | Wiki mục Vai trò | Không (Demo) | |
@@ -149,4 +149,5 @@ Phạm vi ảnh hưởng
 | Bỏ đọc bản lưu cũ | `apps/server/src/save.ts:11`, `store.ts:97` | Vừa | Dòng lưu giữ nguyên; báo chủ dự án trước khi lên bản thật |
 
 ## 9. Lịch sử thay đổi
+- 24-12-2026: làm xong cả đợt E. Đo thị trấn: 11.755 tam giác
 - 24-12-2026 · DY-17, DY-18: Tạo spec.

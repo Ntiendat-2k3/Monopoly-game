@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { expect } from '@playwright/test'
 import type { GameSnapshot, LogReason, PlayerSnapshot } from '@benden/protocol'
 import { CHARACTERS } from '@benden/rules'
-import { OWNER_BADGE_RADIUS, tilePlacement, tokenPlacement } from '../src/board/layout'
+import { OWNER_BADGE_RADIUS, STRIP_DEPTH, TILE_DEPTH, onTile, tilePlacement, tokenPlacement } from '../src/board/layout'
 import { compare } from '../src/board/motion'
 import { ownerMarks } from '../src/board/placement'
 import { MOODS, reactions, restingMood } from '../src/moods'
@@ -55,9 +55,10 @@ test('CN-14/AC-03: trả tiền thuê thì người trả nhăn, người nhận
   })
 })
 
-test('CN-14/AC-04: mua thì vui, trả phí thì nhăn, việc khác giữ nét thường', () => {
+test('CN-14/AC-04: mua, mua lại thì vui, bị mua lại thì buồn, trả phí thì nhăn, việc khác giữ nét thường', () => {
   const after = (reason: LogReason, from?: string, to?: string) => reactions(state(), state({ stateVersion: 2, log: line(reason, from, to) }), null, false)
-  for (const reason of ['buy', 'auction'] as const) expect(after(reason)).toEqual({ at: 0, moods: { a: 'buy' }, transfers: [], lead: 'a' })
+  expect(after('takeover', 'a', 'b')?.moods).toEqual({ a: 'buy', b: 'trouble' })
+  expect(after('buy')).toEqual({ at: 0, moods: { a: 'buy' }, transfers: [], lead: 'a' })
   expect(after('fee')).toEqual({ at: 0, moods: { a: 'pay' }, transfers: [], lead: 'a' })
   expect(after('build')).toBeNull()
   expect(after('salary', '', 'a')).toBeNull()
@@ -67,26 +68,27 @@ test('CN-14/AC-04: mua thì vui, trả phí thì nhăn, việc khác giữ nét 
   expect(compare(state(), state({ stateVersion: 5, log: line('buy') }))).toBe('missed')
 })
 
-test('CN-14/AC-05: huy hiệu đúng mặt, màu của chủ, nằm trong ô, không chạm dải nhà và quân', () => {
+test('CN-14/AC-05: huy hiệu đúng mặt của chủ, nằm trong ô, không chạm dải nhà và quân', () => {
   const players = Object.fromEntries(CHARACTERS.map((c) => [c.id, { character: c.id }]))
-  const marks = ownerMarks({ 1: 'kinh', 7: 'song', 13: 'muc', 19: 'lua' }, players)
-  expect(marks.map((m) => [m.tile, m.character, m.color])).toEqual([
-    [1, 'kinh', '#10D5E8'],
-    [7, 'song', '#FFC02E'],
-    [13, 'muc', '#FF3D8E'],
-    [19, 'lua', '#C9C2FF'],
+  const marks = ownerMarks({ 1: 'kinh', 13: 'song', 21: 'muc', 34: 'lua' }, players)
+  expect(marks.map((m) => [m.tile, m.character])).toEqual([
+    [1, 'kinh'],
+    [13, 'song'],
+    [21, 'muc'],
+    [34, 'lua'],
   ])
   for (const { tile, ...badge } of marks) {
     const p = tilePlacement(tile)
-    const reach = Math.max(Math.abs(badge.x - p.x), Math.abs(badge.z - p.z)) + OWNER_BADGE_RADIUS
-    expect(reach).toBeLessThanOrEqual(0.5)
-    // Dải màu bắt đầu cách giữa ô 0,14 về phía trong.
-    const inward = (badge.x - p.x) * p.inX + (badge.z - p.z) * p.inZ
-    expect(inward + OWNER_BADGE_RADIUS).toBeLessThan(0.14)
-    // Đế quân bán kính 0,12.
-    for (const seat of [0, 1, 2, 3]) {
-      const t = tokenPlacement(tile, seat)
-      expect(Math.hypot(t.x - badge.x, t.z - badge.z), `ô ${tile} ghế ${seat}`).toBeGreaterThanOrEqual(0.12 + OWNER_BADGE_RADIUS)
-    }
+    const unit = onTile(tile, 1, 0)
+    const [cos, sin] = [unit.x - p.x, unit.z - p.z]
+    const along = (badge.x - p.x) * cos + (badge.z - p.z) * sin
+    const out = -(badge.x - p.x) * sin + (badge.z - p.z) * cos
+    expect(Math.abs(along) + OWNER_BADGE_RADIUS).toBeLessThanOrEqual(p.width / 2)
+    expect(out + OWNER_BADGE_RADIUS).toBeLessThanOrEqual(p.depth / 2)
+    // Dải nhà nằm ở mép trong.
+    expect(out - OWNER_BADGE_RADIUS).toBeGreaterThan(STRIP_DEPTH - TILE_DEPTH / 2)
+    // Chỗ chân quân, bán kính 0,12; đứng một mình hay chung ô.
+    const spots = [tokenPlacement(tile), ...[0, 1, 2, 3].map((slot) => tokenPlacement(tile, slot, 4))]
+    for (const [i, t] of spots.entries()) expect(Math.hypot(t.x - badge.x, t.z - badge.z), `ô ${tile} chỗ ${i}`).toBeGreaterThanOrEqual(0.12 + OWNER_BADGE_RADIUS)
   }
 })
