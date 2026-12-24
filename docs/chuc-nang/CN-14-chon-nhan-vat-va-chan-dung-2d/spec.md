@@ -25,9 +25,9 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-01 | Chính | Kinh và Mực ở phòng chờ | Mực bấm thẻ Sóng | Bốn thẻ có bốn chân dung khác nhau; hai trang thấy ghế của Mực có chân dung `song` | YC-28 | E2E | Pass (23-12-2026) |
 | AC-02 | Chính | Đang chơi | Tới lượt; đang nợ; mất tín hiệu; phá sản; thắng; còn lại | Nét mặt lần lượt là `turn`, `trouble`, `trouble`, `trouble`, `win`, `idle`; mỗi nhân vật có đủ bảy nét khác nhau | YC-29 | E2E | Pass (23-12-2026) |
 | AC-03 | Chính | Kinh đi 3 ô tới lô của Mực | Kinh trả 10 CR tiền thuê | Kinh `pay`, Mực `collect`, có một khoản 10 CR bay từ Kinh sang Mực, bắt đầu khi quân tới nơi (4380 ms, tính cả lúc xóc) | YC-29 | E2E | Pass (23-12-2026) |
-| AC-04 | Chính | Đang chơi | Mua lô, trúng đấu giá, trả phí; xây nhà, nhận lương; vào lại ván | Mua và trúng đấu giá: `buy`. Trả phí: `pay`, không có tiền bay. Xây, nhận lương: không đổi nét. Vào lại hay lỡ lệnh: không diễn lại | YC-29, BR-12 | E2E | Pass (23-12-2026) |
-| AC-05 | Chính | Lô 01 của Kính, lô 07 của Sóng, lô 13 của Mực, lô 19 của Lụa | Vẽ bàn | Mỗi lô có huy hiệu tròn đúng mặt nhân vật và màu của chủ, nằm trọn trong ô, không chạm dải nhà và chỗ đứng của quân | YC-64, YC-44 | E2E | Pass (24-12-2026) |
-| AC-06 | Trạng thái | Vừa mua lô hoặc trúng đấu giá | Máy chủ chốt | Huy hiệu hiện trên mép ô ngay, không chờ hoạt ảnh | YC-44, BR-12 | Không (Demo) | Pass (23-12-2026) |
+| AC-04 | Chính | Đang chơi | Mua ô; mua lại ô; trả phí; xây nhà, nhận lương; vào lại ván | Mua và mua lại: `buy`; chủ cũ bị mua lại: `trouble`. Trả phí: `pay`, không có tiền bay. Xây, nhận lương: không đổi nét. Vào lại hay lỡ lệnh: không diễn lại | YC-29, BR-12 | Chờ (E2E) | |
+| AC-05 | Chính | Ô 01 của Kính, ô 13 của Sóng, ô 21 của Mực, ô 34 của Lụa (mỗi cạnh một ô) | Vẽ bàn | Mỗi lô có huy hiệu tròn đúng mặt nhân vật và màu của chủ, nằm trọn trong ô, không chạm dải nhà và chỗ đứng của quân | YC-64, YC-44 | Chờ (E2E) | |
+| AC-06 | Trạng thái | Vừa mua hoặc mua lại một ô | Máy chủ chốt | Huy hiệu hiện trên mép ô ngay, không chờ hoạt ảnh | YC-44, BR-12 | Không (Demo) | |
 | AC-07 | Trạng thái | Chân dung đang phản ứng | Bấm Mua, Kết thúc lượt; có việc mới | Lệnh gửi được ngay; phản ứng mới thay phản ứng cũ; hết việc thì sau 2 giây về nét thường | YC-29, BR-12 | Không (Demo) | Pass (23-12-2026) |
 | AC-08 | Trạng thái | Bật giảm chuyển động | Trả tiền thuê | Nét mặt đổi ngay, không có tiền bay, không nhún | BR-10 | Không (Demo) | Pass (23-12-2026) |
 | AC-09 | Trạng thái | Điện thoại dọc 390 × 844 | Trả tiền thuê | Cùng lúc chỉ một chân dung nhún; danh sách người chơi không tràn ngang | YC-29 | Không (Demo) | Pass (23-12-2026) |
@@ -39,6 +39,10 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 - **BR-CN14-01**: Bảy nét mặt: `idle`, `turn`, `buy`, `collect`, `pay`, `trouble`, `win`. Việc không có nét riêng thì giữ nét thường. (nguồn: YC-29)
 - **BR-CN14-02**: Nét thường theo thứ tự: thắng, gặp khó khăn (nợ, mất tín hiệu, phá sản), tới lượt, chờ. (quyết định của Claude)
 - **BR-CN14-03**: Tiền chỉ bay khi có người trả và người nhận đều là người chơi, và khoản đó là tiền thuê. (nguồn: YC-29)
+
+### 4.1 Luật mới (DY-17, DY-19)
+Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng nghiệm thu thì theo mục này.
+- **BR-CN14-L1**: Huy hiệu chủ ô đặt theo ô 1 × 1,5 của bàn 40 ô, đúng chỗ như mẫu "Đọc một ô đất". (nguồn: YC-64, YC-85)
 
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
@@ -112,3 +116,4 @@ Phạm vi ảnh hưởng
 - 23-12-2026 (DY-11): AC-03 đổi 1280 ms thành 4380 ms vì xúc xắc nay xóc 3,9 giây (CN-19/AC-06).
 - 23-12-2026 (DY-09, CN-25): chân dung là ảnh xuất từ `art/source/nhan-vat`, `face.ts` đã bỏ. AC-02 so bảy tệp ảnh của từng nhân vật; AC-05 theo màu nhân vật mới (`#10D5E8`, `#FFC02E`, `#FF3D8E`, `#C9C2FF`). Then của hai AC giữ nguyên.
 - 22-12-2026: Tạo spec.
+- 24-12-2026 · DY-17, DY-19: sửa AC-04, AC-05, AC-06. Thêm mục 4.1.

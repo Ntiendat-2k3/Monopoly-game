@@ -23,15 +23,15 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Tới lượt ghế `m` do bot đánh; bước lần lượt là `roll`, `buy`, `end` | `botMove` | `roll`: tung. `buy`: từ chối mua. `end`: kết thúc lượt. Lượt người khác: không làm gì | YC-48, Q-12 | Unit | Pass (23-12-2026) |
-| AC-02 | Chính | Bot nợ thiếu 40 CR; có lô 02 (giá thế chấp 30), 08 (60), 21 (110), chưa có nhà | `botMove` ở bước `debt` | Thế chấp lô 08: món rẻ nhất mà một mình đủ bù. Thiếu 150 CR: thế chấp lô 21 trước, vì không món nào đủ | YC-48, YC-19 | Unit | Pass (23-12-2026) |
-| AC-03 | Chính | Bot nợ; mọi lô đều ở khu có công trình | `botMove` lặp tới khi đủ tiền | Bán từng cấp công trình, bán đều theo khu; khu hết công trình thì thế chấp được; luôn đủ trả khi giá trị thanh lý đủ | YC-48, YC-19 | Unit | Pass (23-12-2026) |
+| AC-01 | Chính | Tới lượt ghế `m` do bot đánh; bước lần lượt là `roll`, `buy`, `build`, `takeover`, `end` | `botMove` | `roll`: tung. `buy`: bỏ qua. `build`: để sau. `takeover`: thôi. `end`: kết thúc lượt. Lượt người khác: không làm gì | YC-48, Q-12 | Chờ (Unit) | |
+| AC-02 | Chính | Bot nợ thiếu 40 CR; có ô 01 (bán được 30), 09 (60), 21 (110), đất trống | `botMove` ở bước `debt` | Bán ô 09: món rẻ nhất mà một mình đủ bù. Thiếu 150 CR: bán ô 21 trước, vì không món nào đủ | YC-48, YC-77 | Chờ (Unit) | |
+| AC-03 | Chính | Bot nợ; mọi ô đất đều có nhà | `botMove` lặp tới khi đủ tiền | Một lệnh `payDebt` bán nhà trước, còn thiếu mới bán đất; luôn đủ trả khi giá trị thanh lý đủ | YC-48, YC-77 | Chờ (Unit) | |
 | AC-04 | Chính | Ghế `s2` vắng quá 90 giây, `s3` còn trong 90 giây, `s4` phá sản, `s5` đã có bot | `canUseBot(seat)` | `s2`: ok. `s3`: `not-absent`. `s4`: `bankrupt`. `s5`: `already-bot` | YC-48 | Unit | Pass (23-12-2026) |
 | AC-05 | Trạng thái | Kinh, Muc, Tom chơi; ván `absent` vì Muc | Kinh bấm "Cho bot đánh thay: Muc", Tom đồng ý | Ván tự chạy tiếp, ghi "Bot đang đánh thay Muc"; tới lượt Muc thì bot tung và kết thúc lượt | YC-48 | Không (Demo) | Pass (23-12-2026) |
 | AC-06 | Ngoại lệ | Phiếu bot đang mở | Một người bấm "Không", hoặc Muc vào lại | Phiếu đóng; Muc vào lại thì ván chạy tiếp, không có bot | YC-48 | Không (Demo) | Pass (23-12-2026) |
 | AC-07 | Trạng thái | Bot đang đánh thay Muc, đang giữa lượt | Muc vào lại | Bot dừng ngay, Muc chơi tiếp đúng bước đang dở; CR và lô giữ nguyên | YC-48 | Không (Demo) | Pass (23-12-2026) |
-| AC-08 | Trạng thái | Có bot đánh thay Muc, đang đấu giá | Hết 2 giây | Bot bỏ qua; mọi người khác đã gửi giá thì chốt ngay. Giá Muc gửi trước khi rớt vẫn giữ | YC-48 | Không (Demo) | Pass (23-12-2026) |
-| AC-09 | Trạng thái | Bot đánh thay Muc, tiền thuê lớn hơn giá trị thanh lý | Bot đứng vào ô đó | Muc phá sản như luật thường; bot tắt | YC-48, YC-46, BR-06 | Không (Demo) | Pass (23-12-2026) |
+| AC-08 | Trạng thái | Có bot đánh thay Muc, đang đấu giá | Hết 2 giây | Bot bỏ qua; mọi người khác đã gửi giá thì chốt ngay. Giá Muc gửi trước khi rớt vẫn giữ | YC-48 | Không (bỏ, DY-17) | |
+| AC-09 | Trạng thái | Bot đánh thay Muc, tiền thuê lớn hơn giá trị thanh lý | Bot đứng vào ô đó | Muc phá sản như luật thường; bot tắt | YC-48, YC-78, BR-06 | Không (Demo) | Pass (23-12-2026) |
 | AC-10 | Ngoại lệ | Muc đang có bot, hoặc có giao dịch đang chờ với Muc lúc bật bot | Đề nghị giao dịch với Muc | `seat-is-bot`; trang không cho chọn Muc. Giao dịch đang chờ thì đóng, tài sản không đổi | YC-48 | Không (Demo) | Pass (23-12-2026) |
 | AC-11 | Trạng thái | Muc có bot; mọi người thật đều mất kết nối | Chờ, kể cả máy chủ khởi động lại | Bot không tự đánh khi không ai xem; có người vào lại thì đánh tiếp. Bản lưu giữ việc Muc có bot; bản lưu 6 vẫn đọc được | YC-48, YC-22 | Không (Demo) | Pass (23-12-2026) |
 | AC-12 | Trạng thái | Muc có bot | Người có mặt đề nghị Lưu và tạm dừng, rồi Chơi tiếp; hoặc cho Muc rời ván | Tạm dừng thì bot dừng; Chơi tiếp không cần chờ Muc. Vẫn cho Muc rời ván được bằng phiếu như CN-12 | YC-48, YC-24, YC-47 | Không (Demo) | Pass (23-12-2026) |
@@ -42,6 +42,11 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 - **BR-CN13-02**: Bot chỉ tung, từ chối mua, bỏ qua đấu giá, trả nợ, kết thúc lượt. Khoản máy chủ tự thu (thuê, phí, thẻ) vẫn trừ như thường. (nguồn: Q-12)
 - **BR-CN13-03**: Trả nợ: thế chấp trước, vì chuộc lại được; không còn gì thế chấp được mới bán công trình. Chọn món rẻ nhất đủ bù phần thiếu, không có thì món nhiều tiền nhất. ([Suy luận] từ "trả nợ tối thiểu")
 - **BR-CN13-04**: Người đó vào lại thì bot tắt ngay, không cần phiếu. (nguồn: YC-48)
+
+### 4.1 Luật mới (DY-17, DY-19)
+Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng nghiệm thu thì theo mục này.
+- **BR-CN13-L1**: Trả nợ: bán nhà trước vì còn giữ được đất, thay BR-CN13-03. (quyết định của Claude)
+- **BR-CN13-L2**: Bot không mua, không xây, không mua lại. Riêng Hội Chợ Quẩy thì bắt buộc chọn: CN-26/AC-18. (nguồn: YC-48)
 
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
@@ -123,3 +128,4 @@ Phạm vi ảnh hưởng
 - 23-12-2026: Tạo spec. Q-12 A; DY-04 thay YC-25 bằng YC-48.
 - 23-12-2026: Pass AC-01 → 12: Unit; chạy thử 2–3 client với PostgreSQL (thời gian vắng và nhịp bot rút xuống dưới 1 giây, chưa chờ đủ 90 giây thật). AC-13 chưa chạy riêng: `requestBot` dùng chung `checkMember` đã thử ở AC-19 của CN-12. Nút, phiếu, dòng bot xem trên trình duyệt ở PC và 390×844.
 - 23-12-2026: Kiểm nốt case còn trống. AC-13 bằng Unit (`apps/server/src/GameRoom.test.ts`).
+- 24-12-2026 · DY-17, DY-19: sửa AC-01, AC-02, AC-03; bỏ AC-08. Thêm mục 4.1.

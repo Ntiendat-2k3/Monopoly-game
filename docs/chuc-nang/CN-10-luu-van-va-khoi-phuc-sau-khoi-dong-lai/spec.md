@@ -43,16 +43,16 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Ván đang chơi: Kính 1250 CR ở ô 08, Mực 1410 CR; ô 08 của Kính cấp 2; ô 11 thế chấp; bộ thẻ còn 4 lá theo thứ tự đã xáo; Kính giữ `pass-1`; đấu giá ô 06 có giá kín Mực 120; đề nghị giao dịch đang chờ; Kính nợ Mực 60 CR | `encodeSave` rồi `decodeSave` | Ván giải mã bằng đúng ván ban đầu ở mọi trường (tiền, vị trí, chủ lô, cấp, thế chấp, kho, thẻ, nợ, đấu giá kèm giá kín, giao dịch, `stateVersion`, lượt, bước, `afterDebt`, tung tiếp) | YC-22 | Unit | Pass (22-12-2026) |
+| AC-01 | Chính | Ván đang chơi: Kính 1.250 CR ở ô 08; ô 08 của Kính cấp 2; hội chợ ở ô 08; hai bộ thẻ đã xáo; Kính giữ một Thẻ thông hành; đề nghị giao dịch đang chờ; Kính nợ Mực 60 CR; vòng 21 | `encodeSave` rồi `decodeSave` | Ván giải mã bằng đúng ván ban đầu ở mọi trường, gồm phần chỉ máy chủ giữ | YC-22 | Chờ (Unit) | |
 | AC-02 | Chính | Bảng trống | Lưu lệnh `c1` của ván `g1` ở `stateVersion` 12, rồi `c2` ở 13 | `games` có một dòng `g1`, `state_version` = 13, ảnh chụp là bản của `c2`; `commands` có hai dòng `(g1, c1)`, `(g1, c2)` | YC-22 | Unit | Pass (22-12-2026) |
 | AC-03 | Chính | Đã lưu `(g1, c1)` với kết quả `{ ok: true }` ở `stateVersion` 12 | Lưu lại `(g1, c1)` với ảnh chụp khác | Không ghi gì; trả kết quả cũ `{ ok: true }`; `games.state_version` vẫn 12 | YC-22, BR-02 | Unit | Pass (22-12-2026) |
 | AC-04 | Chính | `games` có `g1` đang chơi, `g2` đã kết thúc (`phase` = `ended`), `g3` lưu bằng `save_version` cũ | Máy chủ bật lại, gọi `loadUnfinished()` | Trả đúng `g1`; `g2` không khôi phục; `g3` bỏ qua, log "Bỏ qua ván g3: bản lưu 0, cần 1" | YC-22 | Unit | Pass (22-12-2026) |
-| AC-05 | Chính | Hai trình duyệt, PostgreSQL bằng Docker, ván đang chơi vài vòng (có nhà, thế chấp, thẻ) | Tắt máy chủ, bật lại, mở lại `?name=Kinh` và `?name=Muc` | Hai trang thấy đúng CR, chủ lô, cấp nhà, lượt, `stateVersion` như trước khi tắt; người tới lượt tung tiếp được | YC-22 | Tay | Pass (22-12-2026) |
+| AC-05 | Chính | Hai trình duyệt, PostgreSQL bằng Docker, ván đang chơi vài vòng (có nhà, thẻ, hội chợ) | Tắt máy chủ, bật lại, mở lại `?name=Kinh` và `?name=Muc` | Hai trang thấy đúng CR, chủ lô, cấp nhà, lượt, `stateVersion` như trước khi tắt; người tới lượt tung tiếp được | YC-22 | Chờ (Tay) | |
 | AC-06 | Trạng thái | PostgreSQL ngừng giữa ván | Kính gửi `roll` | `reason` = `save-failed`; state về đúng ảnh chụp đã lưu gần nhất; không ai thấy xúc xắc của lần tung đó | YC-22 | Không (Demo) | Pass (22-12-2026) |
 | AC-07 | Trạng thái | Lệnh `c1` đã lưu, máy chủ bật lại | Trang gửi lại `c1` | Trả kết quả cũ kèm `duplicate: true`; CR không đổi | BR-02 | Không (Demo) | Pass (22-12-2026) |
-| AC-08 | Trạng thái | Tắt máy chủ khi đấu giá ô 06 đang chạy, Mực đã bỏ giá kín 120 | Bật lại | Đấu giá còn đủ 20 giây kể từ lúc khôi phục; giá 120 của Mực vẫn tính, không lộ ra state công khai | YC-22, BR-07 | Không (Demo) | Pass (22-12-2026) |
+| AC-08 | Trạng thái | Tắt máy chủ khi đấu giá ô 06 đang chạy, Mực đã bỏ giá kín 120 | Bật lại | Đấu giá còn đủ 20 giây kể từ lúc khôi phục; giá 120 của Mực vẫn tính, không lộ ra state công khai | YC-22, BR-07 | Không (bỏ, DY-17) | |
 | AC-09 | Trạng thái | Tắt máy chủ khi đề nghị giao dịch đang chờ | Bật lại | Đề nghị còn đủ 30 giây kể từ lúc khôi phục; người được đề nghị đồng ý được | YC-22 | Unit | Pass (23-12-2026) |
-| AC-10 | Trạng thái | Đấu giá hoặc đề nghị giao dịch hết giờ | Hẹn giờ chạy | Kết quả chốt cũng được lưu như một lệnh trước khi phát | YC-22 | Unit | Pass (23-12-2026) |
+| AC-10 | Trạng thái | Đề nghị giao dịch hết giờ | Hẹn giờ chạy | Kết quả chốt cũng được lưu như một lệnh trước khi phát | YC-22 | Chờ (Unit) | |
 | AC-11 | Quyền | Ván `g1` đã khôi phục, ghế Kinh và Muc đang mất kết nối | Trang `?name=Tom` vào | Bị từ chối `no-seat`; trang tự tạo phòng mới, không chiếm ghế nào của `g1` | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
 | AC-12 | Quyền | Ván `g1` đã khôi phục, Kinh đã vào lại | Trang thứ hai `?name=Kinh` vào | Trang thứ hai nhận ghế, trang cũ mất quyền điều khiển (CN-12) | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
 | AC-13 | Trạng thái | Kinh vào lại ghế đã khôi phục | Trang nhận tin `seat` | Trang dùng mã ghế cũ làm "mình": bảng người chơi đánh dấu đúng Kinh, nút tung bật khi tới lượt Kinh | YC-22 | Không (Demo) | Pass (22-12-2026) |
@@ -72,6 +72,10 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 - **BR-CN10-04**: Ván được lưu từ lúc chọn xong người đi trước tới khi kết thúc. Chỉ ván chưa kết thúc mới được khôi phục. (nguồn: [Suy luận])
 - **BR-CN10-05**: Khôi phục thì đấu giá đang chạy được đủ 20 giây, đề nghị giao dịch đang chờ được đủ 30 giây, tính từ lúc khôi phục; giá kín đã bỏ vẫn giữ. (nguồn: quyết định của người dùng, mục 7)
 - **BR-CN10-06**: Sau khôi phục, một trang lấy ghế bằng tên đúng của ghế đang mất kết nối. Tên không có ghế: `no-seat`; ghế đang có người: `seat-taken`. Cách tạm tới CN-11. (nguồn: quyết định của người dùng, mục 7)
+
+### 4.1 Luật mới (DY-17, DY-19)
+Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng nghiệm thu thì theo mục này.
+- **BR-CN10-L1**: `SAVE_VERSION` = 9; bản 8 trở về trước không dựng lại (bàn 24 ô, CN-26/AC-24). Bản lưu bỏ `bids`, `mortgaged`, `bank`, `auction`; thêm `festival` và hai bộ thẻ. (nguồn: YC-67)
 
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
@@ -223,3 +227,4 @@ Phạm vi ảnh hưởng
 - 22-12-2026: CN-11 thay BR-CN10-06: ván khôi phục nhận ghế theo tài khoản Supabase (BR-CN11-05), `SaveData` lên bản 2. AC-11, AC-12 của CN-10 còn đúng ở chế độ thử (tài khoản `dev:<tên>`).
 - 22-12-2026: CN-12 cho chuyển thiết bị: AC-12 sửa Then; bỏ `seat-taken`.
 - 23-12-2026: Kiểm nốt case còn trống. AC-09, AC-10, AC-16, AC-17 bằng Unit (`apps/server/src/GameRoom.test.ts`).
+- 24-12-2026 · DY-17, DY-19: sửa AC-01, AC-05, AC-10; bỏ AC-08. Thêm mục 4.1.

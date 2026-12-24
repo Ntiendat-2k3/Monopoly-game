@@ -22,21 +22,26 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | 20 GLB: 5 nhà con theo khu, 15 khách sạn theo ô | Đọc từng file | Nhà con tối đa 200 tam giác, rộng không quá 2,04, sâu không quá 2,33; khách sạn tối đa 1.600 tam giác, rộng 2,40 và sâu 2,04 (lệch tối đa 0,1); mỗi mẫu một mesh, đúng ba vật liệu Palette, Signal, Pulse; đáy ở 0, gốc giữa đáy | YC-63 | E2E | Pass (24-12-2026) |
-| AC-02 | Chính | Ô 01 cấp 3, ô 08 cấp 4, ô 10 cấp 5 | Xếp công trình | Ô 01 ba nhà con, ô 08 bốn nhà con, ô 10 một khách sạn. Nhà con cân giữa dải màu, có khe giữa hai nhà, không lấn sang nửa có tên và giá; bàn đầy thì không chồng ô bên | YC-63 | E2E | Pass (24-12-2026) |
-| AC-03 | Trạng thái | Cả 10 mẫu cạnh nhau, công trình cao 64 px | Nhìn ảnh | Phân biệt được nhà với khách sạn và năm khu với nhau | YC-33 | Không (Demo) | Pass (22-12-2026) |
+| AC-01 | Chính | 30 GLB: 8 nhà con theo khu, 22 khách sạn theo ô | Đọc từng file | Nhà con tối đa 200 tam giác, rộng không quá 2,04, sâu không quá 2,33; khách sạn tối đa 1.600 tam giác, rộng 2,40 và sâu 2,04 (lệch tối đa 0,1); mỗi mẫu một mesh, đúng ba vật liệu Palette, Signal, Pulse; đáy ở 0, gốc giữa đáy | YC-63 | Chờ (E2E) | |
+| AC-02 | Chính | Ô 01 cấp 3, ô 09 cấp 4, ô 14 cấp 5 | Xếp công trình | Ô 01 ba nhà con, ô 09 bốn nhà con, ô 14 một khách sạn. Nhà con cân giữa dải màu, có khe giữa hai nhà, không lấn sang phần có tên và giá; bàn đầy thì không chồng ô bên, kể cả ở góc | YC-63 | Chờ (E2E) | |
+| AC-03 | Trạng thái | 8 nhà con và 22 khách sạn cạnh nhau, công trình cao 64 px | Nhìn ảnh | Phân biệt được nhà với khách sạn và tám khu với nhau | YC-33 | Không (Demo) | |
 | AC-04 | Trạng thái | Ô cấp 1, 2, 3, 4, 5 | Phóng vào ô | Đếm được số nhà con; cấp 5 là một khách sạn, vật biểu tượng trước cửa cho biết ô nào; tên và giá của ô đang trống quân đọc được khi nhìn từ phía ô đó | YC-63, YC-33 | Không (Demo) | Pass (24-12-2026) |
 | AC-05 | Trạng thái | Đang nhìn bàn | Xây ô chưa có nhà, hoặc thêm nhà | Nhà mới bật lên trong khoảng 0,4 giây, nhà cũ dịch sang nhường chỗ. Bật giảm chuyển động thì hiện ngay | YC-63, BR-10 | Không (Demo) | Pass (24-12-2026) |
 | AC-06 | Trạng thái | Ô có 4 nhà con | Xây khách sạn | Bốn nhà thu lại rồi khách sạn bật lên; bán khách sạn thì ngược lại. Bật giảm chuyển động thì đổi ngay | YC-63, BR-10 | Không (Demo) | Pass (24-12-2026) |
 | AC-07 | Trạng thái | Nhà che quân | Nhìn bàn | Phần trên tầng trệt mờ đi khi đang che quân, rõ lại khi hết che. Che tên ô thì không mờ: chạm ô là có tên | YC-33, YC-63 | Không (Demo) | Pass (24-12-2026) |
 | AC-08 | Ngoại lệ | Một GLB tải lỗi hoặc tải quá 0,7 giây | Mở bàn | Bàn, quân, nút vẫn dùng được; công trình là khối đơn giản màu khu | BR-12 | Không (Demo) | Pass (22-12-2026) |
-| AC-09 | Trạng thái | Bàn đầy: 15 ô đều có nhà | Đếm lệnh vẽ | Công trình dùng tối đa 45 lệnh vẽ (chưa kể bóng) | YC-63 | Không (Demo) | Pass (22-12-2026) |
+| AC-09 | Trạng thái | Bàn đầy: 22 ô đều có nhà | Đếm lệnh vẽ | Công trình dùng tối đa 66 lệnh vẽ (chưa kể bóng) | YC-63 | Không (Demo) | |
 | AC-10 | Trạng thái | Ô có công trình | Chạm vào công trình | Chọn đúng ô đó | YC-63 | Không (Demo) | Pass (24-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN16-03**: Mỗi ô có một vật biểu tượng theo tên ô (Tiệm Mặt Nạ là mặt nạ, Kho Dây là cuộn dây…), đứng trước cửa khách sạn. Nhà con không có vật biểu tượng vì quá nhỏ. (nguồn: YC-63, chọn vật là quyết định của Claude)
 - **BR-CN16-01**: Mỗi khu có dáng mái riêng và một màu khu trên mái, để nhận ra cả khi thu nhỏ. (nguồn: YC-33)
 - **BR-CN16-02**: Mô hình dựng bằng `art/source/buildings/nha.py` (khách sạn, dùng lại `build.py`) và `nha_con.py` (nhà con); sửa mô hình thì sửa script rồi chạy lại, không sửa tay GLB. [Suy luận]
+
+### 4.1 Luật mới (DY-17, DY-19)
+Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng nghiệm thu thì theo mục này.
+- **BR-CN16-L1**: Nhà con cỡ và chỗ đứng theo mẫu "Nhà con: nhìn gần" và "Ngõ Trà Đá: từng cấp"; khách sạn theo mẫu "Tám khu". Ba khu cuối trong mẫu đang mượn hình nhà, nên phải dựng ba kiểu mái mới. (nguồn: YC-63, YC-85)
+- **BR-CN16-L2**: 15 khách sạn đang có được dùng lại khi hợp chủ đề ô, đổi tên file theo mã ô mới; dựng thêm 7 mẫu bằng `art/source/buildings/nha.py`. (quyết định của Claude)
 
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
@@ -102,3 +107,4 @@ Phạm vi ảnh hưởng
 - 23-12-2026 (DY-11): mỗi ô một nhà, năm cấp năm hình (AC-01, 02, 04 → 07, 09). Mẫu cũ dùng chung theo khu chỉ rộng 0,22 ô nên trên điện thoại không nhìn ra nhà; bản dùng trong web đã gỡ, bản gốc còn ở `art/export/buildings`.
 - 22-12-2026: Tạo spec.
 - 22-12-2026: Sửa Given của AC-09: bàn có 15 lô nên không thể có cùng lúc 32 nhà và 12 khách sạn.
+- 24-12-2026 · DY-17, DY-19: sửa AC-01, AC-02, AC-03, AC-09. Thêm mục 4.1.
