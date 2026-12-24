@@ -1,46 +1,10 @@
 import { BOARD, HOTEL_LEVEL, levelOf, rentFactor } from '@benden/rules'
 import type { GameSnapshot, LogEntry, LogReason, TurnStep } from '@benden/protocol'
 import { characterStyle } from './characters'
+import { LINES, QUOTES, shown, type Kind, type Line } from './lines'
 
-/**
- * Lời hài hước của nhân vật mình (YC-53). Chỉ là lời nói: nút, số tiền, lý do luôn ghi thẳng ở chỗ khác (BR-CN25-01).
- * `{ai}` là người kia, `{tien}` là số CR (hay điểm tung), `{o}` là tên ô, `{lan}` là hệ số thuê.
- */
-const LINES = {
-  order: ['Tung đi, ai to hơn người đó đi trước.', 'Đi trước hay đi sau thì cũng cháy túi thôi.'],
-  roll: ['Tới mình rồi, xúc xắc ơi thương chị!', 'Tung nhẹ thôi, đừng vào nhà {ai}.', 'Lượt này mà vào Phạt Nguội là mình khóc.'],
-  toss: ['Tung nhẹ thôi, đừng vào nhà {ai}!'],
-  open: ['{tien} điểm! Tới {o} luôn.'],
-  end: ['Xong phần mình, ai xui thì tới lượt.', 'Thôi nghỉ, tiêu nữa là cháy túi thật.'],
-  wait: ['{ai} cứ từ từ, tiền nhà mình không chạy đi đâu.', 'Mời {ai}, nhà mình mở cửa 24/7.', 'Ngồi im chờ {ai} mang tiền tới.'],
-  gotLot: ['{o} là của mình rồi, ai vào thì thu!', 'Có {o}, từ nay gọi mình là chủ nhà.'],
-  took: ['{o} đổi chủ rồi nha, {ai} đừng buồn.', 'Mất {tien} CR mà có {o}, vẫn lời.'],
-  taken: ['{ai} giật mất {o} rồi, được {tien} CR mà vẫn đau.', 'Có {tien} CR đây, mà {o} của mình đâu?'],
-  hotel: ['{o} lên khách sạn rồi, hết ai giật được!'],
-  late: ['Thuê nhân {lan} rồi, đi đứng cẩn thận nha.', 'Từ vòng này thuê nhân {lan}, ví ơi ráng lên.'],
-  festival: ['Hội chợ ở {o}, ai ghé thì trả gấp đôi!'],
-  rentIn: ['Cảm ơn {ai}, {tien} CR này mình tiêu hộ.', '{ai} ghé chơi mà còn mang quà {tien} CR.'],
-  rentInBig: ['{tien} CR! {ai} ơi, mình thương {ai} nhất!', '{ai} vừa nuôi mình cả tháng: {tien} CR!'],
-  rentOut: ['{tien} CR, coi như mời {ai} ăn sáng.', 'Có {tien} CR thôi mà, đau có chút xíu.'],
-  rentOutBig: ['{tien} CR một đêm? {ai} xây khách sạn mấy sao vậy?', '{tien} CR! {ai} ơi, tình bạn mình tới đây thôi.', 'Mất {tien} CR cho {ai}. Mình cần ngồi xuống một chút.'],
-  salary: ['Lương về, giàu được đúng một lượt.', 'Có {tien} CR, trả nợ xong còn cái nịt.'],
-  cardGood: ['Rút lá được {tien} CR, đúng là người tốt số!'],
-  cardBad: ['Rút lá mất {tien} CR, biết vậy khỏi rút.'],
-  fee: ['{o} lấy mất {tien} CR, đúng là của đi thay người.'],
-  build: ['Xây xong rồi, mời cả nhà ghé thăm.', 'Nhà mới ở {o}, chỉ chờ khách quý.'],
-  refuse: ['Ơ, nói có một câu mà bay {tien} CR!', 'Mất {tien} CR nữa rồi, cãi mà cũng tính phí hả?', 'Lại {tien} CR! Cai ngục gì như trạm thu phí.', 'Miệng làm ví chịu, đi tong {tien} CR.'],
-  refuseBroke: ['Hết sạch tiền rồi, phạt nữa cũng chỉ còn cái nịt.'],
-  jail: ['Mất sóng rồi, coi như nghỉ mát.', 'Ở đây khỏi trả tiền nhà, cũng hay.'],
-  tradeIn: ['{ai} rủ đổi kìa, đọc kỹ rồi hãy gật.'],
-  tradeOut: ['Gửi rồi, mong {ai} đang vui.'],
-  debt: ['Bán gì bây giờ, trừ lòng tự trọng ra?', 'Bình tĩnh, còn nhà là còn bán được.'],
-  out: ['Mình cháy túi rồi, ngồi xem mấy bạn cháy tiếp.'],
-  win: ['Giàu nhất bàn! Bạn bè tính sau.'],
-  lose: ['{ai} thắng. Ván sau mình đòi lại hết.'],
-  paused: ['Tạm nghỉ, đừng ai lén đếm tiền của mình.'],
-} satisfies Record<string, string[]>
+// Lời hài hước của nhân vật mình (YC-53). Chỉ là lời nói: nút, số tiền, lý do luôn ghi thẳng ở chỗ khác (BR-CN25-01).
 
-type Kind = keyof typeof LINES
 export type Say = { kind: Kind; /** Cùng một việc thì cùng khoá, lời không đổi */ key: string; who?: string; amount?: number; tile?: number }
 
 const BIG_RENT = 300
@@ -88,21 +52,29 @@ export function situation(s: GameSnapshot, me: string, news: LogEntry | null, to
   return s.turnStep === 'roll' ? { kind: 'roll', key: `roll${s.round}`, who: next } : { kind: 'end', key: `end${s.round}` }
 }
 
-function pick(list: readonly string[], key: string) {
+function pick(count: number, key: string) {
   let hash = 7
   for (const c of key) hash = (hash * 31 + c.charCodeAt(0)) % 9973
-  return list[hash % list.length]!
+  return hash % count
 }
 
+/** Câu nhân vật mình đang nói: `text` hiện trên màn hình, `who` cùng `id` để tìm tệp tiếng, `key` khác nhau theo từng việc. */
+export type Utterance = { text: string; who: string; id: string; kind: Kind; key: string }
+
 /** Câu nói đã điền tên và số; thu và trả thuê thỉnh thoảng dùng câu cửa miệng của nhân vật. */
-export function speech(s: GameSnapshot, me: string, news: LogEntry | null, toss: Toss = null): string {
+export function utterance(s: GameSnapshot, me: string, news: LogEntry | null, toss: Toss = null): Utterance | null {
   const say = situation(s, me, news, toss)
-  if (!say) return ''
-  const { id, quote } = characterStyle(s.players[me]?.character ?? '')
-  const own = (say.kind === 'rentIn' && id === 'kinh') || (say.kind === 'rentOut' && id === 'song') ? [quote] : []
-  return pick([...LINES[say.kind], ...own], say.key)
+  if (!say) return null
+  const { id: who } = characterStyle(s.players[me]?.character ?? '')
+  const list: readonly Line[] = LINES[say.kind]
+  const own = (say.kind === 'rentIn' && who === 'kinh') || (say.kind === 'rentOut' && who === 'song')
+  const at = pick(list.length + (own ? 1 : 0), say.key)
+  const text = shown(list[at] ?? QUOTES[who])
     .replaceAll('{ai}', (say.who && s.players[say.who]?.name) || 'mọi người')
     .replaceAll('{tien}', (say.amount ?? 0).toLocaleString('vi-VN'))
     .replaceAll('{lan}', rentFactor(s.round).toLocaleString('vi-VN'))
     .replaceAll('{o}', BOARD[say.tile ?? -1]?.name ?? 'ô này')
+  return { text, who, id: at < list.length ? `${say.kind}-${at}` : 'quote', kind: say.kind, key: say.key }
 }
+
+export const speech = (s: GameSnapshot, me: string, news: LogEntry | null, toss: Toss = null) => utterance(s, me, news, toss)?.text ?? ''

@@ -14,15 +14,14 @@ type Style = {
   face: string
   nick: string
   about: string
-  quote: string
 }
 
 /** Màu, huy hiệu (YC-28, YC-32), biệt danh và lời giới thiệu (YC-53) của từng nhân vật. */
 const STYLES: Record<CharacterId, Style> = {
-  kinh: { color: '#10D5E8', shape: 'diamond', back: '#0E7A9E', disc: '#2BA6C9', ink: '#fff', face: '#0E7A9E', nick: 'Kính Coong', about: 'Cận 8 độ, nhìn ra tiền từ xa', quote: 'Kính coong! Thu tiền nhà đây.' },
-  muc: { color: '#FF3D8E', shape: 'square', back: '#B81F63', disc: '#E04A8C', ink: '#fff', face: '#C9246F', nick: 'Mực Một Nắng', about: 'Giao thư thì chậm, đòi nợ thì nhanh', quote: 'Khô máu luôn chứ sợ gì.' },
-  song: { color: '#FFC02E', shape: 'circle', back: '#F5A81C', disc: '#FFC95C', ink: '#2B2350', face: '#E08A00', nick: 'Sóng Yếu', about: 'Đeo tai nghe để khỏi nghe đòi nợ', quote: 'Alo? Tiền thuê hả? Sóng yếu quá!' },
-  lua: { color: '#C9C2FF', shape: 'triangle', back: '#5F57B5', disc: '#8C85DB', ink: '#fff', face: '#6F67C4', nick: 'Lụa Đảo', about: 'Bán khăn thật, lời hứa thì không chắc', quote: 'Tin chị đi, kèo này em lời.' },
+  kinh: { color: '#10D5E8', shape: 'diamond', back: '#0E7A9E', disc: '#2BA6C9', ink: '#fff', face: '#0E7A9E', nick: 'Kính Coong', about: 'Cận 8 độ, nhìn ra tiền từ xa' },
+  muc: { color: '#FF3D8E', shape: 'square', back: '#B81F63', disc: '#E04A8C', ink: '#fff', face: '#C9246F', nick: 'Mực Một Nắng', about: 'Giao thư thì chậm, đòi nợ thì nhanh' },
+  song: { color: '#FFC02E', shape: 'circle', back: '#F5A81C', disc: '#FFC95C', ink: '#2B2350', face: '#E08A00', nick: 'Sóng Yếu', about: 'Đeo tai nghe để khỏi nghe đòi nợ' },
+  lua: { color: '#C9C2FF', shape: 'triangle', back: '#5F57B5', disc: '#8C85DB', ink: '#fff', face: '#6F67C4', nick: 'Lụa Đảo', about: 'Bán khăn thật, lời hứa thì không chắc' },
 }
 
 export function characterStyle(id: string) {

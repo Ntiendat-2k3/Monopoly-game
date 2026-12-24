@@ -22,8 +22,9 @@ import { useGame, type GameTarget } from './net/useGame'
 import { BotBanner, LeaveControls, PauseBanner, VotePanel } from './Pause'
 import { METER_ON, markInteractive } from './perf'
 import { Portrait } from './Portrait'
-import { useReduceMotion, useScreen, useSound } from './settings'
+import { useReduceMotion, useScreen, useSound, useVoice } from './settings'
 import { play, silence } from './sound'
+import { hush } from './talk'
 import { PASS_NAME, bankruptText, cardText, cr, debtText, feeText, lastTradeText, myPosition, playerName, rentText, sideText, signalText, tileName } from './text'
 import { TileInfoCard, TileSelect } from './TilePanel'
 import { Trade } from './Trade'
@@ -267,6 +268,10 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   const [measuring, setMeasuring] = useState<Measuring | null>(null)
   const [reduced, setReduced] = useReduceMotion()
   const [sound, setSound] = useSound()
+  const [voice, setVoice] = useVoice()
+  const aloud = sound && voice
+  // Tắt tiếng hay rời ván thì ngừng nói ngay.
+  useEffect(() => (aloud ? hush : undefined), [aloud])
   const [copied, setCopied] = useState(false)
   const portrait = useScreen()
   const labels = useRef<HTMLDivElement>(null)
@@ -473,6 +478,9 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
       <button aria-pressed={sound} onClick={() => { if (sound) silence(); setSound(!sound) }} data-testid="sound">
         Âm thanh <b>{sound ? 'Bật' : 'Tắt'}</b>
       </button>
+      <button aria-pressed={aloud} disabled={!sound} onClick={() => setVoice(!voice)} data-testid="voice">
+        Giọng nói <b>{aloud ? 'Bật' : 'Tắt'}</b>
+      </button>
       <button aria-pressed={reduced} onClick={() => setReduced(!reduced)} data-testid="reduce-motion">
         Giảm chuyển động <b>{reduced ? 'Bật' : 'Tắt'}</b>
       </button>
@@ -582,7 +590,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
               </p>
             )}
             {sessionId && mine && (
-              <Speaker snapshot={snapshot} me={sessionId} news={news} toss={!myTurn || !playing || !spinning ? null : !opened ? { open: false } : landing === null ? null : { open: true, points, tile: landing }} quiet={sheet || mustAct || !!flipped || showTold} />
+              <Speaker snapshot={snapshot} me={sessionId} news={news} toss={!myTurn || !playing || !spinning ? null : !opened ? { open: false } : landing === null ? null : { open: true, points, tile: landing }} quiet={sheet || mustAct || !!flipped || showTold} aloud={aloud} />
             )}
 
             {/* Mọi thứ đang chờ người chơi trả lời, thấy ở mọi bảng (BR-CN25-03). */}
@@ -728,7 +736,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
               </button>
             </div>
           </aside>
-          {connected && sessionId && arrested && <Arrest snapshot={snapshot} me={sessionId} busy={pending !== null} onGo={goJail} onRefuse={refuseJail} />}
+          {connected && sessionId && arrested && <Arrest snapshot={snapshot} me={sessionId} busy={pending !== null} aloud={aloud} onGo={goJail} onRefuse={refuseJail} />}
           {connected && (deck || flipped) && <PickCard deck={deck ?? 'hen-xui'} flipped={flipped} busy={pending !== null} onPick={pickCard} />}
           {reaction && !reduced && <FlyingMoney reaction={reaction} area={hud} />}
         </div>

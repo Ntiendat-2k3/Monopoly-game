@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 const MOTION_KEY = 'benden.reduceMotion'
 const SOUND_KEY = 'benden.sound'
+const VOICE_KEY = 'benden.voice'
 const QUERY = '(prefers-reduced-motion: reduce)'
 
 /** Lựa chọn đã nhớ trên máy này; chưa chọn (hay trình duyệt chặn lưu) là null. */
@@ -43,6 +44,12 @@ export function useReduceMotion(): [boolean, (value: boolean) => void] {
 /** Âm thanh (YC-38): mặc định bật. */
 export function useSound(): [boolean, (value: boolean) => void] {
   const [chosen, choose] = useSaved(SOUND_KEY)
+  return [chosen ?? true, choose]
+}
+
+/** Giọng nói (YC-92): mặc định bật. */
+export function useVoice(): [boolean, (value: boolean) => void] {
+  const [chosen, choose] = useSaved(VOICE_KEY)
   return [chosen ?? true, choose]
 }
 

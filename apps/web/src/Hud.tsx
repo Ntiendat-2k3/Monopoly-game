@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { BOARD, CARDS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, buildCostOf, levelOf, rentFactor, type CardEffect } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { rentAt } from './Decide'
@@ -6,7 +6,8 @@ import { signed, type LogLine } from './LogPanel'
 import { restingMood, type Mood, type Reaction } from './moods'
 import { Portrait } from './Portrait'
 import { PASS_NAME, levelText, orderNote, ownedBy, playerName, tileName } from './text'
-import { speech, type Toss } from './voice'
+import { sayOnce } from './talk'
+import { utterance, type Toss } from './voice'
 
 const ICONS = {
   trade: 'M4 8h13l-4-4M20 16H7l4 4',
@@ -99,8 +100,14 @@ export function Mine({ snapshot, me, credits, tossing, reaction }: { snapshot: G
 }
 
 /** Bong bóng lời nói của nhân vật mình (YC-53). Đang có thẻ hay bảng thì `quiet`: chỉ còn cho trình đọc màn hình. */
-export function Speaker({ snapshot, me, news, toss, quiet }: { snapshot: GameSnapshot; me: string; news: LogLine | null; toss: Toss; quiet: boolean }) {
-  const words = speech(snapshot, me, news, toss)
+export function Speaker({ snapshot, me, news, toss, quiet, aloud }: { snapshot: GameSnapshot; me: string; news: LogLine | null; toss: Toss; quiet: boolean; aloud: boolean }) {
+  const line = utterance(snapshot, me, news, toss)
+  const words = line?.text
+  // Màn cai ngục tự nói cả hai vai.
+  const arrested = snapshot.turnStep === 'arrest' && snapshot.turn === me
+  useEffect(() => {
+    if (line) sayOnce(line, aloud && !arrested)
+  })
   return words ? (
     <p key={words} className={quiet ? 'sr' : 'bubble'} data-testid="speech">
       {words}

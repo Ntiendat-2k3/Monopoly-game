@@ -12,4 +12,5 @@ Mọi tranh, mô hình, âm thanh đưa vào game đều ghi ở đây (YC-45, B
 | Phà, ô sự kiện, ô đặc biệt, bến cảng (7 GLB) | `apps/web/src/assets/models/scenery`, nguồn `art/source/scenery` | Dựng bằng script Blender của dự án (CN-18) | Của dự án |
 | Xúc xắc, quân cờ, vạch và huy hiệu chủ lô | `apps/web/src/board` | Hình khối dựng bằng code | Của dự án |
 | Tiếng hiệu ứng | `apps/web/src/sound.ts` | Tổng hợp bằng Web Audio (CN-19), không có file âm thanh | Của dự án |
+| Giọng nói của nhân vật và cai ngục | `apps/web/src/assets/giong`, lời ở `apps/web/src/lines.ts` | Tạo bằng Gemini TTS qua `scripts/giong-noi` (CN-25), giọng dựng sẵn của Google, không phải giọng người thật | Google không nhận quyền sở hữu nội dung tạo ra (điều khoản Gemini API, xem 24-12-2026) |
 | Hai mẫu Cypherpunk ban đầu (Nhà phố, Khách sạn) | `art/source/cypherpunk`, `art/export/cypherpunk` | Đi kèm gói thiết kế `BenDen-Cypherpunk-3D.zip` | Chưa có ghi chú về quyền trong gói; bản web không dùng |

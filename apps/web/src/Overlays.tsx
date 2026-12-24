@@ -1,20 +1,14 @@
+import { useEffect } from 'react'
 import { CARDS, CARD_CHOICES, DECK_NAMES, deckOf, type DeckId } from '@benden/rules'
 import type { CardSnapshot, GameSnapshot } from '@benden/protocol'
 import cop from './assets/nhan-vat/cai-nguc.svg?url'
 import { Portrait } from './Portrait'
 import { effectText } from './text'
-import { speech } from './voice'
+import { COP } from './lines'
+import { say } from './talk'
+import { utterance } from './voice'
 
 // Hai màn phủ lên bàn, chỉ người tới lượt thấy: cai ngục (CN-06) và chọn lá (CN-07).
-
-/** Cai ngục nói gì sau mỗi lần bị từ chối; hết câu thì quay lại câu thứ hai. */
-const COP = [
-  'Mày đi theo tao vào tù, nhanh!',
-  'Còn cãi hả? Đi!',
-  'Tao đứng đây tới sáng cũng được.',
-  'Cứ cãi đi, tao đang thiếu tiền cà phê.',
-  'Lì hả? Tao còn lì hơn.',
-]
 
 /** Các dòng "không chịu đi" liền nhau ở cuối nhật ký, tức là của lần bị bắt này. */
 function refusals(s: GameSnapshot, me: string) {
@@ -23,10 +17,19 @@ function refusals(s: GameSnapshot, me: string) {
 }
 
 /** Cai ngục tới bắt (YC-88). Không nhắc chuyện mất tiền trước khi bấm (BR-CN06-M3). */
-export function Arrest({ snapshot, me, busy, onGo, onRefuse }: { snapshot: GameSnapshot; me: string; busy: boolean; onGo: () => void; onRefuse: () => void }) {
+export function Arrest({ snapshot, me, busy, aloud, onGo, onRefuse }: { snapshot: GameSnapshot; me: string; busy: boolean; aloud: boolean; onGo: () => void; onRefuse: () => void }) {
   const refused = refusals(snapshot, me)
   const last = refused[refused.length - 1]
-  const line = COP[refused.length === 0 ? 0 : 1 + ((refused.length - 1) % (COP.length - 1))]!
+  const at = refused.length === 0 ? 0 : 1 + ((refused.length - 1) % (COP.length - 1))
+  const line = COP[at]!
+  const mine = last ? utterance(snapshot, me, last) : null
+  const reply = mine?.id
+  const who = mine?.who
+  const times = refused.length
+  // Mình than trước, cai ngục đáp sau.
+  useEffect(() => {
+    if (aloud) void say([...(who && reply ? [{ who, id: reply }] : []), { who: 'cai-nguc', id: `cop-${at}` }])
+  }, [aloud, who, reply, at, times])
   return (
     <div className="over cop" role="dialog" aria-label="Cai ngục" data-testid="arrest">
       <p className="say" key={line}>
@@ -37,7 +40,7 @@ export function Arrest({ snapshot, me, busy, onGo, onRefuse }: { snapshot: GameS
         <div className="back-talk" key={last.seq}>
           <Portrait character={snapshot.players[me]?.character ?? ''} mood="pay" size={52} />
           <p className="bubble" role="status" data-testid="arrest-speech">
-            {speech(snapshot, me, last)}
+            {mine?.text}
           </p>
         </div>
       )}

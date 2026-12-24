@@ -22,7 +22,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 │   │   ├── src/TilePanel.tsx      thông tin ô đang chọn, danh sách chọn ô
 │   │   ├── src/LogPanel.tsx       nhật ký tiền
 │   │   ├── src/settings.ts        tùy chọn trên máy này (giảm chuyển động, âm thanh)
-│   │   ├── src/Hud.tsx            thẻ đối thủ, thẻ của mình, nhân vật nói, thẻ báo việc vừa xảy ra; Decide.tsx (thẻ mua, xây, mua lại), Overlays.tsx (cai ngục, bốn lá úp), Land.tsx (Đất của tôi, chọn chỗ hội chợ, bán để trả nợ), Trade.tsx (màn giao dịch), text.ts (câu ghi thẳng việc), voice.ts (lời hài hước)
+│   │   ├── src/Hud.tsx            thẻ đối thủ, thẻ của mình, nhân vật nói, thẻ báo việc vừa xảy ra; Decide.tsx (thẻ mua, xây, mua lại), Overlays.tsx (cai ngục, bốn lá úp), Land.tsx (Đất của tôi, chọn chỗ hội chợ, bán để trả nợ), Trade.tsx (màn giao dịch), text.ts (câu ghi thẳng việc), voice.ts (chọn lời hài hước), lines.ts (mọi lời thoại kèm câu đọc), talk.ts (phát giọng nói)
 │   │   ├── src/Portrait.tsx       chân dung, hình lớn, hình tách lớp từ `assets/nhan-vat`; moods.ts (việc trong ván → nét mặt, tiền bay)
 │   │   ├── src/sound.ts           tiếng hiệu ứng tổng hợp bằng Web Audio, không có file âm thanh
 │   │   ├── src/Pause.tsx          dải tạm dừng, phiếu, Lưu và tạm dừng, Bỏ cuộc
@@ -101,7 +101,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `apps/server/src/save.ts`, `store.ts`, `schema.sql` | CN-10 | Bản lưu cả ván, kho PostgreSQL, bảng `games`, `commands` |
 | `apps/web/src/App.tsx`, `load.ts`, `index.html` | CN-11, CN-17 | Chọn màn và thứ tự tải các gói. `App.tsx`, `Home.tsx`, `net/auth.ts` nằm trong gói đầu: không import `Game.tsx`, SDK Colyseus hay three từ đây |
 | `apps/web/src/Game.tsx`, `Hud.tsx`, `index.css` | CN-01, CN-02, CN-03, CN-04, CN-11, CN-25 | px trong `index.css` là px của bản mẫu (dọc 390 × 844, ngang 1440 × 900), cả khung phóng theo `--k` do `useScreen` đặt |
-| `apps/web/src/voice.ts`, `text.ts`, `Trade.tsx` | CN-25, CN-09, CN-23 | Lời đùa chỉ ở `voice.ts`; nút, số tiền, lý do ghi thẳng ở `text.ts` (BR-CN25-01) |
+| `apps/web/src/voice.ts`, `text.ts`, `Trade.tsx` | CN-25, CN-09, CN-23 | Lời đùa chỉ ở `lines.ts`, sửa lời thì chạy lại `pnpm thu-giong` (cần `GEMINI_API_KEY` trong `.env`; thêm `--kiem` để chỉ kể câu thiếu); nút, số tiền, lý do ghi thẳng ở `text.ts` (BR-CN25-01) |
 | `apps/server/src/env.ts`, `railway.json`, `vercel.json` | CN-21 | Kiểm biến bản thật, cấu hình triển khai |
 | `apps/web/src/BoardFrame.tsx`, `perf.ts`, `MeterPanel.tsx`, `board/Scene.tsx`, `board/Meter.tsx`, `apps/server/src/economy.ts` | CN-17 | File ngoài `board/` không import three, kể cả gián tiếp, để màn đầu nhẹ |
 | `apps/web/src/sound.ts` | CN-19 | Thêm tiếng mới: thêm vào `Sound` ở `motion.ts`, rồi vào `schedule` |
