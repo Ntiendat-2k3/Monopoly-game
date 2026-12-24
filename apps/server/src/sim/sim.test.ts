@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { rentOf, startCredits } from '@benden/rules'
 import { parseTweak, withTweaks } from './board'
-import { built, simulate, type SimOptions } from './game'
+import { badLevels, simulate, type SimOptions } from './game'
 
 /** Lượt đầu tiên mà ván thử khác ván thường (hạt 7, bốn người): vòng của lượt đó, CR từng người và ngân hàng lệch bao nhiêu. */
 function firstChange(change: Partial<SimOptions>) {
@@ -22,7 +22,7 @@ describe('CN-22 mô phỏng', () => {
     expect(run(8)).not.toEqual(run(7))
   })
 
-  it.each([2, 3, 4])('CN-22/AC-02: sổ tiền và kho nhà khớp sau mỗi lượt, ván %i người', (players) => {
+  it.each([2, 3, 4])('CN-22/AC-02: sổ tiền và cấp nhà khớp sau mỗi lượt, ván %i người', (players) => {
     const wrong: unknown[] = []
     const start = Array.from({ length: players }, (_, i) => startCredits(i)).reduce((a, b) => a + b, 0)
     for (let seed = 1; seed <= 100; seed++) {
@@ -31,13 +31,11 @@ describe('CN-22 mô phỏng', () => {
         players,
         onTurn: ({ credits, bankNet, holdings }) => {
           const total = credits.reduce((a, b) => a + b, 0)
-          const b = built(holdings)
           const ok =
             total === start + bankNet &&
             credits.every((c) => Number.isInteger(c) && c >= 0) &&
-            b.houses + holdings.bank.houses === 32 &&
-            b.hotels + holdings.bank.hotels === 12
-          if (!ok) wrong.push({ seed, credits, bankNet, b, bank: holdings.bank })
+            badLevels(holdings).length === 0
+          if (!ok) wrong.push({ seed, credits, bankNet, levels: holdings.levels })
         },
       })
     }
@@ -53,17 +51,25 @@ describe('CN-22 mô phỏng', () => {
   })
 
   it('CN-22/AC-04: thử tiền thuê chỉ đổi đúng khu, xong thì bảng giá về như cũ', () => {
-    const rents = () => [rentOf(23, { 23: 'a' }, { 23: 1 })?.rent, rentOf(8, { 8: 'a' }, { 8: 1 })?.rent]
-    expect(withTweaks([parseTweak('thuong-tang.thue=2')], rents)).toEqual([220, 40])
-    expect(rents()).toEqual([110, 40])
-    expect(() => withTweaks([parseTweak('thuong-tang.thue=2')], () => { throw new Error('x') })).toThrow('x')
-    expect(rents()).toEqual([110, 40])
+    const at = (tile: number) => rentOf({ tile, owners: { [tile]: 'a' }, levels: { [tile]: 1 } })?.rent
+    const rents = () => [at(39), at(9)]
+    expect(withTweaks([parseTweak('dinh-xa-hoi.thue=2')], rents)).toEqual([400, 40])
+    expect(rents()).toEqual([200, 40])
+    expect(() => withTweaks([parseTweak('dinh-xa-hoi.thue=2')], () => { throw new Error('x') })).toThrow('x')
+    expect(rents()).toEqual([200, 40])
+  })
+
+  it('CN-22/AC-14: ván theo luật mới có mua lại, hội chợ, rút cả hai bộ thẻ; chỉ xây ở ô đang đứng', () => {
+    const r = simulate({ seed: 7, players: 4 })
+    expect(Math.min(r.takeOvers, r.festivals, r.draws['hen-xui'], r.draws['troi-oi'])).toBeGreaterThan(0)
+    expect(r.builds.length).toBeGreaterThan(0)
+    expect(r.builds.filter((b) => b.tile !== b.position)).toEqual([])
   })
 
   it('CN-22/AC-08: tiền đầu ván theo thứ tự đi; để mức như luật thì ván không đổi', () => {
     const run = (startCredits?: number[]) => simulate({ seed: 7, players: 4, startCredits })
-    expect(run([1500, 1520, 1540, 1560]).money[0]).toBe(6120)
-    expect(run([1500, 1560, 1620, 1680])).toEqual(run())
+    expect(run([2000, 2020, 2040, 2060]).money[0]).toBe(8120)
+    expect(run([2000, 2060, 2120, 2180])).toEqual(run())
   })
 
   it('CN-22/AC-09: lương lần đầu của người đi đầu là 100 thì chỉ người đó nhận ít hơn 100 CR', () => {
@@ -81,10 +87,10 @@ describe('CN-22 mô phỏng', () => {
     expect(run([200, 200, 200, 200]).result).toEqual(base.result)
   })
 
-  it('CN-24/AC-05: mô phỏng theo luật thuê gấp đôi từ vòng 30', () => {
-    const run = (o: Partial<SimOptions>) => simulate({ seed: 5, players: 4, ...o })
-    expect(run({}).rounds).toBeGreaterThan(30)
-    expect(run({ rentFrom: [{ round: 30, value: 2 }] })).toEqual(run({}))
+  it('CN-24/AC-05: mô phỏng theo luật thuê tăng ở vòng 20, 30, 40', () => {
+    const run = (o: Partial<SimOptions>) => simulate({ seed: 3, players: 4, ...o })
+    expect(run({}).rounds).toBeGreaterThan(40)
+    expect(run({ rentFrom: [{ round: 20, value: 1.5 }, { round: 30, value: 2 }, { round: 40, value: 3 }] })).toEqual(run({}))
     expect(run({ rentFrom: [{ round: 1, value: 1 }] })).not.toEqual(run({}))
   })
 

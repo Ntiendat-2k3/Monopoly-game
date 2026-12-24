@@ -1,10 +1,9 @@
 import { ArraySchema, MapSchema, schema, t, type SchemaType } from '@colyseus/schema'
-import { BANK_HOTELS, BANK_HOUSES } from '@benden/rules'
 import { PROTOCOL_VERSION, type GamePhase, type TurnStep } from '@benden/protocol'
 
 /**
  * State công khai của một ván (schema Colyseus), đồng bộ cho mọi trình duyệt.
- * Phần chỉ máy chủ giữ (bộ thẻ, giá kín) nằm ở GameRoom và trong bản lưu (save.ts).
+ * Phần chỉ máy chủ giữ (bộ thẻ) nằm ở GameRoom và trong bản lưu (save.ts).
  */
 
 export const PlayerState = schema(
@@ -29,33 +28,6 @@ export const PlayerState = schema(
 )
 export type PlayerState = SchemaType<typeof PlayerState>
 
-/** Đấu giá đang chạy; `id` rỗng là không có. Giá kín không nằm ở đây (BR-07). */
-export const AuctionState = schema(
-  {
-    id: t.string(),
-    tile: t.uint8(),
-    round: t.uint8(),
-    deadline: t.float64(),
-    bidders: t.array('string'),
-    submitted: t.array('string'),
-    priority: t.array('string'),
-  },
-  'AuctionState',
-)
-export type AuctionState = SchemaType<typeof AuctionState>
-
-/** Kết quả đấu giá gần nhất; `tile` -1 là chưa có, `winner` rỗng là không ai trả giá. */
-export const AuctionResultState = schema(
-  {
-    tile: t.int16(),
-    winner: t.string(),
-    price: t.uint32(),
-    bids: t.map('uint32'),
-  },
-  'AuctionResultState',
-)
-export type AuctionResultState = SchemaType<typeof AuctionResultState>
-
 /** Lần thu thuê gần nhất (CN-04); `tile` -1 là chưa có. */
 export const RentState = schema(
   {
@@ -65,17 +37,15 @@ export const RentState = schema(
     rent: t.uint32(),
     paid: t.uint32(),
     doubled: t.boolean(),
-    ferries: t.uint8(),
+    festival: t.boolean(),
+    stations: t.uint8(),
+    utilities: t.uint8(),
     level: t.uint8(),
     late: t.boolean(),
   },
   'RentState',
 )
 export type RentState = SchemaType<typeof RentState>
-
-/** Kho chung còn lại (CN-05). */
-export const BankState = schema({ houses: t.uint8(), hotels: t.uint8() }, 'BankState')
-export type BankState = SchemaType<typeof BankState>
 
 /** Lần vào hay ra Mất tín hiệu gần nhất (CN-06); `player` rỗng là chưa có. */
 export const SignalState = schema(
@@ -91,7 +61,7 @@ export const CardState = schema(
 )
 export type CardState = SchemaType<typeof CardState>
 
-/** Phí hạ tầng vừa trả (CN-07); `player` rỗng là chưa có. */
+/** Phạt Nguội hay Mùa Cưới vừa trả (CN-07); `player` rỗng là chưa có. */
 export const FeeState = schema({ player: t.string(), fee: t.uint32(), paid: t.uint32() }, 'FeeState')
 export type FeeState = SchemaType<typeof FeeState>
 
@@ -129,7 +99,7 @@ export const LastTradeState = schema({ id: t.string(), from: t.string(), to: t.s
 export type LastTradeState = SchemaType<typeof LastTradeState>
 
 /** Tạm dừng (CN-12); `reason` rỗng là đang chạy. */
-export const PauseState = schema({ reason: t.string(), auctionLeft: t.uint32(), tradeLeft: t.uint32() }, 'PauseState')
+export const PauseState = schema({ reason: t.string(), tradeLeft: t.uint32() }, 'PauseState')
 export type PauseState = SchemaType<typeof PauseState>
 
 /** Phiếu đang mở (CN-12); `id` rỗng là không có. */
@@ -158,16 +128,14 @@ export const GameState = schema(
     lastRoll: t.array('uint8'),
     players: t.map(PlayerState),
     owners: t.map('string'),
-    auction: t.ref(AuctionState),
-    lastAuction: t.ref(AuctionResultState),
     lastRent: t.ref(RentState),
     /** Mã ô → cấp 1–5; thiếu khoá là cấp 0 (CN-05). */
     levels: t.map('uint8'),
-    bank: t.ref(BankState),
+    /** Ô đang có hội chợ, -1 là chưa có (CN-26). */
+    festival: t.int16(),
     lastSignal: t.ref(SignalState),
     lastCard: t.ref(CardState),
     lastFee: t.ref(FeeState),
-    mortgaged: t.map('boolean'),
     debt: t.ref(DebtState),
     lastBankrupt: t.ref(BankruptState),
     winner: t.string(),
@@ -196,21 +164,18 @@ export function newGameState(): GameState {
     order: new ArraySchema<string>(),
     players: new MapSchema<PlayerState>(),
     owners: new MapSchema<string>(),
-    auction: new AuctionState({ id: '', tile: 0, round: 0, deadline: 0 }),
-    lastAuction: new AuctionResultState({ tile: -1, winner: '', price: 0 }),
-    lastRent: new RentState({ tile: -1, payer: '', owner: '', rent: 0, paid: 0, doubled: false, ferries: 0, level: 0, late: false }),
+    lastRent: new RentState({ tile: -1, payer: '', owner: '', rent: 0, paid: 0, doubled: false, festival: false, stations: 0, utilities: 0, level: 0, late: false }),
     levels: new MapSchema<number>(),
-    bank: new BankState({ houses: BANK_HOUSES, hotels: BANK_HOTELS }),
+    festival: -1,
     lastSignal: new SignalState({ player: '', reason: '', tries: 0, paid: 0, fee: 0 }),
     lastCard: new CardState({ player: '', card: '', amount: 0, paid: 0 }),
     lastFee: new FeeState({ player: '', fee: 0, paid: 0 }),
-    mortgaged: new MapSchema<boolean>(),
     debt: new DebtState({ debtor: '', creditor: '', amount: 0, reason: '' }),
     lastBankrupt: new BankruptState({ player: '', creditor: '', reason: '' }),
     winner: '',
     trade: new TradeState({ id: '', from: '', to: '', giveCredits: 0, getCredits: 0, deadline: 0 }),
     lastTrade: new LastTradeState({ id: '', from: '', to: '', result: '' }),
-    pause: new PauseState({ reason: '', auctionLeft: 0, tradeLeft: 0 }),
+    pause: new PauseState({ reason: '', tradeLeft: 0 }),
     vote: new VoteState({ id: '', kind: '', by: '', target: '' }),
   })
 }

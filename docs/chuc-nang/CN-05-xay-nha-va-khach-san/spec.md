@@ -40,7 +40,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-10 | Quyền | Tới lượt Kính, bước `build` | Mực xây | `reason` = `not-your-turn` | Q-08, Wiki mục Vai trò | Không (Demo) | |
 | AC-11 | Quyền | Kính ở bước `build` tại ô 01 | Kính gửi xây ở ô 14 cũng của mình; ở ô của Mực; ở bến xe 05 | `reason` = `not-standing` cho cả ba | YC-69 | Chờ (Unit) | |
 | AC-12 | Trạng thái | Kính ở bước `buy` | Kính gửi `build` | `reason` = `must-decide` | YC-69 | Chờ (Unit) | |
-| AC-13 | Trạng thái | Bước `roll`, `end`, `takeover` hoặc `festival` | Kính xây | `reason` = `no-build`; muốn xây phải dừng đúng ô của mình | YC-69 | Không (Demo) | |
+| AC-13 | Trạng thái | Bước `roll` hoặc `end` | Kính xây | `reason` = `no-build` (bước `takeover`: `must-decide`, `festival`: `must-pick-festival`); muốn xây phải dừng đúng ô của mình | YC-69 | Không (Demo) | |
 | AC-14 | Ngoại lệ | Kính ở bước `build` | Gửi hai lần cùng `commandId` cho `build` | Lần hai nhận kết quả cũ kèm `duplicate: true`; chỉ trừ phí một lần | BR-02 | Không (Demo) | |
 | AC-15 | Trạng thái | Mực đủ Xóm Cuối Tháng, ô 01 cấp 1 | Kính đứng ô 01 | Thuê 20 CR (theo bảng nhà, không gấp đôi) | YC-09, BR-CN04-02 | Chờ (Unit) | |
 | AC-16 | Trạng thái | Kính có nhà ở ô 01 | Kính tải lại trang (nối lại) | Thấy đúng cấp của mọi ô; đang ở bước `build` thì vẫn ở bước đó | BR-06 | Không (Demo) | |
@@ -176,3 +176,4 @@ Phạm vi ảnh hưởng
 - 23-12-2026 · DY-06: sửa AC-07 và BR-CN05-01 (phí xây Thượng Tầng 150 → 120).
 - 23-12-2026: Kiểm nốt case còn trống. AC-05, AC-06, AC-07, AC-08, AC-11, AC-12, AC-15 bằng Unit (`apps/server/src/GameRoom.test.ts`). AC-16 trên trang thật với máy chủ thật.
 - 24-12-2026 · DY-17, DY-19: thêm AC-19, AC-20, AC-21; sửa AC-01, AC-02, AC-03, AC-04, AC-07, AC-09, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-18; bỏ AC-05, AC-06, AC-08. Thêm mục 4.1.
+- 24-12-2026 · sửa AC-13: bước `takeover`, `festival` trả lý do của bước đó, cho khớp CN-27/AC-08.

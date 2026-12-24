@@ -2,11 +2,14 @@ import { DISTRICTS, type DistrictId } from '@benden/rules'
 import { STYLES, type SimResult, type Style } from './game'
 
 const DISTRICT_NAMES: Record<DistrictId, string> = {
-  'cho-tin-hieu': 'Chợ Tín Hiệu',
-  'pho-bi-danh': 'Phố Bí Danh',
-  'ben-cap': 'Bến Cáp',
-  'khu-chuyen-tiep': 'Khu Chuyển Tiếp',
-  'thuong-tang': 'Thượng Tầng',
+  'xom-cuoi-thang': 'Xóm Cuối Tháng',
+  'pho-an-vat': 'Phố Ăn Vặt',
+  'khu-cong-so': 'Khu Công Sở',
+  'khu-song-ao': 'Khu Sống Ảo',
+  'mien-tinh-truong': 'Miền Tình Trường',
+  'lang-thi-phi': 'Làng Thị Phi',
+  'khu-dai-gia': 'Khu Đại Gia',
+  'dinh-xa-hoi': 'Đỉnh Xã Hội',
 }
 const STYLE_NAMES: Record<Style, string> = { 'can-than': 'cẩn thận', 'vua-phai': 'vừa phải', lieu: 'liều' }
 
@@ -45,6 +48,7 @@ export function report(results: readonly SimResult[]): string {
         ['Chưa kết thúc sau số vòng tối đa', rate(n - done.length, n)],
         ['Ván có người đủ khu; vòng giữa của lần đầu', `${rate(districtRounds.length, n)}; vòng ${num(at(districtRounds, 0.5))}`],
         ['Giao dịch mỗi ván', num(mean(results.map((r) => r.trades)), 1)],
+        ['Mua lại đất, chọn hội chợ mỗi ván', `${num(mean(results.map((r) => r.takeOvers)), 1)}; ${num(mean(results.map((r) => r.festivals)), 1)}`],
         ['Số vòng giữa hai lần đổi chủ: giữa / 90%', `${num(at(gaps, 0.5))} / ${num(at(gaps, 0.9))}`],
         ['Phần ván người bị loại đầu tiên phải ngồi chờ', waits.length ? `${num(at(waits, 0.5))}% (giữa), ${num(at(waits, 0.9))}% (90%)` : '–'],
         ...[1, 10, 20, 40, 80].map((r) => [`CR lưu hành ở vòng ${r}`, moneyAt(r)]),

@@ -26,7 +26,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-01 | Chính | Ô 09 Quán Bún Quát vô chủ, mình có 1.500 CR, rồi 100 CR | `tileInfo` ô 09 | Giá 120, thuê 8, sau nâng cấp 40; mua thì còn 1.380. Có 100 CR: mua thì còn −20 (thiếu 20) | YC-30 | Chờ (Unit) | |
 | AC-02 | Chính | Mình đủ Phố Ăn Vặt (06, 08, 09), ô 09 chưa có nhà | `tileInfo` ô 09; rồi ô 09 có 5 cấp | Thuê hiện tại 16 (gấp đôi), thêm một cấp thì 40, phí xây 50. Khách sạn: thuê 600, không còn nâng cấp | YC-30 | Chờ (Unit) | |
 | AC-03 | Chính | Ô 14 của Muc có 2 nhà; bến xe 05 của Muc, Muc có một bến | `tileInfo` của Kinh có 300 CR | Ô 14: thuê 180, thêm một cấp thì 500, trả thuê thì còn 120. Ô 05: thuê 25, có 2 bến thì 50 | YC-30, YC-71 | Chờ (Unit) | |
-| AC-04 | Chính | Nhật ký có 100 dòng, dòng cuối số 100 | Thêm một dòng rồi lưu, dựng lại ván | Còn 100 dòng, dòng cuối số 101, dòng cũ nhất số 2; dựng lại giống hệt. Bản lưu 4 (chưa có nhật ký) vẫn khôi phục được với nhật ký rỗng | YC-31, BR-08 | Unit | Pass (22-12-2026) |
+| AC-04 | Chính | Nhật ký có 100 dòng, dòng cuối số 100 | Thêm một dòng rồi lưu, dựng lại ván | Còn 100 dòng, dòng cuối số 101, dòng cũ nhất số 2; dựng lại giống hệt | YC-31, BR-08 | Unit | Pass (22-12-2026) |
 | AC-05 | Chính | Hai người chơi trên PC | Bấm vào ô 09 trên bàn | Thông tin ô có "Quán Bún Quát", "Chưa ai mua", "120 CR", câu "Ngon, nhưng đừng hỏi thêm rau" | YC-30, YC-67 | Chờ (E2E) | |
 | AC-06 | Chính | Một người vừa mua lô | Nhìn nhật ký ở cả hai trang | Cùng một dòng "<tên> mua <lô>" với "−<giá> CR" | YC-31, BR-08 | E2E | Pass (22-12-2026) |
 | AC-07 | Chính | Màn hình 390 × 844, đang chơi | Mở trang, không cuộn | Nút tung nằm trọn trong 1/4 dưới màn hình; bàn thấy đủ, không có thanh cuộn ngang; bấm "Nhật ký" thì thấy nhật ký, nút tung vẫn còn đó | YC-31 | E2E | Pass (22-12-2026) |
@@ -130,3 +130,4 @@ Phạm vi ảnh hưởng
 - 22-12-2026: Tạo spec.
 - 22-12-2026: Làm xong. AC-09 bỏ "hay thẻ" vì bộ thẻ không có lá đổi vị trí. Nhãn ô chuyển từ `Html` của drei sang lớp HTML riêng (mục 7.1, 7.8). Trên điện thoại, thẻ Nhật ký ẩn bảng thông tin ô; mắc nợ thì tự mở thẻ Tài sản.
 - 24-12-2026 · DY-17, DY-19: sửa AC-01, AC-02, AC-03, AC-05, AC-08, AC-09, AC-10, AC-16. Thêm mục 4.1.
+- 24-12-2026 · sửa AC-04: bỏ ý bản lưu 4, vì bản lưu của bàn 24 ô không dựng lại được nữa (CN-26/AC-24, DY-18).

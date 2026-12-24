@@ -7,7 +7,7 @@ describe('CN-20 dựng lại phòng chờ', () => {
     const state = newGameState()
     const kinh = newPlayer({ name: 'Kinh', character: 'lua', connected: true })
     Object.assign(kinh, { ready: true, position: 8, credits: 3120, orderRoll: 9 })
-    kinh.cards.push('pass-1')
+    kinh.cards.push('hen-xui-6')
     const muc = newPlayer({ name: 'Muc', character: 'kinh', connected: false })
     Object.assign(muc, { ready: true, position: 11, credits: 0, orderRoll: 5, bankrupt: true })
     state.players.set('s2', kinh)
@@ -21,10 +21,7 @@ describe('CN-20 dựng lại phòng chờ', () => {
     state.lastRoll.push(3, 5)
     state.owners.set('8', 's2')
     state.levels.set('8', 2)
-    state.mortgaged.set('11', true)
-    state.bank.houses = 30
-    state.lastAuction.tile = 8
-    state.lastAuction.bids.set('s2', 40)
+    state.festival = 8
     state.lastRent.tile = 8
     state.lastBankrupt.player = 's1'
     state.pause.reason = 'saved'
@@ -37,10 +34,10 @@ describe('CN-20 dựng lại phòng chờ', () => {
     const { players, stateVersion, ...rest } = state.toJSON()
     const { players: _p, stateVersion: _v, ...fresh } = newGameState().toJSON()
     expect(rest).toEqual(fresh)
-    expect(rest).toMatchObject({ phase: 'lobby', winner: '', bank: { houses: 32, hotels: 12 }, owners: {}, levels: {}, mortgaged: {} })
+    expect(rest).toMatchObject({ phase: 'lobby', winner: '', festival: -1, owners: {}, levels: {} })
     expect(stateVersion).toBe(91)
 
-    const start = { ready: false, position: 0, credits: 1500, orderRoll: 0, cards: [], bankrupt: false }
+    const start = { ready: false, position: 0, credits: 2000, orderRoll: 0, cards: [], bankrupt: false }
     expect([...state.players.keys()]).toEqual(['s2', 's1'])
     expect(players).toMatchObject({
       s2: { name: 'Kinh', character: 'lua', connected: true, ...start },

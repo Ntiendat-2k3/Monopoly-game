@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { CommandResult } from '@benden/protocol'
 import { GameRoom } from './GameRoom'
 import { createVerifier } from './auth'
+import type { Deck } from '@benden/rules'
 import type { SaveData } from './save'
 import { newPlayer } from './lobby'
 import type { AfterDebt, GameState } from './state'
@@ -14,7 +15,7 @@ import { MemoryStore } from './store'
 type Inner = {
   state: GameState
   queue: Promise<void>
-  deck: { pile: string[]; used: string[] }
+  decks: { henXui: Deck; troiOi: Deck }
   afterDebt: AfterDebt | null
   accounts: Map<string, string>
   messages: Record<string, (client: unknown, payload: unknown) => void>
@@ -24,7 +25,6 @@ type Setup = {
   /** Mã ô → chủ. */
   owners?: Record<number, 'K' | 'M'>
   levels?: Record<number, number>
-  mortgaged?: number[]
   K?: Partial<{ credits: number; position: number; doubles: number; signalLost: boolean; signalTries: number; cards: string[]; bankrupt: boolean }>
   M?: Setup['K']
   turn?: 'K' | 'M'
@@ -53,7 +53,7 @@ function open(phase = 'playing') {
   const { state } = room
   for (const [id, name] of [['K', 'Kinh'], ['M', 'Muc']] as const) {
     state.players.set(id, newPlayer({ name, character: '', connected: true }))
-    state.players.get(id)!.credits = 1500
+    state.players.get(id)!.credits = 2000
     room.accounts.set(id, `dev:${name}`)
   }
   state.order.push('K', 'M')
@@ -73,7 +73,6 @@ function table(s: Setup = {}) {
   }
   for (const [t, o] of Object.entries(s.owners ?? {})) state.owners.set(t, o)
   for (const [t, l] of Object.entries(s.levels ?? {})) state.levels.set(t, l)
-  for (const t of s.mortgaged ?? []) state.mortgaged.set(String(t), true)
   state.turn = s.turn ?? 'K'
   state.turnStep = s.step ?? 'roll'
   return { game, room, state, send: sender(room), K: state.players.get('K')!, M: state.players.get('M')! }
@@ -98,14 +97,14 @@ function dice(a: number, b: number) {
 const refused = (reason: string) => expect.objectContaining({ ok: false, reason })
 const ok = expect.objectContaining({ ok: true })
 const side = (tiles: number[] = [], credits = 0, cards: string[] = []) => ({ tiles, credits, cards })
-const market = { 1: 'K', 2: 'K', 4: 'K' } as const
-const upper = { 19: 'K', 21: 'K', 23: 'K' } as const
-const upperM = { 19: 'M', 21: 'M', 23: 'M' } as const
+const sale = (tile: number, levels: number, land = false) => ({ tile, levels, land })
+/** Mực đủ Đỉnh Xã Hội, đất trống: đứng ô 39 trả 100. */
+const topM = { 37: 'M', 39: 'M' } as const
 
 // ---------- CN-02 lượt ----------
 
 it('CN-02/AC-14: người tới lượt mất kết nối thì người khác vẫn không tung thay, bước giữ nguyên', async () => {
-  const t = table({ turn: 'M', step: 'buy', M: { position: 23 } })
+  const t = table({ turn: 'M', step: 'buy', M: { position: 39 } })
   t.M.connected = false
   expect(await t.send('K', 'roll')).toEqual(refused('not-your-turn'))
   expect([t.state.turn, t.state.turnStep]).toEqual(['M', 'buy'])
@@ -114,8 +113,8 @@ it('CN-02/AC-14: người tới lượt mất kết nối thì người khác v�
 // ---------- CN-03 mua lô ----------
 
 it('CN-03/AC-02: không đủ CR thì mua bị từ chối, vẫn ở bước buy', async () => {
-  const t = table({ K: { credits: 50, position: 23 }, step: 'buy' })
-  expect(await t.send('K', 'buy')).toEqual(refused('not-enough-credits'))
+  const t = table({ K: { credits: 50, position: 39 }, step: 'buy' })
+  expect(await t.send('K', 'buy', { build: 0 })).toEqual(refused('not-enough-credits'))
   expect(t.state.turnStep).toBe('buy')
   expect(t.K.credits).toBe(50)
 })
@@ -123,65 +122,115 @@ it('CN-03/AC-02: không đủ CR thì mua bị từ chối, vẫn ở bước bu
 // ---------- CN-05 xây ----------
 
 it.each([
-  ['CN-05/AC-05: xây không đều', { owners: market, levels: { 1: 1 } }, 1, 'uneven'],
-  ['CN-05/AC-06: thiếu lô trong khu', { owners: { 1: 'K', 2: 'K' } }, 1, 'need-district'],
-  ['CN-05/AC-07: không đủ CR xây Thượng Tầng', { owners: upper, K: { credits: 100 } }, 19, 'not-enough-credits'],
-  ['CN-05/AC-11: lô của người khác', { owners: { 1: 'M', 2: 'M', 4: 'M' } }, 1, 'not-owner'],
-  ['CN-05/AC-11: lô vô chủ', {}, 1, 'not-owner'],
-  ['CN-05/AC-11: ô phà', { owners: { 6: 'K' } }, 6, 'not-a-lot'],
-  ['CN-05/AC-12: đang chờ mua', { owners: market, step: 'buy' }, 1, 'must-decide'],
-  ['CN-05/AC-12: đang đấu giá', { owners: market, step: 'auction' }, 1, 'auction-running'],
-  ['CN-08/AC-15: khu có lô thế chấp', { owners: { 5: 'K', 7: 'K', 8: 'K' }, mortgaged: [8] }, 5, 'mortgaged'],
+  ['CN-05/AC-07: 80 CR không đủ xây 2 cấp', { owners: { 1: 'K' }, levels: { 1: 1 }, K: { credits: 80, position: 1 }, step: 'build' }, 1, 'not-enough-credits'],
+  ['CN-05/AC-11: ô khác của mình', { owners: { 1: 'K', 14: 'K' }, K: { position: 1 }, step: 'build' }, 14, 'not-standing'],
+  ['CN-05/AC-11: ô của Mực', { owners: { 1: 'K', 14: 'M' }, K: { position: 1 }, step: 'build' }, 14, 'not-standing'],
+  ['CN-05/AC-11: bến xe', { owners: { 1: 'K', 5: 'K' }, K: { position: 1 }, step: 'build' }, 5, 'not-standing'],
+  ['CN-05/AC-12: đang chờ mua', { K: { position: 1 }, step: 'buy' }, 1, 'must-decide'],
 ] as [string, Setup, number, string][])('%s thì build trả %4$s', async (_name, setup, tile, reason) => {
   const t = table(setup)
   const before = t.K.credits
-  expect(await t.send('K', 'build', { tile })).toEqual(refused(reason))
+  expect(await t.send('K', 'build', { tile, levels: 2 })).toEqual(refused(reason))
   expect(t.K.credits).toBe(before)
 })
 
-it('CN-05/AC-08: kho hết nhà, hết khách sạn', async () => {
-  const t = table({ owners: market })
-  t.state.bank.houses = 0
-  expect(await t.send('K', 'build', { tile: 1 })).toEqual(refused('no-houses'))
-  for (const tile of ['1', '2', '4']) t.state.levels.set(tile, 4)
-  t.state.bank.hotels = 0
-  expect(await t.send('K', 'build', { tile: 1 })).toEqual(refused('no-hotels'))
+it('CN-05/AC-07: 150 CR xây 2 cấp ở ô 01 cấp 1 thì trả 100, cấp 3', async () => {
+  const t = table({ owners: { 1: 'K' }, levels: { 1: 1 }, K: { credits: 150, position: 1 }, step: 'build' })
+  expect(await t.send('K', 'build', { tile: 1, levels: 2 })).toEqual(ok)
+  expect([t.K.credits, t.state.levels.get('1')]).toEqual([50, 3])
 })
 
-it('CN-05/AC-15: lô có nhà thu theo bảng nhà, không gấp đôi', async () => {
-  const t = table({ owners: { 1: 'M', 2: 'M', 4: 'M' }, levels: { 1: 1 }, K: { position: 20 } })
+it('CN-05/AC-01: dừng lại ở ô của mình thì mở bước build; vừa ra đôi thì xây xong được tung tiếp', async () => {
+  const t = table({ owners: { 1: 'K' }, K: { position: 37 } })
+  dice(2, 2)
+  await t.send('K', 'roll')
+  expect([t.K.position, t.state.turnStep]).toEqual([1, 'build'])
+  expect(await t.send('K', 'build', { tile: 1, levels: 1 })).toEqual(ok)
+  // Qua ô 00 nhận 200, xây trả 50.
+  expect([t.K.credits, t.state.levels.get('1'), t.state.turnStep]).toEqual([2150, 1, 'roll'])
+})
+
+it('CN-05/AC-15: ô có nhà thu theo bảng nhà, không gấp đôi', async () => {
+  const t = table({ owners: { 1: 'M', 3: 'M' }, levels: { 1: 1 }, K: { position: 36 } })
   dice(2, 3)
   await t.send('K', 'roll')
   expect(t.K.position).toBe(1)
-  expect(t.M.credits).toBe(1510)
-  expect(t.state.lastRent).toMatchObject({ rent: 10, paid: 10, doubled: false, level: 1 })
+  expect(t.M.credits).toBe(2020)
+  expect(t.state.lastRent).toMatchObject({ rent: 20, paid: 20, doubled: false, level: 1 })
+})
+
+// ---------- CN-26 hội chợ ----------
+
+it('CN-26/AC-05: đứng ô 20 thì chọn chỗ mở hội chợ, rồi sang bước end, hoặc roll nếu vừa ra đôi', async () => {
+  for (const [a, b, next] of [[1, 2, 'end'], [2, 2, 'roll']] as const) {
+    const t = table({ owners: { 1: 'K', 39: 'K' }, K: { position: 20 - a - b } })
+    dice(a, b)
+    await t.send('K', 'roll')
+    expect([t.K.position, t.state.turnStep, t.state.festival]).toEqual([20, 'festival', -1])
+    expect(await t.send('K', 'pickFestival', { tile: 39 })).toEqual(ok)
+    expect([t.state.festival, t.state.turnStep]).toEqual([39, next])
+  }
+})
+
+// ---------- CN-27 mua lại ----------
+
+it('CN-27/AC-01: trả thuê 330 rồi mua lại 1.120; đang nợ thuê thì trả xong mới được hỏi', async () => {
+  const t = table({ owners: { 27: 'M' }, levels: { 27: 2 }, K: { credits: 1870, position: 24 } })
+  dice(1, 2)
+  await t.send('K', 'roll')
+  expect([t.K.credits, t.state.turnStep]).toEqual([1540, 'takeover'])
+  expect(await t.send('K', 'takeOver')).toEqual(ok)
+  expect([t.K.credits, t.M.credits]).toEqual([420, 3450])
+  expect([t.state.owners.get('27'), t.state.levels.get('27'), t.state.turnStep]).toEqual(['K', 2, 'end'])
+  expect([...t.state.log].map((l) => [l.reason, l.amount])).toEqual([['rent', 330], ['takeover', 1120]])
+
+  // Nợ thuê 6 với 5 CR: bán xong còn 199 thì không đủ mua lại ô 06 (200), còn 229 thì được hỏi.
+  const d = table({ owners: { 6: 'M', 39: 'K' }, K: { credits: 5, position: 3 } })
+  dice(1, 2)
+  await d.send('K', 'roll')
+  expect(d.state.turnStep).toBe('debt')
+  await d.send('K', 'payDebt', { sales: [sale(39, 0, true)] })
+  expect([d.K.credits, d.state.turnStep]).toEqual([199, 'end'])
+  const e = table({ owners: { 6: 'M', 39: 'K', 1: 'K' }, K: { credits: 5, position: 3 } })
+  dice(1, 2)
+  await e.send('K', 'roll')
+  await e.send('K', 'payDebt', { sales: [sale(39, 0, true), sale(1, 0, true)] })
+  expect([e.K.credits, e.state.turnStep]).toEqual([229, 'takeover'])
+})
+
+it('CN-27/AC-02: bấm Thôi thì ô vẫn của Mực; vừa ra đôi thì được tung tiếp', async () => {
+  const t = table({ owners: { 27: 'M' }, levels: { 27: 2 }, K: { credits: 1870, position: 23 } })
+  dice(2, 2)
+  await t.send('K', 'roll')
+  expect(await t.send('K', 'declineTakeOver')).toEqual(ok)
+  expect([t.K.credits, t.state.owners.get('27'), t.state.turnStep]).toEqual([1540, 'M', 'roll'])
 })
 
 // ---------- CN-06 Mất tín hiệu ----------
 
-it('CN-06/AC-07: đi ngang ô 09 bằng số đôi thì không Mất tín hiệu, được tung tiếp', async () => {
-  const t = table({ K: { position: 3 } })
+it('CN-06/AC-07: đi tới ô 10 bằng số đôi thì không Mất tín hiệu, được tung tiếp', async () => {
+  const t = table({ K: { position: 4 } })
   dice(3, 3)
   await t.send('K', 'roll')
-  expect(t.K).toMatchObject({ position: 9, signalLost: false })
+  expect(t.K).toMatchObject({ position: 10, signalLost: false })
   expect(t.state.turnStep).toBe('roll')
 })
 
-it('CN-06/AC-09: vào ô 09 bằng đôi lần thứ ba, lượt sau tung là lần thử 1/3', async () => {
-  const t = table({ K: { position: 10, doubles: 2 } })
+it('CN-06/AC-09: ra ô 10 bằng đôi lần thứ ba, lượt sau tung là lần thử 1/3', async () => {
+  const t = table({ K: { position: 12, doubles: 2 } })
   dice(2, 2)
   await t.send('K', 'roll')
-  expect(t.K).toMatchObject({ position: 9, signalLost: true, signalTries: 0 })
+  expect(t.K).toMatchObject({ position: 10, signalLost: true, signalTries: 0 })
   expect(await t.send('K', 'endTurn')).toEqual(ok)
   t.state.turn = 'K'
   dice(1, 2)
   await t.send('K', 'roll')
-  expect(t.K).toMatchObject({ position: 9, signalLost: true, signalTries: 1 })
+  expect(t.K).toMatchObject({ position: 10, signalLost: true, signalTries: 1 })
   expect(t.state.turnStep).toBe('end')
 })
 
 it('CN-06/AC-10, CN-06/AC-11: trả phí ra khi thiếu CR, khi không Mất tín hiệu', async () => {
-  const t = table({ K: { credits: 40, position: 9, signalLost: true } })
+  const t = table({ K: { credits: 40, position: 10, signalLost: true } })
   expect(await t.send('K', 'payJail')).toEqual(refused('not-enough-credits'))
   expect(t.K).toMatchObject({ credits: 40, signalLost: true })
   t.K.signalLost = false
@@ -189,159 +238,165 @@ it('CN-06/AC-10, CN-06/AC-11: trả phí ra khi thiếu CR, khi không Mất tí
 })
 
 it('CN-06/AC-16: chủ đang Mất tín hiệu vẫn thu thuê', async () => {
-  const t = table({ owners: { 2: 'K' }, K: { signalLost: true, position: 9 }, M: { position: 23 }, turn: 'M' })
+  const t = table({ owners: { 3: 'K' }, K: { signalLost: true, position: 10 }, M: { position: 0 }, turn: 'M' })
   dice(1, 2)
   await t.send('M', 'roll')
-  expect(t.M.position).toBe(2)
-  expect(t.K.credits).toBe(1504)
-})
-
-it('CN-06/AC-17: đang Mất tín hiệu vẫn xây được', async () => {
-  const t = table({ owners: market, K: { signalLost: true, position: 9 } })
-  expect(await t.send('K', 'build', { tile: 1 })).toEqual(ok)
-  expect(t.state.levels.get('1')).toBe(1)
-  expect(t.K.signalLost).toBe(true)
+  expect(t.M.position).toBe(3)
+  expect(t.K.credits).toBe(2004)
 })
 
 // ---------- CN-07 thẻ ----------
 
 it('CN-07/AC-13: dùng Thẻ thông hành sau khi tung trượt, hay khi đang chờ mua', async () => {
-  const t = table({ K: { signalLost: true, signalTries: 1, position: 9, cards: ['pass-1'] }, step: 'end' })
-  expect(await t.send('K', 'useCard', { cardId: 'pass-1' })).toEqual(refused('must-end-turn'))
+  const t = table({ K: { signalLost: true, signalTries: 1, position: 10, cards: ['hen-xui-6'] }, step: 'end' })
+  expect(await t.send('K', 'useCard', { cardId: 'hen-xui-6' })).toEqual(refused('must-end-turn'))
   t.state.turnStep = 'buy'
-  expect(await t.send('K', 'useCard', { cardId: 'pass-1' })).toEqual(refused('must-decide'))
-  expect([...t.K.cards]).toEqual(['pass-1'])
+  expect(await t.send('K', 'useCard', { cardId: 'hen-xui-6' })).toEqual(refused('must-decide'))
+  expect([...t.K.cards]).toEqual(['hen-xui-6'])
 })
 
-it('CN-07/AC-17: xáo lại chỉ gồm 4 lá đã dùng, không có thẻ đang giữ', async () => {
-  const four = ['courier-1', 'courier-2', 'maintenance-1', 'maintenance-2']
-  const t = table({ K: { position: 9, cards: ['pass-1'] }, M: { cards: ['pass-2'] } })
-  t.room.deck = { pile: [], used: [...four] }
+it('CN-07/AC-17: xáo lại chỉ gồm 5 lá đã dùng, không có thẻ đang giữ', async () => {
+  const five = ['hen-xui-1', 'hen-xui-2', 'hen-xui-3', 'hen-xui-4', 'hen-xui-5']
+  const t = table({ K: { position: 14, cards: ['hen-xui-6'] }, M: { cards: ['troi-oi-6'] } })
+  t.room.decks.henXui = { pile: [], used: [...five] }
   dice(1, 2)
   await t.send('K', 'roll')
-  expect(t.K.position).toBe(12)
-  expect(four).toContain(t.state.lastCard.card)
-  expect([...t.room.deck.pile, ...t.room.deck.used].sort()).toEqual(four)
-  expect(t.room.deck.used).toEqual([t.state.lastCard.card])
+  const { pile, used } = t.room.decks.henXui
+  expect([...pile, ...used].sort()).toEqual(five)
+  expect(used).toEqual([t.state.lastCard.card])
 })
 
-// ---------- CN-08 trả nợ, thế chấp, phá sản ----------
+it('CN-07/AC-20: Xe ôm quen đường đưa tới ô 00, nhận lương đúng một lần', async () => {
+  const t = table({ K: { position: 30 } })
+  t.room.decks.henXui.pile = ['hen-xui-5']
+  dice(1, 2)
+  await t.send('K', 'roll')
+  expect(t.K).toMatchObject({ position: 0, credits: 2200 })
+  expect(t.state.turnStep).toBe('end')
+})
 
-const middle = { 5: 'K', 7: 'K', 8: 'K' } as const
+it('CN-07/AC-21: Quên đóng cước đưa ra ô 10, không lương, vừa ra đôi cũng hết lượt', async () => {
+  const t = table({ K: { position: 32 } })
+  t.room.decks.troiOi.pile = ['troi-oi-5']
+  dice(2, 2)
+  await t.send('K', 'roll')
+  expect(t.K).toMatchObject({ position: 10, signalLost: true, credits: 2000 })
+  expect(t.state.turnStep).toBe('end')
+})
+
+// ---------- CN-08 trả nợ, phá sản ----------
+
+/** Kính đang nợ ngân hàng 100. */
+const indebted = (setup: Setup) => {
+  const t = table({ step: 'debt', ...setup })
+  Object.assign(t.state.debt, { debtor: 'K', creditor: '', amount: 100, reason: 'fee' })
+  return t
+}
 
 it.each([
-  ['CN-08/AC-11: thế chấp khi khu còn nhà', { owners: middle, levels: { 5: 1 } }, 'mortgage', 7, 'has-buildings'],
-  ['CN-08/AC-12: bán không đều', { owners: middle, levels: { 5: 2, 7: 2, 8: 1 } }, 'sellBuilding', 8, 'uneven'],
-  ['CN-08/AC-13: bán ở lô không có nhà', { owners: market }, 'sellBuilding', 1, 'no-building'],
-  ['CN-08/AC-14: thế chấp hai lần', { owners: { 8: 'K' }, mortgaged: [8] }, 'mortgage', 8, 'already-mortgaged'],
-  ['CN-08/AC-14: chuộc lô chưa thế chấp', { owners: { 8: 'K' } }, 'unmortgage', 8, 'not-mortgaged'],
-  ['CN-08/AC-14: chuộc thiếu CR', { owners: { 8: 'K' }, mortgaged: [8], K: { credits: 50 } }, 'unmortgage', 8, 'not-enough-credits'],
-  ['CN-08/AC-19: thế chấp ô của người khác', { owners: { 8: 'M' } }, 'mortgage', 8, 'not-owner'],
-  ['CN-08/AC-20: thế chấp khi đang chờ mua', { owners: { 8: 'K' }, step: 'buy' }, 'mortgage', 8, 'must-decide'],
-  ['CN-08/AC-20: thế chấp khi đang đấu giá', { owners: { 8: 'K' }, step: 'auction' }, 'mortgage', 8, 'auction-running'],
-] as [string, Setup, string, number, string][])('%s', async (_name, setup, type, tile, reason) => {
-  const t = table(setup)
+  ['CN-08/AC-13: bán nhà ở ô không có nhà', { owners: { 1: 'K' }, K: { credits: 30 } }, [sale(1, 1)], 'no-building'],
+  ['CN-08/AC-13: bán quá số cấp đang có', { owners: { 1: 'K' }, levels: { 1: 1 }, K: { credits: 90 } }, [sale(1, 2)], 'no-building'],
+  ['CN-08/AC-19: bán ô của Mực', { owners: { 39: 'M' }, K: { credits: 30 } }, [sale(39, 0, true)], 'not-owner'],
+] as [string, Setup, object[], string][])('%s', async (_name, setup, sales, reason) => {
+  const t = indebted(setup)
   const before = t.K.credits
-  expect(await t.send('K', type, { tile })).toEqual(refused(reason))
-  expect(t.K.credits).toBe(before)
+  expect(await t.send('K', 'payDebt', { sales })).toEqual(refused(reason))
+  expect([t.K.credits, t.state.turnStep]).toEqual([before, 'debt'])
 })
 
-it.each(['mortgage', 'sellBuilding', 'unmortgage'])('CN-08/AC-18: ngoài lượt gửi %s bị từ chối', async (type) => {
-  const t = table({ owners: { 8: 'M' } })
-  expect(await t.send('M', type, { tile: 8 })).toEqual(refused('not-your-turn'))
+it('CN-08/AC-18, CN-08/AC-20: ngoài lượt, hay không nợ, thì không bán được', async () => {
+  const t = indebted({ owners: { 9: 'M' } })
+  expect(await t.send('M', 'payDebt', { sales: [sale(9, 0, true)] })).toEqual(refused('not-your-turn'))
+  const free = table({ owners: { 9: 'K' } })
+  expect(await free.send('K', 'payDebt', { sales: [sale(9, 0, true)] })).toEqual(refused('no-debt'))
+  expect(free.state.owners.get('9')).toBe('K')
 })
 
-it('CN-08/AC-21: thiếu Phí hạ tầng thì nợ ngân hàng, thế chấp đủ thì tự trả', async () => {
-  const t = table({ owners: { 8: 'K' }, K: { credits: 40, position: 12 } })
+it('CN-08/AC-21: thiếu tiền Mùa Cưới thì nợ ngân hàng, bán đủ thì trả', async () => {
+  const t = table({ owners: { 9: 'K' }, K: { credits: 40, position: 35 } })
   dice(1, 2)
   await t.send('K', 'roll')
   expect(t.state.turnStep).toBe('debt')
   expect(t.state.debt).toMatchObject({ debtor: 'K', creditor: '', amount: 100, reason: 'fee' })
-  await t.send('K', 'mortgage', { tile: 8 })
+  await t.send('K', 'payDebt', { sales: [sale(9, 0, true)] })
   expect(t.K.credits).toBe(0)
-  expect(t.state.debt.debtor).toBe('')
-  expect(t.state.turnStep).toBe('end')
+  expect(t.state.owners.has('9')).toBe(false)
+  expect([t.state.debt.debtor, t.state.turnStep]).toEqual(['', 'end'])
 })
 
 it('CN-08/AC-23: trượt lần ba mà thiếu 50 CR thì nợ, quân đã đi, trả xong mới xử lý ô', async () => {
-  const t = table({ owners: { 8: 'K' }, K: { credits: 30, position: 9, signalLost: true, signalTries: 2 } })
-  dice(2, 5)
+  const t = table({ owners: { 9: 'K' }, K: { credits: 30, position: 10, signalLost: true, signalTries: 2 } })
+  dice(2, 4)
   await t.send('K', 'roll')
   expect(t.K).toMatchObject({ position: 16, credits: 30, signalLost: false })
   expect(t.state.debt).toMatchObject({ debtor: 'K', creditor: '', amount: 50, reason: 'signal' })
-  await t.send('K', 'mortgage', { tile: 8 })
+  await t.send('K', 'payDebt', { sales: [sale(9, 0, true)] })
   expect(t.K.credits).toBe(40)
   expect(t.state.turnStep).toBe('buy')
 })
 
 it('CN-08/AC-24: ra đôi rồi mắc nợ thuê, trả xong vẫn được tung tiếp', async () => {
-  const t = table({ owners: { ...upperM, 8: 'K' }, K: { credits: 10, position: 19 } })
+  const t = table({ owners: { ...topM, 14: 'K' }, K: { credits: 30, position: 35 } })
   dice(2, 2)
   await t.send('K', 'roll')
-  expect(t.state.debt).toMatchObject({ debtor: 'K', creditor: 'M', amount: 44, reason: 'rent' })
-  await t.send('K', 'mortgage', { tile: 8 })
-  expect([t.K.credits, t.M.credits]).toEqual([26, 1544])
+  expect(t.state.debt).toMatchObject({ debtor: 'K', creditor: 'M', amount: 100, reason: 'rent' })
+  await t.send('K', 'payDebt', { sales: [sale(14, 0, true)] })
+  expect([t.K.credits, t.M.credits]).toEqual([10, 2100])
   expect(t.state.turnStep).toBe('roll')
 })
 
-it('CN-08/AC-26: phá sản vì nợ người chơi thì ô vẫn thế chấp sang chủ nợ, thẻ về cuối bộ', async () => {
-  const t = table({ owners: { ...upperM, 8: 'K' }, mortgaged: [8], K: { credits: 10, position: 20, cards: ['pass-1'] } })
-  t.room.deck = { pile: ['courier-1'], used: ['courier-2'] }
+it('CN-08/AC-26: phá sản vì nợ người chơi thì chủ nợ nhận đất trống và tiền bán nhà, thẻ về cuối bộ của nó', async () => {
+  const t = table({ owners: { ...topM, 14: 'K' }, levels: { 14: 1, 39: 1 }, K: { credits: 10, position: 36, cards: ['hen-xui-6'] } })
+  t.room.decks.henXui = { pile: ['hen-xui-1'], used: ['hen-xui-2'] }
   dice(1, 2)
   await t.send('K', 'roll')
   expect(t.K.bankrupt).toBe(true)
-  expect(t.state.owners.get('8')).toBe('M')
-  expect(t.state.mortgaged.get('8')).toBe(true)
-  expect(t.room.deck).toEqual({ pile: ['courier-1'], used: ['courier-2', 'pass-1'] })
+  expect([t.state.owners.get('14'), t.state.levels.get('14') ?? 0]).toEqual(['M', 0])
+  expect(t.M.credits).toBe(2060)
+  expect(t.room.decks.henXui).toEqual({ pile: ['hen-xui-1'], used: ['hen-xui-2', 'hen-xui-6'] })
 })
 
-it('CN-08/AC-28: gửi lại cùng mã lệnh thì nhận kết quả cũ, chỉ cộng một lần', async () => {
-  const t = table({ owners: { 8: 'K' } })
-  expect(await t.send('K', 'mortgage', { tile: 8, commandId: 'same' })).toEqual({ commandId: 'same', ok: true })
-  expect(await t.send('K', 'mortgage', { tile: 8, commandId: 'same' })).toEqual({ commandId: 'same', ok: true, duplicate: true })
-  expect(t.K.credits).toBe(1560)
-})
-
-it('CN-08/AC-29: bán khách sạn khi kho không đủ 4 nhà thì về cấp 0', async () => {
-  const t = table({ owners: upper, levels: { 19: 4, 21: 4, 23: 5 } })
-  t.state.bank.houses = 2
-  t.state.bank.hotels = 3
-  expect(await t.send('K', 'sellBuilding', { tile: 23 })).toEqual(ok)
-  expect(t.state.levels.get('23') ?? 0).toBe(0)
-  expect(t.K.credits).toBe(1800)
-  expect(t.state.bank).toMatchObject({ houses: 2, hotels: 4 })
+it('CN-08/AC-28: gửi lại cùng mã lệnh thì nhận kết quả cũ, chỉ bán và trả một lần', async () => {
+  const t = indebted({ owners: { 14: 'K' }, K: { credits: 30 } })
+  const cmd = { sales: [sale(14, 0, true)], commandId: 'same' }
+  expect(await t.send('K', 'payDebt', cmd)).toEqual({ commandId: 'same', ok: true })
+  expect(await t.send('K', 'payDebt', cmd)).toEqual({ commandId: 'same', ok: true, duplicate: true })
+  expect(t.K.credits).toBe(10)
 })
 
 // ---------- CN-09 giao dịch ----------
 
-it('CN-09/AC-09: gửi đề nghị khi đang chờ mua, đang đấu giá', async () => {
-  const t = table({ owners: { 6: 'K' }, step: 'buy' })
-  const offer = { to: 'M', give: side([6]), get: side([], 20) }
-  expect(await t.send('K', 'proposeTrade', offer)).toEqual(refused('must-decide'))
-  t.state.turnStep = 'auction'
-  expect(await t.send('K', 'proposeTrade', offer)).toEqual(refused('auction-running'))
+it('CN-09/AC-09: gửi đề nghị khi đang ở bước chờ quyết định', async () => {
+  const t = table({ owners: { 5: 'K' } })
+  const offer = { to: 'M', give: side([5]), get: side([], 20) }
+  for (const step of ['buy', 'build', 'takeover']) {
+    t.state.turnStep = step
+    expect(await t.send('K', 'proposeTrade', offer)).toEqual(refused('must-decide'))
+  }
+  t.state.turnStep = 'festival'
+  expect(await t.send('K', 'proposeTrade', offer)).toEqual(refused('must-pick-festival'))
 })
 
 it('CN-09/AC-15: giao dịch lúc đang nợ, đủ CR thì tự trả nợ', async () => {
-  const t = table({ owners: { ...upperM, 6: 'K' }, K: { credits: 30, position: 20 } })
+  const t = table({ owners: { ...topM, 5: 'K' }, K: { credits: 80, position: 36 } })
   dice(1, 2)
   await t.send('K', 'roll')
-  expect(t.state.debt).toMatchObject({ creditor: 'M', amount: 44 })
-  expect(await t.send('K', 'proposeTrade', { to: 'M', give: side([6]), get: side([], 20) })).toEqual(ok)
+  expect(t.state.debt).toMatchObject({ creditor: 'M', amount: 100 })
+  expect(await t.send('K', 'proposeTrade', { to: 'M', give: side([5]), get: side([], 30) })).toEqual(ok)
   expect(await t.send('M', 'acceptTrade', { tradeId: t.state.trade.id })).toEqual(ok)
-  expect([t.K.credits, t.M.credits]).toEqual([6, 1524])
-  expect(t.state.owners.get('6')).toBe('M')
+  expect([t.K.credits, t.M.credits]).toEqual([10, 2070])
+  expect(t.state.owners.get('5')).toBe('M')
   expect(t.state.debt.debtor).toBe('')
 })
 
 it('CN-09/AC-18: tài sản đổi trước lúc đồng ý thì đề nghị bị bỏ, không gì đổi', async () => {
-  const t = table({ owners: { 6: 'K' } })
-  await t.send('K', 'proposeTrade', { to: 'M', give: side([6]), get: side([], 20) })
+  const t = table({ owners: { 5: 'K' } })
+  await t.send('K', 'proposeTrade', { to: 'M', give: side([5]), get: side([], 20) })
   const { id } = t.state.trade
-  t.state.owners.delete('6')
+  t.state.owners.delete('5')
   expect(await t.send('M', 'acceptTrade', { tradeId: id })).toEqual(refused('trade-invalid'))
-  expect([t.K.credits, t.M.credits]).toEqual([1500, 1500])
-  expect(t.state.owners.has('6')).toBe(false)
+  expect([t.K.credits, t.M.credits]).toEqual([2000, 2000])
+  expect(t.state.owners.has('5')).toBe(false)
   expect(t.state.trade.id).toBe('')
   expect(t.state.lastTrade.result).toBe('invalid')
 })
@@ -349,8 +404,8 @@ it('CN-09/AC-18: tài sản đổi trước lúc đồng ý thì đề nghị b�
 // ---------- CN-10 lưu ván ----------
 
 it('CN-10/AC-09: khôi phục khi đề nghị đang chờ thì còn đủ 30 giây, vẫn đồng ý được', async () => {
-  const t = table({ owners: { 6: 'K' } })
-  await t.send('K', 'proposeTrade', { to: 'M', give: side([6]), get: side([], 20) })
+  const t = table({ owners: { 5: 'K' } })
+  await t.send('K', 'proposeTrade', { to: 'M', give: side([5]), get: side([], 20) })
   const { save } = saved.at(-1)!
   save.state.trade.deadline = Date.now() - 60_000
   const back = new GameRoom()
@@ -358,10 +413,10 @@ it('CN-10/AC-09: khôi phục khi đề nghị đang chờ thì còn đủ 30 gi
   await back.onCreate({ restore: save })
   expect(room.state.trade.deadline - Date.now()).toBeGreaterThan(29_000)
   expect(await sender(room)('M', 'acceptTrade', { tradeId: room.state.trade.id })).toEqual(ok)
-  expect(room.state.owners.get('6')).toBe('M')
+  expect(room.state.owners.get('5')).toBe('M')
 })
 
-it('CN-10/AC-10: đề nghị và đấu giá hết giờ cũng được lưu', async () => {
+it('CN-10/AC-10: đề nghị hết giờ cũng được lưu', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'performance'] })
   const later = async (room: Inner, ms: number) => {
     room.clock.tick()
@@ -369,18 +424,11 @@ it('CN-10/AC-10: đề nghị và đấu giá hết giờ cũng được lưu', 
     room.clock.tick()
     await room.queue
   }
-  const t = table({ owners: { 6: 'K' } })
-  await t.send('K', 'proposeTrade', { to: 'M', give: side([6]), get: side([], 20) })
+  const t = table({ owners: { 5: 'K' } })
+  await t.send('K', 'proposeTrade', { to: 'M', give: side([5]), get: side([], 20) })
   await later(t.room, 31_000)
   expect(saved.at(-1)!.commandId).toMatch(/^timer:trade:/)
   expect(saved.at(-1)!.save.state.lastTrade.result).toBe('expired')
-
-  const a = table({ K: { position: 23 }, step: 'buy' })
-  await a.send('K', 'decline')
-  await a.send('K', 'bid', { auctionId: a.state.auction.id, amount: 70 })
-  await later(a.room, 21_000)
-  expect(saved.at(-1)!.commandId).toMatch(/^timer:auction:/)
-  expect(saved.at(-1)!.save.state.owners['23']).toBe('K')
 })
 
 it('CN-10/AC-16: đang chọn người đi trước thì không lưu', async () => {
@@ -438,7 +486,7 @@ it('CN-13/AC-13: người phá sản, hay ván chưa chơi, không mở được
 
 it('CN-19/AC-13: bot tung xong thì chờ các máy xóc và đi hết rồi mới làm việc kế tiếp', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'performance'] })
-  const t = table({ step: 'end', owners: { 19: 'M' }, M: { position: 16 } })
+  const t = table({ step: 'end', owners: { 19: 'M' }, levels: { 19: 5 }, M: { position: 16 } })
   t.M.bot = true
   const later = async (ms: number) => {
     t.room.clock.tick()
