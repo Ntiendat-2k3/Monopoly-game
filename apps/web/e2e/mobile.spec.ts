@@ -126,9 +126,9 @@ function near(actual: Record<string, number>, expected: Record<string, number>) 
 
 test('CN-25/AC-14: điện thoại, các khối đúng chỗ của bản mẫu', async ({ browser }) => {
   const { a } = await openGame(browser, {})
-  near(await edges(a, a.locator('.players')), { left: 10, top: 44, height: 46 })
-  near(await edges(a, a.getByTestId('tab-menu')), { right: 10, top: 44, width: 46, height: 46 })
-  near(await edges(a, view(a)), { right: 10, top: 102, width: 46, height: 46 })
+  near(await edges(a, a.locator('.players')), { left: 10, top: 10, height: 46 })
+  near(await edges(a, a.getByTestId('tab-menu')), { right: 10, top: 10, width: 46, height: 46 })
+  near(await edges(a, view(a)), { right: 10, top: 66, width: 46, height: 46 })
   const [trade, land] = [await edges(a, a.getByTestId('tab-trade')), await edges(a, a.getByTestId('tab-land'))]
   near(trade, { left: 10, height: 44 })
   near({ gap: land.left - trade.left - trade.width }, { gap: 8 })

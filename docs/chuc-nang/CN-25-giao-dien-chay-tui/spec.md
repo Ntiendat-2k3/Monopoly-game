@@ -26,7 +26,7 @@ Game mang tên Cháy Túi, có bốn cô gái kiểu anime nói năng hài hư�
 | AC-11 | Chính | Đang chơi, 390 × 844, toàn bàn | Nhìn bàn | Bàn nhìn thẳng: cạnh dưới nằm ngang, từ ô 00 tới ô 10 rộng ít nhất 90% bề ngang; thấy đủ 40 ô | YC-61, YC-67 | E2E | Pass (24-12-2026) |
 | AC-12 | Chính | Đang chơi, 390 × 844 | Mở Nhật ký, rồi bấm nút đóng | Bảng đứng thay hàng ba nút, nút của lượt vẫn thấy; đóng thì ba nút trở lại | YC-61, BR-CN25-03 | E2E | Pass (24-12-2026) |
 | AC-13 | Chính | Mình đang ở bước mua, 390 × 844 | Chọn từng cách trong thẻ | Cách đang chọn có viền đậm; giá trên nút chính đổi theo | YC-61, YC-85 | E2E | Pass (24-12-2026) |
-| AC-14 | Chính | 390 × 844, tới lượt mình | Đo vị trí và cỡ các khối | Lệch bản mẫu không quá 4 px: hàng đối thủ cách trên 44, cao 46; nút góc phải 46 × 46 ở 102; hàng ba nút cao 44, khe 8; hàng dưới cao 60, cách đáy 28, thẻ tiền rộng 128; lề hai bên 10 | YC-85 | E2E | Pass (24-12-2026) |
+| AC-14 | Chính | 390 × 844, tới lượt mình | Đo vị trí và cỡ các khối | Lệch bản mẫu không quá 4 px: hàng đối thủ cách trên 10, cao 46; nút góc phải 46 × 46 ở 66; hàng ba nút cao 44, khe 8; hàng dưới cao 60, cách đáy 28, thẻ tiền rộng 128; lề hai bên 10 | YC-85 | E2E | Pass (24-12-2026) |
 | AC-15 | Chính | 1440 × 900, tới lượt mình | Đo vị trí và cỡ các khối | Lệch bản mẫu không quá 4 px: đối thủ cách trái và trên 28, mỗi thẻ rộng 136; cột phải rộng 400, cách phải 28, cách đáy 32 | YC-85 | E2E | Pass (24-12-2026) |
 | AC-16 | Trạng thái | Cùng thế cờ như từng mẫu: tới lượt, mua, xây, mua lại, bị mua lại, thu thuê, Đất của tôi, Thiếu tiền, Giao dịch, xóc cốc, mở cốc, toàn bàn; điện thoại và máy tính | Chụp game thật, đặt cạnh bản mẫu | Cùng bố cục, màu, cỡ chữ, câu chữ, góc nhìn, ánh sáng, cỡ nhà và thị trấn. Chỗ nào buộc phải khác thì ghi ở mục 9 kèm lý do, báo chủ dự án | YC-85 | Không (Demo) | |
 
@@ -69,6 +69,7 @@ Bảng Xây nhà, Nhật ký, Tuỳ chọn mở trên hàng nút của lượt, 
 | Ảnh nhân vật làm nặng màn đầu | Vừa | Tải theo màn; chân dung nhỏ tách tệp |
 
 ## 9. Lịch sử thay đổi
+- 24-12-2026: sửa AC-14: hàng đối thủ sát mép trên hơn (10 thay 44) theo góp ý khi chơi trên điện thoại; trình duyệt đã có thanh riêng nên không cần chừa chỗ thanh trạng thái
 - 24-12-2026: làm xong giao diện của bàn 40 ô; bỏ quầng sáng, bàn giữ màu phẳng như bản mẫu
 - 24-12-2026 · DY-17, DY-19: thêm AC-14, AC-15, AC-16; sửa AC-03, AC-05, AC-07, AC-10, AC-11, AC-13. Thêm mục 4.1.
 - 24-12-2026 (DY-13): màn trong ván trên điện thoại dọc theo bản gọn đã duyệt. Sửa AC-03, thêm AC-10 … AC-13. Toàn bàn nhìn thẳng thay cho nhìn chéo; hình nhân vật lớn chỉ còn ở phòng chờ và giao dịch; lời nói tự tắt sau khoảng 3,6 giây; thẻ thu thuê tự nhường chỗ khi bàn lùi ra. Màn máy tính giữ nguyên.
