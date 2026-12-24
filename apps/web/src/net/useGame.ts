@@ -191,6 +191,9 @@ export function useGame(target: GameTarget, name: string) {
   const takeOver = useCallback(() => connection.send('takeOver'), [])
   const declineTakeOver = useCallback(() => connection.send('declineTakeOver'), [])
   const pickFestival = useCallback((tile: number) => connection.send('pickFestival', { tile }), [])
+  const pickCard = useCallback((index: number) => connection.send('pickCard', { index }), [])
+  const goJail = useCallback(() => connection.send('goJail'), [])
+  const refuseJail = useCallback(() => connection.send('refuseJail'), [])
   const payDebt = useCallback((sales: SaleCommand[]) => connection.send('payDebt', { sales }), [])
   const proposeTrade = useCallback(
     (offer: { to: string; give: TradeSideCommand; get: TradeSideCommand }) => connection.send('proposeTrade', offer),
@@ -230,6 +233,9 @@ export function useGame(target: GameTarget, name: string) {
     takeOver,
     declineTakeOver,
     pickFestival,
+    pickCard,
+    goJail,
+    refuseJail,
     payDebt,
     proposeTrade,
     acceptTrade,

@@ -446,3 +446,48 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
 .app:not(.still) .hud :is(.card, .told, .notice, .winner, .urgent > p) { animation: rise .2s cubic-bezier(.2, .8, .3, 1); }
 .app:not(.still) > .trade { animation: rise .22s cubic-bezier(.2, .8, .3, 1); }
+
+/* ---------- Màn phủ: cai ngục (CN-06), chọn lá (CN-07) ---------- */
+.hud .over { position: absolute; inset: 0; z-index: 4; pointer-events: auto; display: flex; flex-direction: column; align-items: center; padding: 20px 10px max(28px, 10px + env(safe-area-inset-bottom)); background: radial-gradient(circle at 50% 40%, rgb(9 20 56 / .45), rgb(9 20 56 / .86)); }
+.cop { justify-content: flex-end; }
+.cop .say { position: relative; z-index: 1; max-width: 390px; padding: 16px 20px; border-radius: 24px; background: #fff; box-shadow: 0 6px 0 rgb(6 20 58 / .4); font-size: 25px; font-weight: 600; line-height: 1.25; text-align: center; transform: rotate(-1.5deg); }
+.cop .say::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -12px; border: solid transparent; border-width: 18px 12px 0; border-top-color: #fff; }
+.cop > img { width: 330px; min-height: 0; flex: 0 1 auto; margin: 22px 0 -6px; object-fit: contain; object-position: 50% 100%; }
+.cop .go { position: relative; width: 100%; max-width: 410px; display: flex; gap: 10px; }
+.cop .go button { flex: 1; height: 64px; border-radius: 20px; font-size: 20px; font-weight: 600; box-shadow: 0 5px 0 var(--edge); }
+.cop .go .primary { box-shadow: 0 5px 0 var(--gold-edge); }
+.cop .back-talk { position: relative; z-index: 1; width: 100%; max-width: 410px; margin: -44px 0 12px; display: flex; align-items: flex-end; gap: 8px; }
+.cop .back-talk .portrait { border-radius: 15px; border: 3px solid #fff; }
+.cop .back-talk .bubble { font-size: 17px; }
+
+.cards { justify-content: center; }
+.cards h2 { color: #FFD26B; font-size: 44px; font-weight: 700; line-height: 1; text-shadow: 0 4px 0 rgb(6 20 58 / .6); }
+.cards .ask { margin: 10px 0 20px; max-width: 360px; color: #fff; font-size: 19px; font-weight: 500; line-height: 1.25; text-align: center; }
+.cards ol { display: grid; grid-template-columns: repeat(2, 156px); gap: 14px; }
+.cards li { height: 212px; }
+.cards button, .paper { width: 100%; height: 100%; border-radius: 20px; border: 6px solid #fff; box-shadow: 0 6px 0 rgb(6 20 58 / .45); }
+.cards button { padding: 0; display: grid; place-items: center; color: #fff; background: #E8476A; }
+.cards.troi-oi button { background: #5A4BB8; }
+.cards button:disabled { opacity: 1; }
+.cards svg { width: 84px; }
+.paper { display: flex; flex-direction: column; gap: 6px; padding: 10px 8px; background: #fff; text-align: center; line-height: 1.2; }
+.paper strong { font-size: 18px; }
+.paper span { font-size: 14px; color: var(--soft); }
+.paper b { margin-top: auto; padding: 7px 4px; border-radius: 11px; background: #FFE9B8; font-size: 15px; }
+.cards .taken .paper { border-color: var(--gold); }
+.cards .face:not(.taken) { filter: brightness(.6); }
+@keyframes flip { from { transform: perspective(700px) rotateY(90deg); } }
+.app:not(.still) .cards .taken { animation: flip .32s ease-out; }
+.app:not(.still) .cards .face:not(.taken) { animation: flip .32s ease-out .7s backwards; }
+.app:not(.still) .cop :is(.say, .back-talk) { animation: pop .22s ease-out; }
+@media (orientation: landscape) {
+  .cards ol { grid-template-columns: repeat(4, 172px); gap: 18px; }
+  .cards li { height: 234px; }
+}
+/* Điện thoại nằm ngang: thấp. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .cop .say { font-size: 19px; padding: 10px 16px; }
+  .cards h2 { font-size: 32px; }
+  .cards .ask { margin: 6px 0 12px; font-size: 17px; }
+  .cards li { height: 200px; }
+}

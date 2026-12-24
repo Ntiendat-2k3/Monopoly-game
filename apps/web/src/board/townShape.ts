@@ -36,7 +36,7 @@ const TAU = Math.PI * 2
 const GREENS = ['#3FA35C', '#57B75F', '#2F9468', '#7CC04E']
 
 /** Thợ dựng: đặt từng khối theo hệ trục đang mở, rồi gộp lại. */
-class Kit {
+export class Kit {
   private parts: BufferGeometry[] = []
   private frame = new Matrix4()
 

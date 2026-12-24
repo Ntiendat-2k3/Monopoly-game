@@ -28,6 +28,8 @@ const LINES = {
   cardBad: ['Rút lá mất {tien} CR, biết vậy khỏi rút.'],
   fee: ['{o} lấy mất {tien} CR, đúng là của đi thay người.'],
   build: ['Xây xong rồi, mời cả nhà ghé thăm.', 'Nhà mới ở {o}, chỉ chờ khách quý.'],
+  refuse: ['Ơ, nói có một câu mà bay {tien} CR!', 'Mất {tien} CR nữa rồi, cãi mà cũng tính phí hả?', 'Lại {tien} CR! Cai ngục gì như trạm thu phí.', 'Miệng làm ví chịu, đi tong {tien} CR.'],
+  refuseBroke: ['Hết sạch tiền rồi, phạt nữa cũng chỉ còn cái nịt.'],
   jail: ['Mất sóng rồi, coi như nghỉ mát.', 'Ở đây khỏi trả tiền nhà, cũng hay.'],
   tradeIn: ['{ai} rủ đổi kìa, đọc kỹ rồi hãy gật.'],
   tradeOut: ['Gửi rồi, mong {ai} đang vui.'],
@@ -42,9 +44,9 @@ type Kind = keyof typeof LINES
 export type Say = { kind: Kind; /** Cùng một việc thì cùng khoá, lời không đổi */ key: string; who?: string; amount?: number; tile?: number }
 
 const BIG_RENT = 300
-const DECIDING: ReadonlySet<TurnStep> = new Set(['buy', 'build', 'takeover', 'festival'])
+const DECIDING: ReadonlySet<TurnStep> = new Set(['buy', 'build', 'takeover', 'festival', 'card'])
 
-const FROM_ME: Partial<Record<LogReason, Kind>> = { buy: 'gotLot', takeover: 'took', festival: 'festival', rent: 'rentOut', fee: 'fee', card: 'cardBad', build: 'build', transfer: 'jail', 'triple-double': 'jail', 'lost-card': 'jail' }
+const FROM_ME: Partial<Record<LogReason, Kind>> = { buy: 'gotLot', takeover: 'took', festival: 'festival', rent: 'rentOut', fee: 'fee', card: 'cardBad', refuse: 'refuse', build: 'build', transfer: 'jail', 'triple-double': 'jail', 'lost-card': 'jail' }
 const TO_ME: Partial<Record<LogReason, Kind>> = { rent: 'rentIn', takeover: 'taken', salary: 'salary', card: 'cardGood' }
 
 /** Việc vừa xảy ra với mình; việc của người khác thì null. */
@@ -52,6 +54,7 @@ function aboutNews(s: GameSnapshot, e: LogEntry, me: string): Say | null {
   const kind = e.from === me ? FROM_ME[e.reason] : e.to === me ? TO_ME[e.reason] : undefined
   // Lá không dính tới tiền thì không có gì để than.
   if (!kind || (e.reason === 'card' && e.amount === 0)) return null
+  if (e.reason === 'refuse' && e.amount === 0) return { kind: 'refuseBroke', key: `log${e.seq}` }
   if (e.reason === 'build' && levelOf(s.levels, e.tile) >= HOTEL_LEVEL) return { kind: 'hotel', key: `log${e.seq}`, tile: e.tile }
   const big = e.amount >= BIG_RENT && (kind === 'rentIn' || kind === 'rentOut')
   return { kind: big ? `${kind}Big` : kind, key: `log${e.seq}`, who: e.from === me ? e.to : e.from, amount: e.amount, tile: e.tile }
@@ -77,6 +80,8 @@ export function situation(s: GameSnapshot, me: string, news: LogEntry | null, to
   if (s.turn === me && DECIDING.has(s.turnStep)) return null
   const fresh = news && aboutNews(s, news, me)
   if (fresh) return fresh
+  // Cai ngục đang nói, chờ mình trả lời.
+  if (s.turn === me && s.turnStep === 'arrest') return null
   if (rentFactor(s.round) > rentFactor(s.round - 1)) return { kind: 'late', key: `late${s.round}` }
   if (s.turn !== me) return { kind: 'wait', key: `wait${s.round}-${s.turn}`, who: s.turn }
   if (mine.signalLost) return { kind: 'jail', key: `jail${s.round}` }

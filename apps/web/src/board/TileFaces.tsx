@@ -64,19 +64,14 @@ function drawFace(g: CanvasRenderingContext2D, tile: Tile, numbers: boolean) {
     g.fillRect(0, turned ? H - strip : 0, W, strip)
   }
   g.textAlign = 'center'
-  if (tile.kind === 'event') {
-    g.fillStyle = '#C2185B'
-    g.font = '600 250px Fredoka, sans-serif'
-    g.fillText('?', W / 2, 330)
-  }
   g.fillStyle = '#2B2350'
   if (numbers) {
-    g.font = `600 ${corner ? 280 : 240}px Fredoka, sans-serif`
-    g.fillText(String(tile.id).padStart(2, '0'), W / 2, lot ? (turned ? 340 : 600) : tile.kind === 'event' ? 620 : 470)
+    g.font = `600 ${corner ? 230 : 240}px Fredoka, sans-serif`
+    g.fillText(String(tile.id).padStart(2, '0'), W / 2, corner ? 690 : turned ? 340 : 600)
     return
   }
   g.font = `600 ${corner ? 96 : 82}px Fredoka, sans-serif`
-  let y = lot ? (turned ? 262 : 355) : corner ? 400 : tile.kind === 'event' ? 480 : 300
+  let y = corner ? 690 : turned ? 262 : 355
   const lines = wrap(g, tile.name, W - 36)
   // Ba dòng thì nhích lên cho khỏi chạm dòng giá.
   if (lines.length > 2) y -= 40
@@ -87,7 +82,7 @@ function drawFace(g: CanvasRenderingContext2D, tile: Tile, numbers: boolean) {
   const price = priceOf(tile.id)
   if (price) {
     g.font = '500 78px Fredoka, sans-serif'
-    g.fillText(String(price), W / 2, turned && lot ? H - strip - 30 : H - 44)
+    g.fillText(String(price), W / 2, turned ? H - strip - 30 : H - 44)
   }
 }
 

@@ -98,7 +98,7 @@ export function Dice({ values, playing, tossing }: { values: readonly number[]; 
   }, [tossing, values, invalidate])
   useFrame(({ invalidate }) => {
     const now = performance.now()
-    const roll = playing.current && now - playing.current.start < DICE_MS ? playing.current : null
+    const roll = playing.current?.dice && now - playing.current.start < DICE_MS ? playing.current : null
     const busy = tossing || roll !== null
     if (!busy) coverAt.current = null
     else coverAt.current ??= roll?.start ?? now

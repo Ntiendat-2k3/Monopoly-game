@@ -37,7 +37,16 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
     case 'fee':
       return tile ? `${from} vào ô ${tile}` : `${from} trả phí`
     case 'card':
+      if (e.from && e.to) return `${from} đưa ${other(e.to)} vì lá thẻ`
       return e.to ? `${to} rút thẻ được tiền` : `${from} rút thẻ mất tiền`
+    case 'card-move':
+      return `${from} rút thẻ, tới ${tile}`
+    case 'card-up':
+      return `${from} rút thẻ, thêm nhà ở ${tile}`
+    case 'card-down':
+      return `${from} rút thẻ, mất nhà ở ${tile}`
+    case 'refuse':
+      return `${from} không chịu đi với cai ngục`
     case 'signal':
       return `${from} trả tiền rời Đảo Mất Sóng`
     case 'build':

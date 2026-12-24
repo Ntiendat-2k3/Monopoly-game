@@ -16,6 +16,7 @@ import { DebtPanel, FestivalPanel, LandPanel, raisedBy, salesOf, type Sold } fro
 import { Lobby } from './Lobby'
 import { LogPanel, mergeLog, type LogLine } from './LogPanel'
 import { MeterPanel, type Measuring } from './MeterPanel'
+import { Arrest, PickCard } from './Overlays'
 import { reactions, REACTION_MS, type Reaction } from './moods'
 import { useGame, type GameTarget } from './net/useGame'
 import { BotBanner, LeaveControls, PauseBanner, VotePanel } from './Pause'
@@ -65,24 +66,28 @@ const COMMAND_ERROR_TEXT: Record<string, string> = {
 }
 
 /** Việc đáng nói nhất trong các dòng nhật ký vừa có, xếp từ quan trọng nhất. */
-const NEWS: LogReason[] = ['takeover', 'rent', 'card', 'triple-double', 'transfer', 'fee', 'buy', 'build', 'festival', 'salary']
+const NEWS: LogReason[] = ['takeover', 'rent', 'card', 'triple-double', 'transfer', 'lost-card', 'refuse', 'fee', 'buy', 'build', 'festival', 'salary']
 /** Việc gắn với một ô: bàn còn phóng vào ô đó trong lúc thẻ báo hiện. */
 const AT_TILE: ReadonlySet<LogReason> = new Set(['takeover', 'rent', 'buy', 'build'])
 /** Thẻ báo hiện chừng này rồi nhường chỗ cho lời nhân vật. */
 const TELL_MS = 4500
 
 /** Việc vừa xảy ra giữa hai trạng thái liền nhau. */
-function newsOf(prev: GameSnapshot, next: GameSnapshot): LogLine | undefined {
+function newsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null): LogLine | undefined {
   const seen = prev.log[prev.log.length - 1]?.seq ?? 0
   const fresh = mergeLog(next.log.filter((e) => e.seq > seen))
   const c = next.lastCard
   // Lá không dính tới tiền thì không có dòng nhật ký riêng.
-  if (c.player && JSON.stringify(c) !== JSON.stringify(prev.lastCard) && !fresh.some((e) => e.reason === 'card')) fresh.push({ seq: next.stateVersion, from: c.player, to: '', amount: 0, reason: 'card', tile: -1 })
-  return NEWS.flatMap((reason) => fresh.filter((e) => e.reason === reason))[0]
+  if (c.player && c.seq !== prev.lastCard.seq && !fresh.some((e) => e.reason === 'card')) fresh.push({ seq: next.stateVersion, from: c.player, to: '', amount: 0, reason: 'card', tile: -1 })
+  const top = NEWS.flatMap((reason) => fresh.filter((e) => e.reason === reason))[0]
+  if (top?.reason !== 'card') return top
+  // Lá mọi người góp hay khao cả bàn có nhiều dòng: lấy phần của mình, người rút thì cộng lại.
+  const mine = fresh.filter((e) => e.reason === 'card' && (e.from === me || e.to === me))
+  return mine[0] ? { ...mine[0], amount: mine.reduce((sum, e) => sum + e.amount, 0) } : top
 }
 
 /** Diễn lại việc máy chủ vừa chốt (CN-19, CN-14, CN-25): lần tung trên bàn, nét mặt, tiếng, và việc vừa xảy ra khi quân tới nơi. */
-function usePlayback(snapshot: GameSnapshot | null, reduced: boolean, sound: boolean) {
+function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: boolean, sound: boolean) {
   const playing = useRef<Playing | null>(null)
   const last = useRef<GameSnapshot | null>(null)
   const [reaction, setReaction] = useState<Reaction | null>(null)
@@ -90,6 +95,8 @@ function usePlayback(snapshot: GameSnapshot | null, reduced: boolean, sound: boo
   /** Ván ngay trước lần tung đang xóc: bảng dừng ở đây tới khi mở cốc, không lộ kết quả (BR-CN19-03) */
   const [held, setHeld] = useState<GameSnapshot | null>(null)
   const reveal = useRef(0)
+  /** Lá vừa chọn đang lật cho đọc */
+  const [flipping, setFlipping] = useState(false)
   /** Từ lúc xóc tới khi quân bắt đầu đi: camera nhìn vào đĩa */
   const [watching, setWatching] = useState(false)
   const leaveDice = useRef(0)
@@ -109,6 +116,7 @@ function usePlayback(snapshot: GameSnapshot | null, reduced: boolean, sound: boo
     events.current.forEach(clearTimeout)
     events.current = []
     setMoving(false)
+    setFlipping(false)
     setTelling(false)
   }, [])
   useEffect(
@@ -139,9 +147,9 @@ function usePlayback(snapshot: GameSnapshot | null, reduced: boolean, sound: boo
       return
     }
     const roll = change.roll
-    if (roll) playing.current = reduced ? null : { ...roll, start: performance.now() }
+    if (roll) playing.current = reduced ? null : { ...roll, start: performance.now() - (roll.dice ? 0 : DICE_MS - (roll.wait ?? 0)) }
     if (roll) setLanding(roll.move && roll.move.jump === null ? (roll.move.walk[roll.move.walk.length - 1] ?? null) : null)
-    if (roll && !reduced) {
+    if (roll?.dice && !reduced) {
       clearTimeout(reveal.current)
       clearTimeout(leaveDice.current)
       setHeld(prev)
@@ -151,15 +159,17 @@ function usePlayback(snapshot: GameSnapshot | null, reduced: boolean, sound: boo
     }
     if (sound) play(cues(prev, snapshot, roll, reduced))
 
-    const top = newsOf(prev, snapshot)
+    const top = newsOf(prev, snapshot, me)
     if (roll || top) {
       stopEvents()
       if (roll) setNews(null)
       if (roll) setMoving(true)
+      if (roll?.wait) setFlipping(true)
       const at = arrivalMs(roll, reduced)
       events.current = [
         window.setTimeout(() => {
           setMoving(false)
+          setFlipping(false)
           if (top) setNews(top)
           if (top) setTelling(true)
         }, at),
@@ -171,8 +181,8 @@ function usePlayback(snapshot: GameSnapshot | null, reduced: boolean, sound: boo
     if (!react) return
     stopReaction()
     faces.current = [window.setTimeout(() => setReaction(react), react.at), window.setTimeout(stopReaction, react.at + REACTION_MS)]
-  }, [snapshot, reduced, sound, stopReaction, stopEvents])
-  return { playing, reaction, moving, news, telling, landing, held, watching }
+  }, [snapshot, me, reduced, sound, stopReaction, stopEvents])
+  return { playing, reaction, moving, flipping, news, telling, landing, held, watching }
 }
 
 /** Mình còn phải tung chọn thứ tự không: chưa có kết quả, và thuộc nhóm bằng tổng nếu đang có nhóm đó. */
@@ -275,9 +285,9 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     setPanel((p) => (p === next ? null : next))
   }
   const onZoom = useCallback((zoom: number) => setCompact(zoom < COMPACT_ZOOM), [])
-  const { status, snapshot: live, sessionId, lastResult, joinError, moved, pending, roomId, leave, pickCharacter, setReady, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, build, skipBuild, takeOver, declineTakeOver, pickFestival, payDebt, payJail, playCard, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
+  const { status, snapshot: live, sessionId, lastResult, joinError, moved, pending, roomId, leave, pickCharacter, setReady, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, build, skipBuild, takeOver, declineTakeOver, pickFestival, pickCard, goJail, refuseJail, payDebt, payJail, playCard, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
     useGame(target, name)
-  const { playing: playing3d, reaction, moving, news, telling, landing, held, watching } = usePlayback(live, reduced, sound)
+  const { playing: playing3d, reaction, moving, flipping, news, telling, landing, held, watching } = usePlayback(live, sessionId, reduced, sound)
   const snapshot = held ?? live
   const connected = status === 'online'
   const paused = !!snapshot?.pause.reason
@@ -384,11 +394,16 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     )
   }
   const sheet = panel !== null || selected !== null
-  const mustAct = !!decision || choices.length > 0 || inDebt
+  // Màn phủ của người tới lượt: chọn lá, rồi lá lật ra; hay cai ngục tới bắt.
+  const flipped = flipping && snapshot?.lastCard.player === sessionId ? snapshot.lastCard : null
+  const standing = BOARD[offerTile]
+  const deck = acting && snapshot.turnStep === 'card' && standing?.kind === 'event' ? standing.deck : null
+  const arrested = acting && snapshot.turnStep === 'arrest'
+  const mustAct = !!decision || !!deck || arrested || choices.length > 0 || inDebt
   const spinning = tossing || watching
   const opened = watching && !held
   const points = snapshot ? snapshot.lastRoll.reduce((a, b) => a + b, 0) : 0
-  const showTold = telling && !!snapshot && !!news && !sheet && !mustAct && canTell(snapshot, sessionId, news)
+  const showTold = telling && !!snapshot && !!news && !sheet && !mustAct && !(news.reason === 'card' && snapshot.lastCard.player === sessionId) && canTell(snapshot, sessionId, news)
   const lost = acting && !!mine?.signalLost && snapshot.turnStep === 'roll'
 
   /** Nút chính ở góc phải dưới: lúc nào cũng có đúng một việc. */
@@ -405,6 +420,8 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     if (!myTurn) return { label: `Chờ ${playerName(snapshot, snapshot.turn)}`, id: 'roll', off: true }
     if (tossing) return { label: 'Đang xóc', id: 'roll', off: true }
     if (watching || moving) return { label: landing === null ? 'Chờ chút' : `Đi ${points} ô`, id: 'roll', off: true }
+    if (snapshot.turnStep === 'card') return { label: 'Chọn một lá', id: 'roll', off: true }
+    if (snapshot.turnStep === 'arrest') return { label: 'Cai ngục đang chờ', id: 'roll', off: true }
     if (mustAct && sheet) return { label: 'Quay lại', id: 'back', run: closeSheet }
     if (inDebt) {
       const to = snapshot.debt.creditor ? ` ${playerName(snapshot, snapshot.debt.creditor)}` : ''
@@ -443,7 +460,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
             run: { buy: decline, build: skipBuild, takeover: declineTakeOver }[decision.kind],
           }
         : null
-  const waitingFor = snapshot && playing && !myTurn && !moving && !paused ? { buy: `mua ${tileName(offerTile)} không`, build: `xây ở ${tileName(offerTile)}`, takeover: `mua lại ${tileName(offerTile)} không`, festival: '', roll: '', end: '', debt: '' }[snapshot.turnStep] : ''
+  const waitingFor = snapshot && playing && !myTurn && !moving && !paused ? { buy: `mua ${tileName(offerTile)} không`, build: `xây ở ${tileName(offerTile)}`, takeover: `mua lại ${tileName(offerTile)} không`, card: `chọn lá ${tileName(offerTile)} nào`, arrest: 'cách cãi cai ngục', festival: '', roll: '', end: '', debt: '' }[snapshot.turnStep] : ''
 
   const inviteLink = roomId ? `${location.origin}/?room=${roomId}` : ''
   const switches = (
@@ -559,7 +576,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
               </p>
             )}
             {sessionId && mine && (
-              <Speaker snapshot={snapshot} me={sessionId} news={news} toss={!myTurn || !playing || !spinning ? null : !opened ? { open: false } : landing === null ? null : { open: true, points, tile: landing }} quiet={sheet || mustAct || showTold} />
+              <Speaker snapshot={snapshot} me={sessionId} news={news} toss={!myTurn || !playing || !spinning ? null : !opened ? { open: false } : landing === null ? null : { open: true, points, tile: landing }} quiet={sheet || mustAct || !!flipped || showTold} />
             )}
 
             {/* Mọi thứ đang chờ người chơi trả lời, thấy ở mọi bảng (BR-CN25-03). */}
@@ -705,6 +722,8 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
               </button>
             </div>
           </aside>
+          {connected && sessionId && arrested && <Arrest snapshot={snapshot} me={sessionId} busy={pending !== null} onGo={goJail} onRefuse={refuseJail} />}
+          {connected && (deck || flipped) && <PickCard deck={deck ?? 'hen-xui'} flipped={flipped} busy={pending !== null} onPick={pickCard} />}
           {reaction && !reduced && <FlyingMoney reaction={reaction} area={hud} />}
         </div>
       )}
