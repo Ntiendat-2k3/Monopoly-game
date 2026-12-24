@@ -8,9 +8,9 @@ export const UTILITY_RENT = [0, 4, 10] as const
 
 /** Hệ số thuê theo vòng, để ván không kéo quá dài (BR-CN24-L1). */
 export const RENT_STEPS = [
-  { round: 40, factor: 3 },
+  { round: 40, factor: 5 },
+  { round: 35, factor: 3 },
   { round: 30, factor: 2 },
-  { round: 20, factor: 1.5 },
 ] as const
 
 export function rentFactor(round: number): number {

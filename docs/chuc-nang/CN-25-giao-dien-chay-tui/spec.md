@@ -30,6 +30,7 @@ Game mang tên Cháy Túi, có bốn cô gái kiểu anime nói năng hài hư�
 | AC-15 | Chính | 1440 × 900, tới lượt mình | Đo vị trí và cỡ các khối | Lệch bản mẫu không quá 4 px: đối thủ cách trái và trên 28, mỗi thẻ rộng 136; cột phải rộng 400, cách phải 28, cách đáy 32 | YC-85 | E2E | Pass (24-12-2026) |
 | AC-16 | Trạng thái | Cùng thế cờ như từng mẫu: tới lượt, mua, xây, mua lại, bị mua lại, thu thuê, Đất của tôi, Thiếu tiền, Giao dịch, xóc cốc, mở cốc, toàn bàn; điện thoại và máy tính | Chụp game thật, đặt cạnh bản mẫu | Cùng bố cục, màu, cỡ chữ, câu chữ, góc nhìn, ánh sáng, cỡ nhà và thị trấn. Chỗ nào buộc phải khác thì ghi ở mục 9 kèm lý do, báo chủ dự án | YC-85 | Không (Demo) | |
 | AC-20 | Chính | An vừa ra đôi, vào ô của Bình | An và Bình nhìn màn hình | Bình nói một trong năm câu hài hước có tên An, hai máy cùng một câu; máy An thấy chân dung Bình cạnh lời nói, dưới có dòng ghi thẳng "ra đôi, khỏi trả thuê" và tên ô | YC-93 | E2E | |
+| AC-21 | Chính | Màn tạo phòng, rồi phòng chờ, 390 × 844 | Bấm Luật chơi, bấm mục Bảng giá, bấm Đóng | Màn luật phủ kín màn hình, không tràn ngang; sơ đồ đủ 40 ô, bảng đủ 22 ô đất; vốn, lương, mốc thuê, giá đúng số của `packages/rules`; bấm mục thì cuộn tới mục đó; đóng thì về đúng màn cũ | YC-101 | E2E | |
 
 ## 4. Quy tắc riêng
 - **BR-CN25-01**: Lời hài hước chỉ ở lời nhân vật, giới thiệu và câu dẫn. Nút bấm, số tiền, lý do, nhật ký và cảnh báo ghi thẳng nghĩa. (nguồn: YC-53)
@@ -70,6 +71,7 @@ Bảng Xây nhà, Nhật ký, Tuỳ chọn mở trên hàng nút của lượt, 
 | Ảnh nhân vật làm nặng màn đầu | Vừa | Tải theo màn; chân dung nhỏ tách tệp |
 
 ## 9. Lịch sử thay đổi
+- 24-12-2026 · DY-26: thêm AC-21 (màn Luật chơi). Mức phạt khi không chịu đi theo cai ngục không ghi trong luật, vì chủ dự án muốn giữ bất ngờ (YC-88).
 - 24-12-2026 · DY-25: thêm AC-20 (chủ nhà nói khi khách ra đôi). AC-17 đến AC-19 dành cho phần giọng nói đang gác lại.
 - 24-12-2026: sửa AC-14: hàng đối thủ sát mép trên hơn (10 thay 44) theo góp ý khi chơi trên điện thoại; trình duyệt đã có thanh riêng nên không cần chừa chỗ thanh trạng thái
 - 24-12-2026: làm xong giao diện của bàn 40 ô; bỏ quầng sáng, bàn giữ màu phẳng như bản mẫu

@@ -164,7 +164,7 @@ export function DebtPanel({ snapshot, me, sold, onSell }: { snapshot: GameSnapsh
   return (
     <section className="card sheet" data-testid="debt-panel">
       <h2 data-testid="debt-lack">{lack > 0 ? `Bạn còn thiếu ${cr(lack)}` : `Đủ tiền trả${debt.creditor ? ` ${playerName(snapshot, debt.creditor)}` : ''} rồi`}</h2>
-      <p className="intro">{debtReason(snapshot)} Bán nhà hoặc đất cho đủ, giá bằng nửa lúc mua.</p>
+      <p className="intro">{debtReason(snapshot)} Bán nhà hoặc đất cho đủ, giá bằng 2/3 lúc mua.</p>
       <ul className="sales">
         {tiles.map((tile) => {
           const level = levelOf(levels, tile)

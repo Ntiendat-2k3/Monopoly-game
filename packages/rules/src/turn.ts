@@ -1,10 +1,10 @@
 import { SIGNAL_LOST_TILE, TRANSFER_TILE, advance } from './board'
 
 /** Tiền đầu ván, lương khi tới hoặc qua ô 00, số đôi liên tiếp tối đa (BR-CN02-L1). */
-export const START_CREDITS = 2000
+export const START_CREDITS = 2500
 /** Mỗi bậc đi sau được thêm chừng này CR đầu ván, để san lợi thế người đi trước (BR-CN02-04). */
 export const LATER_SEAT_BONUS = 60
-export const SALARY = 200
+export const SALARY = 250
 export const MAX_DOUBLES = 3
 
 /** Hai mặt xúc xắc, mỗi mặt 1–6. Máy chủ tạo rồi truyền vào (BR-04). */

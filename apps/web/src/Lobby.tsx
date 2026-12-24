@@ -3,6 +3,7 @@ import { CHARACTERS, MIN_PLAYERS, canStart, holdsFirmly, hostOf } from '@benden/
 import type { GameSnapshot } from '@benden/protocol'
 import { characterName, characterStyle } from './characters'
 import { LivingFigure, Portrait } from './Portrait'
+import { RulesButton } from './Rules'
 
 const SEATS = 4
 
@@ -116,6 +117,7 @@ export function Lobby({
             <div className="invite">
               {inviteButton('pill')}
               {roomCode}
+              <RulesButton className="pill" />
             </div>
           </header>
           <LivingFigure key={chosen.id} character={chosen.id} />
@@ -178,6 +180,7 @@ export function Lobby({
           </button>
         </div>
         {!portrait && roomCode}
+        {!portrait && <RulesButton className="soft" />}
         {!portrait && inviteButton('soft')}
         {isHost && (
           <button className="primary go" disabled={!online || !startable} onClick={onStart} data-testid="start-game">

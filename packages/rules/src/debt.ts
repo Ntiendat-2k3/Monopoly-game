@@ -6,12 +6,15 @@ import type { Owners } from './rent'
 export type Sale = { tile: number; levels: number; land: boolean }
 export type Holdings = { owners: Record<string, string>; levels: Record<string, number> }
 
-/** Bán được nửa phí xây mỗi cấp, nửa giá mua đất, bến xe, công ty (BR-CN08-L2). */
+/** Bán lại được 2/3 số tiền đã bỏ ra, làm tròn tới 5 CR (YC-95). */
+const resale = (paid: number) => Math.round((paid * 2) / 3 / 5) * 5
+
+/** Bán lại một cấp nhà; đất, bến xe hay công ty (BR-CN08-L2). */
 export function houseSaleValue(tileId: number): number {
-  return buildCostOf(tileId) / 2
+  return resale(buildCostOf(tileId))
 }
 export function landSaleValue(tileId: number): number {
-  return Math.floor((priceOf(tileId) ?? 0) / 2)
+  return resale(priceOf(tileId) ?? 0)
 }
 export function saleValue(s: Sale): number {
   return s.levels * houseSaleValue(s.tile) + (s.land ? landSaleValue(s.tile) : 0)
@@ -57,7 +60,7 @@ export function settleCharge(credits: number, amount: number, liquidation: numbe
 }
 
 /**
- * Phá sản (BR-CN08-L5): nhà bán nửa phí xây. Chủ nợ là người chơi thì nhận tiền và đất trống;
+ * Phá sản (BR-CN08-L5): nhà bán lại 2/3 phí xây. Chủ nợ là người chơi thì nhận tiền và đất trống;
  * `creditor` rỗng là ngân hàng: mọi ô về vô chủ.
  */
 export function bankrupt(player: string, creditor: string, credits: number, h: Holdings): { holdings: Holdings; toCreditor: number } {

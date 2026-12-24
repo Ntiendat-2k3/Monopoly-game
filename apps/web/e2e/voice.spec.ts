@@ -31,7 +31,7 @@ test('CN-25/AC-05: mỗi việc có lời riêng, đúng tên và số tiền, k
     muaLai: speech(state(), 'a', news('takeover', 'a', 'b', 400)),
     biMuaLai: speech(state(), 'a', news('takeover', 'b', 'a', 400)),
     khachSan: speech(state({ levels: { 8: 5 } }), 'a', { ...news('build', 'a', '', 50), tile: 8 }),
-    thueTang: speech(state({ round: 20 }), 'a', null),
+    thueTang: speech(state({ round: 30 }), 'a', null),
     hoiCho: speech(state(), 'a', { ...news('festival', 'a', '', 0), tile: 8 }),
     luot: speech(state({ turn: 'a' }), 'a', null),
     no: speech(state({ turn: 'a', turnStep: 'debt', debt: { debtor: 'a', creditor: 'b' } }), 'a', null),
@@ -48,7 +48,7 @@ test('CN-25/AC-05: mỗi việc có lời riêng, đúng tên và số tiền, k
   }
   expect(says.biMuaLai).toContain('400 CR')
   for (const text of [says.khachSan, says.hoiCho]) expect(text).toContain('Chợ Trả Giá')
-  expect(says.thueTang).toContain('1,5')
+  expect(says.thueTang).toContain('2')
   expect(speech(state(), 'a', news('rent', 'b', 'a', 700))).toBe(says.thu)
 })
 

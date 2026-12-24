@@ -25,14 +25,14 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Kính 2.000 CR | Kính đứng ô 04 Phạt Nguội; lần khác đứng ô 38 Mùa Cưới | Trả 200: còn 1.800 CR; trả 100: còn 1.900 CR | YC-73 | Unit | Pass (24-12-2026) |
-| AC-02 | Chính | Kính 2.000 CR; lá trên cùng của bộ Hên Xui là "Trúng số giải khuyến khích" | Kính đứng ô 02, chọn lá thứ nhất | Nhận 100: 2.100 CR; lá về cuối bộ Hên Xui | YC-89 | Unit | Pass (24-12-2026) |
-| AC-03 | Chính | Kính 2.000 CR, có ô 01 cấp 2 và ô 03 cấp 5; lá trên cùng của bộ Trời Ơi là "Nhà dột đúng mùa mưa" | Kính đứng ô 07 | Trả 70 (20 + 50): còn 1.930 CR | YC-89 | Unit | Pass (24-12-2026) |
+| AC-01 | Chính | Kính 2.000 CR | Kính đứng ô 04 Phạt Nguội; lần khác đứng ô 38 Mùa Cưới | Trả 100: còn 1.900 CR; trả 50: còn 1.950 CR | YC-97 | Unit | Pass (24-12-2026) |
+| AC-02 | Chính | Kính 2.000 CR; lá trên cùng của bộ Hên Xui là "Trúng số giải khuyến khích" | Kính đứng ô 02, chọn lá thứ nhất | Nhận 200: 2.200 CR; lá về cuối bộ Hên Xui | YC-89 | Unit | Pass (24-12-2026) |
+| AC-03 | Chính | Kính 2.000 CR, có ô 01 cấp 2 và ô 03 cấp 5; lá trên cùng của bộ Trời Ơi là "Nhà dột đúng mùa mưa" | Kính đứng ô 07 | Trả 140 (40 + 100): còn 1.860 CR | YC-89 | Unit | Pass (24-12-2026) |
 | AC-04 | Chính | Lá trên cùng của bộ Hên Xui là Thẻ thông hành | Kính đứng ô 17, chọn lá thứ nhất | Kính giữ lá đó; CR không đổi; bộ Hên Xui còn 13 lá, bộ Trời Ơi vẫn 14 lá | YC-89 | Unit | Pass (24-12-2026) |
 | AC-05 | Chính | Kính Mất tín hiệu, giữ Thẻ thông hành của bộ Hên Xui, bước `roll` | Kính dùng thẻ | Hết Mất tín hiệu, số lần thử 0; lá về cuối bộ Hên Xui (đủ 14 lá); CR không đổi | YC-74, YC-89 | Unit | Pass (24-12-2026) |
-| AC-06 | Chính | Hai bộ mới | Rút ở một bộ tới khi còn dưới 4 lá chưa rút, rồi rút tiếp | Mỗi bộ có 14 lá khác mã, đúng bảng ở mục 4.2; tới lúc đó chưa lá nào lặp lại; lần kế tiếp vẫn đủ 4 lá để chọn, lấy thêm từ các lá đã dùng của chính bộ đó | YC-89, Q-22 | Unit | Pass (24-12-2026) |
-| AC-07 | Chính | Hai trình duyệt | Chơi tới khi có người rút thẻ ở cả hai bộ, đứng ô 04 hoặc 38, giữ rồi dùng Thẻ thông hành | Cả hai tab thấy cùng tên lá, câu đùa và số CR; người giữ thẻ có dấu Thẻ thông hành; dùng xong thì mất dấu | YC-74, YC-89, YC-73 | Tay | Pass (24-12-2026) |
-| AC-08 | Ngoại lệ | Kính 60 CR | Kính đứng ô 15 | Trả 60, còn 0; `last-fee` "Kính trả 60 CR Phí hạ tầng · thiếu 40 CR" | YC-73, BR-03 | Không (bỏ, CN-08) | |
+| AC-06 | Chính | Hai bộ mới | Rút ở một bộ tới khi còn dưới 4 lá chưa rút, rồi rút tiếp | Mỗi bộ có 14 lá khác mã, đúng bảng ở mục 4.2; tới lúc đó chưa lá nào lặp lại; lần kế tiếp vẫn đủ 4 lá để chọn, lấy thêm từ các lá đã dùng của chính bộ đó | YC-89, YC-100, Q-22 | Unit | Pass (24-12-2026) |
+| AC-07 | Chính | Hai trình duyệt | Chơi tới khi có người rút thẻ ở cả hai bộ, đứng ô 04 hoặc 38, giữ rồi dùng Thẻ thông hành | Cả hai tab thấy cùng tên lá, câu đùa và số CR; người giữ thẻ có dấu Thẻ thông hành; dùng xong thì mất dấu | YC-74, YC-89, YC-97 | Tay | Pass (24-12-2026) |
+| AC-08 | Ngoại lệ | Kính 60 CR | Kính đứng ô 15 | Trả 60, còn 0; `last-fee` "Kính trả 60 CR Phí hạ tầng · thiếu 40 CR" | YC-97, BR-03 | Không (bỏ, CN-08) | |
 | AC-09 | Ngoại lệ | Kính 30 CR, có ô 01 cấp 5; lá trên cùng là Bảo trì máy phát | Kính rút | Trả 30, còn 0; `last-card` kèm " · thiếu 20 CR" | YC-89, BR-03 | Không (bỏ, CN-08) | |
 | AC-10 | Trạng thái | Kính không có nhà nào; lá trên cùng là "Nhà dột đúng mùa mưa" | Kính rút | Trả 0 CR | YC-89 | Không (Demo) | |
 | AC-11 | Ngoại lệ | Kính giữ Thẻ thông hành, không Mất tín hiệu | Kính dùng thẻ | `reason` = `not-signal-lost`; không có nút `use-card` | YC-74 | Không (Demo) | Pass (21-12-2026) |
@@ -44,13 +44,13 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-17 | Trạng thái | Kính và Mực mỗi người giữ Thẻ thông hành của một bộ; bộ Hên Xui rút hết | Rút tiếp ở bộ Hên Xui | Bộ xáo lại gồm 13 lá đã dùng, không có lá đang bị giữ | YC-89 | Unit | Pass (24-12-2026) |
 | AC-18 | Trạng thái | Kính tung đôi, đứng ô 02 | Rút xong | Vẫn được tung tiếp | YC-89 | Không (Demo) | |
 | AC-19 | Trạng thái | Kính giữ Thẻ thông hành | Kính tải lại trang (nối lại) | Vẫn giữ Thẻ thông hành; lá vừa rút như cũ | BR-06 | Không (Demo) | |
-| AC-20 | Chính | Kính 2.000 CR ở ô 33; lá trên cùng của bộ Hên Xui là "Xe ôm quen đường" | Kính chọn lá đó | Kính ở ô 00, 2.200 CR (lương cộng đúng một lần) | YC-89 | Unit | Pass (24-12-2026) |
+| AC-20 | Chính | Kính 2.000 CR ở ô 33; lá trên cùng của bộ Hên Xui là "Xe ôm quen đường" | Kính chọn lá đó | Kính ở ô 00, 2.250 CR (lương cộng đúng một lần) | YC-89 | Unit | Pass (24-12-2026) |
 | AC-21 | Chính | Kính 2.000 CR ở ô 36, vừa ra đôi; lá trên cùng của bộ Trời Ơi là "Quên đóng cước" | Kính chọn lá đó, rồi đi theo cai ngục | Kính ở ô 10, Mất tín hiệu, 2.000 CR; không tung tiếp | YC-89, YC-74 | Unit | Pass (24-12-2026) |
 | AC-22 | Chính | Bộ Trời Ơi còn từ 4 lá; Kính vừa tới ô 07 | Chọn lá thứ ba | Trước khi chọn: bước `card`, chưa đổi CR, chưa lộ lá nào. Chọn xong: áp đúng lá thứ ba trong 4 lá trên cùng; bốn lá khác nhau, ba lá kia vẫn ở trong phần chưa rút | YC-89, BR-07 | Unit | |
 | AC-23 | Chính | Quân ở ô 02, 17, 33, 36 | Lật Bắt kịp chuyến xe, Vé mời hội chợ, Nóc nhà gọi về, Bị rủ đi check-in, Quên đồ ở nhà | Bến kế tiếp: 02 → 05, 17 → 25, 33 → 35. Hội chợ từ 33 → 20 có lương, từ 17 → 20 không lương. Dinh Nóc Nhà 33 → 37. Đồi Check-in 36 → 18 có lương. Lùi ba ô 36 → 33, không lương | YC-89 | Unit | |
-| AC-24 | Chính | Kính 2.000 CR, Mực 20 CR | Kính lật Sinh nhật bất ngờ; ván khác lật Khao cả bàn | Mực đưa 20, còn 0, không nợ: Kính 2.020 CR. Khao: Kính 1.960, Mực 60 | YC-89, BR-03 | Unit | |
+| AC-24 | Chính | Kính 2.000 CR, Mực 20 CR | Kính lật Sinh nhật bất ngờ; ván khác lật Khao cả bàn | Mực đưa 20, còn 0, không nợ: Kính 2.020 CR. Khao: Kính 1.920, Mực 100 | YC-89, BR-03 | Unit | |
 | AC-25 | Chính | Kính có ô 01 cấp 2, ô 03 đất trống; ván khác không có đất | Lật Bố vợ cho thợ; lật Bão về ban đêm | Thêm nhà: ô 03 lên cấp 1. Bão: ô 01 còn cấp 1. Không có đất, hay không có nhà: không đổi gì. CR không đổi | YC-89 | Unit | |
-| AC-26 | Chính | Kính 1.255 CR | Lật Thuế thu nhập | Trả 125, còn 1.130 CR | YC-89 | Unit | |
+| AC-26 | Chính | Kính 1.255 CR | Lật Thuế thu nhập | Trả 251, còn 1.004 CR | YC-89 | Unit | |
 | AC-27 | Chính | Hai trang, Kính vừa tới ô 02 | Kính chọn một lá | Trang Kính có 4 lá úp; chọn xong lá đó lật ra tên, câu đùa, tác dụng, ba lá kia lật mờ; rồi màn chọn đóng lại. Trang Mực ghi Kính đang chọn lá. Hai trang cùng một dòng `last-card` | YC-89 | E2E | |
 | AC-28 | Ngoại lệ | Kính đang chọn lá; lần khác không ở bước này | Tung, kết thúc lượt; chọn lá thứ năm; lần khác chọn lá | `must-pick-card`; `bad-command`; `no-card-offer`; ván không đổi | YC-89, BR-05 | Unit | |
 
@@ -66,7 +66,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 ### 4.1 Luật mới (DY-17, DY-19)
 Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng nghiệm thu thì theo mục này.
 - **BR-CN07-L1**: Hai bộ riêng, mỗi bộ 6 lá, thay bộ chung 6 lá của BR-CN07-02. Lá dùng xong về đúng bộ của nó. (nguồn: YC-89; Q-22: chủ dự án duyệt cả 12 lá 24-12-2026)
-- **BR-CN07-L2**: Ô 04 trả 200 CR, ô 38 trả 100 CR, thay BR-CN07-01. (nguồn: YC-73)
+- **BR-CN07-L2**: Ô 04 trả 100 CR, ô 38 trả 50 CR, thay BR-CN07-01. (nguồn: YC-97)
 - **BR-CN07-L3**: Lá đưa quân đi ghi một dòng nhật ký kèm lý do. (nguồn: BR-08)
 - **BR-CN07-L4**: `Deck` của bản lưu đổi thành `{ henXui, troiOi }`; thứ tự lá chỉ ở máy chủ (BR-07).
 
@@ -74,16 +74,16 @@ Bộ thẻ (mỗi lá một bản, mã `<bộ>-<số>`):
 
 | Bộ | Lá | Câu trên thẻ | Tác dụng |
 | --- | --- | --- | --- |
-| Hên Xui | Trúng số giải khuyến khích | Đủ tiền mua thêm mười tờ nữa. | Nhận 100 CR |
-| Hên Xui | App hoàn tiền | Tiêu một triệu, hoàn năm chục. | Nhận 50 CR |
-| Hên Xui | Sếp thưởng nóng | Cầm lẹ, kẻo sếp nhớ ra. | Nhận 150 CR |
-| Hên Xui | Mừng tuổi muộn | Tết qua lâu rồi, phong bì vẫn ấm. | Nhận 80 CR |
-| Hên Xui | Xe ôm quen đường | Chưa kịp nói địa chỉ đã tới nơi. | Tới ô 00 Lãnh Lương, nhận 200 CR |
+| Hên Xui | Trúng số giải khuyến khích | Đủ tiền mua thêm hai mươi tờ nữa. | Nhận 200 CR |
+| Hên Xui | App hoàn tiền | Tiêu một triệu, hoàn một trăm. | Nhận 100 CR |
+| Hên Xui | Sếp thưởng nóng | Cầm lẹ, kẻo sếp nhớ ra. | Nhận 300 CR |
+| Hên Xui | Mừng tuổi muộn | Tết qua lâu rồi, phong bì vẫn ấm. | Nhận 160 CR |
+| Hên Xui | Xe ôm quen đường | Chưa kịp nói địa chỉ đã tới nơi. | Tới ô 00 Lãnh Lương, nhận 250 CR |
 | Hên Xui | Thẻ thông hành | Giơ ra là có sóng lại. | Giữ lại, dùng để rời Đảo Mất Sóng |
-| Trời Ơi | Vượt đèn đỏ | Camera chụp đẹp hơn ảnh thẻ. | Trả 100 CR |
-| Trời Ơi | Đám cưới người yêu cũ | Đi thì đau ví, không đi thì đau lòng. | Trả 80 CR |
-| Trời Ơi | Rớt điện thoại xuống hồ | Máy chống nước, chủ thì không. | Trả 50 CR |
-| Trời Ơi | Nhà dột đúng mùa mưa | Thợ báo giá xong, trời tạnh. | Trả 20 CR mỗi ô có nhà, 50 CR mỗi khách sạn |
+| Trời Ơi | Vượt đèn đỏ | Camera chụp đẹp hơn ảnh thẻ. | Trả 200 CR |
+| Trời Ơi | Đám cưới người yêu cũ | Đi thì đau ví, không đi thì đau lòng. | Trả 160 CR |
+| Trời Ơi | Rớt điện thoại xuống hồ | Máy chống nước, chủ thì không. | Trả 100 CR |
+| Trời Ơi | Nhà dột đúng mùa mưa | Thợ báo giá xong, trời tạnh. | Trả 40 CR mỗi ô có nhà, 100 CR mỗi khách sạn |
 | Trời Ơi | Quên đóng cước | Nhà mạng nhớ bạn lắm. | Ra ô 10 Đảo Mất Sóng, không lương, hết lượt |
 | Trời Ơi | Thẻ thông hành | Của ai đánh rơi, giờ là của bạn. | Giữ lại, dùng để rời Đảo Mất Sóng |
 
@@ -98,23 +98,23 @@ Thay BR-CN07-L1 và bảng thẻ ở mục 4.1. Mã của 12 lá cũ giữ nguy�
 | Bộ | Lá | Câu trên thẻ | Tác dụng |
 | --- | --- | --- | --- |
 | Hên Xui | 6 lá ở mục 4.1 | | Như cũ |
-| Hên Xui | Sinh nhật bất ngờ | Quà là phong bì, khỏi cần thắt nơ. | Mỗi người đưa 30 CR |
+| Hên Xui | Sinh nhật bất ngờ | Quà là phong bì, khỏi cần thắt nơ. | Mỗi người đưa 60 CR |
 | Hên Xui | Bắt kịp chuyến xe | Lần đầu trong đời không lỡ chuyến. | Tới bến xe kế tiếp |
 | Hên Xui | Vé mời hội chợ | Vé thì miễn phí, xiên que thì không. | Tới Hội Chợ Quẩy |
 | Hên Xui | Nóc nhà gọi về | Nóc gọi một tiếng là phải có mặt. | Tới Dinh Nóc Nhà |
 | Hên Xui | Bố vợ cho thợ | Thợ của bố, gạch cũng của bố. | Thêm một cấp nhà, không mất tiền |
-| Hên Xui | Thanh lý đồ cũ | Dọn nhà ra được cả chỉ vàng. | Nhận 120 CR |
-| Hên Xui | Hụi tới lượt | May mà chủ hụi chưa chạy. | Nhận 200 CR |
-| Hên Xui | Gây quỹ gì đó | Quỹ gì thì chưa nghĩ ra. | Mỗi người đưa 50 CR |
+| Hên Xui | Thanh lý đồ cũ | Dọn nhà ra được cả chỉ vàng. | Nhận 240 CR |
+| Hên Xui | Hụi tới lượt | May mà chủ hụi chưa chạy. | Nhận 400 CR |
+| Hên Xui | Gây quỹ gì đó | Quỹ gì thì chưa nghĩ ra. | Mỗi người đưa 100 CR |
 | Trời Ơi | 6 lá ở mục 4.1 | | Như cũ; Quên đóng cước thì cai ngục tới (CN-06) |
 | Trời Ơi | Quên đồ ở nhà | Đi được ba ô mới nhớ ra. | Lùi 3 ô |
-| Trời Ơi | Khao cả bàn | Lỡ miệng nói to, rút lại không kịp. | Đưa mỗi người 40 CR |
-| Trời Ơi | Thuế thu nhập | Càng giàu càng thấm. | Trả 10% số CR đang có |
+| Trời Ơi | Khao cả bàn | Lỡ miệng nói to, rút lại không kịp. | Đưa mỗi người 80 CR |
+| Trời Ơi | Thuế thu nhập | Càng giàu càng thấm. | Trả 20% số CR đang có |
 | Trời Ơi | Bão về ban đêm | Mái tôn bay sang xã bên. | Mất một cấp nhà |
 | Trời Ơi | Bị rủ đi check-in | Đi cho có ảnh, ví tính sau. | Tới Đồi Check-in |
-| Trời Ơi | Đau răng | Răng sâu một, ví sâu mười. | Trả 70 CR |
-| Trời Ơi | Chốt đơn lúc 2 giờ sáng | Sáng dậy không nhớ đã mua gì. | Trả 120 CR |
-| Trời Ơi | Bạn bè hỏi vay | Ai cũng hứa mai trả. | Đưa mỗi người 25 CR |
+| Trời Ơi | Đau răng | Răng sâu một, ví sâu mười. | Trả 140 CR |
+| Trời Ơi | Chốt đơn lúc 2 giờ sáng | Sáng dậy không nhớ đã mua gì. | Trả 240 CR |
+| Trời Ơi | Bạn bè hỏi vay | Ai cũng hứa mai trả. | Đưa mỗi người 50 CR |
 
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
@@ -220,3 +220,4 @@ Phạm vi ảnh hưởng
 - 23-12-2026: Kiểm nốt case còn trống. AC-13, AC-17 bằng Unit (`apps/server/src/GameRoom.test.ts`). AC-19 trên trang thật với máy chủ thật.
 - 24-12-2026 · DY-17, DY-19: thêm AC-20, AC-21; sửa AC-01, AC-02, AC-03, AC-04, AC-05, AC-06, AC-07, AC-10, AC-13, AC-15, AC-17, AC-18, AC-19. Thêm mục 4.1.
 - 24-12-2026 · DY-21: thêm AC-22 đến AC-28; sửa AC-02, AC-04, AC-05, AC-06, AC-17, AC-20, AC-21. Thêm mục 4.2. Không tìm được bộ lá chính thức của Cơ Hội, Khí Vận bản Việt Nam; loại tác dụng lấy theo bộ cổ điển (regles-du-jeu.net/les-cartes-chance), lời tự viết.
+- 24-12-2026 · DY-26: tiền trong hai bộ thẻ gấp đôi, thuế 20%, Phạt Nguội 100, Mùa Cưới 50; sửa AC-01, 02, 03, 06, 20, 24, 26, BR-CN07-L2, bảng lá.

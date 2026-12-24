@@ -1,5 +1,34 @@
 import { expect } from '@playwright/test'
-import { openTwoPlayers, test } from './helpers'
+import { DISTRICTS, RENT_STEPS, SALARY, START_CREDITS, landSaleValue, lotsIn } from '@benden/rules'
+import { PHONE, createRoom, openTwoPlayers, test } from './helpers'
+
+test('CN-25/AC-21: nút Luật chơi ở màn tạo phòng và phòng chờ mở màn đọc luật phủ kín màn hình', async ({ browser }) => {
+  const page = await (await browser.newContext(PHONE)).newPage()
+  const vn = (n: number) => n.toLocaleString('vi-VN')
+  const read = async () => {
+    await page.getByTestId('rules').click()
+    const rules = page.getByTestId('rules-dialog')
+    await expect(rules).toBeVisible()
+    expect(await rules.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 })
+    const pages = rules.locator('.pages')
+    expect(await pages.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+    await expect(rules.locator('[data-testid=rules-map] [data-tile]')).toHaveCount(40)
+    const lots = DISTRICTS.flatMap(lotsIn)
+    await expect(rules.getByTestId('rules-lot')).toHaveText(lots.map((t) => [t.name, ...[t.price, t.rent, ...t.houseRent].map(vn)].join('')))
+    const text = (await pages.innerText()).replaceAll('\u00a0', ' ')
+    for (const part of [START_CREDITS, SALARY, landSaleValue(14)]) expect(text).toContain(`${vn(part)} CR`)
+    await expect(rules.getByTestId('rules-rounds').locator('text')).toHaveText(['×1', 'Từ vòng 1', ...[...RENT_STEPS].reverse().flatMap((s) => [`×${s.factor}`, `Từ vòng ${s.round}`])])
+    await rules.getByRole('button', { name: 'Bảng giá' }).click()
+    await expect(rules.getByRole('heading', { name: 'Bảng giá các ô đất' })).toBeInViewport()
+    await page.getByTestId('rules-close').click()
+    await expect(rules).toBeHidden()
+  }
+  await page.goto('/?name=Kinh')
+  await read()
+  await createRoom(page, 'Kinh')
+  await read()
+  await expect(page.getByTestId('start-game')).toBeVisible()
+})
 
 test('CN-20/AC-19: chủ phòng chọn được nhân vật mà khách chỉ mới được gán sẵn', async ({ browser }) => {
   const { a, b } = await openTwoPlayers(browser)

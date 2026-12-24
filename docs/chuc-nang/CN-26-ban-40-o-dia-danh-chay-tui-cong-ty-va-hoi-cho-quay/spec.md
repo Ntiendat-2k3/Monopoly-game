@@ -8,9 +8,9 @@ Xong chức năng này, người chơi đi trên bàn 40 ô có địa danh Chá
 - **Nguồn:** YC-67, YC-72, YC-76, YC-83; BR-01, BR-02, BR-04, BR-08, BR-10, BR-12, BR-13
 - **Phụ thuộc:** CN-02 (đi quân), CN-04 (thu thuê), CN-07 (xử lý ô vừa dừng), CN-10 (bản lưu), CN-15 (thông tin ô), CN-16 (công trình), CN-18 (mô hình ô), CN-25 (giao diện, chữ trên ô)
 - **Không làm** (sửa ở spec của CN đó, cùng đợt E):
-  - Tiền đầu ván 2.000 CR: CN-02. Bốn bến xe 25/50/100/200 CR: CN-04. Luật Đảo Mất Sóng và Bị Tóm: CN-06. Thẻ, Phạt Nguội, Mùa Cưới: CN-07.
+  - Tiền đầu ván 2.500 CR: CN-02. Bốn bến xe 25/50/100/200 CR: CN-04. Luật Đảo Mất Sóng và Bị Tóm: CN-06. Thẻ, Phạt Nguội, Mùa Cưới: CN-07.
   - Mẫu bến xe, công ty, ô thẻ, ô mất tiền, bốn góc: CN-18. 22 khách sạn, 8 kiểu nhà con: CN-16. Động tác của cốc xóc: CN-19.
-  - Mua, xây, mua lại, bán theo luật mới: CN-03, CN-05, CN-27, CN-08. Thuê ×1,5, ×2, ×3 theo vòng: CN-24.
+  - Mua, xây, mua lại, bán theo luật mới: CN-03, CN-05, CN-27, CN-08. Thuê ×2, ×3, ×5 theo vòng: CN-24.
   - Phát hành riêng: chỉ đưa lên bản thật cùng cả đợt E.
 
 ## 2. Luồng chính
@@ -24,7 +24,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Bàn mới | Đọc `BOARD` | 40 ô, mã 0–39 liên tục: 22 đất trong 8 khu, 4 bến xe (05, 15, 25, 35), 2 công ty (12, 28), 6 ô thẻ (Hên Xui 02, 17, 33; Trời Ơi 07, 22, 36), 2 ô mất tiền (04, 38), 4 góc (00, 10, 20, 30). Tên, giá mua, thuê 6 mức, phí xây đúng bảng "Bàn 40 ô" của wiki; mỗi ô đất có một câu đùa | YC-67 | Unit | Pass (24-12-2026) |
+| AC-01 | Chính | Bàn mới | Đọc `BOARD` | 40 ô, mã 0–39 liên tục: 22 đất trong 8 khu, 4 bến xe (05, 15, 25, 35), 2 công ty (12, 28), 6 ô thẻ (Hên Xui 02, 17, 33; Trời Ơi 07, 22, 36), 2 ô mất tiền (04, 38), 4 góc (00, 10, 20, 30). Tên, giá mua, thuê 6 mức, phí xây đúng bảng "Bàn 40 ô" của wiki; mỗi ô đất có một câu đùa | YC-67, YC-99 | Unit | Pass (24-12-2026) |
 | AC-02 | Chính | Quân ở ô 38 | Đi 5 bước | Tới ô 03, có qua ô 00 | YC-67 | Unit | Pass (24-12-2026) |
 | AC-03 | Chính | Mực có ô 12, không có ô 28, vòng 1 | Kính tung 3+4 và dừng ở ô 12 | Kính trả Mực 28 CR (7 × 4) | YC-72 | Unit | Pass (24-12-2026) |
 | AC-04 | Chính | Mực có cả ô 12 và 28, vòng 1 | Kính tung 3+4 và dừng ở ô 28 | Kính trả Mực 70 CR (7 × 10) | YC-72 | Unit | Pass (24-12-2026) |
@@ -52,7 +52,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 ## 4. Quy tắc riêng
 - **BR-CN26-01**: Bảng "Bàn 40 ô" của wiki là nguồn của tên, giá, thuê, phí xây. Đổi giá thì chạy `pnpm mo-phong` trước. (nguồn: YC-67)
 - **BR-CN26-02**: Thuê công ty dùng tổng hai xúc xắc của lần tung đưa quân tới ô, kể cả lần tung ra khỏi Đảo Mất Sóng. Thẻ đưa quân tới công ty thì dùng lần tung gần nhất. (nguồn: YC-72, [Suy luận])
-- **BR-CN26-03**: Thứ tự nhân thuê: đủ khu ×2 khi đất trống, rồi hội chợ ×2, rồi hệ số theo vòng; làm tròn lên một lần ở cuối. (nguồn: YC-76, YC-79)
+- **BR-CN26-03**: Thứ tự nhân thuê: đủ khu ×2 khi đất trống, rồi hội chợ ×2, rồi hệ số theo vòng; làm tròn lên một lần ở cuối. (nguồn: YC-76, YC-98)
 - **BR-CN26-04**: Cả bàn có tối đa một hội chợ. Hội chợ gắn với ô đất, không gắn với người. Đang ở ô 20 mà có đất thì phải chọn, được chọn lại đúng ô cũ. (nguồn: Q-21 A)
 - **BR-CN26-05**: Chọn chỗ mở hội chợ ghi một dòng nhật ký 0 CR. (nguồn: BR-08)
 
@@ -151,3 +151,4 @@ Phạm vi ảnh hưởng
 ## 9. Lịch sử thay đổi
 - 24-12-2026: làm xong cả đợt E. Đo thị trấn: 11.755 tam giác
 - 24-12-2026 · DY-17, DY-18: Tạo spec.
+- 24-12-2026 · DY-26: bảng thuê ở mục 6 của wiki giảm 25% từ 3 nhà trở lên; AC-01 so theo bảng mới.

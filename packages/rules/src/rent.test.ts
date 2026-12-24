@@ -22,11 +22,11 @@ describe('tiền thuê', () => {
     expect(rents).toEqual([25, 50, 100, 200])
   })
 
-  it('CN-05/AC-03: ô 14 có 2 nhà thuê 180; ô 39 khách sạn thuê 2.000', () => {
+  it('CN-05/AC-03: ô 14 có 2 nhà thuê 180; ô 39 khách sạn thuê 1.500', () => {
     const owners = { '14': 'Muc', '39': 'Muc' }
     const levels = { '14': 2, '39': 5 }
     expect(rentOf({ tile: 14, owners, levels })?.rent).toBe(180)
-    expect(rentOf({ tile: 39, owners, levels })?.rent).toBe(2000)
+    expect(rentOf({ tile: 39, owners, levels })?.rent).toBe(1500)
   })
 
   it('CN-26/AC-03: một công ty, tung 7 điểm thì thuê 28', () => {
@@ -41,11 +41,11 @@ describe('tiền thuê', () => {
     expect(rentOf({ tile: 39, owners: { '39': 'Kinh' }, festival: 39 })).toEqual({ ...none, owner: 'Kinh', rent: 100, festival: true })
   })
 
-  it('CN-24/AC-01: thuê ở vòng 19, 20, 30, 40', () => {
+  it('CN-24/AC-01: thuê ở vòng 29, 30, 35, 40', () => {
     const owners = { '39': 'Muc', '5': 'Muc', '12': 'Muc' }
-    const at = (tile: number) => [19, 20, 30, 40].map((round) => rentOf({ tile, owners, levels: { '39': 1 }, round, diceTotal: 7 })?.rent)
-    expect(at(39)).toEqual([200, 300, 400, 600])
-    expect(at(5)).toEqual([25, 38, 50, 75])
-    expect(at(12)).toEqual([28, 42, 56, 84])
+    const at = (tile: number) => [29, 30, 35, 40].map((round) => rentOf({ tile, owners, levels: { '39': 1 }, round, diceTotal: 7 })?.rent)
+    expect(at(39)).toEqual([200, 400, 600, 1000])
+    expect(at(5)).toEqual([25, 50, 75, 125])
+    expect(at(12)).toEqual([28, 56, 84, 140])
   })
 })
