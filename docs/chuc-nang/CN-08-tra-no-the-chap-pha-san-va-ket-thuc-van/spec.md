@@ -35,7 +35,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-07 | Chính | Kính 10 CR, có ô 01 (thế chấp được 30), không công trình; Mực đòi thuê 44 | Kính đứng ô của Mực | Phá sản (10 + 30 < 44): Mực +10 CR và nhận ô 01; Kính bị loại | YC-46 | Unit | Pass (21-12-2026) |
 | AC-08 | Chính | Kính 20 CR, có ô 06 đã thế chấp và ô 01 cấp 1, 02 cấp 1, 04 cấp 1 (đủ khu); kho 29 nhà | Kính nợ ngân hàng 200 (tổng có thể bán 20 + 75 + 100 = 195 < 200) | Phá sản: ô 01, 02, 04, 06 vô chủ, hết thế chấp, cấp 0; kho 32 nhà | YC-46 | Unit | Pass (21-12-2026) |
 | AC-09 | Chính | Hai người, Kính phá sản | Máy chủ xử lý phá sản | Giai đoạn `ended`, người thắng là Mực; mọi lệnh sau đó nhận `reason` = `game-over` | YC-01, YC-46 | Unit | Pass (21-12-2026) |
-| AC-10 | Chính | Hai trình duyệt, chơi tới khi có người nợ rồi phá sản | Thế chấp, chuộc, bán nhà; nợ; phá sản | Cả hai tab: mục `asset-list` có nút `mortgage` "Thế chấp (+N CR)", `unmortgage` "Chuộc (N CR)", `sell-building` "Bán nhà (+N CR)"; dòng `debt` "Kính đang trả nợ Mực 44 CR"; `last-bankrupt` "Kính phá sản, tài sản về Mực"; `winner` "Mực thắng ván" | YC-01, YC-19, YC-46 | Tay | Pass (21-12-2026) |
+| AC-10 | Chính | Hai trình duyệt, chơi tới khi có người nợ rồi phá sản | Thế chấp, chuộc, bán nhà; nợ; phá sản | Cả hai tab: mục `asset-list` có nút `mortgage` "Nhận N CR", `unmortgage` "Chuộc N CR", `sell-building` "Bán nhà, nhận N CR"; dòng `debt` "Kính đang trả nợ Mực 44 CR"; `last-bankrupt` "Kính phá sản, tài sản về Mực"; `winner` "Mực thắng ván" | YC-01, YC-19, YC-46 | Tay | Pass (21-12-2026) |
 | AC-11 | Ngoại lệ | Kính có 05 cấp 1, 07 cấp 0, 08 cấp 0 | Kính thế chấp ô 07 | `reason` = `has-buildings` | YC-19 | Unit | Pass (23-12-2026) |
 | AC-12 | Ngoại lệ | Kính có 05, 07, 08 cấp 2, 2, 1 | Kính bán nhà ở ô 08 | `reason` = `uneven` | YC-19 | Unit | Pass (23-12-2026) |
 | AC-13 | Ngoại lệ | Ô 01 cấp 0 | Kính bán nhà ở ô 01 | `reason` = `no-building` | YC-19 | Unit | Pass (23-12-2026) |
@@ -55,6 +55,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-27 | Trạng thái | Kính đang nợ | Kính đóng tab rồi mở lại | Không phá sản; vẫn nợ như cũ; bảng trả nợ hiện lại | BR-06 | Không (Demo) | Pass (23-12-2026) |
 | AC-28 | Ngoại lệ | Kính gửi `mortgage` ô 08 | Gửi lại cùng `commandId` | Lần hai nhận kết quả cũ, `duplicate: true`; chỉ cộng 60 một lần | BR-02 | Unit | Pass (23-12-2026) |
 | AC-29 | Trạng thái | Kính có khách sạn ô 23, 19 và 21 cấp 4; kho 2 nhà | Kính bán ở ô 23 | Kho không đủ 4 nhà: ô 23 về cấp 0, nhận 300 (nửa giá 5 cấp); kho 2 nhà, khách sạn +1 | YC-19 | Unit | Pass (23-12-2026) |
+| AC-30 | Chính | Tới lượt Kính, có ô 10; lần khác Kính đang nợ, ô 10 đã thế chấp | Kính mở bảng Xây nhà | Mục "Cần tiền gấp?" đóng sẵn; mở ra có câu giải thích thế chấp, ô 10 ghi "Chuộc lại 77 CR", nút "Nhận 70 CR" gửi `mortgage`. Đang nợ: mục này tên "Kiếm tiền trả nợ", mở sẵn, thay cho phần xây nhà; ô 10 không có nút chuộc | YC-66, YC-19 | E2E | Pass (24-12-2026) |
 
 **Kiểm tay AC-10** (nợ và phá sản phụ thuộc xúc xắc): chạy `pnpm dev:server`, `pnpm dev:web`, mở hai tab `?name=Kinh` và `?name=Muc`, mua và xây nhiều, chơi tới khi một người nợ rồi phá sản (có thể dùng script bấm nút tự động). Trên cả hai tab: mục "Tài sản" có đủ ba loại nút và đổi CR đúng số ghi trên nút; khi nợ, dòng `debt` hiện và nút tung, Kết thúc lượt bị khoá; thế chấp đủ thì nợ tự trả; khi phá sản, dòng `last-bankrupt` và `winner` đúng chữ.
 
@@ -77,7 +78,7 @@ Bảng giá thế chấp / chuộc (CR):
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
 | --- | --- | --- | --- | --- |
-| Mục "Tài sản" (`asset-list`, mỗi dòng `asset-row`) | Người tới lượt, bước `roll`, `end`, `debt` | Mỗi lô, phà của mình: tên, cấp, " · thế chấp" nếu có | `sell-building` "Bán nhà (+25 CR)" (khách sạn: "Bán khách sạn (+75 CR)"), `mortgage` "Thế chấp (+60 CR)", `unmortgage` "Chuộc (66 CR)"; nút tắt kèm lý do khi không làm được | AC-01 → AC-04, AC-10 |
+| Mục "Cần tiền gấp?" trong bảng Xây nhà (`asset-list`, mỗi dòng `asset-row`) | Người tới lượt, bước `roll`, `end`, `debt` | Đóng sẵn; đang nợ thì mở sẵn và tên là "Kiếm tiền trả nợ". Câu giải thích thế chấp; mỗi lô, phà của mình kèm số nhà, tiền chuộc lại hoặc "Đang thế chấp" | `sell-building` "Bán nhà, nhận 25 CR" (khách sạn: "Bán khách sạn, nhận …"), `mortgage` "Nhận 60 CR", `unmortgage` "Chuộc 66 CR"; không làm được thì thay nút bằng lý do | AC-01 → AC-04, AC-10, AC-30 |
 | Dòng `debt` | Mọi người khi có nợ | "Kính đang trả nợ Mực 44 CR" (ngân hàng: "… nợ ngân hàng 100 CR"); người nợ thấy thêm " · đang có 30 CR" | — | AC-05, AC-10 |
 | Dòng `last-bankrupt` | Mọi người | "Kính phá sản, tài sản về Mực" / "Kính phá sản, tài sản về ngân hàng" | — | AC-07, AC-08, AC-10 |
 | Dòng `winner` | Mọi người khi `ended` | "Mực thắng ván"; nút tung, Kết thúc lượt ẩn | — | AC-09, AC-10 |
@@ -184,6 +185,7 @@ Phạm vi ảnh hưởng
 | Thêm bước, giai đoạn, trường state | `apps/web/src/net/useGame.ts`, `apps/web/src/App.tsx` | Vừa | `PROTOCOL_VERSION` 8; `pnpm typecheck`; e2e cũ |
 
 ## 9. Lịch sử thay đổi
+- 24-12-2026 (DY-16): mục Tài sản thành "Cần tiền gấp?", đóng sẵn, có giải thích. Sửa chữ ở AC-10, thêm AC-30.
 - 21-12-2026: Tạo spec. Ba quyết định để mở (giá thế chấp Q-01, lúc phá sản, tài sản khi nợ ngân hàng) chốt với người dùng; quyết định 3 lệch thiết kế nên ghi DY-02 (YC-20 → YC-46).
 - 21-12-2026: Hoàn tất CN-08. AC-01..09 qua test Unit; AC-16, 17, 22, 25 thấy khi chạy thử bằng client thật; AC-10 kiểm tay trên hai trang Edge (nợ ngân hàng tự trả sau khi bán nhà, phá sản về người chơi, người thắng). Dòng thuê/phí/thẻ/phí Mất tín hiệu chưa trả đổi chữ "thiếu" thành "nợ".
 - 23-12-2026 · DY-06: sửa AC-04 (bán công trình ở Thượng Tầng nhận 60 thay vì 75).

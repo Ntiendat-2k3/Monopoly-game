@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { BOARD, CARD_NAMES, checkTrade, levelOf, lotsIn, priceOf, suggestTrades } from '@benden/rules'
 import type { GameSnapshot, TradeSideCommand } from '@benden/protocol'
 import { DISTRICT_COLOR, DISTRICT_NAME } from './board/layout'
@@ -16,7 +16,7 @@ const TRADE_BLOCK: Record<string, string> = {
 }
 
 const CASH_STEP = 10
-const FERRY_COLOR = '#8792B8'
+export const FERRY_COLOR = '#8792B8'
 
 type Side = { tiles: number[]; credits: number; cards: string[] }
 const EMPTY: Side = { tiles: [], credits: 0, cards: [] }
@@ -27,20 +27,26 @@ export function Trade({
   snapshot,
   me,
   online,
+  ask,
   onPropose,
   onClose,
 }: {
   snapshot: GameSnapshot
   me: string
   online: boolean
+  /** Ô muốn xin của một người, chọn sẵn khi mở từ bảng Xây nhà (YC-66). */
+  ask: { to: string; tiles: number[] } | null
   onPropose: (offer: { to: string; give: TradeSideCommand; get: TradeSideCommand }) => void
   onClose: () => void
 }) {
   // Bot không giao dịch thay người vắng (CN-13).
   const others = snapshot.order.filter((id) => id !== me && !snapshot.players[id]?.bot)
-  const [to, setTo] = useState(others[0] ?? '')
+  const [to, setTo] = useState(ask?.to ?? others[0] ?? '')
   const [give, setGive] = useState(EMPTY)
-  const [get, setGet] = useState(EMPTY)
+  const [get, setGet] = useState<Side>({ ...EMPTY, tiles: ask?.tiles ?? [] })
+  // Danh sách ô cuộn được: ô xin sẵn phải nằm trong tầm mắt ngay khi mở.
+  const first = ask?.tiles[0]
+  const reveal = useCallback((el: HTMLLabelElement | null) => el?.scrollIntoView({ block: 'center' }), [])
   const target = others.includes(to) ? to : (others[0] ?? '')
   if (!target) {
     return (
@@ -88,7 +94,7 @@ export function Trade({
             const lot = BOARD[tile]!
             const built = lot.kind === 'lot' && lotsIn(lot.district).some((t) => levelOf(snapshot.levels, t.id) > 0)
             return (
-              <label key={tile} className="thing">
+              <label key={tile} className="thing" ref={kind === 'get' && tile === first ? reveal : undefined}>
                 <input type="checkbox" checked={side.tiles.includes(tile)} disabled={built} onChange={() => set({ ...side, tiles: flip(side.tiles, tile) })} data-testid={`trade-${kind}`} value={tile} />
                 <i style={{ background: lot.kind === 'lot' ? DISTRICT_COLOR[lot.district] : FERRY_COLOR }} />
                 <span>
@@ -125,8 +131,10 @@ export function Trade({
     )
   }
 
-  const hint = suggestions.find((x) => x.offer.to === target) ?? suggestions[0]
-  const untouched = !give.tiles.length && !get.tiles.length && !give.credits && !get.credits
+  const wanted = ask && ask.to === target && String(get.tiles) === String(ask.tiles) ? ask.tiles : []
+  const hint = suggestions.find((x) => x.offer.to === target && wanted.every((t) => x.offer.get.tiles.includes(t))) ?? (wanted.length ? undefined : suggestions[0])
+  // Chưa đụng gì, hay mới có ô xin sẵn: vẫn gợi ý nên đưa gì.
+  const untouched = !give.tiles.length && get.tiles.length === wanted.length && !give.credits && !get.credits
   return (
     <div className="trade" data-testid="trade-panel">
       <header>
