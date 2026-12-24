@@ -68,7 +68,7 @@ it('CN-24/AC-04: khôi phục đúng vòng 31, thuê vẫn gấp đôi', () => {
   const game = sampleGame()
   game.state.round = 31
   const save = encodeSave(game)
-  expect(save.saveVersion).toBe(9)
+  expect(save.saveVersion).toBe(10)
   const { round } = decodeSave(save).state
   expect(round).toBe(31)
   expect(rentFactor(round)).toBe(2)

@@ -56,7 +56,16 @@ export type SignalState = SchemaType<typeof SignalState>
 
 /** Lá vừa rút (CN-07); `player` rỗng là chưa có. */
 export const CardState = schema(
-  { player: t.string(), card: t.string(), amount: t.uint32(), paid: t.uint32() },
+  {
+    seq: t.uint32(),
+    player: t.string(),
+    card: t.string(),
+    amount: t.uint32(),
+    paid: t.uint32(),
+    offer: t.array('string'),
+    index: t.uint8(),
+    tile: t.int16(),
+  },
   'CardState',
 )
 export type CardState = SchemaType<typeof CardState>
@@ -133,6 +142,8 @@ export const GameState = schema(
     levels: t.map('uint8'),
     /** Ô đang có hội chợ, -1 là chưa có (CN-26). */
     festival: t.int16(),
+    /** Vì sao bị cai ngục bắt (CN-06); rỗng là không. */
+    arrest: t.string(),
     lastSignal: t.ref(SignalState),
     lastCard: t.ref(CardState),
     lastFee: t.ref(FeeState),
@@ -167,8 +178,9 @@ export function newGameState(): GameState {
     lastRent: new RentState({ tile: -1, payer: '', owner: '', rent: 0, paid: 0, doubled: false, festival: false, stations: 0, utilities: 0, level: 0, late: false }),
     levels: new MapSchema<number>(),
     festival: -1,
+    arrest: '',
     lastSignal: new SignalState({ player: '', reason: '', tries: 0, paid: 0, fee: 0 }),
-    lastCard: new CardState({ player: '', card: '', amount: 0, paid: 0 }),
+    lastCard: new CardState({ seq: 0, player: '', card: '', amount: 0, paid: 0, index: 0, tile: -1 }),
     lastFee: new FeeState({ player: '', fee: 0, paid: 0 }),
     debt: new DebtState({ debtor: '', creditor: '', amount: 0, reason: '' }),
     lastBankrupt: new BankruptState({ player: '', creditor: '', reason: '' }),

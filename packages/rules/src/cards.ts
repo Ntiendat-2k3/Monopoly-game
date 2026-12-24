@@ -1,26 +1,50 @@
-import type { DeckId } from './board'
+import { BOARD, advance, type DeckId } from './board'
+import { levelOf } from './build'
+import type { Holdings } from './debt'
 
-/** Tác dụng của lá. `gain`, `pay`: CR; `repair`: trả theo nhà đang có; `home`: tới ô 00; `lost`: ra ô 10; `keep`: giữ lại. */
+/**
+ * Tác dụng của lá. `gain`, `pay`: CR với ngân hàng; `collect`, `share`: mỗi người khác đưa mình, hay mình đưa mỗi người khác;
+ * `percent`: trả theo phần trăm CR đang có; `repair`: trả theo nhà đang có; `move`: tới ô; `station`: tới bến xe kế tiếp;
+ * `back`: lùi; `raise`, `collapse`: thêm hay mất một cấp nhà; `lost`: bị cai ngục bắt; `keep`: giữ lại.
+ */
 export type CardEffect =
-  | { kind: 'gain' | 'pay'; amount: number }
+  | { kind: 'gain' | 'pay' | 'collect' | 'share' | 'percent'; amount: number }
   | { kind: 'repair'; perLot: number; perHotel: number }
-  | { kind: 'home' | 'lost' | 'keep' }
+  | { kind: 'move'; tile: number }
+  | { kind: 'back'; steps: number }
+  | { kind: 'station' | 'raise' | 'collapse' | 'lost' | 'keep' }
 export type Card = { name: string; text: string; effect: CardEffect }
 
-/** Hai bộ, mỗi bộ 6 lá, mã `<bộ>-<số>` (BR-CN07-L1; chủ dự án duyệt 24-12-2026). */
+/** Hai bộ, mỗi bộ 14 lá, mã `<bộ>-<số>` (BR-CN07-M1). Số 1–6 là bộ cũ: bản lưu cũ còn giữ mã, không đổi nghĩa. */
 export const CARDS: Readonly<Record<string, Card>> = {
   'hen-xui-1': { name: 'Trúng số giải khuyến khích', text: 'Đủ tiền mua thêm mười tờ nữa.', effect: { kind: 'gain', amount: 100 } },
   'hen-xui-2': { name: 'App hoàn tiền', text: 'Tiêu một triệu, hoàn năm chục.', effect: { kind: 'gain', amount: 50 } },
   'hen-xui-3': { name: 'Sếp thưởng nóng', text: 'Cầm lẹ, kẻo sếp nhớ ra.', effect: { kind: 'gain', amount: 150 } },
   'hen-xui-4': { name: 'Mừng tuổi muộn', text: 'Tết qua lâu rồi, phong bì vẫn ấm.', effect: { kind: 'gain', amount: 80 } },
-  'hen-xui-5': { name: 'Xe ôm quen đường', text: 'Chưa kịp nói địa chỉ đã tới nơi.', effect: { kind: 'home' } },
+  'hen-xui-5': { name: 'Xe ôm quen đường', text: 'Chưa kịp nói địa chỉ đã tới nơi.', effect: { kind: 'move', tile: 0 } },
   'hen-xui-6': { name: 'Thẻ thông hành', text: 'Giơ ra là có sóng lại.', effect: { kind: 'keep' } },
+  'hen-xui-7': { name: 'Sinh nhật bất ngờ', text: 'Quà là phong bì, khỏi cần thắt nơ.', effect: { kind: 'collect', amount: 30 } },
+  'hen-xui-8': { name: 'Bắt kịp chuyến xe', text: 'Lần đầu trong đời không lỡ chuyến.', effect: { kind: 'station' } },
+  'hen-xui-9': { name: 'Vé mời hội chợ', text: 'Vé thì miễn phí, xiên que thì không.', effect: { kind: 'move', tile: 20 } },
+  'hen-xui-10': { name: 'Nóc nhà gọi về', text: 'Nóc gọi một tiếng là phải có mặt.', effect: { kind: 'move', tile: 37 } },
+  'hen-xui-11': { name: 'Bố vợ cho thợ', text: 'Thợ của bố, gạch cũng của bố.', effect: { kind: 'raise' } },
+  'hen-xui-12': { name: 'Thanh lý đồ cũ', text: 'Dọn nhà ra được cả chỉ vàng.', effect: { kind: 'gain', amount: 120 } },
+  'hen-xui-13': { name: 'Hụi tới lượt', text: 'May mà chủ hụi chưa chạy.', effect: { kind: 'gain', amount: 200 } },
+  'hen-xui-14': { name: 'Gây quỹ gì đó', text: 'Quỹ gì thì chưa nghĩ ra.', effect: { kind: 'collect', amount: 50 } },
   'troi-oi-1': { name: 'Vượt đèn đỏ', text: 'Camera chụp đẹp hơn ảnh thẻ.', effect: { kind: 'pay', amount: 100 } },
   'troi-oi-2': { name: 'Đám cưới người yêu cũ', text: 'Đi thì đau ví, không đi thì đau lòng.', effect: { kind: 'pay', amount: 80 } },
   'troi-oi-3': { name: 'Rớt điện thoại xuống hồ', text: 'Máy chống nước, chủ thì không.', effect: { kind: 'pay', amount: 50 } },
   'troi-oi-4': { name: 'Nhà dột đúng mùa mưa', text: 'Thợ báo giá xong, trời tạnh.', effect: { kind: 'repair', perLot: 20, perHotel: 50 } },
   'troi-oi-5': { name: 'Quên đóng cước', text: 'Nhà mạng nhớ bạn lắm.', effect: { kind: 'lost' } },
   'troi-oi-6': { name: 'Thẻ thông hành', text: 'Của ai đánh rơi, giờ là của bạn.', effect: { kind: 'keep' } },
+  'troi-oi-7': { name: 'Quên đồ ở nhà', text: 'Đi được ba ô mới nhớ ra.', effect: { kind: 'back', steps: 3 } },
+  'troi-oi-8': { name: 'Khao cả bàn', text: 'Lỡ miệng nói to, rút lại không kịp.', effect: { kind: 'share', amount: 40 } },
+  'troi-oi-9': { name: 'Thuế thu nhập', text: 'Càng giàu càng thấm.', effect: { kind: 'percent', amount: 10 } },
+  'troi-oi-10': { name: 'Bão về ban đêm', text: 'Mái tôn bay sang xã bên.', effect: { kind: 'collapse' } },
+  'troi-oi-11': { name: 'Bị rủ đi check-in', text: 'Đi cho có ảnh, ví tính sau.', effect: { kind: 'move', tile: 18 } },
+  'troi-oi-12': { name: 'Đau răng', text: 'Răng sâu một, ví sâu mười.', effect: { kind: 'pay', amount: 70 } },
+  'troi-oi-13': { name: 'Chốt đơn lúc 2 giờ sáng', text: 'Sáng dậy không nhớ đã mua gì.', effect: { kind: 'pay', amount: 120 } },
+  'troi-oi-14': { name: 'Bạn bè hỏi vay', text: 'Ai cũng hứa mai trả.', effect: { kind: 'share', amount: 25 } },
 }
 
 export const DECK_NAMES: Record<DeckId, string> = { 'hen-xui': 'Hên Xui', 'troi-oi': 'Trời Ơi' }
@@ -56,13 +80,21 @@ export function newDecks(random: () => number): Decks {
   return { henXui: deck('hen-xui'), troiOi: deck('troi-oi') }
 }
 
-/** Rút lá trên cùng của một bộ; hết lá chưa rút thì xáo các lá đã dùng của chính bộ đó (BR-CN07-03). */
-export function drawCard(decks: Decks, id: DeckId, random: () => number): { card: string; decks: Decks } {
+/** Số lá úp cho người chơi chọn (YC-89). */
+export const CARD_CHOICES = 4
+
+/**
+ * Úp 4 lá trên cùng, lấy lá thứ `index` (BR-CN07-M2). Ba lá kia trả về bộ rồi xáo lại phần chưa rút: lật ra xem xong cũng
+ * không đoán được lần sau. Còn ít hơn 4 lá thì xáo thêm các lá đã dùng của chính bộ đó vào dưới (BR-CN07-03).
+ */
+export function pickCard(decks: Decks, id: DeckId, index: number, random: () => number): { card: string; offer: string[]; decks: Decks } {
   const deck = decks[KEY[id]]
-  const fresh = deck.pile.length === 0
-  const [card, ...pile] = fresh ? shuffle(deck.used, random) : deck.pile
-  if (card === undefined) throw new Error('Bộ thẻ rỗng')
-  return { card, decks: { ...decks, [KEY[id]]: { pile, used: fresh ? [] : deck.used } } }
+  const short = deck.pile.length < CARD_CHOICES
+  const pile = short ? [...deck.pile, ...shuffle(deck.used, random)] : deck.pile
+  const offer = pile.slice(0, CARD_CHOICES)
+  const card = offer[index]
+  if (card === undefined) throw new Error('Không có lá này')
+  return { card, offer, decks: { ...decks, [KEY[id]]: { pile: shuffle(pile.filter((c) => c !== card), random), used: short ? [] : deck.used } } }
 }
 
 /** Lá đã áp, hoặc Thẻ thông hành vừa dùng, về cuối đúng bộ của nó (BR-CN07-L1). */
@@ -71,11 +103,36 @@ export function returnCard(decks: Decks, card: string): Decks {
   return { ...decks, [key]: { pile: decks[key].pile, used: [...decks[key].used, card] } }
 }
 
-/** Số CR lá trả hay đòi; `ownedLevels` là cấp các ô người rút đang có. Lương ở ô 00 không tính ở đây. */
-export function cardAmount(card: string, ownedLevels: readonly number[]): number {
+/** Số CR lá trả hay đòi (với `collect`, `share` là của mỗi người); `ownedLevels` là cấp các ô người rút đang có. Lương khi qua ô 00 không tính ở đây. */
+export function cardAmount(card: string, ownedLevels: readonly number[], credits = 0): number {
   const e = CARDS[card]?.effect
   if (e?.kind === 'repair') return ownedLevels.reduce((sum, l) => sum + (l >= 5 ? e.perHotel : l > 0 ? e.perLot : 0), 0)
+  if (e?.kind === 'percent') return Math.floor((credits * e.amount) / 100)
   return e && 'amount' in e ? e.amount : 0
+}
+
+/** Lá đưa quân từ `position` tới đâu; null là lá không đưa đi. Đi tới thì qua ô 00 có lương, lùi thì không (BR-CN07-M3). */
+export function cardMove(card: string, position: number): { position: number; passedSalary: boolean } | null {
+  const e = CARDS[card]?.effect
+  const n = BOARD.length
+  switch (e?.kind) {
+    case 'move':
+      return advance(position, (e.tile - position + n) % n)
+    case 'back':
+      return { position: (position - e.steps + n) % n, passedSalary: false }
+    case 'station':
+      return advance(position, BOARD.findIndex((_, i) => BOARD[(position + i + 1) % n]!.kind === 'station') + 1)
+    default:
+      return null
+  }
+}
+
+/** Ô được thêm nhà (ô thấp nhất chưa có khách sạn) hay mất nhà (ô cao nhất) của `player`; bằng cấp thì mã ô nhỏ hơn. null là không có ô nào. */
+export function cardLot(kind: 'raise' | 'collapse', player: string, h: Holdings): number | null {
+  const lots = BOARD.filter((t) => t.kind === 'lot' && h.owners[t.id] === player).map((t) => ({ tile: t.id, level: levelOf(h.levels, t.id) }))
+  const [lot] =
+    kind === 'raise' ? lots.filter((l) => l.level < 5).sort((a, b) => a.level - b.level) : lots.filter((l) => l.level > 0).sort((a, b) => b.level - a.level)
+  return lot?.tile ?? null
 }
 
 /** Dùng Thẻ thông hành đang giữ: bỏ khỏi tay, về cuối bộ (BR-CN07-04). */

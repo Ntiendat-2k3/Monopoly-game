@@ -12,6 +12,7 @@ import { MemoryStore, type GameStore } from './store'
 import {
   BOARD,
   CARDS,
+  CARD_CHOICES,
   FESTIVAL_TILE,
   HOTEL_LEVEL,
   MAX_BUILD_PER_VISIT,
@@ -19,8 +20,9 @@ import {
   canPickFestival,
   canTakeOver,
   cardAmount,
+  cardLot,
+  cardMove,
   checkSales,
-  drawCard,
   festivalAfter,
   festivalChoices,
   levelOf,
@@ -37,7 +39,10 @@ import {
   checkPick,
   firstFree,
   checkBuild,
+  isPass,
   payToLeave,
+  pickCard,
+  refuseFine,
   rollWhileLost,
   returnCard,
   usePass,
@@ -47,13 +52,13 @@ import {
   liquidationValue,
   settleCharge,
   SIGNAL_LOST_TILE,
+  TRANSFER_TILE,
   winnerOf,
   applyTrade,
   checkTrade,
   TRADE_TIMEOUT_MS,
   type TradeOffer,
   type Holdings,
-  type DeckId,
   type Decks,
   SIGNAL_FEE,
   SALARY,
@@ -73,6 +78,7 @@ import {
   SEAT,
   JOIN_ERROR_CODES,
   SEAT_MOVED_CODE,
+  type ArrestReason,
   type JoinOptions,
   type SeatMessage,
   type Command,
@@ -106,6 +112,7 @@ type SetReadyCommand = Extract<Command, { type: 'setReady' }>
 type BuyCommand = Extract<Command, { type: 'buy' }>
 type BuildCommand = Extract<Command, { type: 'build' }>
 type UseCardCommand = Extract<Command, { type: 'useCard' }>
+type PickCardCommand = Extract<Command, { type: 'pickCard' }>
 type PickFestivalCommand = Extract<Command, { type: 'pickFestival' }>
 type PayDebtCommand = Extract<Command, { type: 'payDebt' }>
 type ProposeTradeCommand = Extract<Command, { type: 'proposeTrade' }>
@@ -158,6 +165,11 @@ function isBuild(x: unknown): x is BuildCommand {
 
 function isPickFestival(x: unknown): x is PickFestivalCommand {
   return hasBase(x, 'pickFestival') && isTile((x as Partial<PickFestivalCommand>).tile)
+}
+
+function isPickCard(x: unknown): x is PickCardCommand {
+  const { index } = x as Partial<PickCardCommand>
+  return hasBase(x, 'pickCard') && Number.isInteger(index) && index! >= 0 && index! < CARD_CHOICES
 }
 
 function isPayDebt(x: unknown): x is PayDebtCommand {
@@ -477,6 +489,12 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.handle(client, payload, hasBase(payload, 'declineTakeOver'), (cmd) => this.declineTakeOver(client, cmd)),
     pickFestival: (client: Client, payload: unknown) =>
       this.handle(client, payload, isPickFestival(payload), (cmd) => this.pickFestival(client, cmd as PickFestivalCommand)),
+    pickCard: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isPickCard(payload), (cmd) => this.pickCard(client, cmd as PickCardCommand)),
+    goJail: (client: Client, payload: unknown) =>
+      this.handle(client, payload, hasBase(payload, 'goJail'), (cmd) => this.goJail(client, cmd)),
+    refuseJail: (client: Client, payload: unknown) =>
+      this.handle(client, payload, hasBase(payload, 'refuseJail'), (cmd) => this.refuseJail(client, cmd)),
     payDebt: (client: Client, payload: unknown) =>
       this.handle(client, payload, isPayDebt(payload), (cmd) => this.payDebt(client, cmd as PayDebtCommand)),
     proposeTrade: (client: Client, payload: unknown) =>
@@ -681,6 +699,10 @@ export class GameRoom extends Room<{ state: GameState }> {
         return { ok: false, reason: 'must-decide' }
       case 'festival':
         return { ok: false, reason: 'must-pick-festival' }
+      case 'card':
+        return { ok: false, reason: 'must-pick-card' }
+      case 'arrest':
+        return { ok: false, reason: 'must-go-jail' }
       case 'debt':
         return allowDebt ? null : { ok: false, reason: 'in-debt' }
       default:
@@ -700,13 +722,15 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (player.signalLost) this.rollWhileLost(this.seatOf(client), player, dice)
     else {
       const r = takeRoll(player, dice)
-      player.position = r.position
+      // Bị bắt thì quân còn ở lại chỗ đó tới khi chịu đi theo cai ngục (BR-CN06-M1).
+      if (!r.signalLost) player.position = r.position
+      else if (r.reason === 'transfer') player.position = TRANSFER_TILE
       player.credits = r.credits
       player.doubles = r.doubles
       if (r.passedSalary) this.log('', this.seatOf(client), SALARY, 'salary')
       if (r.signalLost) {
-        // Đứng ô 30 hay đôi lần thứ ba: ra ô 10, hết lượt, không xét ô (BR-CN06-02).
-        this.enterSignalLost(this.seatOf(client), player, r.reason ?? 'transfer')
+        // Đứng ô 30 hay đôi lần thứ ba: hết lượt, không xét ô (BR-CN06-02).
+        this.arrest(r.reason ?? 'transfer')
       } else {
         this.rollAgainAfterDecision = r.rollAgain
         this.resolveLanding(this.seatOf(client), r.position)
@@ -732,7 +756,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       } else this.finishLanding()
       return
     }
-    if (t.kind === 'event') this.drawCard(playerId, t.deck)
+    if (t.kind === 'event') this.state.turnStep = 'card' satisfies TurnStep
     else if (t.kind === 'fee') {
       if (this.chargeFee(playerId, t.amount)) this.finishLanding()
     } else if (tile === FESTIVAL_TILE && festivalChoices(playerId, this.holdings().owners).length > 0) {
@@ -914,42 +938,93 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   // ---------- Thẻ và ô mất tiền (CN-07) ----------
 
-  /** Rút lá trên cùng của bộ và áp ngay; Thẻ thông hành thì giữ lại (BR-CN07-L1, -03). */
-  private drawCard(playerId: string, deck: DeckId) {
-    const player = this.state.players.get(playerId)
-    if (!player) return
-    const { card, decks } = drawCard(this.decks, deck, Math.random)
-    const { kind } = CARDS[card]!.effect
-    const levels = [...this.state.owners.entries()]
-      .filter(([, owner]) => owner === playerId)
-      .map(([tile]) => this.state.levels.get(tile) ?? 0)
-    const amount = kind === 'home' ? SALARY : cardAmount(card, levels)
-    this.decks = kind === 'keep' ? decks : returnCard(decks, card)
+  /** Lật một trong 4 lá úp của bộ ở ô đang đứng rồi áp ngay; Thẻ thông hành thì giữ lại (BR-CN07-M2). */
+  private pickCard(client: Actor, cmd: PickCardCommand): Result {
+    const denied = this.checkStep(client, cmd, 'card', 'no-card-offer')
+    if (denied) return denied
+    const seat = this.seatOf(client)
+    const player = this.state.players.get(seat)
+    if (!player) return { ok: false, reason: 'no-seat' }
+    const t = BOARD[player.position]
+    if (t?.kind !== 'event') return { ok: false, reason: 'no-card-offer' }
+    const { card, offer, decks } = pickCard(this.decks, t.deck, cmd.index, Math.random)
+    this.decks = isPass(card) ? decks : returnCard(decks, card)
+    this.state.stateVersion++
     const last = this.state.lastCard
-    last.player = playerId
+    last.seq = this.state.stateVersion
+    last.player = seat
     last.card = card
-    last.amount = amount
+    last.amount = 0
     last.paid = 0
+    last.offer.clear()
+    last.offer.push(...offer)
+    last.index = cmd.index
+    last.tile = -1
+    // Bot chờ các máy lật xong như chờ xóc xong.
+    this.rolledAt = Date.now()
+    this.applyCard(seat, player, card)
+    return { ok: true }
+  }
+
+  private applyCard(seat: string, player: PlayerState, card: string) {
+    const { kind } = CARDS[card]!.effect
+    const last = this.state.lastCard
+    const h = this.holdings()
+    const levels = Object.keys(h.owners).filter((tile) => h.owners[tile] === seat).map((tile) => h.levels[tile] ?? 0)
+    const amount = cardAmount(card, levels, player.credits)
+    last.amount = amount
+    const move = cardMove(card, player.position)
+    if (move) {
+      player.position = move.position
+      last.tile = move.position
+      this.log(seat, '', 0, 'card-move', move.position)
+      if (move.passedSalary) {
+        player.credits += SALARY
+        this.log('', seat, SALARY, 'salary')
+      }
+      return this.resolveLanding(seat, move.position)
+    }
     switch (kind) {
       case 'keep':
         player.cards.push(card)
         break
       case 'lost':
-        this.enterSignalLost(playerId, player, 'lost-card')
-        player.position = SIGNAL_LOST_TILE
-        return
-      case 'home':
-        player.position = 0
-        player.credits += amount
-        this.log('', playerId, amount, 'card', 0)
-        break
+        return this.arrest('lost-card')
       case 'gain':
         player.credits += amount
-        this.log('', playerId, amount, 'card')
+        this.log('', seat, amount, 'card')
         break
+      case 'collect':
+      case 'share':
+        // Giữa người với người thì có bao nhiêu đưa bấy nhiêu, không ai mang nợ vì lá này (BR-CN07-M4).
+        last.amount = 0
+        for (const id of this.state.order) {
+          if (id === seat) continue
+          const other = this.state.players.get(id)!
+          const [from, to] = kind === 'collect' ? [other, player] : [player, other]
+          const paid = Math.min(from.credits, amount)
+          if (paid === 0) continue
+          from.credits -= paid
+          to.credits += paid
+          last.amount += paid
+          this.log(kind === 'collect' ? id : seat, kind === 'collect' ? seat : id, paid, 'card')
+        }
+        last.paid = last.amount
+        break
+      case 'raise':
+      case 'collapse': {
+        const tile = cardLot(kind, seat, h)
+        if (tile === null) break
+        const level = levelOf(h.levels, tile) + (kind === 'raise' ? 1 : -1)
+        if (level > 0) this.state.levels.set(String(tile), level)
+        else this.state.levels.delete(String(tile))
+        last.tile = tile
+        this.log(seat, '', 0, kind === 'raise' ? 'card-up' : 'card-down', tile)
+        break
+      }
       default:
         // Thiếu CR thì vào bảng trả nợ (BR-CN08-05), không trả từng phần.
-        if (amount > 0 && !this.charge(playerId, '', amount, 'card', 'finish')) return
+        if (amount > 0 && !this.charge(seat, '', amount, 'card', 'finish')) return
     }
     this.finishLanding()
   }
@@ -985,7 +1060,42 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   // ---------- Mất tín hiệu (CN-06) ----------
 
-  private enterSignalLost(playerId: string, player: PlayerState, reason: 'transfer' | 'triple-double' | 'lost-card') {
+  /** Cai ngục tới bắt: lượt dừng ở đây tới khi chịu đi (BR-CN06-M1). */
+  private arrest(reason: ArrestReason) {
+    this.rollAgainAfterDecision = false
+    this.state.arrest = reason
+    this.state.turnStep = 'arrest' satisfies TurnStep
+  }
+
+  /** Chịu đi theo cai ngục: ra ô 10, hết lượt. */
+  private goJail(client: Actor, cmd: Command): Result {
+    const denied = this.checkStep(client, cmd, 'arrest', 'not-arrested')
+    if (denied) return denied
+    const seat = this.seatOf(client)
+    const player = this.state.players.get(seat)
+    if (!player) return { ok: false, reason: 'no-seat' }
+    player.position = SIGNAL_LOST_TILE
+    this.enterSignalLost(seat, player, this.state.arrest as ArrestReason)
+    this.state.arrest = ''
+    this.state.stateVersion++
+    return { ok: true }
+  }
+
+  /** Không chịu đi: mất tiền, cai ngục vẫn đứng đó (BR-CN06-M2). */
+  private refuseJail(client: Actor, cmd: Command): Result {
+    const denied = this.checkStep(client, cmd, 'arrest', 'not-arrested')
+    if (denied) return denied
+    const seat = this.seatOf(client)
+    const player = this.state.players.get(seat)
+    if (!player) return { ok: false, reason: 'no-seat' }
+    const fine = refuseFine(player.credits)
+    player.credits -= fine
+    this.log(seat, '', fine, 'refuse')
+    this.state.stateVersion++
+    return { ok: true }
+  }
+
+  private enterSignalLost(playerId: string, player: PlayerState, reason: ArrestReason) {
     player.signalLost = true
     player.signalTries = 0
     this.rollAgainAfterDecision = false
@@ -1648,6 +1758,10 @@ export class GameRoom extends Room<{ state: GameState }> {
           return this.skipBuild(actor, { ...base, type: 'skipBuild' })
         case 'declineTakeOver':
           return this.declineTakeOver(actor, { ...base, type: 'declineTakeOver' })
+        case 'pickCard':
+          return this.pickCard(actor, { ...base, type: 'pickCard', index: move.index })
+        case 'goJail':
+          return this.goJail(actor, { ...base, type: 'goJail' })
         case 'pickFestival':
           return this.pickFestival(actor, { ...base, type: 'pickFestival', tile: move.tile })
         case 'payDebt':

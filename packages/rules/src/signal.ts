@@ -5,11 +5,18 @@ import { SALARY, type Dice } from './turn'
 /** Phí ra khỏi Mất tín hiệu và số lần thử tung đôi tối đa (BR-CN06-01). */
 export const SIGNAL_FEE = 50
 export const MAX_SIGNAL_TRIES = 3
+/** Mỗi lần không chịu đi theo cai ngục (YC-88). */
+export const REFUSE_FINE = 50
 
 /** Trả phí để ra, trước khi tung (BR-CN06-03). */
 export function payToLeave(credits: number): { ok: true; credits: number } | { ok: false; reason: 'not-enough-credits' } {
   if (credits < SIGNAL_FEE) return { ok: false, reason: 'not-enough-credits' }
   return { ok: true, credits: credits - SIGNAL_FEE }
+}
+
+/** Tiền mất khi không chịu đi; thiếu thì mất hết số đang có, không thành nợ (BR-CN06-M2). */
+export function refuseFine(credits: number): number {
+  return Math.min(REFUSE_FINE, credits)
 }
 
 export type SignalRoll = {

@@ -5,7 +5,7 @@ import type { EconomyLog } from './economy'
 import { LogState, PlayerState, newGameState, type AfterDebt, type GameState } from './state'
 
 /** Dạng bản lưu; đổi cấu trúc `SaveData` thì tăng số này. */
-export const SAVE_VERSION = 9
+export const SAVE_VERSION = 10
 
 /** Bản lưu đọc được: từ bản 9, bàn 40 ô. Ván bàn 24 ô không dựng lại được, dòng lưu vẫn giữ (CN-26/AC-24). */
 export function readableSave(version: number): boolean {
