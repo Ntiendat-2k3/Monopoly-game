@@ -1,5 +1,5 @@
 import type { GameSnapshot, LogReason } from '@benden/protocol'
-import { MAX_DOUBLES, SIGNAL_LOST_TILE, TRANSFER_TILE, advance } from '@benden/rules'
+import { BOARD, MAX_DOUBLES, SIGNAL_LOST_TILE, TRANSFER_TILE, advance } from '@benden/rules'
 
 /** Thời gian diễn, mili giây (AC-06). */
 /** Cốc úp xuống đĩa, xóc, rồi mở ra (CN-19/AC-06). Kết quả lộ ra khi cốc bắt đầu mở. */
@@ -14,20 +14,21 @@ export const JUMP_MS = 400
 const REDUCED_ARRIVAL_MS = 500
 const WIN_DELAY_MS = 900
 
-/** Quân đi `walk` lần lượt từng ô, rồi chuyển thẳng tới `jump` nếu bị đưa về ô 09. */
+/** Quân đi `walk` lần lượt từng ô, rồi chuyển thẳng tới `jump` nếu bị đưa tới ô khác. */
 export type Move = { player: string; from: number; walk: number[]; jump: number | null }
 export type Roll = { dice: [number, number]; move: Move | null }
 
 type Compared = 'same' | 'missed' | { roll: Roll | null }
 
 function movePath(player: string, from: number, to: number, steps: number, thirdDouble: boolean): Move {
-  // Đôi lần thứ ba thì vào thẳng ô 09, không đi ô nào, kể cả khi số bước vừa khéo tới 09 hay 22.
+  // Đôi lần thứ ba thì ra thẳng Đảo Mất Sóng, không đi ô nào, kể cả khi số bước vừa khéo tới đó.
   if (thirdDouble) return { player, from, walk: [], jump: to }
   const walk = Array.from({ length: steps }, (_, i) => advance(from, i + 1).position)
   const landing = walk[walk.length - 1]
   if (landing === to) return { player, from, walk, jump: null }
-  // Đứng ô 22 rồi mới bị đưa về 09.
-  if (landing === TRANSFER_TILE && to === SIGNAL_LOST_TILE) return { player, from, walk, jump: to }
+  // Đứng ô Bị Tóm, hay rút thẻ đưa đi chỗ khác, rồi mới nhảy tới đó.
+  const sent = landing !== undefined && (BOARD[landing]?.kind === 'event' || (landing === TRANSFER_TILE && to === SIGNAL_LOST_TILE))
+  if (sent) return { player, from, walk, jump: to }
   return { player, from, walk: [], jump: to }
 }
 
@@ -71,7 +72,7 @@ export type Cue = { sound: Sound; at: number }
 
 const LOG_SOUND: Partial<Record<LogReason, Sound>> = {
   buy: 'buy',
-  auction: 'buy',
+  takeover: 'buy',
   rent: 'rent',
   bankrupt: 'bankrupt',
   surrender: 'bankrupt',

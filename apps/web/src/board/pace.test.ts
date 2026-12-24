@@ -12,11 +12,11 @@ describe('CN-17/AC-18: nhịp vẽ của bàn', () => {
     expect(feed(times(24, 40), true)).toEqual(['slow'])
     expect(feed(times(120, 16), true)).toEqual([])
   })
-  it('CN-17/AC-18: màn hình 60 Hz kẹt ở 30 khung mỗi giây thì báo nặng', () => {
-    expect(feed(times(24, 33.3), true)).toEqual(['heavy'])
+  it('CN-17/AC-18: màn hình 60 Hz kẹt ở 30 khung mỗi giây thì chưa hạ mức', () => {
+    expect(feed(times(24, 33.3), true)).toEqual([])
   })
   it('CN-17/AC-18: máy rất chậm (mỗi khung nửa giây) vẫn được hạ mức, không chờ đủ 24 khung', () => {
-    expect(feed(times(5, 500), true)).toEqual(['crawl'])
+    expect(feed(times(5, 500), true)).toEqual(['slow'])
   })
   it('CN-17/AC-18: bàn nghỉ giữa hai lần vẽ, hay tab bị ẩn, không tính là chậm', () => {
     expect(feed(times(40, 900), false)).toEqual([])
@@ -28,18 +28,13 @@ describe('CN-17/AC-18: nhịp vẽ của bàn', () => {
 })
 
 describe('CN-17/AC-19: hạ mức hình trên điện thoại dọc', () => {
-  it('CN-17/AC-19: bỏ quầng sáng trước mà vẫn nét gấp đôi', () => {
-    expect(lowerQuality(2, 'heavy')).toBe(1.5)
-    expect(lowerQuality(2, 'slow')).toBe(1.5)
-    expect(maxDpr(1.5, true)).toBe(maxDpr(2, true))
+  it('CN-17/AC-19: mức đầu vẽ nét gấp đôi, hạ một mức vẫn còn ít nhất 1,5', () => {
     expect(maxDpr(2, true)).toBe(2)
-  })
-  it('CN-17/AC-19: đã bỏ quầng sáng thì chỉ dưới 30 khung mỗi giây mới giảm độ nét', () => {
-    expect(lowerQuality(1.5, 'heavy')).toBe(1.5)
-    expect(lowerQuality(1.5, 'slow')).toBe(1)
+    expect(lowerQuality(2)).toBe(1)
     expect(maxDpr(1, true)).toBeGreaterThanOrEqual(1.5)
   })
-  it('CN-17/AC-19: dưới 15 khung mỗi giây thì giảm cả hai cùng lúc', () => {
-    expect(lowerQuality(2, 'crawl')).toBe(1)
+  it('CN-17/AC-19: hạ tới mức thấp nhất thì đứng lại', () => {
+    expect(lowerQuality(1)).toBe(0)
+    expect(lowerQuality(0)).toBe(0)
   })
 })

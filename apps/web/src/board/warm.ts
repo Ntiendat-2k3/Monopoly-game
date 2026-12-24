@@ -1,28 +1,20 @@
 import { useLayoutEffect, type RefObject } from 'react'
 import { useThree } from '@react-three/fiber'
-import { HalfFloatType, WebGLRenderTarget, type Camera, type Object3D, type Scene, type WebGLRenderer } from 'three'
+import { type Camera, type Object3D, type Scene, type WebGLRenderer } from 'three'
 import type { Quality } from './look'
 
 /** Mức hình đang vẽ; `Scene` ghi, phần biên dịch ngầm đọc. */
-export const level: { now: Quality; composed: boolean } = { now: 2, composed: true }
+export const level: { now: Quality } = { now: 2 }
 
 /** Trình điều khiển đồ hoạ không báo xong thì cũng thôi chờ: thà khựng một lần còn hơn vật không hiện. */
 const GIVE_UP_MS = 2000
 
 /** Biên dịch vật liệu của `root` ở luồng của GPU, để lần vẽ đầu tiên không bắt trang đứng chờ. */
-export async function compileAhead(gl: WebGLRenderer, root: Object3D, camera: Camera, scene: Scene, toScreen = !level.composed) {
-  // Có quầng sáng thì cả phiên vẽ vào ảnh trung gian, vật liệu biên dịch kiểu khác: đặt đúng chỗ vẽ trước.
-  const target = !toScreen ? new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }) : null
-  const before = gl.getRenderTarget()
+export async function compileAhead(gl: WebGLRenderer, root: Object3D, camera: Camera, scene: Scene) {
   try {
-    gl.setRenderTarget(target)
-    const compiled = gl.compileAsync(root, camera, scene)
-    gl.setRenderTarget(before)
-    await Promise.race([compiled, new Promise((resolve) => setTimeout(resolve, GIVE_UP_MS))])
+    await Promise.race([gl.compileAsync(root, camera, scene), new Promise((resolve) => setTimeout(resolve, GIVE_UP_MS))])
   } catch {
     // Không biên dịch trước được thì lúc vẽ three tự biên dịch.
-  } finally {
-    target?.dispose()
   }
 }
 

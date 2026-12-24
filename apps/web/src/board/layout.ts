@@ -1,84 +1,115 @@
-import { BOARD, type DistrictId } from '@benden/rules'
+import { BOARD, type DistrictId, type Tile } from '@benden/rules'
 
-/** 24 ô xếp thành vòng vuông 7×7, mỗi cạnh 6 bước. Ô cạnh 1 đơn vị. */
-const SIDE = 6
-const HALF = SIDE / 2
+/** Bàn 12 × 12: bốn góc 1,5 × 1,5, mỗi cạnh chín ô 1 × 1,5 (CN-26). Ô 00 ở góc dưới phải, đi theo chiều kim đồng hồ. */
+const PER_SIDE = 10
+const HALF_BOARD = 6
+export const TILE_DEPTH = 1.5
 
-export type TilePlacement = { x: number; z: number; /** hướng vào tâm bàn */ inX: number; inZ: number }
+export type TilePlacement = {
+  x: number
+  z: number
+  /** Xoay quanh trục Y để +Z của ô hướng ra ngoài bàn */
+  rotation: number
+  /** Dọc theo cạnh bàn */
+  width: number
+  /** Từ mép trong ra mép ngoài */
+  depth: number
+}
 
-export function tilePlacement(id: number): TilePlacement {
-  const side = Math.floor(id / SIDE)
-  const k = id % SIDE
-  switch (side) {
-    case 0: return { x: HALF - k, z: HALF, inX: 0, inZ: -1 }
-    case 1: return { x: -HALF, z: HALF - k, inX: 1, inZ: 0 }
-    case 2: return { x: -HALF + k, z: -HALF, inX: 0, inZ: 1 }
-    default: return { x: HALF, z: -HALF + k, inX: -1, inZ: 0 }
+export const isCorner = (id: number) => id % PER_SIDE === 0
+
+const PLACES: readonly TilePlacement[] = BOARD.map(({ id }) => {
+  const k = id % PER_SIDE
+  const edge = HALF_BOARD - TILE_DEPTH / 2
+  const along = k === 0 ? edge : HALF_BOARD - TILE_DEPTH - k + 0.5
+  const size = { width: k === 0 ? TILE_DEPTH : 1, depth: TILE_DEPTH }
+  switch (Math.floor(id / PER_SIDE)) {
+    case 0: return { x: along, z: edge, rotation: 0, ...size }
+    case 1: return { x: -edge, z: along, rotation: -Math.PI / 2, ...size }
+    case 2: return { x: -along, z: -edge, rotation: Math.PI, ...size }
+    default: return { x: edge, z: -along, rotation: Math.PI / 2, ...size }
   }
-}
+})
 
-/** Tâm nhãn ô: lùi ra phía ngoài, tránh dải nhà. */
-export function labelAnchor(id: number): { x: number; z: number } {
+export const tilePlacement = (id: number): TilePlacement => PLACES[id]!
+
+/** Điểm trên ô: `along` dọc theo cạnh bàn, `out` từ giữa ô ra mép ngoài. */
+export function onTile(id: number, along: number, out: number): { x: number; z: number } {
   const p = tilePlacement(id)
-  return { x: p.x - p.inX * 0.2, z: p.z - p.inZ * 0.2 }
+  const c = Math.cos(p.rotation)
+  const s = Math.sin(p.rotation)
+  return { x: p.x + along * c + out * s, z: p.z - along * s + out * c }
 }
 
-/** Chỗ đứng của quân thứ `i` ở một ô: mỗi quân một góc, phía ngoài dải nhà. */
-export function tokenPlacement(tile: number, i: number): { x: number; z: number } {
-  const p = tilePlacement(tile)
-  return { x: p.x + (i % 2 === 0 ? -1 : 1) * 0.16 - p.inX * 0.13, z: p.z + (i < 2 ? -1 : 1) * 0.16 - p.inZ * 0.13 }
+/** Ô ở cạnh trái và cạnh trên: chữ in ngược lại để người ngồi trước bàn đọc được. */
+export const isTurned = (id: number) => id > PER_SIDE && id < 3 * PER_SIDE && !isCorner(id)
+
+/** Chỗ đứng của quân: phía ngoài ô. Đứng chung thì mỗi quân một góc. */
+const TOKEN_OUT = 0.5
+const SHARED = [[-0.24, 0.52], [0.24, 0.52], [-0.24, 0.12], [0.24, 0.12]] as const
+export function tokenPlacement(tile: number, slot = 0, count = 1): { x: number; z: number } {
+  const [along, out] = count > 1 ? SHARED[slot % SHARED.length]! : [0, TOKEN_OUT]
+  return onTile(tile, along, out)
 }
 
 export const DISTRICT_COLOR: Record<DistrictId, string> = {
-  'cho-tin-hieu': '#FFB829',
-  'pho-bi-danh': '#FF4B8B',
-  'ben-cap': '#19C3D6',
-  'khu-chuyen-tiep': '#8A74FF',
-  'thuong-tang': '#7FA6FF',
+  'xom-cuoi-thang': '#A0623A',
+  'pho-an-vat': '#5CC3F2',
+  'khu-cong-so': '#FF4B8B',
+  'khu-song-ao': '#FF8A1F',
+  'mien-tinh-truong': '#E23B3B',
+  'lang-thi-phi': '#FFD02E',
+  'khu-dai-gia': '#23A566',
+  'dinh-xa-hoi': '#3B5BDB',
 }
 
-/** Màu đậm hơn của khu, làm nền cho chữ trắng trong thẻ ô. */
-export const DISTRICT_DEEP: Record<DistrictId, string> = {
-  'cho-tin-hieu': '#A86400',
-  'pho-bi-danh': '#C9246F',
-  'ben-cap': '#0E7A9E',
-  'khu-chuyen-tiep': '#5F57B5',
-  'thuong-tang': '#3F63C4',
+const INK = '#2B2350'
+/** Màu chữ đọc được trên nền màu khu. */
+export const DISTRICT_INK: Record<DistrictId, string> = {
+  'xom-cuoi-thang': '#fff',
+  'pho-an-vat': INK,
+  'khu-cong-so': INK,
+  'khu-song-ao': INK,
+  'mien-tinh-truong': '#fff',
+  'lang-thi-phi': INK,
+  'khu-dai-gia': INK,
+  'dinh-xa-hoi': '#fff',
 }
 
 export const DISTRICT_NAME: Record<DistrictId, string> = {
-  'cho-tin-hieu': 'Chợ tín hiệu',
-  'pho-bi-danh': 'Phố bí danh',
-  'ben-cap': 'Bến cáp',
-  'khu-chuyen-tiep': 'Khu chuyển tiếp',
-  'thuong-tang': 'Thượng tầng',
+  'xom-cuoi-thang': 'Xóm Cuối Tháng',
+  'pho-an-vat': 'Phố Ăn Vặt',
+  'khu-cong-so': 'Khu Công Sở',
+  'khu-song-ao': 'Khu Sống Ảo',
+  'mien-tinh-truong': 'Miền Tình Trường',
+  'lang-thi-phi': 'Làng Thị Phi',
+  'khu-dai-gia': 'Khu Đại Gia',
+  'dinh-xa-hoi': 'Đỉnh Xã Hội',
 }
 
-/** Dải màu khu ở phía trong ô, chỗ đứng của nhà. */
-export const STRIP_OFFSET = 0.3
+/** Dải màu khu ở mép trong của ô, chỗ đứng của nhà: chiều sâu trên bàn. */
+export const STRIP_DEPTH = 0.46
+
+/** Màu nhận ra một ô trong danh sách, thẻ đất: màu khu, hoặc màu riêng của bến xe, công ty. */
+export function tileColor(tile: Tile): string {
+  return tile.kind === 'lot' ? DISTRICT_COLOR[tile.district] : tile.kind === 'station' ? '#9C8FE0' : '#7CC4D8'
+}
+/** Tên nhóm và màu đầu thẻ của một ô. */
+export function tileGroup(tile: Tile): { name: string; color: string; ink: string } {
+  if (tile.kind === 'lot') return { name: DISTRICT_NAME[tile.district], color: DISTRICT_COLOR[tile.district], ink: DISTRICT_INK[tile.district] }
+  if (tile.kind === 'station') return { name: 'Bến xe', color: '#D5CCF5', ink: INK }
+  if (tile.kind === 'utility') return { name: 'Công ty', color: '#BFE3EE', ink: INK }
+  if (tile.kind === 'event') return { name: 'Ô rút thẻ', color: '#FFE3A0', ink: INK }
+  if (tile.kind === 'fee') return { name: 'Ô mất tiền', color: '#FBC7D5', ink: INK }
+  return { name: 'Ô góc', color: '#FFD78A', ink: INK }
+}
 
 /** Giá trị `focus` nghĩa là phóng vào đĩa xúc xắc giữa bàn. */
 export const DICE_SPOT = -1
 
-export const TILE_COUNT = BOARD.length
-
-/** Chữ trên ô chạy theo +X ở cạnh ngang, theo −Z ở cạnh dọc. */
-export const isFlat = (id: number) => tilePlacement(id).inZ !== 0
-/** Phía ngoài của ô nằm dưới chữ. */
-export const outsideBelow = (id: number) => {
-  const p = tilePlacement(id)
-  return (isFlat(id) ? -p.inZ : -p.inX) > 0
-}
-
-export const OWNER_BADGE_RADIUS = 0.11
-/** Lệch khỏi giữa ô, dọc theo cạnh bàn. */
-const OWNER_BADGE_SIDE = 0.385
-
-/** Huy hiệu của chủ lô: cạnh dòng giá, chỗ không có chữ, nhà hay quân. */
+export const OWNER_BADGE_RADIUS = 0.17
+/** Huy hiệu của chủ ô: cạnh dòng giá, chỗ không có chữ, nhà hay quân. */
 export function ownerBadgePlacement(id: number): { x: number; z: number } {
-  const p = tilePlacement(id)
-  // Cạnh dưới và phải: giá nằm sát mép ngoài. Cạnh trên và trái: giá nằm sát dải màu, chữ ngược chiều đi.
-  const out = outsideBelow(id) ? 0.385 : 0.03
-  const side = outsideBelow(id) ? OWNER_BADGE_SIDE : -OWNER_BADGE_SIDE
-  return isFlat(id) ? { x: p.x + side, z: p.z - p.inZ * out } : { x: p.x - p.inX * out, z: p.z - side }
+  const outside = BOARD[id]?.kind === 'lot' || isTurned(id)
+  return onTile(id, -0.3, (outside ? 1 : -1) * (TILE_DEPTH / 2 - 0.24))
 }

@@ -1,72 +1,90 @@
 import { memo } from 'react'
-import { BOARD, CARD_NAMES, TRANSFER_TILE } from '@benden/rules'
+import { BOARD, buildCostOf } from '@benden/rules'
 import type { GameSnapshot, LogEntry } from '@benden/protocol'
+import { cr } from './text'
+
+/** Dòng nhật ký để hiện: mua rồi xây ngay trong một lần ghé thì gộp làm một. */
+export type LogLine = LogEntry & { built?: boolean }
+
+export function mergeLog(log: readonly LogEntry[]): LogLine[] {
+  const lines: LogLine[] = []
+  for (const e of log) {
+    const last = lines[lines.length - 1]
+    if (e.reason === 'build' && last?.reason === 'buy' && last.seq === e.seq - 1 && last.tile === e.tile && last.from === e.from) {
+      lines[lines.length - 1] = { ...last, seq: e.seq, amount: last.amount + e.amount, built: true }
+    } else lines.push(e)
+  }
+  return lines
+}
 
 /** Câu của một dòng nhật ký, đủ lý do (BR-08); số CR hiện riêng ở cuối dòng. */
-function logText(snapshot: GameSnapshot, e: LogEntry): string {
-  const name = (id: string) => snapshot.players[id]?.name ?? '?'
+function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string {
+  const name = (id: string) => (id === me ? 'Bạn' : (snapshot.players[id]?.name ?? '?'))
+  const other = (id: string) => (id === me ? 'bạn' : name(id))
   const from = name(e.from)
   const to = name(e.to)
   const tile = BOARD[e.tile]?.name ?? ''
+  const levels = e.tile >= 0 && buildCostOf(e.tile) > 0 ? Math.round(e.amount / buildCostOf(e.tile)) : 1
   switch (e.reason) {
     case 'salary':
-      return `${to} nhận lương`
+      return `${to} qua Lãnh Lương`
     case 'buy':
-      return `${from} mua ${tile}`
-    case 'auction':
-      return `${from} trúng đấu giá ${tile}`
+      return e.built ? `${from} mua ${tile}, xây 1 nhà` : `${from} mua ${tile}`
+    case 'takeover':
+      return `${from} mua lại ${tile} của ${other(e.to)}`
     case 'rent':
-      return `${from} trả ${e.to ? to : 'ngân hàng'} tiền thuê ${tile}`
+      return e.to === me ? `${from} trả thuê ${tile}` : `${from} trả ${e.to ? to : 'ngân hàng'} tiền thuê ${tile}`
     case 'fee':
-      return `${from} trả phí hạ tầng`
+      return tile ? `${from} vào ô ${tile}` : `${from} trả phí`
     case 'card':
-      return e.to ? `${to} rút ${CARD_NAMES.courier}` : `${from} rút ${CARD_NAMES.maintenance}`
+      return e.to ? `${to} rút thẻ được tiền` : `${from} rút thẻ mất tiền`
     case 'signal':
-      return `${from} trả phí ra khỏi Mất tín hiệu`
+      return `${from} trả tiền rời Đảo Mất Sóng`
     case 'build':
-      return `${from} xây ở ${tile}`
+      return `${from} xây ${levels} cấp ở ${tile}`
+    case 'festival':
+      return `${from} mở hội chợ ở ${tile}`
     case 'sell':
-      return `${to} bán công trình ở ${tile}`
-    case 'mortgage':
-      return `${to} thế chấp ${tile}`
-    case 'unmortgage':
-      return `${from} chuộc ${tile}`
+      return `${to} bán nhà ở ${tile}`
+    case 'sell-land':
+      return `${to} bán ${tile}`
     case 'trade':
-      return `${from} trả ${to} khi giao dịch`
+      return `${from} trả ${other(e.to)} khi giao dịch`
     case 'bankrupt':
-      if (!e.from) return `${to} nhận nửa phí công trình của người phá sản`
-      return e.to ? `${from} phá sản, tiền về ${to}` : `${from} phá sản`
+      if (!e.from) return `${to} nhận tiền bán nhà của người phá sản`
+      return e.to ? `${from} phá sản, tiền về ${other(e.to)}` : `${from} phá sản`
     case 'surrender':
       return `${from} bỏ cuộc`
     case 'removed':
       return `${from} vắng, được cho rời ván`
     case 'transfer':
-      return `${from} bị đưa tới ô 09: đứng ô ${BOARD[TRANSFER_TILE]?.name}`
+      return `${from} bị tóm, ra Đảo Mất Sóng`
     case 'triple-double':
-      return `${from} bị đưa tới ô 09: đôi lần thứ ba`
+      return `${from} ra đôi lần thứ ba, ra Đảo Mất Sóng`
+    case 'lost-card':
+      return `${from} rút thẻ, ra Đảo Mất Sóng`
   }
 }
 
-/** Dấu theo người xem; khoản với ngân hàng thì theo người chơi trong khoản đó; giữa hai người khác thì không dấu. */
-function signed(e: LogEntry, me: string | null): { text: string; tone: string } {
+/** Dấu theo người xem; khoản của người khác thì không dấu. */
+export function signed(e: LogEntry, me: string | null): { text: string; tone: string } {
   if (e.amount === 0) return { text: '', tone: '' }
-  const mine = e.from === me || e.to === me
-  const sign = e.from === me || !e.to ? '−' : e.to === me || !e.from ? '+' : ''
-  return { text: `${sign}${e.amount} CR`, tone: !mine ? '' : sign === '−' ? 'out' : 'in' }
+  if (e.from === me) return { text: `−${cr(e.amount)}`, tone: 'out' }
+  if (e.to === me) return { text: `+${cr(e.amount)}`, tone: 'in' }
+  return { text: cr(e.amount), tone: '' }
 }
 
 /** Nhật ký biến động tiền, dòng mới nhất trên cùng (YC-31). */
 export const LogPanel = memo(function LogPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string | null }) {
   return (
     <div className="log">
-      <h2>Nhật ký</h2>
-      {snapshot.log.length === 0 && <p>Chưa có khoản nào</p>}
+      {snapshot.log.length === 0 && <p className="intro">Chưa có khoản nào</p>}
       <ol data-testid="log">
-        {[...snapshot.log].reverse().map((e) => {
+        {mergeLog(snapshot.log).reverse().map((e) => {
           const { text, tone } = signed(e, me)
           return (
             <li key={e.seq} data-testid="log-row">
-              <span>{logText(snapshot, e)}</span>
+              <span>{logText(snapshot, me, e)}</span>
               <span className={`amount ${tone}`}>{text}</span>
             </li>
           )

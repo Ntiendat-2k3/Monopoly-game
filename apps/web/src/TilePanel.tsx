@@ -1,18 +1,29 @@
-import { BOARD, tileInfo } from '@benden/rules'
+import { BOARD, DECK_NAMES, SALARY, STATION_RENT, UTILITY_RENT, rentFactor, tileInfo, type Tile } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
-import { DISTRICT_DEEP, DISTRICT_NAME } from './board/layout'
-import { Badge } from './characters'
+import { RentSteps, TileHead } from './Decide'
+import { Icon } from './Hud'
+import { cr, levelText } from './text'
 
-const KIND_TEXT = {
-  salary: 'Tới hay đi qua thì nhận 200 CR.',
-  event: 'Rút một lá sự kiện.',
-  signalLost: 'Đi vào bình thường thì chỉ dừng chân. Bị đưa vào đây thì mất tín hiệu.',
-  fee: 'Trả 100 CR phí hạ tầng cho ngân hàng.',
-  transfer: 'Bị đưa thẳng tới ô 09, mất tín hiệu, không nhận lương.',
-} as const
+const DEAL_TEXT = { buy: 'Mua xong bạn', build: 'Xây thêm một cấp thì bạn', rent: 'Ghé ô này, trả thuê xong bạn' } as const
 
-const DEAL_TEXT = { buy: 'Mua xong', build: 'Xây thêm một cấp thì', rent: 'Trả thuê xong' } as const
-const LEVELS = ['Chưa có nhà', '1 nhà', '2 nhà', '3 nhà', '4 nhà', 'Khách sạn']
+function about(tile: Tile): string {
+  switch (tile.kind) {
+    case 'salary':
+      return `Tới hay đi qua thì nhận ${cr(SALARY)}.`
+    case 'event':
+      return `Rút một lá ${DECK_NAMES[tile.deck]}.`
+    case 'signalLost':
+      return 'Đi vào bình thường thì chỉ dừng chân. Bị đưa ra đây thì mất sóng, phải tìm cách ra.'
+    case 'fee':
+      return `Trả ngân hàng ${cr(tile.amount)}.`
+    case 'festival':
+      return 'Chọn một ô đất của mình để mở hội chợ: ô đó thu thuê gấp đôi.'
+    case 'transfer':
+      return 'Bị đưa thẳng ra Đảo Mất Sóng, không nhận lương.'
+    default:
+      return ''
+  }
+}
 
 /** Chọn ô bằng danh sách, cho người không bấm được trên bàn (YC-30). */
 export function TileSelect({ tile, onSelect }: { tile: number | null; onSelect: (tile: number | null) => void }) {
@@ -42,54 +53,50 @@ export function TileInfoCard({ snapshot, me, id, onClose }: { snapshot: GameSnap
     credits: viewer?.credits ?? 0,
     owners: snapshot.owners,
     levels: snapshot.levels,
-    mortgaged: snapshot.mortgaged,
     round: snapshot.round,
+    festival: snapshot.festival,
   })
   const owner = info?.owner ? snapshot.players[info.owner] : undefined
+  const built = info && info.level > 0 ? `, ${levelText(info.level)}` : ''
+  const factor = rentFactor(snapshot.round)
+  const n = (x: number) => x.toLocaleString('vi-VN')
   return (
-    <div className="tile-info" data-testid="tile-info">
-      <header style={{ background: tile.kind === 'lot' ? DISTRICT_DEEP[tile.district] : '#4A5688' }}>
-        <div>
-          <span>
-            Ô {String(id).padStart(2, '0')}
-            {tile.kind === 'lot' ? ` · ${DISTRICT_NAME[tile.district]}` : ''}
-          </span>
-          <h2>{tile.name}</h2>
-        </div>
-        <button onClick={onClose} data-testid="tile-close">
-          Đóng
-        </button>
-      </header>
-      {tile.kind !== 'lot' && tile.kind !== 'ferry' && <p>{KIND_TEXT[tile.kind]}</p>}
-      {info && (
-        <dl>
-          <dt>Chủ</dt>
-          <dd>
-            {owner && <Badge character={owner.character} />} {owner ? owner.name + (info.owner === me ? ' (bạn)' : '') : 'Chưa có chủ'}
-          </dd>
-          <dt>Giá mua</dt>
-          <dd>{info.price} CR</dd>
-          {tile.kind === 'lot' && (
-            <>
-              <dt>Công trình</dt>
-              <dd>{LEVELS[info.level]}</dd>
-            </>
-          )}
-          <dt>{owner ? 'Thuê hiện tại' : 'Thuê khi có chủ'}</dt>
-          <dd>{info.mortgaged ? 'Đang thế chấp, không thu' : `${info.rent} CR`}</dd>
-          {info.nextRent !== null && (
-            <>
-              <dt>Thuê khi lên {LEVELS[info.level + 1]?.toLowerCase()}</dt>
-              <dd>{info.nextRent} CR</dd>
-            </>
-          )}
-        </dl>
-      )}
-      {viewer && !viewer.bankrupt && info?.deal && (
-        <p className={info.deal.after < 0 ? 'deal warn' : 'deal'}>
-          {DEAL_TEXT[info.deal.kind]} {info.deal.after < 0 ? `thiếu ${-info.deal.after} CR` : `còn ${info.deal.after} CR`}
-        </p>
-      )}
+    <div className="card tile-info" data-testid="tile-info">
+      <TileHead tile={id} state={!info ? `Ô ${String(id).padStart(2, '0')}` : owner ? (info.owner === me ? `Đất của bạn${built}` : `Của ${owner.name}${built}`) : 'Chưa ai mua'} />
+      <button className="close" aria-label="Đóng" onClick={onClose} data-testid="tile-close">
+        <Icon name="close" size={22} />
+      </button>
+      <div className="body">
+        <p className="note">{tile.kind === 'lot' ? `“${tile.joke}”` : about(tile)}</p>
+        {info && (
+          <p className="price">
+            Giá mua <b>{cr(info.price)}</b>
+            {info.festival && <b className="festival">Đang có hội chợ, thuê gấp đôi</b>}
+          </p>
+        )}
+        {tile.kind === 'lot' && <RentSteps snapshot={snapshot} tile={id} owner={info?.owner || (me ?? '?')} />}
+        {tile.kind === 'station' && (
+          <dl className="steps four">
+            {STATION_RENT.slice(1).map((rent, i) => (
+              <div key={i} className={owner && info!.rent === Math.ceil(rent * factor) ? 'on' : undefined}>
+                <dt>{i + 1} bến</dt>
+                <dd>{n(Math.ceil(rent * factor))}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {tile.kind === 'utility' && (
+          <p className="note">
+            Khách trả {n(UTILITY_RENT[1] * factor)} lần điểm tung, {n(UTILITY_RENT[2] * factor)} lần nếu có cả hai công ty.
+          </p>
+        )}
+        {info?.takeOver != null && <p className="hint">Muốn mua lại phải trả chủ {cr(info.takeOver)}. Lên khách sạn thì không ai mua lại được.</p>}
+        {viewer && !viewer.bankrupt && info?.deal && (
+          <p className={info.deal.after < 0 ? 'hint warn' : 'hint'}>
+            {DEAL_TEXT[info.deal.kind]} {info.deal.after < 0 ? `thiếu ${cr(-info.deal.after)}` : `còn ${cr(info.deal.after)}`}.
+          </p>
+        )}
+      </div>
     </div>
   )
 }

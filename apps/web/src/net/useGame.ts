@@ -13,6 +13,7 @@ import {
   type CommandBase,
   type CommandResult,
   type GameSnapshot,
+  type SaleCommand,
   type TradeSideCommand,
 } from '@benden/protocol'
 import { loadSdk } from '../load'
@@ -143,11 +144,6 @@ class GameConnection {
     this.set({ pending: type })
   }
 
-  /** Mã phiên đấu giá đang chạy; rỗng là không có. */
-  get auctionId() {
-    return this.snapshot?.auction.id ?? ''
-  }
-
   subscribe(fn: Listener) {
     this.listeners.add(fn)
     return () => this.listeners.delete(fn)
@@ -184,18 +180,18 @@ export function useGame(target: GameTarget, name: string) {
   const resume = useCallback(() => connection.send('resume'), [])
   const surrender = useCallback(() => connection.send('surrender'), [])
   const orderRoll = useCallback(() => connection.send('orderRoll'), [])
-  const buy = useCallback(() => connection.send('buy'), [])
+  const buy = useCallback((build: 0 | 1) => connection.send('buy', { build }), [])
   const decline = useCallback(() => connection.send('decline'), [])
-  const bid = useCallback((amount: number) => connection.send('bid', { auctionId: connection.auctionId, amount }), [])
-  const passBid = useCallback(() => connection.send('passBid', { auctionId: connection.auctionId }), [])
   const roll = useCallback(() => connection.send('roll'), [])
   const endTurn = useCallback(() => connection.send('endTurn'), [])
-  const build = useCallback((tile: number) => connection.send('build', { tile }), [])
+  const build = useCallback((tile: number, levels: 1 | 2) => connection.send('build', { tile, levels }), [])
   const payJail = useCallback(() => connection.send('payJail'), [])
   const playCard = useCallback((cardId: string) => connection.send('useCard', { cardId }), [])
-  const mortgage = useCallback((tile: number) => connection.send('mortgage', { tile }), [])
-  const unmortgage = useCallback((tile: number) => connection.send('unmortgage', { tile }), [])
-  const sellBuilding = useCallback((tile: number) => connection.send('sellBuilding', { tile }), [])
+  const skipBuild = useCallback(() => connection.send('skipBuild'), [])
+  const takeOver = useCallback(() => connection.send('takeOver'), [])
+  const declineTakeOver = useCallback(() => connection.send('declineTakeOver'), [])
+  const pickFestival = useCallback((tile: number) => connection.send('pickFestival', { tile }), [])
+  const payDebt = useCallback((sales: SaleCommand[]) => connection.send('payDebt', { sales }), [])
   const proposeTrade = useCallback(
     (offer: { to: string; give: TradeSideCommand; get: TradeSideCommand }) => connection.send('proposeTrade', offer),
     [],
@@ -227,14 +223,14 @@ export function useGame(target: GameTarget, name: string) {
     endTurn,
     buy,
     decline,
-    bid,
-    passBid,
     build,
     payJail,
     playCard,
-    mortgage,
-    unmortgage,
-    sellBuilding,
+    skipBuild,
+    takeOver,
+    declineTakeOver,
+    pickFestival,
+    payDebt,
     proposeTrade,
     acceptTrade,
     declineTrade,

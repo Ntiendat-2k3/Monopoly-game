@@ -42,7 +42,7 @@ button:disabled { cursor: default; opacity: .55; }
 button.primary { background: var(--gold); font-weight: 600; box-shadow: 0 7px 0 var(--gold-edge), 0 16px 26px rgb(4 16 48 / .35); border-radius: 22px; }
 button.primary:disabled { opacity: 1; background: #E9D6B4; color: #6B5C8A; box-shadow: 0 7px 0 #C9B08A; }
 button.plain { background: none; box-shadow: none; text-decoration: underline; }
-button.pill, .board-tools button { background: var(--night); color: var(--cream); border-radius: 999px; box-shadow: 0 4px 0 var(--night-edge); min-height: 48px; padding: 0 18px; font-size: 16px; }
+button.pill { background: var(--night); color: var(--cream); border-radius: 999px; box-shadow: 0 4px 0 var(--night-edge); min-height: 48px; padding: 0 18px; font-size: 16px; }
 input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid var(--edge); border-radius: 18px; background: #fff; font-size: 18px; }
 
 .app { position: relative; height: 100dvh; overflow: hidden; }
@@ -193,254 +193,162 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 
 /* ---------- Trong ván ---------- */
 .hud { position: absolute; inset: 0; z-index: 1; zoom: var(--k); pointer-events: none; }
-.hud :is(li, .mine, .controls, .context > *, .board-tools > *) { pointer-events: auto; }
-.cash { font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
-.deeds { display: flex; flex-wrap: wrap; gap: 4px; }
-.deeds i { width: 20px; height: 9px; border-radius: 4px; }
-.deeds .pawned { opacity: .35; }
-.board-tools { position: absolute; display: flex; gap: 10px; }
-.board-tools button { width: 48px; height: 48px; padding: 0; display: grid; place-items: center; }
-.board-tools [aria-pressed='true'] { background: var(--gold); color: var(--ink); box-shadow: 0 4px 0 var(--gold-edge); }
-.round { position: absolute; background: var(--night); color: var(--cream); box-shadow: 0 4px 0 var(--night-edge); }
-.round .bar { height: 8px; border-radius: 4px; background: var(--night-edge); overflow: hidden; }
-.round .bar i { display: block; height: 100%; background: var(--gold); }
-.round .when { color: #C9D6FF; }
-.round.soon .when { color: #FFD26B; }
-.speaker { pointer-events: none; }
-.speaker .figure { position: absolute; }
-.bubble { position: absolute; background: #fff; border-radius: 20px 20px 20px 4px; font-weight: 500; line-height: 1.3; box-shadow: 0 5px 0 rgb(6 20 58 / .35); width: max-content; animation: pop .22s ease-out; }
+.hud :is(li, .mine, .tool, .deck > :not(.bubble, .sum, .sr)) { pointer-events: auto; }
+.hud .portrait .badge { display: none; }
+.cash { font-weight: 600; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.in { color: #0B6B3A; }
+.out { color: #A8123F; }
+
+/* Hàng đối thủ và nút góc */
+.players { position: absolute; display: flex; }
+.players li { flex: 1; min-width: 0; height: 46px; padding: 4px 8px 4px 4px; border-radius: 15px; background: var(--cream); box-shadow: 0 3px 0 var(--edge); display: grid; grid-template-columns: 38px minmax(0, 1fr); align-content: center; column-gap: 6px; transition: box-shadow .2s; }
+.players .turn { box-shadow: 0 3px 0 var(--gold), 0 0 0 3px var(--gold); }
+.players li.out { opacity: .6; color: inherit; }
+.players .portrait { grid-row: 1 / span 2; align-self: center; border-radius: 11px; }
+.hud .portrait img { border-radius: inherit; }
+.players .name { font-size: 13px; line-height: 1.05; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud .name.note { color: #A8123F; font-weight: 500; }
+.players .cash { font-size: 17px; }
+.tool { position: absolute; width: 46px; height: 46px; min-height: 0; padding: 0; border-radius: 15px; background: var(--night); color: var(--cream); box-shadow: 0 3px 0 var(--night-edge); display: grid; place-items: center; }
+.tool[aria-pressed='true'] { background: var(--gold); color: var(--ink); box-shadow: 0 3px 0 var(--gold-edge); }
+.round { position: absolute; padding: 7px 12px; border-radius: 999px; background: rgb(27 44 99 / .88); color: var(--cream); font-size: 14px; line-height: 1; font-weight: 500; }
+.round span { color: #FFD26B; }
+
+/* Chồng thẻ ở đáy (điện thoại) hay góc phải dưới (máy tính) */
+.deck { position: absolute; display: flex; flex-direction: column; justify-content: flex-end; }
+.deck > * { flex: none; }
+.sum { align-self: center; padding: 9px 20px; border-radius: 18px; background: var(--night); color: var(--cream); font-size: 24px; font-weight: 600; line-height: 1.1; }
+.bubble { align-self: flex-start; max-width: 300px; padding: 9px 14px; border-radius: 16px 16px 16px 4px; background: #fff; font-size: 16px; font-weight: 500; line-height: 1.25; box-shadow: 0 3px 0 rgb(6 20 58 / .35); transform-origin: 0 100%; animation: pop .22s ease-out; }
 @keyframes pop { from { transform: scale(.8); opacity: 0; } }
-.bubble { transform-origin: 0 100%; }
 .flying { position: absolute; top: 0; left: 0; z-index: 3; opacity: 0; padding: 3px 12px; border-radius: 999px; background: var(--gold); box-shadow: 0 3px 0 var(--gold-edge); font-size: 18px; font-weight: 600; white-space: nowrap; }
+.hud .card { position: relative; border-radius: 22px; background: var(--cream); box-shadow: 0 4px 0 var(--edge), 0 12px 24px rgb(4 16 48 / .35); overflow: hidden; }
+.told { display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; border-radius: 18px; background: #fff; box-shadow: 0 4px 0 var(--edge), 0 10px 20px rgb(4 16 48 / .3); }
+.told .portrait { border-radius: 12px; }
+.told p { flex: 1; min-width: 0; line-height: 1.2; }
+.told b { display: block; font-size: 16px; }
+.told p span { display: block; font-size: 14px; color: var(--soft); }
+.told strong { font-size: 20px; white-space: nowrap; }
 
-/* Thẻ thông tin */
-.offer { overflow: hidden; }
-.offer header, .tile-info header { color: #fff; }
-.offer h2, .tile-info h2 { line-height: 1.1; }
-.offer dl div { display: flex; justify-content: space-between; gap: 6px; }
-.offer dd { font-weight: 600; }
-.offer .holder { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: #FFE0EC; font-size: 15px; line-height: 1.3; }
-.tile-info { overflow: hidden; background: #fff; border-radius: 20px; font-size: 16px; }
-.tile-info header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 12px 12px 18px; font-size: 15px; }
-.tile-info header button { color: var(--ink); box-shadow: none; }
-.tile-info h2 { font-size: 25px; }
-.tile-info > p { padding: 10px 18px 14px; line-height: 1.35; }
-.tile-info dl { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; padding: 12px 18px; }
-.tile-info dt { color: var(--soft); }
-.tile-info dd { text-align: right; font-weight: 600; }
-.tile-info dl + .deal { padding-top: 0; font-weight: 600; }
-.rent { background: #fff; border-radius: 20px; padding: 12px 14px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 8px; text-align: center; }
-.rent h2 { grid-column: 1 / -1; font-size: 18px; line-height: 1.2; text-align: left; }
-.rent strong { display: block; font-size: 25px; line-height: 1.1; white-space: nowrap; }
-.rent span { font-size: 14px; line-height: 1.2; }
-.rent div > span { display: block; }
+/* Thẻ mua, xây, mua lại; thông tin ô */
+.tile-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px 11px; }
+.tile-head > div { min-width: 0; line-height: 1.15; }
+.tile-head > div span { display: block; font-size: 14px; font-weight: 500; }
+.tile-head h2 { font-size: 23px; line-height: 1.15; }
+.tile-head > span { font-size: 15px; font-weight: 500; line-height: 1.2; text-align: right; }
+.hud .body { padding: 12px; }
+.hud .body .note { margin: 0 2px 10px; font-size: 15px; line-height: 1.35; }
+.hud .hint { font-size: 14px; line-height: 1.35; color: var(--soft); }
+.hud .body > .hint { margin: 10px 2px 0; }
+.hud .hint.warn { color: #A8123F; }
+.choices { display: flex; gap: 8px; }
+.choices button { flex: 1; min-width: 0; padding: 9px 10px 10px; border: 3px solid #EAD8BC; border-radius: 16px; background: #fff; box-shadow: none; text-align: left; line-height: 1.2; font-weight: 400; }
+.choices [aria-checked='true'] { border-color: var(--ink); }
+.choices .label { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 16px; font-weight: 600; }
+.choices i, .land-row .dot { flex: none; width: 20px; height: 20px; border: 2px solid var(--soft); border-radius: 50%; }
+.choices [aria-checked='true'] i, .land-row[aria-checked='true'] .dot { border: 6px solid #C2185B; }
+.choices strong { display: block; margin-top: 4px; font-size: 20px; }
+.choices small { display: block; margin-top: 6px; font-size: 14px; color: var(--soft); }
+.choices b { display: block; font-size: 17px; color: #0B6B3A; }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.steps.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.steps div { padding: 5px 4px; border: 2px solid #EAD8BC; border-radius: 11px; background: #fff; text-align: center; line-height: 1.15; }
+.steps .on { border-color: var(--ink); background: #FFE9B8; }
+.steps dt { font-size: 13px; }
+.steps dd { font-size: 16px; font-weight: 600; }
+.hud .close { flex: none; width: 44px; height: 44px; min-height: 0; margin: -6px -8px -6px 0; padding: 0; background: none; box-shadow: none; display: grid; place-items: center; }
+.tile-info .tile-head { padding-right: 50px; }
+.tile-info > .close { position: absolute; right: 12px; top: 14px; }
+.tile-info .price { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 0 2px 10px; font-size: 15px; }
+.tile-info .festival { margin-left: auto; color: #A8123F; }
 
+/* Bảng trượt lên: Đất của tôi, Thiếu tiền, Nhật ký, Tuỳ chọn */
+.deck > .sheet { flex: 0 1 auto; min-height: 120px; padding: 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.sheet h2 { margin: 0 4px; font-size: 21px; line-height: 1.2; }
+.sheet .head { display: flex; align-items: center; justify-content: space-between; }
+.sheet .intro { margin: 5px 4px 10px; font-size: 15px; line-height: 1.35; }
+.sheet > .hint { margin: 8px 4px 0; }
+.lands { display: flex; flex-direction: column; gap: 10px; }
+.lands section { border-radius: 16px; background: #fff; overflow: hidden; }
+.lands h3 { display: flex; justify-content: space-between; padding: 7px 12px; font-size: 15px; line-height: 1.2; }
+.land-row { width: 100%; min-height: 52px; padding: 7px 12px; border-radius: 0; background: none; box-shadow: none; text-align: left; font-weight: 400; display: flex; align-items: center; gap: 10px; }
+.land-row:focus-visible { outline-offset: -4px; }
+.land-row .what { flex: 1; min-width: 0; line-height: 1.2; }
+.land-row strong { display: block; font-size: 16px; }
+.land-row .what small { display: flex; align-items: center; gap: 3px; margin-top: 3px; font-size: 14px; color: var(--soft); }
+.land-row .pays { text-align: right; line-height: 1.2; }
+.land-row .pays small { display: block; font-size: 13px; color: var(--soft); }
+.land-row .pays b { display: block; font-size: 16px; color: #0B6B3A; white-space: nowrap; }
+.land-row .chevron { flex: none; }
+.land-row[aria-checked='true'] { background: #FFE9B8; }
+.stripe { flex: none; width: 8px; height: 32px; border-radius: 4px; }
+.lands .more { padding: 0 12px 12px; }
+.lands .more p { margin-top: 9px; font-size: 14px; line-height: 1.4; }
+.lands ul { padding: 8px 12px 9px; border-top: 2px solid #F3E4CB; font-size: 14px; line-height: 1.4; color: var(--soft); }
+.lands h3 + ul { border-top: 0; }
+.lands li { display: flex; justify-content: space-between; gap: 8px; }
+.sales { padding: 2px 8px 2px 12px; border-radius: 16px; background: #fff; }
+.sales li { display: flex; align-items: center; gap: 9px; min-height: 54px; }
+.sales li > span { flex: 1; min-width: 0; line-height: 1.2; }
+.sales strong { display: block; font-size: 15px; }
+.sales small { display: block; font-size: 14px; color: var(--soft); }
+.sales button { flex: none; height: 44px; padding: 0 12px; border-radius: 13px; background: #F3E4CB; box-shadow: none; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.log { padding: 0 2px; }
+.log li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 2px solid #EAD8BC; font-size: 15px; line-height: 1.3; }
+.log .amount { white-space: nowrap; font-weight: 600; }
+.deck > .menu { display: flex; flex-direction: column; gap: 10px; font-size: 16px; }
+.menu > * { flex: none; }
+.menu > button { display: flex; align-items: center; justify-content: space-between; min-height: 50px; text-align: left; }
+.menu .link { font-size: 14px; color: var(--soft); overflow-wrap: anywhere; }
+.menu .pause { background: #fff; }
+.tile-select { display: flex; flex-direction: column; gap: 6px; font-weight: 500; }
+.tile-select select { height: 50px; font-size: 16px; }
+
+/* Việc chờ trả lời */
 .urgent { display: flex; flex-direction: column; gap: 10px; font-size: 16px; line-height: 1.35; }
 .urgent:empty { display: none; }
-.urgent > p { padding: 9px 14px; border-radius: 14px; background: #fff; }
+.urgent > p { padding: 9px 14px; border-radius: 16px; background: #fff; box-shadow: 0 3px 0 rgb(6 20 58 / .35); }
 .urgent > .warn, .urgent > .debt { background: #FFE0D6; color: #8A1F12; font-weight: 500; }
 .warn { color: #A8123F; }
 .winner { display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 20px; padding: 10px 14px; }
 .winner h2 { font-size: 24px; line-height: 1.15; }
-.auction, .pause, .notice { background: #fff; border-radius: 20px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
-.auction > p:first-child { font-size: 21px; font-weight: 600; line-height: 1.15; }
-.auction [data-testid='auction-timer'] { font-weight: 600; color: #A8123F; }
-.auction { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; }
-.auction > * { grid-column: 1 / -1; }
-.auction > p:first-child { grid-column: 1 / span 2; }
-.auction [data-testid='auction-timer'] { grid-column: 3; text-align: right; }
-.auction > :is(input, button) { grid-column: auto; padding: 0 8px; height: 52px; }
-.auction ul { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--soft); }
-:is(.auction, .pause, .notice) button { min-height: 48px; background: var(--cream); }
-:is(.auction, .pause, .notice) button.primary { background: var(--gold); box-shadow: 0 5px 0 var(--gold-edge); }
+.pause, .notice { background: #fff; border-radius: 20px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+:is(.pause, .notice) button { min-height: 48px; background: var(--cream); }
+:is(.pause, .notice) button.primary { background: var(--gold); box-shadow: 0 5px 0 var(--gold-edge); }
 .row { display: flex; gap: 10px; }
 .row button { flex: 1; }
 
-.panel { display: flex; flex-direction: column; gap: 12px; font-size: 16px; line-height: 1.35; }
-.panel h2 { font-size: 22px; line-height: 1.15; }
-.panel .hint { color: var(--soft); }
-.panel > p { overflow-wrap: anywhere; }
-.panel .close { position: sticky; top: 8px; z-index: 1; align-self: flex-end; width: 44px; height: 44px; min-height: 0; margin: -4px -6px -52px 0; padding: 0; display: grid; place-items: center; border-radius: 14px; background: #fff; }
-.panel .close + :is(h2, p), .panel > .close + * > h2:first-child { min-height: 40px; padding-right: 48px; display: flex; align-items: center; }
-/* Bảng Xây nhà (CN-05, CN-08) */
-.districts, .money ul { display: flex; flex-direction: column; gap: 10px; }
-.district { flex: none; border-radius: 16px; background: #fff; overflow: hidden; }
-.district h3 { display: flex; justify-content: space-between; gap: 8px; padding: 7px 12px; font-size: 15px; font-weight: 600; line-height: 1.2; }
-.district .lots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; padding: 10px 12px 0; }
-.district .lots li { min-height: 48px; padding: 4px; border: 2px dashed #B9A88C; border-radius: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 13px; line-height: 1.15; overflow-wrap: anywhere; }
-.district .lots .own { border: 2px solid var(--ink); background: #F6EEFF; }
-.district strong, .money strong { font-weight: 600; }
-.district small, .money small { font-size: 13px; color: var(--soft); }
-.district .next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px 12px; }
-.district .next p { flex: 1 1 130px; font-size: 14px; line-height: 1.3; }
-.district .sites { padding: 2px 10px 6px 12px; }
-:is(.sites, .money) li { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
-:is(.sites, .money) li > div { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
-.sites small { text-wrap: balance; }
-.homes { display: flex; gap: 3px; margin: 4px 0; }
-.homes i { width: 14px; height: 13px; background: #E6DCCB; clip-path: polygon(50% 0, 100% 48%, 100% 100%, 0 100%, 0 48%); }
-.homes .on { background: #0B8F4A; }
-.homes .hotel { width: 22px; height: 16px; background: #C9246F; }
-:is(.district, .money) button { flex: none; min-height: 44px; padding: 0 14px; border-radius: 13px; background: var(--gold); box-shadow: 0 3px 0 var(--gold-edge); font-size: 15px; }
-.money { border-top: 2px solid #EAD8BC; scroll-margin-top: 8px; }
-.money summary { min-height: 44px; padding-top: 10px; font-weight: 500; cursor: pointer; }
-.money > p { margin: 0 0 6px; font-size: 14px; }
-.money ul { gap: 0; }
-.money li > i { flex: none; width: 8px; height: 30px; border-radius: 4px; }
-.money button { background: #F3E4CB; box-shadow: none; }
-.log li { display: flex; gap: 10px; padding: 9px 0; border-bottom: 2px solid #EAD8BC; }
-.log li > span:first-child { flex: 1; min-width: 0; }
-.log .amount { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
-.log .in { color: #0B6B3A; }
-.log .out { color: #A8123F; }
-.menu > button { display: flex; align-items: center; justify-content: space-between; min-height: 50px; text-align: left; }
-.menu .link { font-size: 14px; color: var(--soft); }
-.tile-select { display: flex; flex-direction: column; gap: 6px; font-weight: 500; }
-.tile-select select { height: 50px; font-size: 16px; }
+/* Hai hàng cuối */
+.tools { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.tools button { height: 44px; min-height: 0; padding: 0 4px; border-radius: 15px; background: rgb(27 44 99 / .92); color: var(--cream); box-shadow: none; font-size: 14px; }
+.moves { display: flex; gap: 8px; height: 60px; }
+.mine { flex: none; width: 128px; padding: 5px; border-radius: 20px; background: var(--cream); box-shadow: 0 5px 0 var(--edge); display: grid; grid-template-columns: 50px minmax(0, 1fr); align-content: center; column-gap: 7px; }
+.mine .portrait { grid-row: 1 / span 2; border-radius: 15px; }
+.mine .name { align-self: end; font-size: 13px; line-height: 1.05; color: var(--soft); white-space: nowrap; }
+.mine .cash { font-size: 22px; }
+.moves button { min-width: 0; height: 60px; border-radius: 20px; }
+.moves .soft { flex: none; width: 82px; padding: 0; font-size: 16px; box-shadow: 0 5px 0 var(--edge); }
+.moves .primary { flex: 1; padding: 0 6px; font-size: 19px; line-height: 1.1; box-shadow: 0 5px 0 var(--gold-edge), 0 12px 20px rgb(4 16 48 / .3); }
+.moves .primary:disabled { background: #E4D3B8; color: var(--ink); box-shadow: 0 5px 0 #BFA888, 0 12px 20px rgb(4 16 48 / .3); }
 
-.controls { display: flex; flex-direction: column; }
-.moves { display: flex; }
-.moves button { flex: 1; }
-.moves .soft { flex: none; }
-.controls nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.controls nav button { display: flex; align-items: center; justify-content: center; padding: 0; }
-
-/* Màn dọc, bản gọn (DY-13): một hàng trên, hai hàng dưới, còn lại là bàn. */
 @media (orientation: portrait) {
-  .players { position: absolute; left: 10px; right: 62px; top: calc(10px + env(safe-area-inset-top)); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
-  .players li { position: relative; max-width: 150px; height: 46px; padding: 4px 6px 4px 4px; border-radius: 15px; background: var(--cream); box-shadow: 0 3px 0 var(--edge); display: grid; grid-template-columns: 38px minmax(0, 1fr); align-content: center; column-gap: 6px; row-gap: 1px; transition: box-shadow .2s; }
-  .players .turn { box-shadow: 0 3px 0 var(--gold), 0 0 0 3px var(--gold); }
-  .players .hurt { box-shadow: 0 3px 0 #C9246F, 0 0 0 3px #C9246F; }
-  .players .out { opacity: .6; }
-  .players .portrait { width: 38px !important; height: 38px !important; grid-row: 1 / span 3; }
-  .hud .portrait .badge { display: none; }
-  .players .name { font-size: 12px; line-height: 1.1; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .players .cash { font-size: 17px; }
-  .hud .cash .unit { display: none; }
-  .hud .deeds { flex-wrap: nowrap; gap: 2px; height: 4px; overflow: hidden; }
-  .hud .deeds i { flex: 0 1 9px; width: 9px; height: 4px; border-radius: 2px; }
-  .players .note { position: absolute; left: 50%; top: calc(100% + 1px); transform: translateX(-50%); padding: 2px 9px 3px; border-radius: 999px; background: var(--night); color: #fff; font-size: 12px; line-height: 1.2; white-space: nowrap; }
-  .players .turn .note { background: var(--gold); color: var(--ink); font-weight: 500; }
-  .round { left: 10px; top: calc(82px + env(safe-area-inset-top)); border-radius: 999px; padding: 6px 12px; font-size: 13px; line-height: 1.2; box-shadow: none; background: rgb(27 44 99 / .88); }
-  .round strong { font-weight: 500; }
-  .round .bar, .round:not(.soon) .when { display: none; }
-  .round .when { display: block; font-size: 12px; }
-  .round.soon { border-radius: 14px; }
-  .board-tools { right: 10px; top: calc(10px + env(safe-area-inset-top)); flex-direction: column-reverse; gap: 9px; }
-  .board-tools button { width: 46px; height: 46px; min-height: 0; border-radius: 15px; box-shadow: 0 3px 0 var(--night-edge); }
-
-  .deck { position: absolute; inset: auto 10px calc(15px + env(safe-area-inset-bottom)); display: grid; grid-template: 'talk talk' 'cards cards' 'nav nav' 'mine moves' / auto minmax(0, 1fr); column-gap: 8px; }
-  .deck .controls { display: contents; }
-  .speaker { grid-area: talk; position: relative; }
-  .bubble { left: 0; bottom: 8px; max-width: 100%; padding: 7px 12px; font-size: 14px; line-height: 1.2; border-radius: 15px 15px 15px 4px; box-shadow: 0 3px 0 rgb(6 20 58 / .35); animation: pop .22s ease-out, hush .25s 3.6s forwards; }
-  /* Thẻ đáy đã cao thì nhường chỗ cho bàn. */
-  .hud:is(.open, :has(.auction, .pause, .notice, .tile-info, .offer[open])) .speaker { display: none; }
-  .mine { grid-area: mine; align-self: end; min-width: 128px; height: 60px; padding: 5px 12px 5px 5px; border-radius: 20px; background: var(--cream); box-shadow: 0 5px 0 var(--edge); display: grid; grid-template-columns: 50px auto; align-content: center; column-gap: 7px; row-gap: 2px; }
-  .mine .portrait { grid-row: 1 / span 3; }
-  .mine .name { font-size: 12px; line-height: 1; color: var(--soft); white-space: nowrap; }
-  .mine .name.note { color: #A8123F; font-weight: 500; }
-  .mine .cash { font-size: 22px; }
-  /* Không để hàng thẻ đất kéo rộng thẻ của mình. */
-  .mine .deeds { width: 0; min-width: 100%; margin-top: 2px; }
-  .context { grid-area: cards; max-height: calc(42dvh / var(--k)); overflow-y: auto; overscroll-behavior: contain; margin: 0 -10px; padding: 0 10px; }
-  .context > :not(:empty, .buy, [hidden]) { margin-bottom: 12px; }
-  .context > .panel { padding: 14px 16px 16px; border-radius: 22px; background: var(--cream); box-shadow: 0 4px 0 var(--edge); }
-  /* Bảng dài thì cuộn trong khung bo góc, cách hàng nút của lượt một khoảng. */
-  .hud.open .context { margin: 0 0 12px; padding: 0; border-radius: 22px; }
-  .hud.open .context > .panel { margin-bottom: 0; box-shadow: none; }
-  .offer { border-radius: 18px; margin-bottom: 14px; color: #fff; box-shadow: 0 4px 0 rgb(43 8 30 / .45); }
-  .offer summary { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 14px; list-style: none; cursor: pointer; }
-  .offer summary::-webkit-details-marker { display: none; }
-  .offer summary > div { flex: 1; min-width: 0; font-size: 13px; line-height: 1.1; }
-  .offer h2 { font-size: 21px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .offer .range { font-size: 15px; font-weight: 500; white-space: nowrap; }
-  .offer[open] summary svg { transform: rotate(180deg); }
-  .offer dl { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; padding: 0 12px 12px; }
-  .offer dl div { flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; border-radius: 11px; background: rgb(20 8 40 / .38); font-size: 12px; line-height: 1.2; }
-  .offer dd { font-size: 15px; }
-  .offer .holder { margin: 0 12px 12px; padding: 6px 10px; color: var(--ink); font-size: 14px; }
-  .rent { height: 56px; padding: 0 14px 0 7px; border-radius: 18px; grid-template-columns: auto 1fr auto; gap: 10px; text-align: left; box-shadow: 0 4px 0 var(--edge); }
-  .rent b { display: block; font-size: 16px; line-height: 1.2; }
-  .rent span:not(.portrait) { display: block; font-size: 13px; color: var(--soft); }
-  .rent strong { font-size: 21px; }
-  .rent .in { color: #0B6B3A; }
-  .rent .out { color: #A8123F; }
-  .moves { grid-area: moves; align-self: end; gap: 8px; }
-  .moves button { min-width: 0; height: 60px; padding: 0 6px; font-size: 21px; border-radius: 20px; }
-  .moves button.primary { box-shadow: 0 5px 0 var(--gold-edge); }
-  .moves button.primary:disabled { font-size: 18px; box-shadow: 0 5px 0 #C9B08A; }
-  .moves .soft { width: 82px; font-size: 16px; box-shadow: 0 5px 0 var(--edge); }
-  /* Mất tín hiệu: nút trả tiền, dùng thẻ đứng trên nút tung. */
-  .moves.lost { flex-wrap: wrap; row-gap: 11px; }
-  .moves.lost .soft { flex: 1; width: auto; height: 44px; font-size: 14px; border-radius: 15px; }
-  .moves.lost .primary { flex: 1 0 100%; font-size: 18px; }
-  .controls nav { grid-area: nav; gap: 8px; margin-bottom: 10px; }
-  .controls nav button { gap: 6px; min-height: 44px; border-radius: 15px; background: rgb(27 44 99 / .92); color: var(--cream); box-shadow: none; font-size: 14px; }
-  .controls nav button svg { width: 19px; height: 19px; }
-  .controls nav [aria-pressed='true'] { background: var(--gold); color: var(--ink); }
-  /* Thẻ ô đang mua, thẻ thu thuê đứng thay hàng nút này. */
-  .hud.open nav, .deck:has(.offer, .rent) nav { display: none; }
+  .players { left: 10px; right: 62px; top: max(44px, 8px + env(safe-area-inset-top)); gap: 6px; }
+  .round { left: 10px; top: max(102px, 66px + env(safe-area-inset-top)); }
+  .menu-button { right: 10px; top: max(44px, 8px + env(safe-area-inset-top)); }
+  .zoom-button { right: 10px; top: max(102px, 66px + env(safe-area-inset-top)); }
+  .deck { left: 10px; right: 10px; bottom: max(28px, 10px + env(safe-area-inset-bottom)); max-height: calc(100% - 180px); gap: 10px; }
+  .deck > .sheet { max-height: 466px; }
 }
-@keyframes hush { to { opacity: 0; visibility: hidden; } }
-
 @media (orientation: landscape) {
-  .deck { display: contents; }
-  .players { position: absolute; left: 28px; top: 24px; width: 292px; display: flex; flex-direction: column; gap: 14px; }
-  .players li { display: grid; grid-template-columns: 68px 1fr auto; column-gap: 12px; row-gap: 4px; align-items: baseline; align-content: center; padding: 10px 16px 10px 10px; border-radius: 22px; background: var(--cream); box-shadow: 0 6px 0 var(--edge), var(--drop); }
-  .players .turn { box-shadow: 0 6px 0 var(--gold), 0 0 0 4px var(--gold), var(--drop); }
-  .players .hurt { box-shadow: 0 6px 0 #C9246F, 0 0 0 4px #C9246F, var(--drop); }
-  .players .out { opacity: .6; }
-  .players .portrait { grid-row: 1 / span 3; align-self: center; }
-  .players .name { font-size: 19px; font-weight: 600; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .players .note { font-size: 14px; color: #6B5C8A; }
-  .players .cash { grid-column: 2 / -1; font-size: 24px; }
-  .players .deeds { grid-column: 2 / -1; min-height: 9px; }
-  .round { left: 50%; margin-left: -140px; width: 280px; top: 24px; border-radius: 20px; padding: 10px 20px 12px; text-align: center; }
-  .round strong { font-size: 20px; }
-  .round .bar { display: block; margin: 6px 0 5px; }
-  .round .when { font-size: 14px; }
-  .board-tools { right: 28px; top: 24px; }
-  .speaker { position: absolute; left: 0; bottom: 0; }
-  .speaker .figure { left: 10px; bottom: 74px; width: 250px; max-width: none; }
-  .bubble { left: 214px; bottom: 262px; max-width: 200px; padding: 11px 16px; font-size: 17px; }
-  .mine { position: absolute; left: 28px; bottom: 28px; width: 330px; min-height: 80px; padding: 12px 18px; border-radius: 22px; background: var(--cream); box-shadow: 0 6px 0 var(--edge), var(--drop); display: grid; grid-template-columns: auto 1fr; align-content: center; column-gap: 12px; }
-  .mine .name { font-size: 15px; color: #6B5C8A; }
-  .mine > .cash { grid-row: 2; font-size: 34px; white-space: nowrap; }
-  .mine .side { grid-row: 1 / span 2; grid-column: 2; align-self: center; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; font-size: 14px; color: var(--soft); text-align: right; }
-  .mine .deeds { justify-content: flex-end; }
-  .context { position: absolute; right: 16px; top: 86px; width: 340px; max-height: calc(100% - 86px - 190px); overflow-y: auto; padding: 6px 12px 26px; display: flex; flex-direction: column; gap: 14px; pointer-events: auto; scrollbar-width: thin; }
-  .context:not(:has(> :not([hidden], :empty))) { display: none; }
-  .context > :not(.urgent, .buy), .offer, .urgent > * { flex: none; border-radius: 22px; background: var(--cream); box-shadow: 0 6px 0 var(--edge), 0 10px 18px rgb(4 16 48 / .3); }
-  .urgent > * { border-radius: 20px; }
-  .panel { padding: 16px 14px 18px; }
-  /* Bảng dài thì cuộn trong khung bo góc. */
-  .hud.open .context { right: 28px; top: 92px; width: 324px; max-height: calc(100% - 92px - 200px); padding: 0; border-radius: 22px; box-shadow: 0 6px 0 var(--edge); }
-  .rent { padding: 16px 18px; }
-  .rent h2 { font-size: 21px; }
-  .offer header { padding: 12px 18px 13px; font-size: 15px; }
-  .offer h2 { font-size: 28px; }
-  .offer dl { padding: 12px 18px 16px; display: flex; flex-direction: column; gap: 6px; font-size: 16px; }
-  .offer .holder { margin: 0 18px 16px; }
-  .controls { position: absolute; right: 28px; bottom: 28px; width: 404px; flex-direction: column-reverse; gap: 16px; }
-  .moves { gap: 12px; }
-  .moves button { height: 84px; font-size: 27px; }
-  .moves .soft { width: 140px; padding: 0 8px; font-size: 19px; background: var(--cream); box-shadow: 0 5px 0 var(--edge), 0 12px 20px rgb(4 16 48 / .3); opacity: 1; }
-  .moves:has(.soft) .primary { font-size: 23px; }
-  .controls nav { gap: 12px; }
-  .controls nav button { height: 58px; gap: 8px; font-size: 17px; background: var(--cream); box-shadow: 0 5px 0 var(--edge), 0 12px 20px rgb(4 16 48 / .3); }
-  .controls nav [aria-pressed='true'] { background: #FFE3A8; }
+  .players { left: 28px; top: 28px; gap: 10px; }
+  .players li { flex: none; width: 136px; }
+  .round { left: 28px; top: 90px; }
+  .menu-button { right: 28px; top: 28px; }
+  .deck { right: 28px; bottom: 32px; width: 400px; max-height: calc(100% - 120px); gap: 12px; }
+  .deck > .sheet { max-height: 690px; }
 }
-/* Điện thoại nằm ngang: thấp, nên người nhỏ lại và thẻ đối thủ sát nhau. */
+/* Điện thoại nằm ngang: thấp. */
 @media (orientation: landscape) and (max-height: 480px) {
-  .players { gap: 10px; top: 14px; left: 14px; width: 270px; }
-  .players li { padding: 6px 12px 6px 6px; }
-  .speaker .figure { width: 130px; left: 20px; }
-  .bubble { left: 140px; bottom: 170px; }
-  .mine { left: 14px; bottom: 14px; }
-  .round { top: 14px; }
-  .board-tools { right: 14px; top: 14px; }
-  .context { top: 70px; right: 2px; max-height: calc(100% - 70px - 176px); }
-  .controls { right: 14px; bottom: 14px; }
+  .hud .deck { right: 14px; bottom: 14px; }
   .gate-main { gap: 14px; }
   .lobby .column .living, .lobby .column[aria-pressed='true'] .living { width: 270px; height: 374px; margin-left: -135px; }
   .lobby .column .title { top: 14px; left: 20px; gap: 3px; font-size: 16px; line-height: 1.2; }
@@ -467,11 +375,11 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 .trade .thing { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 56px; padding: 7px 10px; border-radius: 16px; background: #fff; color: var(--ink); border: 3px solid #fff; cursor: pointer; }
 .trade label.thing:not(:has(:checked)) { background: #E7DFF0; border-color: #E7DFF0; }
 .trade label.thing:has(:checked) { border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
-.trade label.thing:has(:disabled) { opacity: .75; cursor: default; }
 .trade .thing > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
 .trade .thing i { flex: none; width: 10px; height: 36px; border-radius: 5px; }
 .trade .thing > span { min-width: 0; display: flex; flex-direction: column; }
 .trade .thing strong { font-size: 16px; line-height: 1.15; }
+.trade .thing > b { margin-left: auto; font-size: 17px; white-space: nowrap; }
 .trade .thing small { font-size: 14px; color: #6B5C8A; line-height: 1.2; }
 .trade .thing.cash { grid-column: 1 / -1; cursor: default; padding: 5px; gap: 8px; font-weight: 500; }
 .trade .thing.cash { position: sticky; bottom: 0; z-index: 1; }
@@ -513,9 +421,14 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
   .trade .who h2 { font-size: 32px; }
   .trade .give .who { right: 24px; text-align: right; }
   .trade .get .who { left: 24px; }
-  .trade .things { margin: 24px; padding: 14px; max-height: 50%; border-radius: 22px; background: var(--cream); }
+  .trade .things { grid-template-columns: minmax(0, 1fr); margin: 24px; padding: 14px; max-height: 50%; border-radius: 22px; background: var(--cream); }
   .trade .swap { left: calc(50% - 46px); top: 170px; width: 92px; height: 92px; }
   .trade .swap svg { width: 48px; height: 48px; }
+  .trade .thing { min-height: 58px; flex: none; }
+  .trade .thing.cash { bottom: -14px; }
+  .trade .thing i { width: 14px; height: 44px; border-radius: 7px; }
+  .trade .thing strong { font-size: 18px; }
+  .trade .thing small { font-size: 15px; }
   .trade .deal { display: flex; align-items: center; gap: 22px; font-size: 20px; }
   .trade .deal > :first-child { flex: 1; }
   .trade .deal > .primary { width: 340px; height: 78px; font-size: 26px; }
@@ -528,10 +441,8 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 .meter pre { margin: 10px 0 0; white-space: pre-wrap; word-break: break-word; font: inherit; }
 
 @media (prefers-reduced-motion: reduce) { .spinner, .living, .living .l3nham, .bubble, .portrait.hop { animation: none; } }
-/* Tự tắt không phải chuyển động: giảm chuyển động thì lời nói vẫn nhường chỗ cho bàn, chỉ không mờ dần. */
-@media (prefers-reduced-motion: reduce) and (orientation: portrait) { .bubble { animation: hush 0s 3.6s forwards; } }
 
 /* Bảng, thẻ trượt lên thay vì bật ra; chỉ dùng transform và opacity để không tính lại bố cục. */
 @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
-.app:not(.still) :is(.panel, .buy, .tile-info, .auction, .notice, .winner, .urgent > p) { animation: rise .2s cubic-bezier(.2, .8, .3, 1); }
+.app:not(.still) .hud :is(.card, .told, .notice, .winner, .urgent > p) { animation: rise .2s cubic-bezier(.2, .8, .3, 1); }
 .app:not(.still) > .trade { animation: rise .22s cubic-bezier(.2, .8, .3, 1); }

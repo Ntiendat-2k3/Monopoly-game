@@ -12,22 +12,19 @@ type Eye = readonly [number, number, number]
 type Shot = { x: number; z: number; zoom: number; shiftX: number; shiftY: number }
 
 /** Màn dọc nhìn thẳng khi thấy cả bàn: cạnh bàn song song bề ngang nên bàn to hơn hẳn hình thoi (CN-25/AC-11). */
-const FRONT: Eye = [0, 17, 12]
-const eyeFor = (width: number, height: number, tile: number | null): Eye => (width < height && (tile === null || tile === DICE_SPOT) ? FRONT : EYE)
-/** Khoảng trống giữa hàng trên và hai hàng đáy lệch lên chừng này so với giữa màn dọc. */
-const LIFT = 0.036
+const FRONT: Eye = [0, 34, 14]
+const eyeFor = (width: number, height: number, tile: number | null): Eye => (width < height && tile === null ? FRONT : EYE)
 
-/** Góc máy cho khung cỡ này: cả bàn, hoặc một ô (điện thoại dọc). Số lấy từ bản mẫu 390 × 844 và 1440 × 900. */
+/** Góc máy cho khung cỡ này: cả bàn, đĩa xúc xắc, hoặc một ô (điện thoại dọc). Số lấy từ bản mẫu 390 × 844 và 1440 × 900. */
 function shotFor(width: number, height: number, tile: number | null): Shot {
-  const portrait = width < height
-  if (tile === DICE_SPOT) return { x: 0, z: 0, zoom: Math.min(width / 5.6, height / 9), shiftX: 0, shiftY: -height * LIFT }
+  if (tile === DICE_SPOT) return { x: 0, z: 0, zoom: Math.min(width / 6.1, height / 13), shiftX: 0, shiftY: -height * 0.083 }
   if (tile !== null) {
     const p = tilePlacement(tile)
     // Ngắm lệch vào tâm bàn một chút cho thấy cả phần giữa.
-    return { x: p.x * 0.86, z: p.z * 0.86, zoom: Math.min(width / 4.24, height / 8), shiftX: 0, shiftY: -height * LIFT }
+    return { x: p.x * 0.9, z: p.z * 0.9, zoom: Math.min(width / 4.43, height / 8), shiftX: 0, shiftY: -height * 0.047 }
   }
-  if (portrait) return { x: 0, z: 0, zoom: Math.min(width / 7.8, height / 12), shiftX: 0, shiftY: -height * LIFT }
-  return { x: 0, z: 0, zoom: Math.min(width / 14.8, height / 9.28), shiftX: -width * 0.014, shiftY: height * 0.0155 }
+  if (width < height) return { x: 0, z: 0, zoom: Math.min(width / 13, height / 18), shiftX: 0, shiftY: -height * 0.0355 }
+  return { x: 0, z: 0, zoom: Math.min(width / 24, height / 15), shiftX: -width * 0.132, shiftY: height * 0.011 }
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
@@ -120,7 +117,7 @@ export function View({ fitKey, focus, reduced, onZoom }: { fitKey: number; focus
     <OrbitControls
       makeDefault
       maxPolarAngle={Math.PI / 2.4}
-      minZoom={24}
+      minZoom={16}
       maxZoom={320}
       enableDamping={!reduced}
       onStart={() => {
