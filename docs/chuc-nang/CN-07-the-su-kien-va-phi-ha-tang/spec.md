@@ -58,7 +58,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 ### 4.1 Luật mới (DY-17, DY-19)
 Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng nghiệm thu thì theo mục này.
-- **BR-CN07-L1**: Hai bộ riêng, mỗi bộ 6 lá, thay bộ chung 6 lá của BR-CN07-02. Lá dùng xong về đúng bộ của nó. ([Giả định] nội dung lá chờ chủ dự án duyệt)
+- **BR-CN07-L1**: Hai bộ riêng, mỗi bộ 6 lá, thay bộ chung 6 lá của BR-CN07-02. Lá dùng xong về đúng bộ của nó. (nguồn: YC-75; Q-22: chủ dự án duyệt cả 12 lá 24-12-2026)
 - **BR-CN07-L2**: Ô 04 trả 200 CR, ô 38 trả 100 CR, thay BR-CN07-01. (nguồn: YC-73)
 - **BR-CN07-L3**: Lá đưa quân đi ghi một dòng nhật ký kèm lý do. (nguồn: BR-08)
 - **BR-CN07-L4**: `Deck` của bản lưu đổi thành `{ henXui, troiOi }`; thứ tự lá chỉ ở máy chủ (BR-07).
