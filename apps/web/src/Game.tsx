@@ -285,7 +285,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     setPanel((p) => (p === next ? null : next))
   }
   const onZoom = useCallback((zoom: number) => setCompact(zoom < COMPACT_ZOOM), [])
-  const { status, snapshot: live, sessionId, lastResult, joinError, moved, pending, roomId, leave, pickCharacter, setReady, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, build, skipBuild, takeOver, declineTakeOver, pickFestival, pickCard, goJail, refuseJail, payDebt, payJail, playCard, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
+  const { status, snapshot: live, sessionId, lastResult, joinError, moved, pending, roomId, leave, pickCharacter, setReady, startGame, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, build, skipBuild, takeOver, declineTakeOver, pickFestival, pickCard, goJail, refuseJail, payDebt, payJail, playCard, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
     useGame(target, name)
   const { playing: playing3d, reaction, moving, flipping, news, telling, landing, held, watching } = usePlayback(live, sessionId, reduced, sound)
   const snapshot = held ?? live
@@ -552,6 +552,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
           small={METER_ON}
           onPick={pickCharacter}
           onReady={setReady}
+          onStart={startGame}
           onLeave={() => void logout(leave)}
         />
       )}

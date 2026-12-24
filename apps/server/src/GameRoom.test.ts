@@ -18,6 +18,7 @@ type Inner = {
   decks: { henXui: Deck; troiOi: Deck }
   afterDebt: AfterDebt | null
   accounts: Map<string, string>
+  seats: Map<string, string>
   messages: Record<string, (client: unknown, payload: unknown) => void>
   clock: { tick(): void }
 }
@@ -590,6 +591,35 @@ it('CN-13/AC-13: người phá sản, hay ván chưa chơi, không mở được
   expect(await t.send('K', 'requestBot', { seat: 'M' })).toEqual(refused('wrong-phase'))
   expect(t.state.vote.id).toBe('')
   expect(t.M.bot).toBe(false)
+})
+
+// ---------- CN-20 phòng chờ ----------
+
+it('CN-20/AC-16: chỉ chủ phòng vào game, và chỉ khi mọi người khác sẵn sàng', async () => {
+  const { room, state } = open('lobby')
+  const send = sender(room)
+  state.players.get('M')!.ready = false
+  expect(await send('K', 'setReady', { ready: true })).toEqual(refused('is-host'))
+  expect(await send('K', 'startGame')).toEqual(refused('not-ready'))
+  expect(await send('M', 'setReady', { ready: true })).toEqual(ok)
+  expect(state.phase).toBe('lobby')
+  expect(await send('M', 'startGame')).toEqual(refused('not-host'))
+  expect(await send('K', 'startGame')).toEqual(ok)
+  expect(state.phase).toBe('order')
+})
+
+it('CN-20/AC-17: chủ phòng rời thì người kế lên thay, vào game được', async () => {
+  const { game, room, state } = open('lobby')
+  const send = sender(room)
+  state.players.set('S', newPlayer({ name: 'Song', character: 'song', connected: true }))
+  for (const id of ['K', 'M', 'S']) room.seats.set(id, id)
+  for (const id of ['M', 'S']) state.players.get(id)!.ready = true
+  await game.onLeave({ sessionId: 'K' } as never)
+  expect([...state.players.keys()]).toEqual(['M', 'S'])
+  expect([state.phase, state.players.get('M')!.ready, state.players.get('S')!.ready]).toEqual(['lobby', false, true])
+  expect(await send('M', 'pickCharacter', { character: 'lua' })).toEqual(ok)
+  expect(await send('M', 'startGame')).toEqual(ok)
+  expect(state.phase).toBe('order')
 })
 
 it('CN-19/AC-13: bot tung xong thì chờ các máy xóc và đi hết rồi mới làm việc kế tiếp', async () => {

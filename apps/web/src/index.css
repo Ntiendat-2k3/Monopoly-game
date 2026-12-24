@@ -151,7 +151,9 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 .lobby .invite { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
 .lobby.tall .room-code { padding: 8px 14px; border-radius: 16px; background: var(--cream); color: var(--ink); text-align: center; }
 .lobby.tall > header .room-code { font-size: 14px; font-weight: 400; margin: 0; }
-.lobby.tall h1 { font-size: 40px; line-height: 1; white-space: nowrap; }
+.lobby.tall > header > div:first-child { min-width: 0; }
+/* Tên dài (Mực Một Nắng) xuống dòng, không đẩy nút Mời bạn ra ngoài màn hình. */
+.lobby.tall h1 { font-size: 40px; line-height: 1; }
 .lobby.tall > header p { font-size: 17px; font-weight: 500; line-height: 1.25; margin-top: 6px; max-width: 250px; }
 .lobby.tall > .living { position: absolute; left: 50%; margin-left: -210px; bottom: 129px; width: 420px; height: 581px; }
 .lobby.tall .dock { position: absolute; inset: auto 0 0; border-radius: 30px 30px 0 0; padding: 18px 16px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; box-shadow: 0 -10px 30px rgb(4 16 48 / .35); }
@@ -162,6 +164,7 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 .lobby .picks strong { font-size: 16px; line-height: 1; }
 .lobby .picks .who { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 1.1; color: var(--soft); font-weight: 400; }
 .lobby.tall .go { order: 1; height: 66px; font-size: 24px; }
+.lobby .picks .who svg { width: 15px; margin-right: 4px; vertical-align: -1px; fill: var(--gold); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
 .lobby.tall .about { order: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; }
 .lobby.tall .about h2 { display: none; }
 .lobby.tall .about .plain { flex: none; padding: 0 4px; font-size: 15px; }

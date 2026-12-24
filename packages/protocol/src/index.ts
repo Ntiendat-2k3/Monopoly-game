@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 18
+export const PROTOCOL_VERSION = 19
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -16,6 +16,7 @@ export type CommandBase = {
 export type Command =
   | (CommandBase & { type: 'pickCharacter'; character: string })
   | (CommandBase & { type: 'setReady'; ready: boolean })
+  | (CommandBase & { type: 'startGame' })
   | (CommandBase & { type: 'newGame' })
   | (CommandBase & { type: 'orderRoll' })
   | (CommandBase & { type: 'roll' })

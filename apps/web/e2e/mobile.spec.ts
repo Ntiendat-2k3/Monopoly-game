@@ -29,12 +29,15 @@ test('CN-25/AC-01: màn đăng nhập trên điện thoại đủ tên game và 
 })
 
 test('CN-25/AC-02: phòng chờ trên điện thoại hiện biệt danh, nút Sẵn sàng trong tầm ngón cái', async ({ browser }) => {
-  const { a } = await openTwoPlayers(browser, ['M1', 'M2'], PHONE)
+  const { a, b } = await openTwoPlayers(browser, ['M1', 'M2'], PHONE)
   await expect(a.getByTestId('chosen-name')).toHaveText('Kính Coong')
   await a.getByTestId('pick-song').click()
   await expect(a.getByTestId('chosen-name')).toHaveText('Sóng Yếu')
   await expect(a.getByText('Đeo tai nghe để khỏi nghe đòi nợ')).toBeVisible()
-  expect(await inThumbZone(a, 'ready')).toBe(true)
+  expect(await inThumbZone(a, 'start-game')).toBe(true)
+  expect(await inThumbZone(b, 'ready')).toBe(true)
+  await expect(b.getByTestId('chosen-name')).toHaveText('Mực Một Nắng')
+  for (const id of ['copy-invite', 'room-code']) await expect(b.getByTestId(id)).toBeInViewport({ ratio: 1 })
   expect(await fitsWidth(a)).toBe(true)
 })
 

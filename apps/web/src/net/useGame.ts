@@ -172,6 +172,7 @@ export function useGame(target: GameTarget, name: string) {
   const leave = useCallback(() => connection.leave(), [])
   const pickCharacter = useCallback((character: string) => connection.send('pickCharacter', { character }), [])
   const setReady = useCallback((ready: boolean) => connection.send('setReady', { ready }), [])
+  const startGame = useCallback(() => connection.send('startGame'), [])
   const newGame = useCallback(() => connection.send('newGame'), [])
   const requestPause = useCallback(() => connection.send('requestPause'), [])
   const requestRemove = useCallback((seat: string) => connection.send('requestRemove', { seat }), [])
@@ -214,6 +215,7 @@ export function useGame(target: GameTarget, name: string) {
     leave,
     pickCharacter,
     setReady,
+    startGame,
     newGame,
     requestPause,
     requestRemove,

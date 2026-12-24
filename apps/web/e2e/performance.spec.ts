@@ -58,11 +58,11 @@ test('CN-17/AC-03: mất ngữ cảnh WebGL thì bàn tự dựng lại, nút v�
   expect(await contextLost(a)).toBe(false)
   expect(await sameCanvas()).toBe(true)
 
-  // Không trả: bấm Sẵn sàng được ngay lúc đó, rồi có khung vẽ mới.
+  // Không trả: bấm Vào game được ngay lúc đó, rồi có khung vẽ mới.
   await lose(a)
   await expect(notice(a)).toHaveText('Đang dựng lại bàn…')
-  await a.getByTestId('ready').click()
   await b.getByTestId('ready').click()
+  await a.getByTestId('start-game').click()
   await expect(a.getByTestId('phase')).toHaveText('Đang chọn người đi trước')
   await expect(notice(a)).toHaveCount(0, { timeout: 10_000 })
   expect(await sameCanvas()).toBe(false)
