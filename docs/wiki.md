@@ -127,7 +127,8 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-79 | "ok" (duyệt bộ luật mới) | Mọi khoản thuê ×1,5 từ vòng 20, ×2 từ vòng 30, ×3 từ vòng 40, làm tròn lên; hiện số vòng và báo trước mỗi lần tăng | Chức năng | Rõ | DY-17 · 24-12-2026 | Hiệu lực |
 | YC-80 | "ok" (duyệt bộ luật mới) | Giao dịch đất, bến xe, công ty, CR, Thẻ thông hành giữa hai người; đất có nhà thì chuyển kèm nhà | Chức năng | Rõ | DY-17 · 24-12-2026 | Hiệu lực |
 | YC-81 | "duyệt" (bàn 40 ô) | Người đi trước 2.000 CR, mỗi bậc đi sau thêm 60 CR; tung hai xúc xắc chọn người đi trước; tới hoặc qua ô 00 nhận 200 CR | Chức năng | Rõ | DY-17 · 24-12-2026 | Hiệu lực |
-| YC-82 | "duyệt" (bàn 40 ô) | Mô hình cho bàn mới: bến xe (dùng 4 lần), 2 công ty, ô thẻ (dùng 6 lần), 2 ô mất tiền, 4 góc, cảnh giữa bàn; cùng quy ước đế, gốc, 3 vật liệu | Giao diện | Rõ | DY-17 · 24-12-2026 | Hiệu lực |
+| YC-82 | "duyệt" (bàn 40 ô) | Mô hình cho bàn mới: bến xe (dùng 4 lần), 2 công ty, ô thẻ (dùng 6 lần), 2 ô mất tiền, 4 góc; cùng quy ước đế, gốc, 3 vật liệu | Giao diện | Rõ | DY-17 · 24-12-2026 | Hiệu lực |
+| YC-83 | Duyệt mẫu dựng "Thị trấn giữa bàn" trên bảng thiết kế (24-12-2026) | Giữa bàn là thị trấn quanh một hồ tròn: hội chợ, phố nhà ống, làng quê, chợ. Cốc xúc xắc xóc và mở trên mặt hồ. Cảnh phải nhẹ, thay cho bến cảng | Giao diện | Rõ | DY-18 · 24-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -159,7 +160,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-23 | Gợi ý giao dịch | YC-50 | CN-09, CN-05 | D | chuc-nang/CN-23-goi-y-giao-dich/spec.md |
 | CN-24 | Thuê tăng theo vòng | YC-79 | CN-04, CN-05, CN-10, CN-15, CN-17, CN-22 | D | chuc-nang/CN-24-thue-gap-doi-tu-vong-30/spec.md |
 | CN-25 | Giao diện Cháy Túi | YC-53, YC-54, YC-55, YC-61 | CN-11, CN-14, CN-15, CN-16, CN-17, CN-18, CN-19, CN-20, CN-23, CN-24 | D | chuc-nang/CN-25-giao-dien-chay-tui/spec.md |
-| CN-26 | Bàn 40 ô, địa danh Cháy Túi, công ty và Hội Chợ Quẩy | YC-67, YC-72, YC-76, YC-82 | CN-02, CN-04, CN-07, CN-10, CN-15, CN-16, CN-18, CN-25 | E | |
+| CN-26 | Bàn 40 ô, địa danh Cháy Túi, công ty và Hội Chợ Quẩy | YC-67, YC-72, YC-76, YC-83 | CN-02, CN-04, CN-07, CN-10, CN-15, CN-16, CN-18, CN-25 | E | chuc-nang/CN-26-ban-40-o-dia-danh-chay-tui-cong-ty-va-hoi-cho-quay/spec.md |
 | CN-27 | Mua lại đất của người khác | YC-70 | CN-03, CN-04, CN-05, CN-08, CN-10 | E | |
 
 ## 5. Quy tắc chung
@@ -242,7 +243,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 | B. Mạng | CN-21 và CN-11 song song với CN-10; rồi CN-20, CN-12 | CN-21 và CN-11 làm sớm được vì chỉ cần CN-01. Nên có CN-21 trước khi mời người khác chơi thử |
 | C. Hình ảnh | CN-16 rồi CN-18, làm song song với đợt A được; CN-19 sau CN-02; CN-14, CN-15 sau | CN-16 thay hai GLB thử bằng 10 mẫu NODE/HOTEL; CN-18 làm 7–8 mẫu còn lại |
 | D. Tinh chỉnh | CN-17, CN-13, CN-22, CN-23, CN-24 | Phòng 4 người trên thiết bị thật, đo tải và khung hình; bot đánh thay người vắng |
-| E. Luật mới | CN-26 trước, cùng phần sửa của CN-02, CN-04, CN-06, CN-07, CN-18; rồi CN-03, CN-05, CN-08, CN-09, CN-24; rồi CN-27; cuối cùng CN-13, CN-22, CN-23 | Theo DY-17. Bản đang chạy giữ luật cũ tới khi xong cả đợt, vì nửa cũ nửa mới không chơi được |
+| E. Luật mới | CN-26 trước, cùng phần sửa của CN-02, CN-04, CN-06, CN-07, CN-15, CN-16, CN-18, CN-19; rồi CN-03, CN-05, CN-08, CN-09, CN-24; rồi CN-27; cuối cùng CN-13, CN-22, CN-23 | Theo DY-17. Bản đang chạy giữ luật cũ tới khi xong cả đợt, vì nửa cũ nửa mới không chơi được |
 
 ## 9. Lịch sử thay đổi
 - 21-12-2026: Bản đầu theo khuôn quy trình `qt-*`, lập từ thiết kế 20-12-2026. Chế độ Demo. Phần kỹ thuật của wiki cũ (cách chạy, kiến trúc, giao thức, máy chủ, web, mô hình 3D, công cụ AI, kiểm thử, xử lý sự cố, quy ước) chuyển sang `docs/code.md`.
@@ -279,6 +280,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 24-12-2026: DY-15 thay YC-57 bằng YC-63, thêm YC-64 vào CN-14, YC-65 vào CN-17.
 - 24-12-2026: DY-16 thêm YC-66 vào CN-05, CN-08.
 - 24-12-2026: DY-17 đổi sang luật mới và bàn 40 ô: thêm YC-67 → YC-82, CN-26, CN-27, đợt E, Q-20 → Q-22; bỏ YC-08, BR-09; sửa BR-07.
+- 24-12-2026: DY-18 thêm YC-83 (thị trấn quanh hồ) vào CN-26, bỏ chữ "cảnh giữa bàn" khỏi YC-82. Lập spec CN-26. Thêm CN-15, CN-16, CN-19 vào đợt E: thông tin ô, 22 khách sạn cùng 8 kiểu nhà con, cốc xóc trên hồ đều đổi theo bàn mới.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -302,3 +304,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-15 | 24-12-2026 | "Trên đt UI hơi mờ, và tiệm mặt nạ tôi xây nó chỉ là ô xanh xanh nhỏ chứ k phải nhà con, 4 nhà con sẽ lên khách sạn, nhà k đc lấp hết ô đó sẽ đc hiển thị ở trên top" | sửa YC-57 → YC-63; thêm YC-64, YC-65 | CN-05, CN-14, CN-16, CN-17 · đã merge | CN-05: sửa AC-04; CN-16: sửa AC-01, 02, 04, 05, 06; CN-14: sửa AC-05; CN-17: sửa AC-18, thêm AC-19 | Làm chung trong nhánh CN-16 (phase 4) |
 | DY-16 | 24-12-2026 | "tôi vẫn không biết xây nhà như nào, thế chấp là sao?" | thêm YC-66 | CN-05, CN-08 · đã merge | CN-05: sửa AC-05 → AC-08, thêm AC-17, AC-18; CN-08: sửa AC-10, thêm AC-30 | Làm chung trong nhánh CN-05 (làn Vừa) |
 | DY-17 | 24-12-2026 | "Tìm hiểu luật chơi game cờ tỷ phú ở việt nam tôi muốn làm theo hướng đó"; "khi nào phá sản thì mới thua"; "tôi muốn scale bàn chơi lên"; "tên địa danh bạn tự chế ra kiểu hài hước"; "duyệt" | sửa YC-03 → 67, YC-07 → 68, YC-11 → 69, YC-10 → 71, YC-17 → 73, YC-14 và YC-15 → 74, YC-16 → 75, YC-19 → 77, YC-46 → 78, YC-52 → 79, YC-18 → 80, YC-51 → 81, YC-36 → 82; thêm YC-70, YC-72, YC-76; bỏ YC-08 | CN-01 … CN-09, CN-13, CN-15, CN-16, CN-18, CN-22, CN-23, CN-24 · đã merge; CN-26, CN-27 · chưa spec | CN-02: AC-01 … 04, 07, 13, 17, 18; CN-03: bỏ các AC đấu giá; CN-05: AC-01 … 09, 11, 17, 18; CN-06, CN-07: gần hết; CN-08: AC-01 … 14, 17, 21 … 26, 29, 30; CN-09: AC-01, 02, 07, 13; CN-18: AC-01 … 04, 06, 07, 09; CN-24: tất cả | Duyệt thiết kế màn mua, xây, mua lại (sẽ thay YC-66), rồi `/qt-spec` cho đợt E |
+| DY-18 | 24-12-2026 | Duyệt mẫu dựng "Thị trấn giữa bàn" | thêm YC-83; bớt phần giữa bàn ở YC-82 | CN-18, CN-19 · đã merge; CN-26 · chưa spec | CN-18: AC-01, 07, 08, 09 (phần bến cảng); CN-19: chỗ đặt cốc | Spec CN-26 viết theo YC-83; `/qt-spec` CN-18, CN-19 cùng đợt E |
