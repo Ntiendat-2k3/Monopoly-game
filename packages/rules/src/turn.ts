@@ -1,14 +1,11 @@
-import { advance } from './board'
+import { SIGNAL_LOST_TILE, TRANSFER_TILE, advance } from './board'
 
-/** Tiền đầu ván, lương khi tới hoặc qua ô 00, số đôi liên tiếp tối đa, ô Mất tín hiệu (BR-CN02-01). */
-export const START_CREDITS = 1500
+/** Tiền đầu ván, lương khi tới hoặc qua ô 00, số đôi liên tiếp tối đa (BR-CN02-L1). */
+export const START_CREDITS = 2000
 /** Mỗi bậc đi sau được thêm chừng này CR đầu ván, để san lợi thế người đi trước (BR-CN02-04). */
 export const LATER_SEAT_BONUS = 60
 export const SALARY = 200
 export const MAX_DOUBLES = 3
-export const SIGNAL_LOST_TILE = 9
-/** Ô Điều chuyển: đứng ở đây thì bị đưa tới ô 09 ở trạng thái Mất tín hiệu (BR-CN06-02). */
-export const TRANSFER_TILE = 22
 
 /** Hai mặt xúc xắc, mỗi mặt 1–6. Máy chủ tạo rồi truyền vào (BR-04). */
 export type Dice = readonly [number, number]
@@ -48,11 +45,11 @@ export type TurnRoll = {
   signalLost: boolean
   rollAgain: boolean
   passedSalary: boolean
-  /** Chỉ có khi bị đưa vào ô 09: đứng ô Điều chuyển hay đôi lần thứ ba (CN-06). */
+  /** Chỉ có khi bị đưa ra ô 10: đứng ô Bị Tóm hay đôi lần thứ ba (CN-06). */
   reason?: 'transfer' | 'triple-double'
 }
 
-/** Một lần tung trong lượt: đi quân, nhận lương, đếm đôi; đôi lần thứ ba thì vào ô 09 (BR-CN02-03). */
+/** Một lần tung trong lượt: đi quân, nhận lương, đếm đôi; đôi lần thứ ba thì ra ô 10 (BR-CN02-03). */
 export function takeRoll(p: { position: number; credits: number; doubles: number }, dice: Dice): TurnRoll {
   const isDouble = dice[0] === dice[1]
   const doubles = isDouble ? p.doubles + 1 : p.doubles
@@ -61,7 +58,7 @@ export function takeRoll(p: { position: number; credits: number; doubles: number
   }
   const moved = advance(p.position, dice[0] + dice[1])
   if (moved.position === TRANSFER_TILE) {
-    // Vào Mất tín hiệu thì hết lượt dù vừa ra đôi; từ 22 về 09 không qua ô 00 nên không lương (BR-CN06-02).
+    // Vào Mất tín hiệu thì hết lượt dù vừa ra đôi; từ 30 về 10 không tính là qua ô 00 nên không lương (BR-CN06-02).
     const credits = p.credits + (moved.passedSalary ? SALARY : 0)
     return { position: SIGNAL_LOST_TILE, credits, doubles, signalLost: true, rollAgain: false, passedSalary: moved.passedSalary, reason: 'transfer' }
   }

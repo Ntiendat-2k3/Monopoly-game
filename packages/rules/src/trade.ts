@@ -1,21 +1,21 @@
-import { BOARD, DISTRICTS, type DistrictId, lotsIn, priceOf } from './board'
+import { DISTRICTS, type DistrictId, lotsIn, priceOf } from './board'
 import { type Levels, levelOf } from './build'
-import { cardKind } from './cards'
+import { isPass } from './cards'
 import type { Owners } from './rent'
+import { investedIn } from './takeover'
 
-/** Một bên của đề nghị: ô (lô, phà), CR, Thẻ thông hành (BR-CN09-01, Q-14). */
+/** Một bên của đề nghị: ô (đất, bến xe, công ty), CR, Thẻ thông hành (BR-CN09-01, Q-14). */
 export type TradeSide = { tiles: number[]; credits: number; cards: string[] }
 /** `from` đưa `give`, lấy `get` của `to`. */
 export type TradeOffer = { from: string; to: string; give: TradeSide; get: TradeSide }
 /** Tài sản hiện tại; `active`: người chưa phá sản. */
 export type TradeAssets = {
   owners: Owners
-  levels: Levels
   credits: Readonly<Record<string, number>>
   cards: Readonly<Record<string, readonly string[]>>
   active: readonly string[]
 }
-export type TradeReason = 'bad-trade' | 'not-owner' | 'has-buildings' | 'no-card' | 'not-enough-credits'
+export type TradeReason = 'bad-trade' | 'not-owner' | 'no-card' | 'not-enough-credits'
 
 /** Thời gian chờ trả lời một đề nghị (BR-CN09-05). */
 export const TRADE_TIMEOUT_MS = 30_000
@@ -27,7 +27,7 @@ function sideOk(s: TradeSide): boolean {
     Number.isInteger(s.credits) &&
     s.credits >= 0 &&
     s.tiles.every((t) => Number.isInteger(t) && priceOf(t) !== null) &&
-    s.cards.every((c) => typeof c === 'string' && cardKind(c) === 'pass')
+    s.cards.every((c) => typeof c === 'string' && isPass(c))
   )
 }
 
@@ -35,13 +35,7 @@ function isEmpty(s: TradeSide): boolean {
   return s.tiles.length === 0 && s.cards.length === 0 && s.credits === 0
 }
 
-/** Lô thuộc khu còn công trình (BR-CN09-02); phà luôn được. */
-function inBuiltDistrict(tileId: number, levels: Levels): boolean {
-  const tile = BOARD[tileId]
-  return tile?.kind === 'lot' && lotsIn(tile.district).some((t) => levelOf(levels, t.id) > 0)
-}
-
-/** Kiểm đề nghị với tài sản hiện tại; thứ tự: bad-trade → not-owner → has-buildings → no-card → not-enough-credits. */
+/** Kiểm đề nghị với tài sản hiện tại; thứ tự: bad-trade → not-owner → no-card → not-enough-credits. */
 export function checkTrade(offer: TradeOffer, a: TradeAssets): { ok: true } | { ok: false; reason: TradeReason } {
   const { from, to, give, get } = offer
   if (!give || !get || !sideOk(give) || !sideOk(get)) return { ok: false, reason: 'bad-trade' }
@@ -53,7 +47,6 @@ export function checkTrade(offer: TradeOffer, a: TradeAssets): { ok: true } | { 
   if (give.tiles.some((t) => a.owners[String(t)] !== from) || get.tiles.some((t) => a.owners[String(t)] !== to)) {
     return { ok: false, reason: 'not-owner' }
   }
-  if (tiles.some((t) => inBuiltDistrict(t, a.levels))) return { ok: false, reason: 'has-buildings' }
   const holds = (p: string, c: string) => (a.cards[p] ?? []).includes(c)
   if (give.cards.some((c) => !holds(from, c)) || get.cards.some((c) => !holds(to, c))) return { ok: false, reason: 'no-card' }
   if ((a.credits[from] ?? 0) < give.credits || (a.credits[to] ?? 0) < get.credits) {
@@ -62,7 +55,7 @@ export function checkTrade(offer: TradeOffer, a: TradeAssets): { ok: true } | { 
   return { ok: true }
 }
 
-/** Áp đề nghị đã kiểm: chuyển ô, CR, thẻ. Không đụng cấp nhà và thế chấp (BR-CN09-03). */
+/** Áp đề nghị đã kiểm: chuyển ô, CR, thẻ. Nhà đi theo đất nên không đụng cấp nhà (BR-CN09-L1). */
 export function applyTrade(
   offer: TradeOffer,
   a: TradeAssets,
@@ -94,11 +87,11 @@ function missingFrom(player: string, district: DistrictId, owners: Owners): { fr
 }
 
 /**
- * Gợi ý giao dịch để `player` đủ khu (BR-CN23-01, 02). Đổi lô mà cả hai cùng đủ khu thì chỉ bù chênh lệch giá mua;
- * không thì mua đứt với giá mua cộng nửa giá cả khu, vì người bán đang giao cho đối thủ một khu trọn.
+ * Gợi ý giao dịch để `player` đủ khu (BR-CN23-01, 02). Đổi lô mà cả hai cùng đủ khu thì chỉ bù chênh lệch;
+ * không thì mua đứt với giá mua cộng nửa giá cả khu. Ô có nhà thì cộng tiền đã xây (BR-CN23-L1). Trả thêm nửa khu, vì người bán đang giao cho đối thủ một khu trọn.
  */
-export function suggestTrades(player: string, owners: Owners, partners: readonly string[]): TradeSuggestion[] {
-  const sum = (tiles: readonly number[]) => tiles.reduce((n, t) => n + (priceOf(t) ?? 0), 0)
+export function suggestTrades(player: string, owners: Owners, partners: readonly string[], levels: Levels = {}): TradeSuggestion[] {
+  const worth = (tiles: readonly number[]) => tiles.reduce((n, t) => n + investedIn(t, levelOf(levels, t)), 0)
   return DISTRICTS.flatMap((district) => {
     const need = missingFrom(player, district, owners)
     if (!need || need.from === player || !partners.includes(need.from)) return []
@@ -106,7 +99,7 @@ export function suggestTrades(player: string, owners: Owners, partners: readonly
       .map((d) => missingFrom(need.from, d, owners))
       .find((m) => m?.from === player)
     const give = back?.tiles ?? []
-    const cash = back ? sum(need.tiles) - sum(give) : sum(need.tiles) + Math.floor(sum(lotsIn(district).map((t) => t.id)) / 2)
+    const cash = back ? worth(need.tiles) - worth(give) : worth(need.tiles) + Math.floor(lotsIn(district).reduce((n, t) => n + t.price, 0) / 2)
     const offer: TradeOffer = {
       from: player,
       to: need.from,

@@ -1,8 +1,6 @@
 import { advance } from './board'
 import { payRent } from './rent'
-import { SALARY, TRANSFER_TILE, type Dice } from './turn'
-
-export { TRANSFER_TILE }
+import { SALARY, type Dice } from './turn'
 
 /** Phí ra khỏi Mất tín hiệu và số lần thử tung đôi tối đa (BR-CN06-01). */
 export const SIGNAL_FEE = 50
@@ -30,7 +28,7 @@ export type SignalRoll = {
 /**
  * Một lần tung khi đang Mất tín hiệu (BR-CN06-03): ra đôi thì ra và đi; trượt lần 1, 2 thì ở lại;
  * trượt lần 3 thì trả phí và đi. Đã ra thì không tung tiếp, kể cả khi ra đôi.
- * Từ ô 09 tối đa 12 bước nên không bao giờ tới ô 22 (cần 13).
+ * Từ ô 10 tối đa 12 bước nên không bao giờ tới ô 30.
  */
 export function rollWhileLost(p: { position: number; credits: number; tries: number }, dice: Dice): SignalRoll {
   const isDouble = dice[0] === dice[1]
