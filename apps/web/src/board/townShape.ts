@@ -21,6 +21,7 @@ import {
   type BufferGeometry,
   type ColorRepresentation,
 } from 'three'
+import { GATE, ROAD, ROAD_WIDTH } from './ride'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 /*
@@ -105,6 +106,25 @@ function ground(k: Kit) {
   for (const a of [0, 1, 2, 3]) {
     k.at(0, 0, (a * Math.PI) / 2, 1, () => k.put(new PlaneGeometry(0.42, LAWN - LAKE - 0.38), '#F6E3B8', 0, 0.005, (LAWN + LAKE + 0.38) / 2, -Math.PI / 2))
   }
+}
+
+/** Đường nhựa sát mép trong các ô, rẽ vào cổng tù ở ô 10 (YC-91). */
+function road(k: Kit) {
+  const strip = (length: number, width: number, color: string, x: number, y: number, z: number) => k.put(new PlaneGeometry(width, length), color, x, y, z, -Math.PI / 2)
+  for (const side of [0, 1, 2, 3]) {
+    k.at(0, 0, (side * Math.PI) / 2, 1, () => {
+      strip(2 * ROAD + ROAD_WIDTH, ROAD_WIDTH, '#6F6A8E', ROAD, 0.01, 0)
+      for (let i = -7; i <= 7; i++) strip(0.26, 0.035, '#FFF6E6', ROAD, 0.014, i * 0.54)
+    })
+  }
+  // Nhánh vào tù nằm đè lên góc ô 10, cao hơn mặt ô một chút.
+  k.at(-ROAD, ROAD, -Math.PI / 4, 1, () => {
+    k.box(ROAD_WIDTH, 0.05, GATE, '#6F6A8E', 0, 0.002, GATE / 2 + 0.06)
+    for (const s of [-1, 1]) {
+      k.pole(0.03, 0.035, 0.34, '#FFF6E6', s * 0.25, 0.04, GATE * 0.62)
+      k.put(new IcosahedronGeometry(0.05, 0), '#FF3B4E', s * 0.25, 0.4, GATE * 0.62)
+    }
+  })
 }
 
 /** Nền tạm khi thị trấn chưa dựng xong hoặc lỗi: cỏ, đường, chưa có gì trên đó. */
@@ -269,8 +289,10 @@ const TREES: readonly (readonly [number, number, number])[] = [
 const PALMS = [[-1.85, 3.75, 1], [-3.9, 2.05, 0.95], [-1.9, 2.7, 0.8], [-3.85, 3.0, 0.85], [1.9, 2.35, 0.75], [3.95, 3.75, 0.8], [2.75, -1.75, 0.7]] as const
 
 function plants(k: Kit) {
-  TREES.forEach(([x, z, size], i) => tree(k, x, z, size, i % 9 === 4 ? '#FF9EBB' : i % 9 === 7 ? '#FFB74A' : GREENS[i % 4]!))
-  for (const [x, z, size] of PALMS) palm(k, x, z, size)
+  // Cây sát mép lùi vào cho khỏi mọc trên đường.
+  const inside = (v: number, most: number) => Math.min(most, Math.max(-most, v))
+  TREES.forEach(([x, z, size], i) => tree(k, inside(x, 3.82), inside(z, 3.82), size, i % 9 === 4 ? '#FF9EBB' : i % 9 === 7 ? '#FFB74A' : GREENS[i % 4]!))
+  for (const [x, z, size] of PALMS) palm(k, inside(x, 3.7), inside(z, 3.7), size)
   // Dãy số cố định: hoa cỏ nằm đúng một chỗ ở mọi máy.
   let seed = 7
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -279,6 +301,7 @@ function plants(k: Kit) {
     const z = (random() * 2 - 1) * 4.2
     const onPath = Math.hypot(x, z) < LAKE + 0.55 || Math.abs(x) < 0.32 || Math.abs(z) < 0.32
     if (onPath || (Math.abs(x) > 1.9 && Math.abs(z) > 1.9 && random() < 0.7)) continue
+    if (Math.max(Math.abs(x), Math.abs(z)) > ROAD - ROAD_WIDTH / 2 - 0.08) continue
     n++
     if (n % 3) k.put(new TetrahedronGeometry(0.04, 0), ['#FF7FA6', '#FFE27A', '#FFF6E6'][(n % 4) % 3]!, x, 0.02, z)
     else k.put(new IcosahedronGeometry(0.072, 0), GREENS[n % 4]!, x, 0.04, z)
@@ -327,6 +350,7 @@ function lakeside(k: Kit) {
 export function buildTown(): BufferGeometry {
   const k = new Kit()
   ground(k)
+  road(k)
   street(k)
   fair(k)
   village(k)

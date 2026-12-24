@@ -30,6 +30,7 @@
 | AC-05 | E2E | P1.1 | apps/web/e2e/motion.spec.ts |
 | AC-12 | E2E | P3.1 | apps/web/e2e/two-players.spec.ts |
 | AC-13 | Unit | P3.1 | apps/server/src/GameRoom.test.ts |
+| AC-16 | E2E | P4.1 | apps/web/e2e/motion.spec.ts |
 
 ## Phase 1 · Diễn lại lần tung
 
@@ -55,3 +56,19 @@
 ### Task P3.1: Xóc 3 giây, giữ kín kết quả
 **Phủ:** AC-12, AC-13
 - [x] Làm chung trong nhánh CN-16 (phase 3).
+
+## Phase 4 · Xe chở ra tù (DY-23)
+
+### Task P4.1: Đường nhựa, xe cảnh sát và tiếng còi
+**Phủ:** AC-02, AC-05, AC-16
+
+**Files:**
+- Mới: `apps/web/src/board/ride.ts`, `PoliceCar.tsx`
+- Sửa: `motion.ts`, `pose.ts`, `Tokens.tsx`, `townShape.ts`, `Game.tsx`, `apps/web/src/sound.ts`, `apps/server/src/GameRoom.ts`
+- Test: `apps/web/e2e/motion.spec.ts`
+
+**Interfaces:**
+- Tạo ra: `carAt(tile, t)`, `rideMs(tile)`, `placeRiding(...)`, `Move.ride`.
+
+- [x] **Bước 1:** Viết code, chụp bàn dọc và ngang lúc xe chạy.
+- [x] **Bước 2:** Viết test theo Then của spec, chạy cả bộ, commit.

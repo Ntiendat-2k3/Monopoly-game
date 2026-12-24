@@ -137,6 +137,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-88 | "khi mà bị vào tù có npc hiện lên màn hình … nói "mày đi theo tao vào tù nhanh" sẽ hiện 2 btn đi và không đi"; "Vs các trường hợp bị vào tù Bấm không đi mất 50 CR đến khi nào bấm đi thì thôi khi mất 50 CR thì cho nhân vật thoại thông báo" | Mọi lần bị đưa ra ô 10, cai ngục hiện lên màn hình người đó với hai nút "Không đi", "Đi". Mỗi lần "Không đi" mất 50 CR và nhân vật của người đó nói một câu; chỉ "Đi" mới xong. Không báo trước chuyện mất tiền | Chức năng | Rõ | DY-21 · 24-12-2026 | Hiệu lực |
 | YC-89 | "hên xui và trời ơi nó không khác gì cơ hội và ... Trong cờ tỷ phú việt nam bạn tìm hiểu để đa dạng lá hơn, và có tương tác hiện 4 lá trên màn hình cho ng chơi chọn thì hay hơn" | 3 ô Hên Xui, 3 ô Trời Ơi: màn hình úp 4 lá, người chơi chọn một rồi lá lật ra. Lá đa dạng như Cơ Hội, Khí Vận: được tiền, mất tiền, đưa quân đi, mọi người góp, khao mọi người, thêm hay mất nhà, bị bắt, Thẻ thông hành. Lời đời thường, hài hước; mỗi lá có mã riêng, tiền chỉ đổi một lần | Chức năng | Rõ | DY-21 · 24-12-2026 | Hiệu lực |
 | YC-90 | "chủ phòng tạo room khi tất cả thành viên khác sẵn sáng thì chủ phòng sẽ click vào game để vào" | Người tạo phòng là chủ phòng. Mọi người khác Sẵn sàng thì chủ phòng bấm "Vào game", ván mới bắt đầu; không tự bắt đầu nữa | Chức năng | Rõ | DY-22 · 24-12-2026 | Hiệu lực |
+| YC-91 | "có làm được đường đi nối đến nhà tù không tôi muốn kiểu có ô tô chuyển động chở đến nhà tù"; "Nếu có tiếng còi xe cảnh sát càng tốt" | Trên bàn có đường nhựa chạy sát mép trong các ô, nối vào cổng tù ở ô 10. Bấm "Đi" thì xe cảnh sát đón quân ở ô bị bắt, chạy theo đường tới tù, hú còi suốt quãng đó | Giao diện | Rõ | DY-23 · 24-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -161,7 +162,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-16 | Công trình 3D theo khu | YC-63, YC-33 | CN-01, CN-05, CN-15 | C | chuc-nang/CN-16-cong-trinh-3d-theo-khu/spec.md |
 | CN-17 | Hiệu năng, tải dần và chỉ số trên thiết bị thật | YC-34, YC-35, YC-41, YC-42, YC-43, YC-56, YC-59, YC-60, YC-65 | CN-10, CN-14, CN-15, CN-16, CN-18, CN-19, CN-21 | D | chuc-nang/CN-17-hieu-nang-tai-dan-va-chi-so-tren-thiet-bi-that/spec.md |
 | CN-18 | Mô hình phà, ô sự kiện, ô đặc biệt và bến cảng | YC-87 | CN-15, CN-16 | C | chuc-nang/CN-18-mo-hinh-pha-o-su-kien-o-dac-biet-va-ben-cang/spec.md |
-| CN-19 | Xúc xắc, quân đi từng ô và âm thanh | YC-37, YC-38, YC-58 | CN-02, CN-06, CN-15 | C | chuc-nang/CN-19-xuc-xac-quan-di-tung-o-va-am-thanh/spec.md |
+| CN-19 | Xúc xắc, quân đi từng ô và âm thanh | YC-37, YC-38, YC-58, YC-91 | CN-02, CN-06, CN-15 | C | chuc-nang/CN-19-xuc-xac-quan-di-tung-o-va-am-thanh/spec.md |
 | CN-20 | Phòng chờ: tạo phòng, ghế, bắt đầu ván | YC-39, YC-90 | CN-11, CN-08, CN-10 | B | chuc-nang/CN-20-phong-cho-tao-phong-ghe-bat-dau-van/spec.md |
 | CN-21 | Đưa game lên mạng | YC-40 | CN-01, CN-10, CN-11 | B | chuc-nang/CN-21-dua-game-len-mang/spec.md |
 | CN-22 | Mô phỏng cân bằng kinh tế | YC-49 | CN-02, CN-03, CN-04, CN-05, CN-06, CN-07, CN-08, CN-09, CN-13 | D | chuc-nang/CN-22-mo-phong-can-bang-kinh-te/spec.md |
@@ -294,6 +295,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 24-12-2026: Trả lời Q-23 (A), duyệt 12 lá thẻ của Q-22. DY-20 thay YC-82 bằng YC-86: ô không phải đất không có mô hình 3D. Sửa spec CN-18, CN-07.
 - 24-12-2026: DY-21 thay YC-86 bằng YC-87 (mô hình ở ô không phải đất), YC-75 bằng YC-89 (28 lá, chọn 1 trong 4), thêm YC-88 (cai ngục). Sửa spec CN-06, CN-07, CN-13, CN-18, CN-19.
 - 24-12-2026: DY-22 thêm YC-90 (chủ phòng bấm Vào game), đổi câu trả lời Q-16. Sửa spec CN-20.
+- 24-12-2026: DY-23 thêm YC-91 (đường và xe chở ra tù). Sửa spec CN-19.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -322,3 +324,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-20 | 24-12-2026 | "đúng rồi đó, triển đi" (duyệt bản thiết kế, 12 lá thẻ, Q-23 A) | sửa YC-82 → YC-86 | CN-18 · đã merge | CN-18: bỏ AC-01, 02, 03, 04, 06, 07, 09; thêm AC-10 | Làm chung trong nhánh đợt E |
 | DY-21 | 24-12-2026 | "nên thêm mô hình vào ô đó"; "Bấm không đi mất 50 CR đến khi nào bấm đi thì thôi"; "có tương tác hiện 4 lá trên màn hình cho ng chơi chọn thì hay hơn" | sửa YC-86 → YC-87, YC-75 → YC-89; thêm YC-88 | CN-06, CN-07, CN-13, CN-18, CN-19 · đã merge | CN-06: thêm AC-19 → 23. CN-07: sửa AC-02, 04, 05, 06, 17, 20, 21; thêm AC-22 → 28. CN-13: AC-01. CN-18: bỏ AC-10, thêm AC-11. CN-19: AC-02, AC-15 | Làm chung một nhánh, plan ở CN-07 phase 4, 5 |
 | DY-22 | 24-12-2026 | "khi tất cả thành viên khác sẵn sáng thì chủ phòng sẽ click vào game để vào" | thêm YC-90 | CN-20 · đã merge | CN-20: sửa AC-01, 03, 06, 10; thêm AC-16, 17 | Plan CN-20 phase 4 |
+| DY-23 | 24-12-2026 | "đường đi nối đến nhà tù … có ô tô chuyển động chở đến nhà tù" | thêm YC-91 | CN-19 · đã merge | CN-19: sửa AC-02, thêm AC-16, AC-17 | Plan CN-19 phase 4 |

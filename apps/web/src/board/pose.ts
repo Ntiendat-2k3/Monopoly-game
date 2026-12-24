@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three'
 import { DICE_MS, JUMP_MS, STEP_MS, type Move } from './motion'
+import { BED, BED_BACK, GET_IN_MS, GET_OUT_MS, carAt, rideMs } from './ride'
 
 // Tách khỏi `motion.ts` để gói màn đầu không kéo theo three (CN-17).
 
@@ -30,6 +31,24 @@ export function placeMoving(target: Vector3, move: Move, from: Spot, spot: (tile
   }
   hop(end, end, 0, 0)
   return false
+}
+
+/** Quân đi xe ra ô 10: nhảy lên thùng xe, theo xe tới cổng, nhảy xuống `end`. `t` tính từ lúc bấm Đi, `scale` là cỡ xe; trả true khi còn đang đi. */
+export function placeRiding(target: Vector3, tile: number, from: Spot, end: Spot, t: number, scale: number): boolean {
+  const total = rideMs(tile)
+  if (t >= total) {
+    target.set(end.x, 0, end.z)
+    return false
+  }
+  const car = carAt(tile, t)
+  const seat = { x: car.x - Math.sin(car.heading) * BED_BACK * scale, z: car.z - Math.cos(car.heading) * BED_BACK * scale }
+  const bed = BED * scale
+  const hop = (a: Spot, b: Spot, f: number, low: number, high: number) =>
+    target.set(a.x + (b.x - a.x) * f, low + (high - low) * f + Math.sin(Math.PI * f) * 0.5, a.z + (b.z - a.z) * f)
+  if (t < GET_IN_MS) hop(from, seat, Math.max(0, t) / GET_IN_MS, 0, bed)
+  else if (t < total - GET_OUT_MS) target.set(seat.x, bed, seat.z)
+  else hop(seat, end, (t - total + GET_OUT_MS) / GET_OUT_MS, bed, 0)
+  return true
 }
 
 /** Mặt xúc xắc nằm về phía nào của khối; hai mặt đối nhau cộng lại bằng 7. */

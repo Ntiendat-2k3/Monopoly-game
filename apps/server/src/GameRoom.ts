@@ -1089,6 +1089,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (!player) return { ok: false, reason: 'no-seat' }
     player.position = SIGNAL_LOST_TILE
     this.enterSignalLost(seat, player, this.state.arrest as ArrestReason)
+    // Các máy còn diễn xe chở ra tù: bot chờ như sau một lần tung.
+    this.rolledAt = Date.now()
     this.state.arrest = ''
     this.state.stateVersion++
     return { ok: true }

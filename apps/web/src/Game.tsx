@@ -99,6 +99,8 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
   const [flipping, setFlipping] = useState(false)
   /** Từ lúc xóc tới khi quân bắt đầu đi: camera nhìn vào đĩa */
   const [watching, setWatching] = useState(false)
+  /** Xe cảnh sát đang chở quân ra tù: camera lùi ra xem cả đường */
+  const [riding, setRiding] = useState(false)
   const leaveDice = useRef(0)
   const [news, setNews] = useState<LogLine | null>(null)
   /** Thẻ báo việc vừa xảy ra đang hiện */
@@ -117,6 +119,7 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
     events.current = []
     setMoving(false)
     setFlipping(false)
+    setRiding(false)
     setTelling(false)
   }, [])
   useEffect(
@@ -165,11 +168,13 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
       if (roll) setNews(null)
       if (roll) setMoving(true)
       if (roll?.wait) setFlipping(true)
+      if (roll?.move?.ride && !reduced) setRiding(true)
       const at = arrivalMs(roll, reduced)
       events.current = [
         window.setTimeout(() => {
           setMoving(false)
           setFlipping(false)
+          setRiding(false)
           if (top) setNews(top)
           if (top) setTelling(true)
         }, at),
@@ -182,7 +187,7 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
     stopReaction()
     faces.current = [window.setTimeout(() => setReaction(react), react.at), window.setTimeout(stopReaction, react.at + REACTION_MS)]
   }, [snapshot, me, reduced, sound, stopReaction, stopEvents])
-  return { playing, reaction, moving, flipping, news, telling, landing, held, watching }
+  return { playing, reaction, moving, flipping, news, telling, landing, held, watching, riding }
 }
 
 /** Mình còn phải tung chọn thứ tự không: chưa có kết quả, và thuộc nhóm bằng tổng nếu đang có nhóm đó. */
@@ -287,7 +292,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   const onZoom = useCallback((zoom: number) => setCompact(zoom < COMPACT_ZOOM), [])
   const { status, snapshot: live, sessionId, lastResult, joinError, moved, pending, roomId, leave, pickCharacter, setReady, startGame, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, build, skipBuild, takeOver, declineTakeOver, pickFestival, pickCard, goJail, refuseJail, payDebt, payJail, playCard, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
     useGame(target, name)
-  const { playing: playing3d, reaction, moving, flipping, news, telling, landing, held, watching } = usePlayback(live, sessionId, reduced, sound)
+  const { playing: playing3d, reaction, moving, flipping, news, telling, landing, held, watching, riding } = usePlayback(live, sessionId, reduced, sound)
   const snapshot = held ?? live
   const connected = status === 'online'
   const paused = !!snapshot?.pause.reason
@@ -352,7 +357,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     if (moving || event !== null) setShot(null)
   }, [event, moving])
   // Đang xóc thì điện thoại phóng vào đĩa, mở cốc xong lùi ra xem quân đi.
-  const focus = portrait && (sent || watching) && !reduced && !lobby ? DICE_SPOT : shot === 'far' ? null : shot === 'near' ? (mine?.position ?? 0) : event
+  const focus = portrait && (sent || watching) && !reduced && !lobby ? DICE_SPOT : riding || shot === 'far' ? null : shot === 'near' ? (mine?.position ?? 0) : event
   const switchView = () => {
     if (portrait) setShot(focus === null ? 'near' : 'far')
     setFitKey((n) => n + 1)
