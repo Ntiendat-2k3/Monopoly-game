@@ -24,7 +24,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | AC-01 | Chính | Quân ở ô 05; quân khác ở ô 36 | Tung 3 + 4; tung 2 + 3 | Đi qua 06, 07, 08, 09, 10, 11, 12; quân kia đi qua 37, 38, 39, 00, 01 | YC-37, BR-13 | E2E | Pass (24-12-2026) |
-| AC-02 | Chính | Quân ở ô 28; quân ở ô 04 vừa ra đôi hai lần | Tung 1 + 1; tung đôi lần ba 5 + 5 | Lần đầu đi qua 29, 30 rồi chuyển thẳng tới 10; lần sau chuyển thẳng tới 10, không đi ô nào | YC-37, BR-13 | E2E | Pass (24-12-2026) |
+| AC-02 | Chính | Quân ở ô 28; quân ở ô 04 vừa ra đôi hai lần | Tung 1 + 1; tung đôi lần ba 5 + 5; rồi đi theo cai ngục | Lần đầu đi qua 29, 30 rồi đứng đó; lần sau không đi ô nào. Đi theo cai ngục thì quân chuyển thẳng tới 10, không xóc lại | YC-37, BR-13 | E2E | Pass (24-12-2026) |
 | AC-03 | Chính | Máy chủ gửi một mặt từ 1 tới 6 | Xúc xắc dừng | Đúng mặt đó ngửa lên; hai mặt đối nhau cộng lại bằng 7 | YC-37, BR-13 | E2E | Pass (22-12-2026) |
 | AC-04 | Chính | Lần tung trước là 1 + 2 | Tung lại ra đúng 1 + 2: khi đi, khi thử thoát Mất tín hiệu, khi chọn người đi trước | Vẫn nhận ra là một lần tung mới. Vào lại ván, sang ván mới hay nối lại sau khi lỡ nhiều lệnh thì không diễn lại | YC-37 | E2E | Pass (22-12-2026) |
 | AC-05 | Chính | Đang trong ván | Tung và đi; mua, mua lại; thu thuê; phá sản hoặc rời ván; có người thắng | Có đúng các tiếng `roll`, `step` mỗi ô, `buy`, `rent`, `bankrupt`, `win`; tiếng thu thuê phát sau khi quân tới nơi | YC-38, Q-18 | E2E | Pass (24-12-2026) |
@@ -37,7 +37,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-12 | Chính | Máy chủ đã trả kết quả, cốc đang xóc | Nhìn bảng ở cả hai máy | Chưa hiện số vừa tung, chỗ đứng mới hay nút mua; nút là "Đang xóc…"; tới khi mở cốc mới hiện | YC-58 | E2E | Pass (23-12-2026) |
 | AC-13 | Chính | Tới lượt bot | Bot tung | Bot tung sau 2 giây; việc kế tiếp chỉ làm sau lần tung ít nhất 6 giây, khi các máy đã xóc và đi xong | YC-58 | Unit | Pass (23-12-2026) |
 | AC-14 | Trạng thái | Cốc vừa mở ra 5 và 3 | Nhìn màn hình | Có "5 + 3 = 8" như mẫu "Mở cốc, xem kết quả"; nút chính ghi "Đi 8 ô" | YC-58, YC-85 | Không (Demo) | |
-| AC-15 | Trạng thái | Thẻ đưa quân sang ô khác (CN-07) | Rút thẻ | Quân đi tới ô rút thẻ trước, rồi chuyển thẳng tới ô mới | YC-37, YC-75 | Không (Demo) | |
+| AC-15 | Trạng thái | Thẻ đưa quân sang ô khác (CN-07) | Lật thẻ | Quân đi tới ô thẻ trước; lá lật ra cho đọc xong, quân mới chuyển thẳng tới ô mới, không xóc lại | YC-37, YC-89 | Không (Demo) | |
 
 ## 4. Quy tắc riêng
 - **BR-CN19-01**: Chữ, số và nút theo trạng thái máy chủ ngay lập tức; hoạt ảnh chỉ diễn ra trên bàn 3D. (nguồn: BR-12) Riêng lúc xóc thì theo BR-CN19-03.
@@ -112,3 +112,4 @@ Phạm vi ảnh hưởng
 - 23-12-2026 (DY-11): xúc xắc lăn đổi thành cốc úp đĩa, xóc 3 giây (AC-06, AC-07, AC-12, AC-13, BR-CN19-03).
 - 22-12-2026: Tạo spec.
 - 24-12-2026 · DY-17, DY-19: thêm AC-14, AC-15; sửa AC-01, AC-02, AC-05, AC-06, AC-07. Thêm mục 4.1.
+- 24-12-2026 · DY-21: sửa AC-02, AC-15.

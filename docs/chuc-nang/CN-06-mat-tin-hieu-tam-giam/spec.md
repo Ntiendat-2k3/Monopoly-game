@@ -44,6 +44,11 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-16 | Trạng thái | Kính Mất tín hiệu, có ô 03 | Mực đứng ô 03 | Mực trả Kính 4 CR thuê như thường | YC-74 | Unit | Pass (24-12-2026) |
 | AC-17 | Trạng thái | Kính Mất tín hiệu, đủ khu Chợ Tín Hiệu, bước `roll` | Kính xây ở ô 01 | Xây được (CN-05); vẫn Mất tín hiệu | YC-14 | Không (bỏ, DY-17) | |
 | AC-18 | Trạng thái | Kính Mất tín hiệu, đã thử 1 lần | Kính tải lại trang (nối lại) | Thấy đúng Mất tín hiệu, "đã thử 1/3", nút "Tung tìm đôi (lần 2/3)" khi tới lượt | BR-06 | Không (Demo) | Pass (23-12-2026) |
+| AC-19 | Chính | Kính 2.000 CR: đi tới ô 30; ra đôi lần thứ ba ở ô 12; lật lá Quên đóng cước ở ô 36 | Kính bấm "Đi" | Trước khi bấm: quân còn ở ô 30, 12, 36, bước `arrest`, chưa Mất tín hiệu. Bấm xong: ô 10, Mất tín hiệu, 2.000 CR, bước `end` dù vừa ra đôi | YC-88 | Unit | |
+| AC-20 | Chính | Kính 2.000 CR, đang bị cai ngục chờ | Bấm "Không đi" hai lần rồi "Đi" | Còn 1.950, 1.900 CR, cai ngục vẫn chờ, mỗi lần một dòng nhật ký 50 CR; sau "Đi" ở ô 10 với 1.900 CR | YC-88, BR-08 | Unit | |
+| AC-21 | Ngoại lệ | Kính 30 CR, đang bị cai ngục chờ | Bấm "Không đi" hai lần | Còn 0 CR, không nợ, không phá sản; lần sau vẫn 0 CR, cai ngục vẫn chờ | YC-88, BR-03 | Unit | |
+| AC-22 | Chính | Hai trang, Kính bị cai ngục chờ | Kính bấm "Không đi" rồi "Đi" | Trang Kính có cai ngục nói "Mày đi theo tao vào tù, nhanh!", hai nút, không chỗ nào nhắc 50 CR; bấm "Không đi" thì nhân vật nói một câu có "50 CR"; bấm "Đi" thì cai ngục biến mất, Kính mất sóng. Trang Mực ghi Kính đang cãi nhau với cai ngục | YC-88 | E2E | |
+| AC-23 | Ngoại lệ | Kính đang bị cai ngục chờ; lần khác thì không | Kết thúc lượt, đề nghị giao dịch; lần khác gửi `goJail`, `refuseJail` | `reason` = `must-go-jail`; lần khác `not-arrested`; CR không đổi | YC-88, BR-05 | Unit | |
 
 **Kiểm tay AC-06** (vào ô 09 phụ thuộc xúc xắc: đứng ô 22 hay đôi lần thứ ba): chạy `pnpm dev:server`, `pnpm dev:web`, mở hai tab `?name=Kinh` và `?name=Muc`, chơi tới khi một người bị đưa vào ô 09 (mỗi lượt khoảng 1/10 khả năng đứng ô 22). Trên cả hai tab: quân ở ô 09, dòng người chơi có "· mất tín hiệu", dòng `last-signal` đúng lý do. Tới lượt người đó: có nút "Trả 50 CR" và "Tung tìm đôi (lần 1/3)". Thử một lần trả phí và một lần tung (ván khác nếu cần), hai tab cùng thấy kết quả.
 
@@ -58,12 +63,18 @@ Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng
 - **BR-CN06-L1**: Ô 09 và 22 trong BR-CN06-02 đổi thành ô 10 Đảo Mất Sóng và ô 30 Bị Tóm. Phí, số lần thử và cách ra giữ nguyên. (nguồn: YC-74)
 - **BR-CN06-L2**: Đang Mất tín hiệu thì không đi nên không xây được; vẫn thu thuê và vẫn được đề nghị giao dịch. (nguồn: YC-69, YC-74)
 
+### 4.2 Cai ngục (DY-21)
+- **BR-CN06-M1**: Cả ba cách bị đưa ra ô 10 (ô 30, đôi lần thứ ba, lá Quên đóng cước) đều dừng ở bước `arrest`: quân còn ở chỗ bị bắt, chưa Mất tín hiệu. "Đi" thì làm như BR-CN06-02. (nguồn: YC-88)
+- **BR-CN06-M2**: "Không đi" mất 50 CR cho ngân hàng, lần nào cũng vậy. Dưới 50 CR thì mất hết số đang có, không thành nợ; 0 CR thì không mất gì thêm. (nguồn: YC-88; phần thiếu tiền là quyết định của Claude, để trò đùa không làm ai phá sản)
+- **BR-CN06-M3**: Màn hình không nói trước chuyện mất tiền. (nguồn: YC-88)
+
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
 | --- | --- | --- | --- | --- |
 | Dòng người chơi (`player`) | Mọi người | Thêm " · mất tín hiệu" và " · đã thử N/3" khi N > 0 | — | AC-06, AC-18 |
 | Nút `pay-signal` | Người tới lượt đang Mất tín hiệu, bước `roll` | "Trả 50 CR"; dưới 50 CR thì tắt, chữ "Không đủ CR" | Gửi `payJail` | AC-02, AC-06, AC-10 |
 | Nút `roll` | Người tới lượt | Đang Mất tín hiệu: "Tung tìm đôi (lần N/3)" với N = số lần thử + 1 | Gửi `roll` | AC-03 → AC-06, AC-18 |
+| Màn cai ngục `arrest` | Người tới lượt, bước `arrest` | Cai ngục và câu nói; hai nút `refuse-jail` "Không đi", `go-jail` "Đi"; sau mỗi lần không đi, chân dung của mình nói một câu (`arrest-speech`) | Gửi `refuseJail`, `goJail` | AC-22 |
 | Dòng `last-signal` | Mọi người | Lần vào hay ra gần nhất: "Kính vào Mất tín hiệu: đứng ô Điều chuyển", "Kính vào Mất tín hiệu: đôi lần thứ ba", "Kính trả 50 CR, ra khỏi Mất tín hiệu", "Kính tung đôi, ra khỏi Mất tín hiệu", "Kính chưa ra được (đã thử 1/3)", "Kính trượt lần thứ ba, trả 50 CR và đi tiếp" (thêm " · thiếu N CR" khi thiếu) | — | AC-06, AC-13 |
 | Bàn 3D | Mọi người | Quân ở ô 09 (đã có từ CN-02) | — | AC-06 |
 
@@ -152,3 +163,4 @@ Phạm vi ảnh hưởng
 - 21-12-2026: CN-08 thay cách tạm "trả hết số đang có" bằng bảng trả nợ (BR-CN08-05): AC-13 ghi `Không (bỏ, CN-08)`.
 - 23-12-2026: Kiểm nốt case còn trống. AC-07, AC-09, AC-10, AC-11, AC-16, AC-17 bằng Unit (`apps/server/src/GameRoom.test.ts`). AC-18 trên trang thật với máy chủ thật.
 - 24-12-2026 · DY-17, DY-19: sửa AC-01, AC-02, AC-03, AC-04, AC-05, AC-06, AC-07, AC-08, AC-09, AC-16; bỏ AC-17. Thêm mục 4.1.
+- 24-12-2026 · DY-21: thêm AC-19 đến AC-23 và mục 4.2 (cai ngục).
