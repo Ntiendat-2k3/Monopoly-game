@@ -24,8 +24,8 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | AC-01 | Chính | Tới lượt ghế `m` do bot đánh; bước lần lượt là `roll`, `buy`, `build`, `takeover`, `card`, `arrest`, `end` | `botMove` | `roll`: tung. `buy`: bỏ qua. `build`: để sau. `takeover`: thôi. `card`: chọn lá thứ nhất. `arrest`: đi theo cai ngục ngay. `end`: kết thúc lượt. Lượt người khác: không làm gì | YC-48, Q-12 | Unit | Pass (24-12-2026) |
-| AC-02 | Chính | Bot nợ thiếu 40 CR; có ô 01 (bán được 30), 09 (60), 21 (110), đất trống | `botMove` ở bước `debt` | Bán ô 09: món rẻ nhất mà một mình đủ bù. Thiếu 150 CR: bán ô 21 trước, vì không món nào đủ | YC-48, YC-77 | Unit | Pass (24-12-2026) |
-| AC-03 | Chính | Bot nợ; mọi ô đất đều có nhà | `botMove` lặp tới khi đủ tiền | Một lệnh `payDebt` bán nhà trước, còn thiếu mới bán đất; luôn đủ trả khi giá trị thanh lý đủ | YC-48, YC-77 | Unit | Pass (24-12-2026) |
+| AC-02 | Chính | Bot nợ thiếu 50 CR; có ô 01 (bán được 40), 09 (80), 21 (145), đất trống | `botMove` ở bước `debt` | Bán ô 09: món rẻ nhất mà một mình đủ bù. Thiếu 150 CR: bán ô 21 trước, vì không món nào đủ | YC-48, YC-95 | Unit | Pass (24-12-2026) |
+| AC-03 | Chính | Bot nợ; mọi ô đất đều có nhà | `botMove` lặp tới khi đủ tiền | Một lệnh `payDebt` bán nhà trước, còn thiếu mới bán đất; luôn đủ trả khi giá trị thanh lý đủ | YC-48, YC-95 | Unit | Pass (24-12-2026) |
 | AC-04 | Chính | Ghế `s2` vắng quá 90 giây, `s3` còn trong 90 giây, `s4` phá sản, `s5` đã có bot | `canUseBot(seat)` | `s2`: ok. `s3`: `not-absent`. `s4`: `bankrupt`. `s5`: `already-bot` | YC-48 | Unit | Pass (23-12-2026) |
 | AC-05 | Trạng thái | Kinh, Muc, Tom chơi; ván `absent` vì Muc | Kinh bấm "Cho bot đánh thay: Muc", Tom đồng ý | Ván tự chạy tiếp, ghi "Bot đang đánh thay Muc"; tới lượt Muc thì bot tung và kết thúc lượt | YC-48 | Không (Demo) | Pass (23-12-2026) |
 | AC-06 | Ngoại lệ | Phiếu bot đang mở | Một người bấm "Không", hoặc Muc vào lại | Phiếu đóng; Muc vào lại thì ván chạy tiếp, không có bot | YC-48 | Không (Demo) | Pass (23-12-2026) |
@@ -130,3 +130,4 @@ Phạm vi ảnh hưởng
 - 23-12-2026: Kiểm nốt case còn trống. AC-13 bằng Unit (`apps/server/src/GameRoom.test.ts`).
 - 24-12-2026 · DY-17, DY-19: sửa AC-01, AC-02, AC-03; bỏ AC-08. Thêm mục 4.1.
 - 24-12-2026 · DY-21: sửa AC-01 (bước chọn lá, cai ngục).
+- 24-12-2026 · DY-26: giá bán lại 2/3; sửa AC-02.

@@ -21,21 +21,21 @@ test('CN-05/AC-17: Đất của tôi ghi từng khu, tiền khách trả, mở r
 test('CN-08/AC-30: chọn bán cho đủ rồi mới trả, làm lại được, chưa trả thì trang kia không đổi', async ({ browser }) => {
   const { a, b } = await openGame(browser, {
     turnStep: 'debt', owners: { 6: 'Kinh', 8: 'Kinh', 14: 'Kinh', 39: 'Kinh', 12: 'Kinh', 34: 'Muc' }, levels: { 6: 2, 14: 1, 34: 2 },
-    players: { Kinh: { position: 34, credits: 180 } }, debt: { debtor: 'Kinh', creditor: 'Muc', amount: 450, reason: 'rent' },
+    players: { Kinh: { position: 34, credits: 90 } }, debt: { debtor: 'Kinh', creditor: 'Muc', amount: 450, reason: 'rent' },
   })
   const lack = a.getByTestId('debt-lack')
   const pay = a.getByTestId('pay-debt')
   const others = async () => [await b.getByTestId('position').allTextContents(), await b.getByTestId('owned').allTextContents()]
-  await expect(lack).toHaveText('Bạn còn thiếu 270 CR')
-  await expect(pay).toHaveText('Thiếu 270 CR')
+  await expect(lack).toHaveText('Bạn còn thiếu 360 CR')
+  await expect(pay).toHaveText('Thiếu 360 CR')
   await expect(pay).toBeDisabled()
   const before = await others()
   await a.getByTestId('sell-6').click()
-  await expect(lack).toHaveText('Bạn còn thiếu 245 CR')
+  await expect(lack).toHaveText('Bạn còn thiếu 325 CR')
   await a.getByTestId('sell-39').click()
-  await expect(lack).toHaveText('Bạn còn thiếu 45 CR')
+  await expect(lack).toHaveText('Bạn còn thiếu 60 CR')
   await a.getByTestId('reset-debt').click()
-  await expect(lack).toHaveText('Bạn còn thiếu 270 CR')
+  await expect(lack).toHaveText('Bạn còn thiếu 360 CR')
   await a.getByTestId('sell-39').click()
   await a.getByTestId('sell-12').click()
   await expect(pay).toHaveText('Trả Muc 450 CR')

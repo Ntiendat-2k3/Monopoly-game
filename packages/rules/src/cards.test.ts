@@ -11,21 +11,21 @@ const fee = (tile: number) => {
 }
 
 describe('hai bộ thẻ và ô mất tiền', () => {
-  it('CN-07/AC-01: ô 04 trả 200, 2.000 còn 1.800; ô 38 trả 100, còn 1.900', () => {
-    expect([2000 - fee(4), 2000 - fee(38)]).toEqual([1800, 1900])
+  it('CN-07/AC-01: ô 04 trả 100, 2.000 còn 1.900; ô 38 trả 50, còn 1.950', () => {
+    expect([2000 - fee(4), 2000 - fee(38)]).toEqual([1900, 1950])
   })
 
-  it('CN-07/AC-02: Trúng số nhận 100, lá về cuối bộ Hên Xui', () => {
+  it('CN-07/AC-02: Trúng số nhận 200, lá về cuối bộ Hên Xui', () => {
     const decks = { henXui: stack(['hen-xui-1', 'hen-xui-2']), troiOi: stack(['troi-oi-1']) }
     const r = pickCard(decks, 'hen-xui', 0, identity)
     expect(CARDS[r.card]!.name).toBe('Trúng số giải khuyến khích')
-    expect(2000 + cardAmount(r.card, [])).toBe(2100)
+    expect(2000 + cardAmount(r.card, [])).toBe(2200)
     expect(returnCard(r.decks, r.card)).toEqual({ henXui: { pile: ['hen-xui-2'], used: ['hen-xui-1'] }, troiOi: decks.troiOi })
   })
 
-  it('CN-07/AC-03: Nhà dột với ô cấp 2 và ô cấp 5 thì trả 70, 2.000 còn 1.930', () => {
+  it('CN-07/AC-03: Nhà dột với ô cấp 2 và ô cấp 5 thì trả 140, 2.000 còn 1.860', () => {
     expect(CARDS['troi-oi-4']!.name).toBe('Nhà dột đúng mùa mưa')
-    expect(2000 - cardAmount('troi-oi-4', [2, 5, 0])).toBe(1930)
+    expect(2000 - cardAmount('troi-oi-4', [2, 5, 0])).toBe(1860)
   })
 
   it('CN-07/AC-04: rút Thẻ thông hành thì giữ, bộ Hên Xui còn 13 lá, Trời Ơi vẫn 14', () => {
@@ -51,12 +51,12 @@ describe('hai bộ thẻ và ô mất tiền', () => {
     // Tên và tác dụng chép từ bảng ở mục 4.1, 4.2 của spec.
     const table = {
       'hen-xui': [
-        'Trúng số giải khuyến khích gain 100', 'App hoàn tiền gain 50', 'Sếp thưởng nóng gain 150', 'Mừng tuổi muộn gain 80', 'Xe ôm quen đường move 0', 'Thẻ thông hành keep',
-        'Sinh nhật bất ngờ collect 30', 'Bắt kịp chuyến xe station', 'Vé mời hội chợ move 20', 'Nóc nhà gọi về move 37', 'Bố vợ cho thợ raise', 'Thanh lý đồ cũ gain 120', 'Hụi tới lượt gain 200', 'Gây quỹ gì đó collect 50',
+        'Trúng số giải khuyến khích gain 200', 'App hoàn tiền gain 100', 'Sếp thưởng nóng gain 300', 'Mừng tuổi muộn gain 160', 'Xe ôm quen đường move 0', 'Thẻ thông hành keep',
+        'Sinh nhật bất ngờ collect 60', 'Bắt kịp chuyến xe station', 'Vé mời hội chợ move 20', 'Nóc nhà gọi về move 37', 'Bố vợ cho thợ raise', 'Thanh lý đồ cũ gain 240', 'Hụi tới lượt gain 400', 'Gây quỹ gì đó collect 100',
       ],
       'troi-oi': [
-        'Vượt đèn đỏ pay 100', 'Đám cưới người yêu cũ pay 80', 'Rớt điện thoại xuống hồ pay 50', 'Nhà dột đúng mùa mưa repair 20 50', 'Quên đóng cước lost', 'Thẻ thông hành keep',
-        'Quên đồ ở nhà back 3', 'Khao cả bàn share 40', 'Thuế thu nhập percent 10', 'Bão về ban đêm collapse', 'Bị rủ đi check-in move 18', 'Đau răng pay 70', 'Chốt đơn lúc 2 giờ sáng pay 120', 'Bạn bè hỏi vay share 25',
+        'Vượt đèn đỏ pay 200', 'Đám cưới người yêu cũ pay 160', 'Rớt điện thoại xuống hồ pay 100', 'Nhà dột đúng mùa mưa repair 40 100', 'Quên đóng cước lost', 'Thẻ thông hành keep',
+        'Quên đồ ở nhà back 3', 'Khao cả bàn share 80', 'Thuế thu nhập percent 20', 'Bão về ban đêm collapse', 'Bị rủ đi check-in move 18', 'Đau răng pay 140', 'Chốt đơn lúc 2 giờ sáng pay 240', 'Bạn bè hỏi vay share 50',
       ],
     }
     const label = (id: string) => [CARDS[id]!.name, ...Object.values(CARDS[id]!.effect)].join(' ')
@@ -94,8 +94,8 @@ describe('hai bộ thẻ và ô mất tiền', () => {
     expect(to('hen-xui-1', 2)).toBeNull()
   })
 
-  it('CN-07/AC-26: Thuế thu nhập lấy 10% số CR đang có, làm tròn xuống', () => {
+  it('CN-07/AC-26: Thuế thu nhập lấy 20% số CR đang có, làm tròn xuống', () => {
     expect(CARDS['troi-oi-9']!.name).toBe('Thuế thu nhập')
-    expect(1255 - cardAmount('troi-oi-9', [], 1255)).toBe(1130)
+    expect(1255 - cardAmount('troi-oi-9', [], 1255)).toBe(1004)
   })
 })

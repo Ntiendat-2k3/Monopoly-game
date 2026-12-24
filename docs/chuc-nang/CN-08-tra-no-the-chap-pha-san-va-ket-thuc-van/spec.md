@@ -28,36 +28,36 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | AC-01 | Chính | Kính 100 CR, có cả khu Phố Bí Danh (05, 07, 08) chưa có nhà | Kính thế chấp ô 08 (giá 120) | Kính 160 CR; ô 08 thế chấp | YC-19, Q-01 | Không (bỏ, DY-17) | |
 | AC-02 | Chính | Kính 160 CR, ô 08 đang thế chấp | Kính chuộc ô 08 | Trả 66 (60 + 10%): còn 94 CR; ô 08 hết thế chấp | YC-19 | Không (bỏ, DY-17) | |
-| AC-03 | Chính | Kính nợ, có ô 06 cấp 2 | Kính bán 1 nhà ở ô 06 | Nhận 25 (nửa phí xây 50): ô 06 cấp 1 | YC-77 | Unit | Pass (24-12-2026) |
-| AC-04 | Chính | Kính nợ, có ô 39 khách sạn | Kính bán 1 cấp ở ô 39 | Nhận 100 (nửa phí xây 200): ô 39 cấp 4 | YC-77 | Unit | Pass (24-12-2026) |
-| AC-05 | Chính | Mực có đủ 37 và 39, đất trống, vòng 1; Kính 30 CR, có ô 14 đất trống | Kính đứng ô 39 (thuê 100) | Mở nợ: Kính nợ Mực 100, lý do thuê; Kính vẫn 30, Mực chưa nhận gì (bán hết được 80, tổng 110 ≥ 100) | YC-77, BR-05 | Unit | Pass (24-12-2026) |
-| AC-06 | Chính | Kính đang nợ Mực 100, có 30 CR và ô 14 đất trống | Kính gửi `payDebt` kèm bán ô 14 | Bán và trả trong một lần: Kính 10 CR, Mực +100; ô 14 vô chủ; hết nợ | YC-77 | Unit | Pass (24-12-2026) |
-| AC-07 | Chính | Kính 10 CR, có ô 01 đất trống (bán được 30); Mực đòi thuê 100 | Kính đứng ô của Mực | Phá sản (10 + 30 < 100): Mực +10 CR và nhận ô 01; Kính bị loại | YC-78 | Unit | Pass (24-12-2026) |
-| AC-08 | Chính | Kính 20 CR, có bến xe 05 và ô 01 cấp 1 | Kính đứng ô 04 (phạt 200) | Phá sản (20 + 100 + 30 + 25 = 175 < 200): ô 01, 05 vô chủ, cấp 0 | YC-78 | Unit | Pass (24-12-2026) |
+| AC-03 | Chính | Kính nợ, có ô 06 cấp 2 | Kính bán 1 nhà ở ô 06 | Nhận 35 (2/3 phí xây 50): ô 06 cấp 1 | YC-95 | Unit | Pass (24-12-2026) |
+| AC-04 | Chính | Kính nợ, có ô 39 khách sạn | Kính bán 1 cấp ở ô 39 | Nhận 135 (2/3 phí xây 200): ô 39 cấp 4 | YC-95 | Unit | Pass (24-12-2026) |
+| AC-05 | Chính | Mực có đủ 37 và 39, đất trống, vòng 1; Kính 30 CR, có ô 14 đất trống | Kính đứng ô 39 (thuê 100) | Mở nợ: Kính nợ Mực 100, lý do thuê; Kính vẫn 30, Mực chưa nhận gì (bán hết được 105, tổng 135 ≥ 100) | YC-95, BR-05 | Unit | Pass (24-12-2026) |
+| AC-06 | Chính | Kính đang nợ Mực 100, có 30 CR và ô 14 đất trống | Kính gửi `payDebt` kèm bán ô 14 | Bán và trả trong một lần: Kính 35 CR, Mực +100; ô 14 vô chủ; hết nợ | YC-95 | Unit | Pass (24-12-2026) |
+| AC-07 | Chính | Kính 10 CR, có ô 01 đất trống (bán được 40); Mực đòi thuê 100 | Kính đứng ô của Mực | Phá sản (10 + 40 < 100): Mực +10 CR và nhận ô 01; Kính bị loại | YC-78 | Unit | Pass (24-12-2026) |
+| AC-08 | Chính | Kính 20 CR, có bến xe 05 và ô 01 cấp 1 | Lá trên cùng của bộ Trời Ơi là "Chốt đơn lúc 2 giờ sáng", Kính lật lá đó (trả 240) | Phá sản (20 + 135 + 40 + 35 = 230 < 240): ô 01, 05 vô chủ, cấp 0 | YC-78 | Unit | Pass (24-12-2026) |
 | AC-09 | Chính | Hai người, Kính phá sản | Máy chủ xử lý phá sản | Giai đoạn `ended`, người thắng là Mực; mọi lệnh sau đó nhận `reason` = `game-over` | YC-01, YC-78 | Unit | Pass (21-12-2026) |
-| AC-10 | Chính | Hai trình duyệt, chơi tới khi có người nợ rồi phá sản | Nợ, bán, trả; phá sản | Cả hai tab: người khác thấy Kính đang trả nợ ai, bao nhiêu; trả xong ván đi tiếp; phá sản thì thấy tài sản về ai và người thắng | YC-01, YC-77, YC-78 | Tay | Pass (24-12-2026) |
+| AC-10 | Chính | Hai trình duyệt, chơi tới khi có người nợ rồi phá sản | Nợ, bán, trả; phá sản | Cả hai tab: người khác thấy Kính đang trả nợ ai, bao nhiêu; trả xong ván đi tiếp; phá sản thì thấy tài sản về ai và người thắng | YC-01, YC-95, YC-78 | Tay | Pass (24-12-2026) |
 | AC-11 | Ngoại lệ | Kính có 05 cấp 1, 07 cấp 0, 08 cấp 0 | Kính thế chấp ô 07 | `reason` = `has-buildings` | YC-19 | Không (bỏ, DY-17) | |
 | AC-12 | Ngoại lệ | Kính có 05, 07, 08 cấp 2, 2, 1 | Kính bán nhà ở ô 08 | `reason` = `uneven` | YC-19 | Không (bỏ, DY-17) | |
-| AC-13 | Ngoại lệ | Kính nợ; ô 01 cấp 0 | Kính gửi bán 1 nhà ở ô 01 | `reason` = `no-building`; không bán gì | YC-77 | Unit | Pass (24-12-2026) |
+| AC-13 | Ngoại lệ | Kính nợ; ô 01 cấp 0 | Kính gửi bán 1 nhà ở ô 01 | `reason` = `no-building`; không bán gì | YC-95 | Unit | Pass (24-12-2026) |
 | AC-14 | Ngoại lệ | Ô 08 đã thế chấp / chưa thế chấp / Kính 50 CR mà chuộc cần 66 | Kính thế chấp / chuộc / chuộc | `already-mortgaged` / `not-mortgaged` / `not-enough-credits` | YC-19 | Không (bỏ, DY-17) | |
 | AC-15 | Ngoại lệ | Ô 08 thế chấp, Kính có 05 và 07 | Kính xây ở ô 05 | `reason` = `mortgaged` | BR-09 | Không (bỏ, DY-17) | |
 | AC-16 | Trạng thái | Ô 08 của Mực đang thế chấp | Kính đứng ô 08 | Không trả thuê; CR hai người không đổi | BR-09 | Không (bỏ, DY-17) | |
-| AC-17 | Trạng thái | Kính đang nợ | Kính gửi `roll`, `endTurn`, `buy`, `build`, `useCard`, `payJail` | `reason` = `in-debt` | BR-05, YC-77 | Không (Demo) | |
+| AC-17 | Trạng thái | Kính đang nợ | Kính gửi `roll`, `endTurn`, `buy`, `build`, `useCard`, `payJail` | `reason` = `in-debt` | BR-05, YC-95 | Không (Demo) | |
 | AC-18 | Quyền | Kính đang nợ | Mực gửi `payDebt` | `reason` = `not-your-turn` | Wiki mục Vai trò | Unit | Pass (24-12-2026) |
 | AC-19 | Ngoại lệ | Kính nợ, gửi bán ô của Mực | — | `reason` = `not-owner` | BR-01 | Unit | Pass (24-12-2026) |
-| AC-20 | Trạng thái | Kính không nợ | Kính gửi `payDebt` | `reason` = `no-debt`; ngoài lúc nợ không bán được nhà đất | YC-77 | Unit | Pass (24-12-2026) |
-| AC-21 | Trạng thái | Kính 40 CR, có ô 09 đất trống | Kính đứng ô 38 (trả 100), rồi bán ô 09 và trả | Nợ ngân hàng 100, lý do phí; bán được 60: còn 0 CR, hết nợ | YC-77 | Unit | Pass (24-12-2026) |
-| AC-22 | Trạng thái | Kính 30 CR, có 2 ô cấp 1; lá trên cùng là "Nhà dột đúng mùa mưa" (đòi 40) | Kính rút | Nợ ngân hàng 40, lý do thẻ | YC-77 | Không (Demo) | |
-| AC-23 | Trạng thái | Kính Mất tín hiệu, đã thử 2 lần, 30 CR, có ô 09 | Trượt lần ba | Nợ ngân hàng 50, lý do Mất tín hiệu; quân đã đi; trả xong mới xử lý ô đứng | YC-77 | Unit | Pass (24-12-2026) |
-| AC-24 | Trạng thái | Kính ra đôi rồi đứng ô phí, thiếu tiền | Kính trả xong nợ | Vẫn được tung tiếp (bước `roll`) | YC-77 | Unit | Pass (23-12-2026) |
+| AC-20 | Trạng thái | Kính không nợ | Kính gửi `payDebt` | `reason` = `no-debt`; ngoài lúc nợ không bán được nhà đất | YC-95 | Unit | Pass (24-12-2026) |
+| AC-21 | Trạng thái | Kính 40 CR, có ô 09 đất trống | Kính đứng ô 38 (trả 50), rồi bán ô 09 và trả | Nợ ngân hàng 50, lý do phí; bán được 80: còn 70 CR, hết nợ | YC-95 | Unit | Pass (24-12-2026) |
+| AC-22 | Trạng thái | Kính 30 CR, có 2 ô cấp 1; lá trên cùng là "Nhà dột đúng mùa mưa" (đòi 80) | Kính rút | Nợ ngân hàng 80, lý do thẻ | YC-95 | Không (Demo) | |
+| AC-23 | Trạng thái | Kính Mất tín hiệu, đã thử 2 lần, 30 CR, có ô 09 | Trượt lần ba | Nợ ngân hàng 50, lý do Mất tín hiệu; quân đã đi; trả xong mới xử lý ô đứng | YC-95 | Unit | Pass (24-12-2026) |
+| AC-24 | Trạng thái | Kính ra đôi rồi đứng ô phí, thiếu tiền | Kính trả xong nợ | Vẫn được tung tiếp (bước `roll`) | YC-95 | Unit | Pass (23-12-2026) |
 | AC-25 | Trạng thái | Ba người; Kính phá sản trong lượt mình | Máy chủ xử lý phá sản | Ván tiếp tục; lượt sang người sau Kính, bước `roll`; dòng Kính có " · phá sản", không còn tới lượt | YC-78 | Không (Demo) | Pass (21-12-2026) |
-| AC-26 | Trạng thái | Kính 10 CR phá sản vì nợ Mực, có ô 14 cấp 1 và giữ Thẻ thông hành | Máy chủ xử lý phá sản | Mực nhận ô 14 đất trống và 60 CR (10 + nửa phí xây 100); Thẻ thông hành về cuối bộ của nó | YC-78 | Unit | Pass (24-12-2026) |
+| AC-26 | Trạng thái | Kính 10 CR phá sản vì nợ Mực, có ô 14 cấp 1 và giữ Thẻ thông hành | Máy chủ xử lý phá sản | Mực nhận ô 14 đất trống và 75 CR (10 + 2/3 phí xây 100); Thẻ thông hành về cuối bộ của nó | YC-78 | Unit | Pass (24-12-2026) |
 | AC-27 | Trạng thái | Kính đang nợ | Kính đóng tab rồi mở lại | Không phá sản; vẫn nợ như cũ; bảng trả nợ hiện lại | BR-06 | Không (Demo) | Pass (23-12-2026) |
 | AC-28 | Ngoại lệ | Kính gửi `payDebt` | Gửi lại cùng `commandId` | Lần hai nhận kết quả cũ, `duplicate: true`; chỉ bán và trả một lần | BR-02 | Unit | Pass (24-12-2026) |
 | AC-29 | Trạng thái | Kính có khách sạn ô 23, 19 và 21 cấp 4; kho 2 nhà | Kính bán ở ô 23 | Kho không đủ 4 nhà: ô 23 về cấp 0, nhận 300 (nửa giá 5 cấp); kho 2 nhà, khách sạn +1 | YC-19 | Không (bỏ, DY-17) | |
-| AC-30 | Chính | Kính có 180 CR, nợ Mực 450 CR tiền thuê; có ô 06 cấp 2, 08, 14 cấp 1, 39, công ty 12; 390 × 844 | Bấm bán ở vài dòng, bấm "Làm lại", bấm bán tới khi đủ rồi bấm trả | Đầu bảng ghi "Bạn còn thiếu 270 CR", giảm dần theo từng lần bấm; nút chính ghi "Thiếu … CR" và tắt; đủ thì ghi "Trả Mực 450 CR". "Làm lại" bỏ hết phần đã chọn. Chưa bấm trả thì trang kia không thấy gì đổi | YC-77, YC-84 | E2E | Pass (24-12-2026) |
-| AC-31 | Ngoại lệ | Kính nợ 100, có 30 CR, ô 01 cấp 1 | Gửi `payDebt` chỉ bán 1 nhà ô 01; gửi bán đất ô 01 mà chưa bán nhà | `not-enough-credits`; `has-buildings`; cả hai lần không bán gì, vẫn nợ | YC-77 | Không (Demo) | |
-| AC-32 | Trạng thái | Kính đang nợ | Kính mở "Tuỳ chọn", chọn "Giao dịch" | Đề nghị được như CN-09; đủ CR thì tự trả nợ | YC-77, YC-80 | Không (Demo) | |
+| AC-30 | Chính | Kính có 90 CR, nợ Mực 450 CR tiền thuê; có ô 06 cấp 2, 08, 14 cấp 1, 39, công ty 12; 390 × 844 | Bấm bán ở vài dòng, bấm "Làm lại", bấm bán tới khi đủ rồi bấm trả | Đầu bảng ghi "Bạn còn thiếu 360 CR", giảm dần theo từng lần bấm; nút chính ghi "Thiếu … CR" và tắt; đủ thì ghi "Trả Mực 450 CR". "Làm lại" bỏ hết phần đã chọn. Chưa bấm trả thì trang kia không thấy gì đổi | YC-95, YC-84 | E2E | Pass (24-12-2026) |
+| AC-31 | Ngoại lệ | Kính nợ 100, có 30 CR, ô 01 cấp 1 | Gửi `payDebt` chỉ bán 1 nhà ô 01; gửi bán đất ô 01 mà chưa bán nhà | `not-enough-credits`; `has-buildings`; cả hai lần không bán gì, vẫn nợ | YC-95 | Không (Demo) | |
+| AC-32 | Trạng thái | Kính đang nợ | Kính mở "Tuỳ chọn", chọn "Giao dịch" | Đề nghị được như CN-09; đủ CR thì tự trả nợ | YC-95, YC-80 | Không (Demo) | |
 
 **Kiểm tay AC-10** (nợ và phá sản phụ thuộc xúc xắc): chạy `pnpm dev:server`, `pnpm dev:web`, mở hai tab `?name=Kinh` và `?name=Muc`, mua và xây nhiều, chơi tới khi một người nợ rồi phá sản (có thể dùng script bấm nút tự động). Trên cả hai tab: mục "Tài sản" có đủ ba loại nút và đổi CR đúng số ghi trên nút; khi nợ, dòng `debt` hiện và nút tung, Kết thúc lượt bị khoá; thế chấp đủ thì nợ tự trả; khi phá sản, dòng `last-bankrupt` và `winner` đúng chữ.
 
@@ -79,11 +79,11 @@ Bảng giá thế chấp / chuộc (CR):
 
 ### 4.1 Luật mới (DY-17, DY-19)
 Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng nghiệm thu thì theo mục này.
-- **BR-CN08-L1**: Bỏ thế chấp và chuộc: BR-CN08-01 đến BR-CN08-04 cùng bảng giá thế chấp hết hiệu lực; bỏ lệnh `mortgage`, `unmortgage`, `sellBuilding`, state `mortgaged`. (nguồn: YC-77)
-- **BR-CN08-L2**: Bán nhà được nửa phí xây mỗi cấp; bán đất, bến xe, công ty được nửa giá mua, ô về vô chủ. Đất còn nhà thì bán hết nhà trước. (nguồn: YC-77)
+- **BR-CN08-L1**: Bỏ thế chấp và chuộc: BR-CN08-01 đến BR-CN08-04 cùng bảng giá thế chấp hết hiệu lực; bỏ lệnh `mortgage`, `unmortgage`, `sellBuilding`, state `mortgaged`. (nguồn: YC-95)
+- **BR-CN08-L2**: Bán nhà được 2/3 phí xây mỗi cấp; bán đất, bến xe, công ty được 2/3 giá mua, làm tròn tới 5 CR; ô về vô chủ. Đất còn nhà thì bán hết nhà trước. (nguồn: YC-95)
 - **BR-CN08-L3**: `payDebt` là `{ sales: [{ tile, levels, land }] }`: máy chủ kiểm cả danh sách, bán và trả nợ trong một lần; thiếu thì không làm gì. Phần đang chọn chỉ nằm ở máy người nợ. (nguồn: YC-84, mẫu "Bấm Trả thì mới bán thật")
-- **BR-CN08-L4**: Giá trị thanh lý = CR + nửa phí xây mọi cấp + nửa giá mua mọi ô. Nhỏ hơn số nợ thì phá sản ngay. (nguồn: YC-78)
-- **BR-CN08-L5**: Phá sản vì nợ người chơi: nhà bán nửa phí xây, chủ nợ nhận tiền và đất trống. Vì nợ ngân hàng: ô về vô chủ. (nguồn: YC-78, Q-20)
+- **BR-CN08-L4**: Giá trị thanh lý = CR + giá bán lại mọi cấp nhà và mọi ô (BR-CN08-L2). Nhỏ hơn số nợ thì phá sản ngay. (nguồn: YC-78)
+- **BR-CN08-L5**: Phá sản vì nợ người chơi: nhà bán 2/3 phí xây, chủ nợ nhận tiền và đất trống. Vì nợ ngân hàng: ô về vô chủ. (nguồn: YC-78, Q-20)
 - **BR-CN08-L6**: Mẫu màn "Thiếu tiền" không có nút Giao dịch, nên để trong "Tuỳ chọn". (quyết định của Claude)
 
 ## 5. Màn hình
@@ -203,3 +203,4 @@ Phạm vi ảnh hưởng
 - 23-12-2026: Kiểm nốt case còn trống. AC-11, AC-12, AC-13, AC-14, AC-15, AC-18, AC-19, AC-20, AC-21, AC-23, AC-24, AC-26, AC-28, AC-29 bằng Unit (`apps/server/src/GameRoom.test.ts`). AC-27 trên trang thật với máy chủ thật. Sửa AC-29 từ 375 xuống 300 CR (sót khi làm DY-06, code đã đúng).
 - 24-12-2026 · DY-17, DY-19: thêm AC-31, AC-32; sửa AC-03, AC-04, AC-05, AC-06, AC-07, AC-08, AC-10, AC-13, AC-17, AC-18, AC-19, AC-20, AC-21, AC-22, AC-23, AC-26, AC-28, AC-30; bỏ AC-01, AC-02, AC-11, AC-12, AC-14, AC-15, AC-16, AC-29. Thêm mục 4.1.
 - 24-12-2026 · DY-25: sửa AC-24: ra đôi không còn trả thuê nên dùng ô phí.
+- 24-12-2026 · DY-26: bán lại được 2/3 thay cho nửa giá; sửa AC-03 đến AC-08, AC-21 đến AC-23, AC-26, AC-30, BR-CN08-L2, L4, L5.

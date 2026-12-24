@@ -26,7 +26,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 │   │   ├── src/Portrait.tsx       chân dung, hình lớn, hình tách lớp từ `assets/nhan-vat`; moods.ts (việc trong ván → nét mặt, tiền bay)
 │   │   ├── src/sound.ts           tiếng hiệu ứng tổng hợp bằng Web Audio, không có file âm thanh
 │   │   ├── src/Pause.tsx          dải tạm dừng, phiếu, Lưu và tạm dừng, Bỏ cuộc
-│   │   ├── src/Lobby.tsx          phòng chờ: ghế, chọn nhân vật, Sẵn sàng
+│   │   ├── src/Lobby.tsx          phòng chờ: ghế, chọn nhân vật, Sẵn sàng; Rules.tsx (màn Luật chơi, mọi con số đọc từ `packages/rules`)
 │   │   ├── src/characters.tsx     màu, hình, huy hiệu của bốn nhân vật
 │   │   ├── src/net/auth.ts        phiên Supabase, chế độ thử theo `?name=`
 │   │   ├── src/net/useGame.ts     kết nối Colyseus, tạo / vào phòng theo mã, nối lại, gửi lệnh

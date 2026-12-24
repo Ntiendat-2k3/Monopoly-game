@@ -69,33 +69,33 @@ describe('CN-22 mô phỏng', () => {
   it('CN-22/AC-08: tiền đầu ván theo thứ tự đi; để mức như luật thì ván không đổi', () => {
     const run = (startCredits?: number[]) => simulate({ seed: 7, players: 4, startCredits })
     expect(run([2000, 2020, 2040, 2060]).money[0]).toBe(8120)
-    expect(run([2000, 2060, 2120, 2180])).toEqual(run())
+    expect(run([2500, 2560, 2620, 2680])).toEqual(run())
   })
 
-  it('CN-22/AC-09: lương lần đầu của người đi đầu là 100 thì chỉ người đó nhận ít hơn 100 CR', () => {
+  it('CN-22/AC-09: lương lần đầu của người đi đầu là 150 thì chỉ người đó nhận ít hơn 100 CR', () => {
     const run = (firstSalary?: number[]) => {
       const seen: { credits: number[]; bankNet: number }[] = []
       const result = simulate({ seed: 7, players: 4, firstSalary, onTurn: ({ credits, bankNet }) => seen.push({ credits, bankNet }) })
       return { result, seen }
     }
     const base = run()
-    const less = run([100, 200, 200, 200])
+    const less = run([150, 250, 250, 250])
     // Lượt đầu tiên hai ván khác nhau là lượt người đi đầu nhận lương.
     const i = base.seen.findIndex((x, k) => x.bankNet !== less.seen[k]!.bankNet)
     expect(i).toBeGreaterThan(0)
     expect(base.seen[i]!.credits.map((c, k) => c - less.seen[i]!.credits[k]!)).toEqual([100, 0, 0, 0])
-    expect(run([200, 200, 200, 200]).result).toEqual(base.result)
+    expect(run([250, 250, 250, 250]).result).toEqual(base.result)
   })
 
-  it('CN-24/AC-05: mô phỏng theo luật thuê tăng ở vòng 20, 30, 40', () => {
+  it('CN-24/AC-05: mô phỏng theo luật thuê tăng ở vòng 30, 35, 40', () => {
     const run = (o: Partial<SimOptions>) => simulate({ seed: 3, players: 4, ...o })
     expect(run({}).rounds).toBeGreaterThan(40)
-    expect(run({ rentFrom: [{ round: 20, value: 1.5 }, { round: 30, value: 2 }, { round: 40, value: 3 }] })).toEqual(run({}))
+    expect(run({ rentFrom: [{ round: 30, value: 2 }, { round: 35, value: 3 }, { round: 40, value: 5 }] })).toEqual(run({}))
     expect(run({ rentFrom: [{ round: 1, value: 1 }] })).not.toEqual(run({}))
   })
 
   it('CN-22/AC-11: lương đổi từ vòng 4 thì trước đó ván không đổi, lần lương đầu tiên từ vòng 4 ít hơn 100 CR', () => {
-    const { round, diff } = firstChange({ salaryFrom: [{ round: 4, value: 100 }] })
+    const { round, diff } = firstChange({ salaryFrom: [{ round: 4, value: 150 }] })
     expect(round).toBeGreaterThanOrEqual(4)
     expect(diff.slice(0, 4).sort((a, b) => a - b)).toEqual([-100, 0, 0, 0])
     expect(diff[4]).toBe(-100)

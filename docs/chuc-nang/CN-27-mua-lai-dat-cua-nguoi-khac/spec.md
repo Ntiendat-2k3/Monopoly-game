@@ -28,7 +28,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-07 | Ngoại lệ | Kính không ở bước `takeover` | Kính gửi `takeOver` | `reason` = `no-takeover` | BR-01 | Không (Demo) | |
 | AC-08 | Ngoại lệ | Kính ở bước `takeover` | Kính gửi `roll`, `endTurn`, `build` | `reason` = `must-decide` | YC-70 | Không (Demo) | |
 | AC-09 | Ngoại lệ | Kính vừa mua lại | Gửi lại cùng `commandId` | Kết quả cũ kèm `duplicate: true`; tiền và ô chuyển một lần | BR-02 | Không (Demo) | |
-| AC-10 | Trạng thái | Kính nợ tiền thuê ô 27, bán nhà đất rồi trả đủ | Trả xong nợ | Còn đủ tiền mua lại thì mở bước `takeover`, không thì đi tiếp | YC-70, YC-77 | Không (Demo) | |
+| AC-10 | Trạng thái | Kính nợ tiền thuê ô 27, bán nhà đất rồi trả đủ | Trả xong nợ | Còn đủ tiền mua lại thì mở bước `takeover`, không thì đi tiếp | YC-70, YC-95 | Không (Demo) | |
 | AC-11 | Trạng thái | Mực mất kết nối hoặc đang Mất tín hiệu | Kính mua lại ô của Mực | Vẫn mua được, Mực vẫn nhận tiền | YC-70 | Không (Demo) | |
 | AC-12 | Trạng thái | Kính ở bước `takeover` | Kính tải lại trang; máy chủ khởi động lại | Vẫn ở bước đó, giá như cũ | YC-22, BR-06 | Không (Demo) | |
 | AC-13 | Trạng thái | Vòng 30, ô 27 đang có hội chợ | Kính đứng ô 27 | Thuê tăng theo vòng và hội chợ; giá mua lại không đổi | YC-70 | Không (Demo) | |
