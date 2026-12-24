@@ -111,6 +111,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-63 | "tiệm mặt nạ tôi xây nó chỉ là ô xanh xanh nhỏ chứ k phải nhà con, 4 nhà con sẽ lên khách sạn, nhà k đc lấp hết ô đó sẽ đc hiển thị ở trên top"; "duyệt" (bản thiết kế) | Mỗi ô có 1–4 nhà con xếp hàng trên dải màu ở mép trên ô, tên và giá còn nguyên; cấp 5 thì khách sạn thay cả bốn nhà. Mỗi khu một kiểu mái | Giao diện | Rõ | DY-15 · 24-12-2026 | Hiệu lực |
 | YC-64 | "chỉ là ô xanh xanh nhỏ"; "duyệt" (bản thiết kế) | Dấu chủ ô là huy hiệu tròn in mặt nhân vật, không lẫn với nhà | Giao diện | Rõ | DY-15 · 24-12-2026 | Hiệu lực |
 | YC-65 | "Trên đt UI hơi mờ"; "duyệt" (bản thiết kế) | Trên điện thoại giữ hình nét: máy yếu thì bỏ quầng sáng trước, giảm độ nét sau | Phi chức năng | Rõ | DY-15 · 24-12-2026 | Hiệu lực |
+| YC-66 | "tôi vẫn không biết xây nhà như nào, thế chấp là sao?"; "duyệt" (bản thiết kế) | Bảng Xây nhà xếp theo khu: thiếu ô nào, ai giữ, làm gì để có; đủ khu thì hiện nút xây kèm giá và tiền thuê. Thế chấp nằm riêng ở mục "Cần tiền gấp?", có câu giải thích | Giao diện | Rõ | DY-16 · 24-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -121,10 +122,10 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-02 | Bắt đầu ván và di chuyển | YC-51, YC-06 | CN-01 | A | chuc-nang/CN-02-bat-dau-van-va-di-chuyen/spec.md |
 | CN-03 | Mua lô và đấu giá kín | YC-07, YC-08 | CN-02 | A | chuc-nang/CN-03-mua-lo-va-dau-gia-kin/spec.md |
 | CN-04 | Thu tiền thuê lô và phà | YC-09, YC-10 | CN-03 | A | chuc-nang/CN-04-thu-tien-thue-lo-va-pha/spec.md |
-| CN-05 | Xây nhà và khách sạn | YC-11, YC-63 | CN-04 | A | chuc-nang/CN-05-xay-nha-va-khach-san/spec.md |
+| CN-05 | Xây nhà và khách sạn | YC-11, YC-63, YC-66 | CN-04 | A | chuc-nang/CN-05-xay-nha-va-khach-san/spec.md |
 | CN-06 | Mất tín hiệu (tạm giam) | YC-14, YC-15 | CN-02, CN-04 | A | chuc-nang/CN-06-mat-tin-hieu-tam-giam/spec.md |
 | CN-07 | Thẻ sự kiện và phí hạ tầng | YC-16, YC-17 | CN-04, CN-05, CN-06 | A | chuc-nang/CN-07-the-su-kien-va-phi-ha-tang/spec.md |
-| CN-08 | Trả nợ, thế chấp, phá sản và kết thúc ván | YC-01, YC-19, YC-46 | CN-05, CN-07 | A | chuc-nang/CN-08-tra-no-the-chap-pha-san-va-ket-thuc-van/spec.md |
+| CN-08 | Trả nợ, thế chấp, phá sản và kết thúc ván | YC-01, YC-19, YC-46, YC-66 | CN-05, CN-07 | A | chuc-nang/CN-08-tra-no-the-chap-pha-san-va-ket-thuc-van/spec.md |
 | CN-09 | Giao dịch giữa người chơi | YC-18 | CN-05, CN-07, CN-08 | A | chuc-nang/CN-09-giao-dich-giua-nguoi-choi/spec.md |
 | CN-10 | Lưu ván và khôi phục sau khởi động lại | YC-22 | CN-08 | B | chuc-nang/CN-10-luu-van-va-khoi-phuc-sau-khoi-dong-lai/spec.md |
 | CN-11 | Đăng nhập, link mời và Chơi tiếp | YC-26, YC-27, YC-62 | CN-01 | B | chuc-nang/CN-11-dang-nhap-link-moi-va-choi-tiep/spec.md |
@@ -240,6 +241,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 24-12-2026: DY-13 thêm YC-61 vào CN-25.
 - 24-12-2026: DY-14 thêm YC-62 vào CN-11.
 - 24-12-2026: DY-15 thay YC-57 bằng YC-63, thêm YC-64 vào CN-14, YC-65 vào CN-17.
+- 24-12-2026: DY-16 thêm YC-66 vào CN-05, CN-08.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -261,3 +263,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-13 | 24-12-2026 | "thiết kế trên moblie lúc chơi bị tốn diện tích quá mất hết không gian nhìn màn hình" | thêm YC-61 | CN-25 · đã merge | CN-25: sửa AC-03, thêm AC-10 … AC-13 | Làm trong nhánh CN-25 (phase 4) |
 | DY-14 | 24-12-2026 | "nên thêm logic nhập mã phòng để vào để đỡ phải gửi link mã phong gồm 5 số random" | thêm YC-62 | CN-11 · đã merge | CN-11: thêm AC-22, AC-23, AC-24 | Làm trong nhánh CN-11 (phase 5) |
 | DY-15 | 24-12-2026 | "Trên đt UI hơi mờ, và tiệm mặt nạ tôi xây nó chỉ là ô xanh xanh nhỏ chứ k phải nhà con, 4 nhà con sẽ lên khách sạn, nhà k đc lấp hết ô đó sẽ đc hiển thị ở trên top" | sửa YC-57 → YC-63; thêm YC-64, YC-65 | CN-05, CN-14, CN-16, CN-17 · đã merge | CN-05: sửa AC-04; CN-16: sửa AC-01, 02, 04, 05, 06; CN-14: sửa AC-05; CN-17: sửa AC-18, thêm AC-19 | Làm chung trong nhánh CN-16 (phase 4) |
+| DY-16 | 24-12-2026 | "tôi vẫn không biết xây nhà như nào, thế chấp là sao?" | thêm YC-66 | CN-05, CN-08 · đã merge | CN-05: sửa AC-05 → AC-08, thêm AC-17, AC-18; CN-08: sửa AC-10, thêm AC-30 | Làm chung trong nhánh CN-05 (làn Vừa) |
