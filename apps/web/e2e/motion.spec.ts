@@ -2,8 +2,9 @@ import { expect, test } from '@playwright/test'
 import type { GameSnapshot, LogReason, PlayerSnapshot } from '@benden/protocol'
 import { Quaternion, Vector3 } from 'three'
 import { DICE_MS, STEP_MS, compare, cues } from '../src/board/motion'
-import { FACES, placeMoving, restingFace } from '../src/board/pose'
-import { tokenPlacement } from '../src/board/layout'
+import { FACES, placeMoving, placeRiding, restingFace } from '../src/board/pose'
+import { tilePlacement, tokenPlacement } from '../src/board/layout'
+import { GET_IN_MS, GET_OUT_MS, ROAD, ROAD_WIDTH, carAt, rideMs } from '../src/board/ride'
 
 const PLAYER = {
   position: 0,
@@ -47,16 +48,54 @@ test('CN-19/AC-01: quân đi lần lượt từng ô, qua ô 39 thì về 00', (
   expect(placeMoving(at, across.move, tokenPlacement(36), tokenPlacement, tokenPlacement(1), 60_000)).toBe(false)
 })
 
-test('CN-19/AC-02: ô 30 thì đi tới rồi đứng đó, đôi lần ba thì đứng yên; đi theo cai ngục thì chuyển thẳng tới 10, không xóc', () => {
+test('CN-19/AC-02: ô 30 thì đi tới rồi đứng đó, đôi lần ba thì đứng yên; đi theo cai ngục thì lên xe tới 10, không xóc', () => {
   const caught = { turn: 'a', turnStep: 'arrest' } as const
   const turn = { turn: 'a', turnStep: 'roll' } as const
   expect(rollOf(state({ ...turn, a: { position: 28 } }), next({ ...caught, lastRoll: [1, 1], a: { position: 30, doubles: 1 } }))).toMatchObject({ move: { walk: [29, 30], jump: null } })
   // Ra đúng hai mặt cũ vẫn là lần tung mới.
   expect(rollOf(state({ ...turn, lastRoll: [5, 5], a: { position: 4, doubles: 2 } }), next({ ...caught, lastRoll: [5, 5], a: { position: 4, doubles: 3 } }))).toEqual({ dice: [5, 5], move: null })
   const gone = next({ turn: 'a', turnStep: 'end', a: { position: 10, signalLost: true } })
-  expect(rollOf(state({ ...caught, a: { position: 30 } }), gone)).toEqual({ dice: null, wait: 0, move: { player: 'a', from: 30, walk: [], jump: 10 } })
+  expect(rollOf(state({ ...caught, a: { position: 30 } }), gone)).toEqual({ dice: null, wait: 0, move: { player: 'a', from: 30, walk: [], jump: 10, ride: true } })
   // Không chịu đi: không có gì di chuyển.
   expect(rollOf(state({ ...caught, a: { position: 30 } }), next({ ...caught, a: { position: 30 } }))).toBeNull()
+})
+
+test('CN-19/AC-16: xe đón đúng ô bị bắt, chạy trên đường tới cổng tù, thả quân xuống ô 10', () => {
+  const end = tokenPlacement(10)
+  const seat = new Vector3()
+  for (let tile = 0; tile < 40; tile++) {
+    if (tile === 10) continue
+    const total = rideMs(tile)
+    expect(total).toBeLessThan(4000)
+    // Đón ở mép trong ô: cách tâm ô không quá nửa ô và nửa đường (góc thì theo đường chéo).
+    const start = carAt(tile, 0)
+    const place = tilePlacement(tile)
+    expect(Math.hypot(start.x - place.x, start.z - place.z)).toBeLessThan(tile % 10 === 0 ? 1.6 : 1.1)
+    let far = 0
+    let last = start
+    for (let t = 0; t <= total; t += 10) {
+      const car = carAt(tile, t)
+      const reach = Math.max(Math.abs(car.x), Math.abs(car.z))
+      // Trên đường, trừ đoạn rẽ vào cổng ở góc ô 10.
+      if (car.x > -ROAD && car.z < ROAD) expect(Math.abs(reach - ROAD)).toBeLessThan(ROAD_WIDTH / 2)
+      const step = Math.hypot(car.x - last.x, car.z - last.z)
+      expect(step).toBeLessThan(0.15)
+      far += step
+      last = car
+    }
+    expect(far).toBeLessThan(4 * ROAD + 0.6)
+    expect(last.x).toBeLessThan(-ROAD - 0.1)
+    expect(last.z).toBeGreaterThan(ROAD + 0.1)
+
+    const from = tokenPlacement(tile)
+    expect(placeRiding(seat, tile, from, end, 0, 1)).toBe(true)
+    expect([seat.x, seat.z]).toEqual([from.x, from.z])
+    placeRiding(seat, tile, from, end, (GET_IN_MS + total - GET_OUT_MS) / 2, 1)
+    const half = carAt(tile, (GET_IN_MS + total - GET_OUT_MS) / 2)
+    expect(Math.hypot(seat.x - half.x, seat.z - half.z)).toBeLessThan(0.3)
+    expect(placeRiding(seat, tile, from, end, total, 1)).toBe(false)
+    expect([seat.x, seat.y, seat.z]).toEqual([end.x, 0, end.z])
+  }
 })
 
 test('CN-19/AC-03: mặt máy chủ gửi ngửa lên, hai mặt đối nhau cộng bằng 7', () => {
@@ -98,6 +137,10 @@ test('CN-19/AC-05: đúng tiếng cho từng việc, thu thuê phát khi quân t
   for (const reason of ['bankrupt', 'surrender', 'removed'] as const)
     expect(names(heard(state(), next({ log: line(reason), a: { bankrupt: true } })))).toEqual(['bankrupt'])
   expect(names(heard(state(), next({ phase: 'ended', log: line('bankrupt'), a: { bankrupt: true } })))).toEqual(['bankrupt', 'win'])
+  const caught = state({ turn: 'a', turnStep: 'arrest', a: { position: 30 } })
+  const jailed = next({ turn: 'a', turnStep: 'end', a: { position: 10, signalLost: true } })
+  expect(heard(caught, jailed)).toEqual([{ sound: 'siren', at: 0, ms: rideMs(30) }])
+  expect(heard(caught, jailed, true)).toEqual([])
   // Dòng nhật ký cũ và việc khác thì im lặng.
   expect(heard(state({ log: line('buy') as never }), next({ log: line('buy') as never }))).toEqual([])
   expect(heard(state(), next({ log: line('build') }))).toEqual([])

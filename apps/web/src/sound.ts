@@ -3,7 +3,7 @@ import { COVER_MS, SHAKE_END_MS, type Cue, type Sound } from './board/motion'
 /** Âm thanh tổng hợp bằng Web Audio (BR-CN19-02). Mọi lỗi đều bỏ qua: không có tiếng thì ván vẫn chơi (BR-12). */
 
 let context: AudioContext | null = null
-/** Đầu ra của lần tung đang phát, để lần tung sau cắt các tiếng gõ còn lại. */
+/** Đầu ra của tiếng dài đang phát (xóc cốc, còi xe), để lần sau hay nút tắt tiếng cắt phần còn lại. */
 let rolling: GainNode | null = null
 
 /** Trình duyệt chỉ cho phát tiếng sau khi người chơi chạm trang hay gõ phím. */
@@ -62,14 +62,35 @@ function knock(ctx: BaseAudioContext, out: AudioNode, at: number, frequency: num
   source.start(at)
 }
 
-/** Xếp lịch một tiếng vào lúc `at` (giây của `ctx`). */
-export function schedule(ctx: BaseAudioContext, out: AudioNode, sound: Sound, at: number) {
+/** Còi hú lên xuống liên tục, xe đi xa dần thì nhỏ dần. */
+function siren(ctx: BaseAudioContext, out: AudioNode, at: number, seconds: number) {
+  const osc = ctx.createOscillator()
+  const gain = ctx.createGain()
+  osc.type = 'triangle'
+  osc.frequency.setValueAtTime(620, at)
+  // Nửa vòng hú vừa khít quãng đường: không đứt giữa chừng.
+  const half = seconds / Math.max(2, Math.round(seconds / 0.42))
+  for (let i = 1; i * half <= seconds + 0.001; i++) osc.frequency.linearRampToValueAtTime(i % 2 ? 1240 : 620, at + i * half)
+  gain.gain.setValueAtTime(0.0001, at)
+  gain.gain.exponentialRampToValueAtTime(0.2, at + 0.08)
+  gain.gain.setValueAtTime(0.2, at + seconds * 0.6)
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + seconds)
+  osc.connect(gain).connect(out)
+  osc.start(at)
+  osc.stop(at + seconds + 0.02)
+}
+
+/** Xếp lịch một tiếng vào lúc `at` (giây của `ctx`); `seconds` là độ dài của còi xe. */
+export function schedule(ctx: BaseAudioContext, out: AudioNode, sound: Sound, at: number, seconds = 3) {
   switch (sound) {
     case 'roll':
       // Cốc úp xuống đĩa, xúc xắc lạch cạch bên trong, rồi tiếng mở cốc (khớp COVER_MS, SHAKE_END_MS).
       knock(ctx, out, at + COVER_MS / 1000, 700, 0.9)
       for (let i = 0, s = COVER_MS / 1000 + 0.1; s < SHAKE_END_MS / 1000 - 0.12; i++, s += 0.075 + (i % 3) * 0.022) knock(ctx, out, at + s, 1500 + ((i * 7) % 5) * 330, 0.42 + (i % 4) * 0.1)
       tone(ctx, out, at + SHAKE_END_MS / 1000, 420, 880, 0.2, 'triangle', 0.2)
+      break
+    case 'siren':
+      siren(ctx, out, at, seconds)
       break
     case 'step':
       tone(ctx, out, at, 520, 380, 0.07, 'triangle', 0.22)
@@ -96,12 +117,12 @@ export function play(list: readonly Cue[]) {
   try {
     const out = context.createGain()
     out.connect(context.destination)
-    if (list.some((c) => c.sound === 'roll')) {
+    if (list.some((c) => c.sound === 'roll' || c.sound === 'siren')) {
       rolling?.disconnect()
       rolling = out
     }
     const now = context.currentTime + 0.02
-    for (const cue of list) schedule(context, out, cue.sound, now + cue.at / 1000)
+    for (const cue of list) schedule(context, out, cue.sound, now + cue.at / 1000, cue.ms === undefined ? undefined : cue.ms / 1000)
   } catch {
     // Thiết bị âm thanh lỗi giữa chừng.
   }

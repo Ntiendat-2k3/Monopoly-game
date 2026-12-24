@@ -1,5 +1,6 @@
 import type { GameSnapshot, LogReason } from '@benden/protocol'
 import { advance } from '@benden/rules'
+import { isRide, rideMs } from './ride'
 
 /** Thời gian diễn, mili giây (AC-06). */
 /** Cốc úp xuống đĩa, xóc, rồi mở ra (CN-19/AC-06). Kết quả lộ ra khi cốc bắt đầu mở. */
@@ -16,8 +17,8 @@ export const CARD_MS = 3200
 const REDUCED_ARRIVAL_MS = 500
 const WIN_DELAY_MS = 900
 
-/** Quân đi `walk` lần lượt từng ô, rồi chuyển thẳng tới `jump` nếu bị đưa tới ô khác. */
-export type Move = { player: string; from: number; walk: number[]; jump: number | null }
+/** Quân đi `walk` lần lượt từng ô, rồi chuyển thẳng tới `jump` nếu bị đưa tới ô khác; `ride` là xe cảnh sát chở tới đó. */
+export type Move = { player: string; from: number; walk: number[]; jump: number | null; ride?: true }
 /** `dice` null là quân đổi chỗ mà không xóc: vừa lật thẻ (chờ `wait` cho đọc lá), hay đi theo cai ngục. */
 export type Roll = { dice: [number, number] | null; wait?: number; move: Move | null }
 
@@ -36,13 +37,13 @@ export function compare(prev: GameSnapshot | null, next: GameSnapshot): Compared
   if (!prev) return 'missed'
   if (next.stateVersion === prev.stateVersion) return 'same'
   if (next.stateVersion !== prev.stateVersion + 1) return 'missed'
-  // Lật thẻ hay đi theo cai ngục: quân chuyển thẳng, không xóc.
+  // Lật thẻ thì quân chuyển thẳng, đi theo cai ngục thì lên xe: không xóc.
   if (prev.turnStep === 'card' || prev.turnStep === 'arrest') {
     const drew = next.lastCard.seq !== prev.lastCard.seq
     const id = prev.turn
     const from = prev.players[id]?.position
     const to = next.players[id]?.position
-    const move = from !== undefined && to !== undefined && from !== to ? { player: id, from, walk: [], jump: to } : null
+    const move = from !== undefined && to !== undefined && from !== to ? { player: id, from, walk: [], jump: to, ...(prev.turnStep === 'arrest' && isRide(from, to) ? { ride: true as const } : {}) } : null
     return { roll: drew || move ? { dice: null, wait: drew ? CARD_MS : 0, move } : null }
   }
   const [a, b] = next.lastRoll
@@ -70,12 +71,12 @@ export function compare(prev: GameSnapshot | null, next: GameSnapshot): Compared
 export function arrivalMs(roll: Roll | null, reduced: boolean): number {
   if (!roll) return 0
   if (reduced) return roll.dice ? REDUCED_ARRIVAL_MS : (roll.wait ?? 0)
-  return (roll.dice ? DICE_MS : (roll.wait ?? 0)) + (roll.move ? roll.move.walk.length * STEP_MS + (roll.move.jump === null ? 0 : JUMP_MS) : 0)
+  return (roll.dice ? DICE_MS : (roll.wait ?? 0)) + (roll.move ? roll.move.walk.length * STEP_MS + (roll.move.jump === null ? 0 : roll.move.ride ? rideMs(roll.move.from) : JUMP_MS) : 0)
 }
 
-export type Sound = 'roll' | 'step' | 'buy' | 'rent' | 'bankrupt' | 'win'
-/** `at`: mili giây kể từ lúc nhận trạng thái. */
-export type Cue = { sound: Sound; at: number }
+export type Sound = 'roll' | 'step' | 'siren' | 'buy' | 'rent' | 'bankrupt' | 'win'
+/** `at`: mili giây kể từ lúc nhận trạng thái; `ms`: kéo dài bao lâu, chỉ còi xe cần. */
+export type Cue = { sound: Sound; at: number; ms?: number }
 
 const LOG_SOUND: Partial<Record<LogReason, Sound>> = {
   buy: 'buy',
@@ -94,6 +95,7 @@ export function cues(prev: GameSnapshot, next: GameSnapshot, roll: Roll | null, 
     list.push({ sound: 'roll', at: 0 })
     if (!reduced) roll.move?.walk.forEach((_, i) => list.push({ sound: 'step', at: DICE_MS + (i + 1) * STEP_MS }))
   }
+  if (roll?.move?.ride && !reduced) list.push({ sound: 'siren', at: 0, ms: rideMs(roll.move.from) })
   const arrival = arrivalMs(roll, reduced)
   const seen = prev.log[prev.log.length - 1]?.seq ?? 0
   const fresh = new Set(next.log.filter((e) => e.seq > seen).map((e) => LOG_SOUND[e.reason]))
