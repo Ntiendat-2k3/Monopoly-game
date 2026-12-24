@@ -44,14 +44,9 @@ export async function openTwoPlayers(
   return { a, b }
 }
 
-/** Mã phòng trong link mời của trang. */
-async function roomOf(page: Page) {
-  return new URL((await page.getByTestId('invite-link').first().textContent())!).searchParams.get('room')
-}
-
 /** Ghi thẳng vào state của ván trên máy chủ thử (apps/server/src/e2e.ts); người chơi ghi bằng tên. */
 export async function stage(page: Page, state: Record<string, unknown>) {
-  const response = await fetch('http://127.0.0.1:2568', { method: 'POST', body: JSON.stringify({ room: await roomOf(page), ...state }) })
+  const response = await fetch('http://127.0.0.1:2568', { method: 'POST', body: JSON.stringify({ room: new URL(page.url()).searchParams.get('room'), ...state }) })
   expect(response.ok, 'máy chủ thử không nhận tình huống').toBe(true)
 }
 
