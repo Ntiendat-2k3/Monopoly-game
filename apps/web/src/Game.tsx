@@ -66,9 +66,9 @@ const COMMAND_ERROR_TEXT: Record<string, string> = {
 }
 
 /** Việc đáng nói nhất trong các dòng nhật ký vừa có, xếp từ quan trọng nhất. */
-const NEWS: LogReason[] = ['takeover', 'rent', 'card', 'triple-double', 'transfer', 'lost-card', 'refuse', 'fee', 'buy', 'build', 'festival', 'salary']
+const NEWS: LogReason[] = ['takeover', 'rent', 'spared', 'card', 'triple-double', 'transfer', 'lost-card', 'refuse', 'fee', 'buy', 'build', 'festival', 'salary']
 /** Việc gắn với một ô: bàn còn phóng vào ô đó trong lúc thẻ báo hiện. */
-const AT_TILE: ReadonlySet<LogReason> = new Set(['takeover', 'rent', 'buy', 'build'])
+const AT_TILE: ReadonlySet<LogReason> = new Set(['takeover', 'rent', 'spared', 'buy', 'build'])
 /** Thẻ báo hiện chừng này rồi nhường chỗ cho lời nhân vật. */
 const TELL_MS = 4500
 

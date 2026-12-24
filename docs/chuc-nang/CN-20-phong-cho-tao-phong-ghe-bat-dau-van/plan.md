@@ -34,6 +34,8 @@ Chế độ Demo: các mục dưới có AC `Không (Demo)`; kiểm bằng lần
 | AC-17 | Unit | P4.1 | apps/server/src/GameRoom.test.ts |
 | AC-04 | Unit | P2.1 | apps/server/src/seats.test.ts |
 | AC-05 | Unit | P2.1 | apps/server/src/lobby.test.ts |
+| AC-18 | Unit | P4.1 | apps/server/src/GameRoom.test.ts |
+| AC-19 | E2E | P4.1 | apps/web/e2e/lobby.spec.ts |
 
 ## Phase 1 · Luật phòng chờ
 

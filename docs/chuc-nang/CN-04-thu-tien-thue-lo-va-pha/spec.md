@@ -42,9 +42,10 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-07 | Ngoại lệ | Mực có bến xe 05, Sóng có 15 | Kính đứng ô 05 | Thuê 25 CR (chỉ đếm bến cùng chủ) | YC-71 | Không (Demo) | |
 | AC-08 | Trạng thái | Kính có ô 05 | Kính đứng ô 05 | Không ai mất hay được CR; `last-rent` giữ nguyên; sang bước `end` | [Suy luận] | Không (Demo) | Pass (21-12-2026) |
 | AC-09 | Trạng thái | Mực có ô 03, Mực đang mất kết nối hoặc đang Mất tín hiệu | Kính đứng ô 03 | Vẫn thu: Kính −4, Mực +4; Mực không cần gửi lệnh gì | YC-09, YC-74 | Không (Demo) | |
-| AC-10 | Trạng thái | Mực có ô 03, Kính ra đôi | Kính đứng ô 03 | Trả 4 CR, xong việc ở ô thì tung tiếp (bước `roll`) | YC-06, YC-09 | Không (Demo) | |
+| AC-10 | Chính | Mực có đất có nhà, hoặc bến xe; Kính vừa ra đôi, còn 2.000 hay chỉ 5 CR | Kính đứng ô đó | Không ai mất hay được tiền, không nợ, không hỏi mua lại; Kính sang bước `roll`; nhật ký có dòng `spared` 0 CR | YC-93 | Unit | |
 | AC-11 | Trạng thái | Kính 10 CR ở ô 38, Mực có ô 01 | Kính tung 3 (qua ô 00, đứng ô 01) | Nhận lương trước rồi trả thuê: Kính 10 + 200 − 4 = 206, không thiếu | [Suy luận] | Không (Demo) | |
 | AC-12 | Ngoại lệ | Kính đứng lô của Mực | Kính gửi lại lệnh `roll` cùng `commandId` | Lần hai nhận kết quả cũ kèm `duplicate: true`; thuê chỉ trừ một lần | BR-02 | Không (Demo) | Pass (21-12-2026) |
+| AC-13 | Chính | Kính ra đôi vào ô của Mực rồi tung tiếp không đôi, lại vào ô của Mực; Kính ra đôi để rời Đảo Mất Sóng rồi vào ô của Mực | Kính đứng ô sau | Trả thuê như thường | YC-93, YC-74 | Unit | |
 
 Không có lệnh mới: thu thuê do máy chủ tự làm (wiki mục Vai trò: "Máy chủ tự làm: … thu thuê"), nên không có case người không được phép gửi lệnh.
 
@@ -61,6 +62,7 @@ Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng
 - **BR-CN04-L2**: Thuê đất trống theo bảng "Bàn 40 ô", thay BR-CN04-01. Đủ khu vẫn gấp đôi khi đất trống. (nguồn: YC-09, Q-02)
 - **BR-CN04-L3**: Thuê công ty và hội chợ: spec CN-26. Hệ số theo vòng: CN-24.
 - **BR-CN04-L4**: Trả thuê đất xong thì xét mua lại: CN-27.
+- **BR-CN04-L5**: Vừa ra đôi mà còn được tung tiếp thì vào ô của người khác, kể cả do lá thẻ đưa tới, không trả thuê và không được hỏi mua lại. Ô phí, thẻ, mua, xây giữ như cũ. Đôi để rời Đảo Mất Sóng không được tung tiếp nên vẫn trả. (nguồn: YC-93; phần thẻ và mua lại là quyết định của Claude)
 
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
@@ -157,3 +159,4 @@ Phạm vi ảnh hưởng
 - 21-12-2026: Ghi kết quả. AC-05 để trống: `payRent(30, 44)` trả 30, còn 0 (hàm luật), nhưng chưa gặp trường hợp thiếu tiền qua máy chủ và chưa thấy chữ " · thiếu 14 CR" trên trình duyệt. AC-06, AC-07 kiểm ở hàm luật `rentOf` mà máy chủ dùng.
 - 21-12-2026: CN-08 thay cách tạm "trả hết số đang có" bằng bảng trả nợ (BR-CN08-05): AC-05 ghi `Không (bỏ, CN-08)`.
 - 24-12-2026 · DY-17, DY-19: sửa AC-01, AC-02, AC-03, AC-06, AC-07, AC-09, AC-10, AC-11. Thêm mục 4.1.
+- 24-12-2026 · DY-25: sửa AC-10, thêm AC-13, BR-CN04-L5 (ra đôi khỏi trả thuê).

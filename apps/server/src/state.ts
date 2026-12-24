@@ -10,6 +10,7 @@ export const PlayerState = schema(
   {
     name: t.string(),
     character: t.string(),
+    picked: t.boolean(),
     ready: t.boolean(),
     position: t.uint8(),
     credits: t.int32(),

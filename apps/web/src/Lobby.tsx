@@ -1,5 +1,5 @@
 import { useState, type PointerEvent } from 'react'
-import { CHARACTERS, MIN_PLAYERS, canStart, hostOf } from '@benden/rules'
+import { CHARACTERS, MIN_PLAYERS, canStart, holdsFirmly, hostOf } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { characterName, characterStyle } from './characters'
 import { LivingFigure, Portrait } from './Portrait'
@@ -55,13 +55,15 @@ export function Lobby({
 
   const people = CHARACTERS.map((c) => {
     const holder = seats.find(([, p]) => p.character === c.id)
-    const taken = !!holder && holder[0] !== me
+    // Người ta mới được gán sẵn thì vẫn lấy được, hai bên đổi cho nhau.
+    const taken = !!holder && holder[0] !== me && holdsFirmly(holder[1])
     return {
       id: c.id,
       style: characterStyle(c.id),
       on: mine?.character === c.id,
       disabled: !online || !mine || taken || mine.ready,
       who: !holder ? 'Còn trống' : holder[0] === me ? 'Bạn' : holder[1].name,
+      taken,
       host: !!holder && holder[0] === host,
       done: !!holder?.[1].ready,
     }
@@ -130,7 +132,7 @@ export function Lobby({
               </span>
               {p.who !== 'Còn trống' && (
                 <span className={p.on ? 'tag own' : 'tag'}>
-                  {p.on ? 'Bạn chọn' : `${p.who} đã chọn`}
+                  {p.on ? 'Bạn chọn' : p.taken ? `${p.who} đã chọn` : `${p.who} chưa chọn`}
                   {p.host ? ', chủ phòng' : p.done ? ', sẵn sàng' : ''}
                 </span>
               )}

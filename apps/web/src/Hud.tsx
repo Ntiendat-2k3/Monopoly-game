@@ -6,7 +6,7 @@ import { signed, type LogLine } from './LogPanel'
 import { restingMood, type Mood, type Reaction } from './moods'
 import { Portrait } from './Portrait'
 import { PASS_NAME, levelText, orderNote, ownedBy, playerName, tileName } from './text'
-import { speech, type Toss } from './voice'
+import { situation, speech, type Toss } from './voice'
 
 const ICONS = {
   trade: 'M4 8h13l-4-4M20 16H7l4 4',
@@ -101,9 +101,30 @@ export function Mine({ snapshot, me, credits, tossing, reaction }: { snapshot: G
 /** Bong bóng lời nói của nhân vật mình (YC-53). Đang có thẻ hay bảng thì `quiet`: chỉ còn cho trình đọc màn hình. */
 export function Speaker({ snapshot, me, news, toss, quiet }: { snapshot: GameSnapshot; me: string; news: LogLine | null; toss: Toss; quiet: boolean }) {
   const words = speech(snapshot, me, news, toss)
+  const about = situation(snapshot, me, news, toss)
+  const by = about?.by ?? me
+  // Lời đùa không nói rõ luật, nên ghi thẳng thêm một dòng.
+  const why = about?.kind === 'spare' && !quiet && (
+    <small>
+      {about.who === me ? 'Bạn' : playerName(snapshot, about.who ?? '')} ra đôi, khỏi trả thuê {tileName(about.tile ?? -1)}
+    </small>
+  )
+  if (words && by !== me && !quiet) {
+    return (
+      <div key={words} className="guest">
+        <Portrait character={snapshot.players[by]?.character ?? ''} mood="trouble" size={52} />
+        <p className="bubble" data-testid="speech">
+          <span className="sr">{playerName(snapshot, by)}: </span>
+          {words}
+          {why}
+        </p>
+      </div>
+    )
+  }
   return words ? (
     <p key={words} className={quiet ? 'sr' : 'bubble'} data-testid="speech">
       {words}
+      {why}
     </p>
   ) : null
 }

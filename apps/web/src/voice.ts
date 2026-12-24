@@ -23,6 +23,13 @@ const LINES = {
   rentInBig: ['{tien} CR! {ai} ơi, mình thương {ai} nhất!', '{ai} vừa nuôi mình cả tháng: {tien} CR!'],
   rentOut: ['{tien} CR, coi như mời {ai} ăn sáng.', 'Có {tien} CR thôi mà, đau có chút xíu.'],
   rentOutBig: ['{tien} CR một đêm? {ai} xây khách sạn mấy sao vậy?', '{tien} CR! {ai} ơi, tình bạn mình tới đây thôi.', 'Mất {tien} CR cho {ai}. Mình cần ngồi xuống một chút.'],
+  spare: [
+    '{ai} ra đôi hả? Thôi cho ngủ nhờ một đêm, miễn phí.',
+    'Ơ kìa {ai}, ngắm nhà xong rồi đi luôn hả?',
+    'Hên đó {ai}, máy quẹt thẻ nhà mình đang hư.',
+    'Đi lẹ đi {ai}, đứng thêm chút là mình tính tiền ghế.',
+    '{ai} thoát lần này thôi, {o} nhớ mặt rồi đó.',
+  ],
   salary: ['Lương về, giàu được đúng một lượt.', 'Có {tien} CR, trả nợ xong còn cái nịt.'],
   cardGood: ['Rút lá được {tien} CR, đúng là người tốt số!'],
   cardBad: ['Rút lá mất {tien} CR, biết vậy khỏi rút.'],
@@ -41,7 +48,7 @@ const LINES = {
 } satisfies Record<string, string[]>
 
 type Kind = keyof typeof LINES
-export type Say = { kind: Kind; /** Cùng một việc thì cùng khoá, lời không đổi */ key: string; who?: string; amount?: number; tile?: number }
+export type Say = { kind: Kind; /** Cùng một việc thì cùng khoá, lời không đổi */ key: string; who?: string; amount?: number; tile?: number; /** Ghế đang nói, khi không phải mình */ by?: string }
 
 const BIG_RENT = 300
 const DECIDING: ReadonlySet<TurnStep> = new Set(['buy', 'build', 'takeover', 'festival', 'card'])
@@ -51,6 +58,8 @@ const TO_ME: Partial<Record<LogReason, Kind>> = { rent: 'rentIn', takeover: 'tak
 
 /** Việc vừa xảy ra với mình; việc của người khác thì null. */
 function aboutNews(s: GameSnapshot, e: LogEntry, me: string): Say | null {
+  // Khách ra đôi nên khỏi trả thuê: chủ nhà nói, cả bàn cùng nghe.
+  if (e.reason === 'spared') return { kind: 'spare', key: `log${e.seq}`, who: e.from, tile: e.tile, by: e.to }
   const kind = e.from === me ? FROM_ME[e.reason] : e.to === me ? TO_ME[e.reason] : undefined
   // Lá không dính tới tiền thì không có gì để than.
   if (!kind || (e.reason === 'card' && e.amount === 0)) return null
@@ -98,7 +107,7 @@ function pick(list: readonly string[], key: string) {
 export function speech(s: GameSnapshot, me: string, news: LogEntry | null, toss: Toss = null): string {
   const say = situation(s, me, news, toss)
   if (!say) return ''
-  const { id, quote } = characterStyle(s.players[me]?.character ?? '')
+  const { id, quote } = characterStyle(s.players[say.by ?? me]?.character ?? '')
   const own = (say.kind === 'rentIn' && id === 'kinh') || (say.kind === 'rentOut' && id === 'song') ? [quote] : []
   return pick([...LINES[say.kind], ...own], say.key)
     .replaceAll('{ai}', (say.who && s.players[say.who]?.name) || 'mọi người')

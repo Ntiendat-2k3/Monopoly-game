@@ -39,6 +39,7 @@ import {
   type PauseReason,
   checkPick,
   firstFree,
+  holdsFirmly,
   checkBuild,
   isPass,
   payToLeave,
@@ -560,10 +561,14 @@ export class GameRoom extends Room<{ state: GameState }> {
     const seat = this.seatOf(client)
     const player = this.state.players.get(seat)
     if (!player) return { ok: false, reason: 'no-seat' }
-    const taken = [...this.state.players.entries()].filter(([id]) => id !== seat).map(([, p]) => p.character)
-    const picked = checkPick({ character: cmd.character, taken, ready: player.ready })
+    const others = [...this.state.players.entries()].filter(([id]) => id !== seat).map(([, p]) => p)
+    const picked = checkPick({ character: cmd.character, taken: others.filter(holdsFirmly).map((p) => p.character), ready: player.ready })
     if (!picked.ok) return picked
+    // Người kia mới được gán sẵn, chưa chọn: hai bên đổi nhân vật cho nhau.
+    const holder = others.find((p) => p.character === cmd.character)
+    if (holder) holder.character = player.character
     player.character = cmd.character
+    player.picked = true
     this.state.stateVersion++
     return { ok: true }
   }
@@ -575,6 +580,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (!player) return { ok: false, reason: 'no-seat' }
     if (seat === this.host()) return { ok: false, reason: 'is-host' }
     player.ready = cmd.ready
+    // Sẵn sàng tức là đã ưng nhân vật đang giữ.
+    if (cmd.ready) player.picked = true
     this.state.stateVersion++
     return { ok: true }
   }
@@ -762,7 +769,11 @@ export class GameRoom extends Room<{ state: GameState }> {
     const t = BOARD[tile]!
     if (priceOf(tile) !== null) {
       if (owner === undefined) this.state.turnStep = 'buy' satisfies TurnStep
-      else if (owner !== playerId) {
+      else if (owner !== playerId && this.rollAgainAfterDecision) {
+        // Vừa ra đôi, còn được tung tiếp nên chưa hết lượt: khỏi trả thuê, cũng không hỏi mua lại (BR-CN04-L5).
+        this.log(playerId, owner, 0, 'spared', tile)
+        this.finishLanding()
+      } else if (owner !== playerId) {
         if (this.collectRent(playerId, tile)) this.offerTakeOver(playerId, tile)
       } else if (t.kind === 'lot' && levelOf(this.holdings().levels, tile) < HOTEL_LEVEL && player.credits >= buildCostOf(tile)) {
         this.state.turnStep = 'build' satisfies TurnStep
