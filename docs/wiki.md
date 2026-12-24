@@ -34,7 +34,8 @@ Cờ tỷ phú 3D chạy trên trình duyệt PC và điện thoại, chủ đ�
 | Xem bàn, nhật ký, thông tin ô | ✓ | ✓ | | |
 | Vào phòng qua link mời (khi còn ghế trống, ván chưa bắt đầu) | | | ✓ | |
 | Tạo phòng | | | ✓ | |
-| Chọn nhân vật, bấm Sẵn sàng ở phòng chờ; Chơi ván mới khi ván kết thúc | | ✓ | | |
+| Vào game ở phòng chờ, khi mọi người khác đã sẵn sàng | | chỉ chủ phòng | | |
+| Chọn nhân vật, bấm Sẵn sàng (trừ chủ phòng) ở phòng chờ; Chơi ván mới khi ván kết thúc | | ✓ | | |
 | Đồng ý cho bot đánh thay người vắng quá 90 giây | ✓ | ✓ | | |
 
 Máy chủ tự làm: tung xúc xắc thật, rút thẻ, thu thuê, xử lý phá sản. Người chơi chỉ gửi lựa chọn (BR-01).
@@ -135,6 +136,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-87 | "ô nhà tù … kiểu là mặc định của game thì nên thêm mô hình vào ô đó như: nhận lương, trạm điện, nhà tù... Để game sinh động hơn" | 18 ô không phải đất có mô hình 3D nhỏ ở mép trong ô, cùng nét với thị trấn; tên, hình in và giá trên mặt ô vẫn đọc được | Giao diện | Rõ | DY-21 · 24-12-2026 | Hiệu lực |
 | YC-88 | "khi mà bị vào tù có npc hiện lên màn hình … nói "mày đi theo tao vào tù nhanh" sẽ hiện 2 btn đi và không đi"; "Vs các trường hợp bị vào tù Bấm không đi mất 50 CR đến khi nào bấm đi thì thôi khi mất 50 CR thì cho nhân vật thoại thông báo" | Mọi lần bị đưa ra ô 10, cai ngục hiện lên màn hình người đó với hai nút "Không đi", "Đi". Mỗi lần "Không đi" mất 50 CR và nhân vật của người đó nói một câu; chỉ "Đi" mới xong. Không báo trước chuyện mất tiền | Chức năng | Rõ | DY-21 · 24-12-2026 | Hiệu lực |
 | YC-89 | "hên xui và trời ơi nó không khác gì cơ hội và ... Trong cờ tỷ phú việt nam bạn tìm hiểu để đa dạng lá hơn, và có tương tác hiện 4 lá trên màn hình cho ng chơi chọn thì hay hơn" | 3 ô Hên Xui, 3 ô Trời Ơi: màn hình úp 4 lá, người chơi chọn một rồi lá lật ra. Lá đa dạng như Cơ Hội, Khí Vận: được tiền, mất tiền, đưa quân đi, mọi người góp, khao mọi người, thêm hay mất nhà, bị bắt, Thẻ thông hành. Lời đời thường, hài hước; mỗi lá có mã riêng, tiền chỉ đổi một lần | Chức năng | Rõ | DY-21 · 24-12-2026 | Hiệu lực |
+| YC-90 | "chủ phòng tạo room khi tất cả thành viên khác sẵn sáng thì chủ phòng sẽ click vào game để vào" | Người tạo phòng là chủ phòng. Mọi người khác Sẵn sàng thì chủ phòng bấm "Vào game", ván mới bắt đầu; không tự bắt đầu nữa | Chức năng | Rõ | DY-22 · 24-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -160,7 +162,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-17 | Hiệu năng, tải dần và chỉ số trên thiết bị thật | YC-34, YC-35, YC-41, YC-42, YC-43, YC-56, YC-59, YC-60, YC-65 | CN-10, CN-14, CN-15, CN-16, CN-18, CN-19, CN-21 | D | chuc-nang/CN-17-hieu-nang-tai-dan-va-chi-so-tren-thiet-bi-that/spec.md |
 | CN-18 | Mô hình phà, ô sự kiện, ô đặc biệt và bến cảng | YC-87 | CN-15, CN-16 | C | chuc-nang/CN-18-mo-hinh-pha-o-su-kien-o-dac-biet-va-ben-cang/spec.md |
 | CN-19 | Xúc xắc, quân đi từng ô và âm thanh | YC-37, YC-38, YC-58 | CN-02, CN-06, CN-15 | C | chuc-nang/CN-19-xuc-xac-quan-di-tung-o-va-am-thanh/spec.md |
-| CN-20 | Phòng chờ: tạo phòng, ghế, bắt đầu ván | YC-39 | CN-11, CN-08, CN-10 | B | chuc-nang/CN-20-phong-cho-tao-phong-ghe-bat-dau-van/spec.md |
+| CN-20 | Phòng chờ: tạo phòng, ghế, bắt đầu ván | YC-39, YC-90 | CN-11, CN-08, CN-10 | B | chuc-nang/CN-20-phong-cho-tao-phong-ghe-bat-dau-van/spec.md |
 | CN-21 | Đưa game lên mạng | YC-40 | CN-01, CN-10, CN-11 | B | chuc-nang/CN-21-dua-game-len-mang/spec.md |
 | CN-22 | Mô phỏng cân bằng kinh tế | YC-49 | CN-02, CN-03, CN-04, CN-05, CN-06, CN-07, CN-08, CN-09, CN-13 | D | chuc-nang/CN-22-mo-phong-can-bang-kinh-te/spec.md |
 | CN-23 | Gợi ý giao dịch | YC-50 | CN-09, CN-05 | D | chuc-nang/CN-23-goi-y-giao-dich/spec.md |
@@ -233,7 +235,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 | Q-13 | Chân dung nhân vật: A: bộ ảnh tĩnh theo trạng thái trước, thay hoạt ảnh sau; B: đợi rig (LivLiv hoặc Cubism) rồi mới làm. Đề xuất: A | Thiết kế mục 4 cho phép ảnh tĩnh trước | — | A (22-12-2026): ảnh tĩnh theo trạng thái trước, vẽ vector trong code (spec CN-14) |
 | Q-14 | Giao dịch được gồm gì? A: lô, phà, CR và Thẻ thông hành; B: chỉ lô, phà, CR. Có cho hứa trả sau không? Đề xuất: A, không hứa trả sau | YC-18 không nói thẻ và khoản hứa | — | A (21-12-2026): lô, phà, CR, Thẻ thông hành; không hứa trả sau (spec CN-09) |
 | Q-15 | Có nút Bỏ cuộc không? A: có, tính như phá sản với ngân hàng; B: không. Đề xuất: A | Không có thì người chán chỉ đóng tab, ván phải chờ 90 giây rồi tạm dừng | — | A (22-12-2026): có, tính như phá sản; đang nợ người chơi thì tài sản về chủ nợ (spec CN-12) |
-| Q-16 | Phòng chờ: ai bắt đầu ván? A: người tạo phòng (chủ phòng) bấm Bắt đầu khi có ít nhất 2 người; B: mọi người bấm Sẵn sàng, đủ thì tự bắt đầu. Ván đã bắt đầu thì không nhận người mới. Đề xuất: A | YC-02, YC-39 không nói; câu trả lời cũng quyết định có "chủ phòng" hay không (Q-12) | — | B (22-12-2026): mọi người bấm Sẵn sàng, đủ thì tự bắt đầu; ván đã bắt đầu thì không nhận người mới (spec CN-20) |
+| Q-16 | Phòng chờ: ai bắt đầu ván? A: người tạo phòng (chủ phòng) bấm Bắt đầu khi có ít nhất 2 người; B: mọi người bấm Sẵn sàng, đủ thì tự bắt đầu. Ván đã bắt đầu thì không nhận người mới. Đề xuất: A | YC-02, YC-39 không nói; câu trả lời cũng quyết định có "chủ phòng" hay không (Q-12) | — | B (22-12-2026): mọi người bấm Sẵn sàng, đủ thì tự bắt đầu; ván đã bắt đầu thì không nhận người mới (spec CN-20). Đổi sang A ngày 24-12-2026 (DY-22): chủ phòng bấm Vào game |
 | Q-17 | Đưa game lên đâu? A: web trên Vercel, máy chủ trên Railway; B: cả hai trên Railway; C: máy chủ riêng (VPS) tự quản. Đề xuất: A, như `ChuanBi-CongNghe.md` | Cần link chạy thật để mời người chơi | — | A: web Vercel, máy chủ Railway, Postgres trên Railway (22-12-2026, khi lập spec CN-21) |
 | Q-18 | Âm thanh gồm gì? A: vài tiếng hiệu ứng (tung xúc xắc, quân đi, mua, thu thuê, phá sản, thắng), có nút tắt và nhớ lựa chọn; B: thêm nhạc nền. Đề xuất: A | YC-38 chỉ ghi "âm thanh" | — | A (22-12-2026): chỉ tiếng hiệu ứng, có nút tắt (spec CN-19) |
 | Q-19 | Phà làm một mẫu lật gương cho cả hai ô 06 và 18, hay hai mẫu Đông và Tây riêng? Đề xuất: một mẫu lật gương | Đổi số GLB và thời gian làm mô hình (YC-36) | — | Một mẫu lật gương (22-12-2026, khi lập spec CN-18) |
@@ -291,6 +293,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 24-12-2026: Trả lời Q-20, Q-21, Q-22 (đều A). DY-19 thay YC-66 bằng YC-84, thêm YC-85 (giao diện giống bản mẫu) vào CN-25. Sửa spec CN-10, CN-12, CN-13, CN-14, CN-15, CN-16, CN-18, CN-19, CN-20, CN-22, CN-23, CN-24, CN-25, CN-02, CN-03, CN-04, CN-05, CN-06, CN-07, CN-08, CN-09; lập spec CN-27. Thêm Q-23.
 - 24-12-2026: Trả lời Q-23 (A), duyệt 12 lá thẻ của Q-22. DY-20 thay YC-82 bằng YC-86: ô không phải đất không có mô hình 3D. Sửa spec CN-18, CN-07.
 - 24-12-2026: DY-21 thay YC-86 bằng YC-87 (mô hình ở ô không phải đất), YC-75 bằng YC-89 (28 lá, chọn 1 trong 4), thêm YC-88 (cai ngục). Sửa spec CN-06, CN-07, CN-13, CN-18, CN-19.
+- 24-12-2026: DY-22 thêm YC-90 (chủ phòng bấm Vào game), đổi câu trả lời Q-16. Sửa spec CN-20.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -318,3 +321,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-19 | 24-12-2026 | "ok, UI thì code giống vs thiết kế nhất có thể nhé" | sửa YC-66 → YC-84; thêm YC-85 | CN-05, CN-08, CN-25 · đã merge | Ghi chung ở dòng DY-17 | `/qt-plan` cho đợt E |
 | DY-20 | 24-12-2026 | "đúng rồi đó, triển đi" (duyệt bản thiết kế, 12 lá thẻ, Q-23 A) | sửa YC-82 → YC-86 | CN-18 · đã merge | CN-18: bỏ AC-01, 02, 03, 04, 06, 07, 09; thêm AC-10 | Làm chung trong nhánh đợt E |
 | DY-21 | 24-12-2026 | "nên thêm mô hình vào ô đó"; "Bấm không đi mất 50 CR đến khi nào bấm đi thì thôi"; "có tương tác hiện 4 lá trên màn hình cho ng chơi chọn thì hay hơn" | sửa YC-86 → YC-87, YC-75 → YC-89; thêm YC-88 | CN-06, CN-07, CN-13, CN-18, CN-19 · đã merge | CN-06: thêm AC-19 → 23. CN-07: sửa AC-02, 04, 05, 06, 17, 20, 21; thêm AC-22 → 28. CN-13: AC-01. CN-18: bỏ AC-10, thêm AC-11. CN-19: AC-02, AC-15 | Làm chung một nhánh, plan ở CN-07 phase 4, 5 |
+| DY-22 | 24-12-2026 | "khi tất cả thành viên khác sẵn sáng thì chủ phòng sẽ click vào game để vào" | thêm YC-90 | CN-20 · đã merge | CN-20: sửa AC-01, 03, 06, 10; thêm AC-16, 17 | Plan CN-20 phase 4 |

@@ -4,12 +4,13 @@ import { canStart, checkPick, firstFree } from './lobby'
 const seat = (ready: boolean, connected = true) => ({ ready, connected })
 
 describe('CN-20 phòng chờ', () => {
-  it('CN-20/AC-01: từ 2 ghế, mọi ghế sẵn sàng và đang kết nối thì ván bắt đầu', () => {
-    expect(canStart([seat(true), seat(true)])).toBe(true)
-    expect(canStart([seat(true), seat(true), seat(true), seat(true)])).toBe(true)
+  it('CN-20/AC-01: từ 2 ghế, mọi ghế trừ chủ phòng sẵn sàng và ai cũng đang kết nối thì vào game được', () => {
+    expect(canStart([seat(false), seat(true)])).toBe(true)
+    expect(canStart([seat(false), seat(true), seat(true), seat(true)])).toBe(true)
     expect(canStart([seat(true)])).toBe(false)
-    expect(canStart([seat(true), seat(false)])).toBe(false)
-    expect(canStart([seat(true), seat(true, false)])).toBe(false)
+    expect(canStart([seat(false), seat(true), seat(false)])).toBe(false)
+    expect(canStart([seat(false), seat(true, false)])).toBe(false)
+    expect(canStart([seat(false, false), seat(true)])).toBe(false)
   })
 
   it('CN-20/AC-02: gán nhân vật trống đầu tiên; không chọn trùng, không đổi khi đã sẵn sàng', () => {

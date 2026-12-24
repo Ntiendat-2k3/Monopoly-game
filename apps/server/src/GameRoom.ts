@@ -29,6 +29,7 @@ import {
   newDecks,
   MIN_PLAYERS,
   canStart,
+  hostOf,
   canRemove,
   canUseBot,
   botMove,
@@ -465,6 +466,8 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.handle(client, payload, isPickCharacter(payload), (cmd) => this.pickCharacter(client, cmd as PickCharacterCommand)),
     setReady: (client: Client, payload: unknown) =>
       this.handle(client, payload, isSetReady(payload), (cmd) => this.setReady(client, cmd as SetReadyCommand)),
+    startGame: (client: Client, payload: unknown) =>
+      this.handle(client, payload, hasBase(payload, 'startGame'), () => this.startGame(client)),
     newGame: (client: Client, payload: unknown) =>
       this.handle(client, payload, hasBase(payload, 'newGame'), () => this.newGame(client)),
     orderRoll: (client: Client, payload: unknown) =>
@@ -567,19 +570,29 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   private setReady(client: Client, cmd: SetReadyCommand): Result {
     if (this.state.phase !== 'lobby') return { ok: false, reason: 'wrong-phase' }
-    const player = this.state.players.get(this.seatOf(client))
+    const seat = this.seatOf(client)
+    const player = this.state.players.get(seat)
     if (!player) return { ok: false, reason: 'no-seat' }
+    if (seat === this.host()) return { ok: false, reason: 'is-host' }
     player.ready = cmd.ready
-    this.tryStart()
     this.state.stateVersion++
     return { ok: true }
   }
 
-  /** Mọi ghế sẵn sàng thì sang bước tung chọn người đi trước (BR-CN20-01). */
-  private tryStart() {
-    if (this.state.phase === 'lobby' && canStart([...this.state.players.values()])) {
-      this.state.phase = 'order' satisfies GamePhase
-    }
+  private host() {
+    return hostOf(this.state.players.keys())
+  }
+
+  /** Chủ phòng bấm Vào game: sang bước tung chọn người đi trước (BR-CN20-M2). */
+  private startGame(client: Client): Result {
+    if (this.state.phase !== 'lobby') return { ok: false, reason: 'wrong-phase' }
+    const seat = this.seatOf(client)
+    if (!this.state.players.has(seat)) return { ok: false, reason: 'no-seat' }
+    if (seat !== this.host()) return { ok: false, reason: 'not-host' }
+    if (!canStart([...this.state.players.values()])) return { ok: false, reason: 'not-ready' }
+    this.state.phase = 'order' satisfies GamePhase
+    this.state.stateVersion++
+    return { ok: true }
   }
 
   /** Ván đã kết thúc: cả nhóm về phòng chờ của chính phòng này (BR-CN20-04). */
@@ -1869,9 +1882,10 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.seats.delete(client.sessionId)
       if (this.holds.get(seat)) this.holds.delete(seat)
       if (this.state.phase === 'lobby') {
-        // Người chưa sẵn sàng rời đi thì những người còn lại có thể bắt đầu (CN-20, AC-10).
         this.removeSeat(seat)
-        this.tryStart()
+        // Chủ phòng rời thì người kế lên thay; chủ phòng không ở trạng thái sẵn sàng (BR-CN20-M1).
+        const host = this.state.players.get(this.host())
+        if (host) host.ready = false
         this.state.stateVersion++
       } else if (this.state.phase === 'order') {
         // Đang chọn thứ tự: bỏ ghế để ván không treo, rồi kiểm lại điều kiện chốt.

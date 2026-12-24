@@ -30,6 +30,8 @@ Chế độ Demo: các mục dưới có AC `Không (Demo)`; kiểm bằng lần
 | AC-01 | Unit | P1.1 | packages/rules/src/lobby.test.ts |
 | AC-02 | Unit | P1.1 | packages/rules/src/lobby.test.ts |
 | AC-03 | E2E | P3.1 | apps/web/e2e/lobby.spec.ts |
+| AC-16 | Unit | P4.1 | apps/server/src/GameRoom.test.ts |
+| AC-17 | Unit | P4.1 | apps/server/src/GameRoom.test.ts |
 | AC-04 | Unit | P2.1 | apps/server/src/seats.test.ts |
 | AC-05 | Unit | P2.1 | apps/server/src/lobby.test.ts |
 
@@ -115,6 +117,22 @@ Chế độ Demo: các mục dưới có AC `Không (Demo)`; kiểm bằng lần
 - [x] **Bước 3: Commit.** `CN-20: hoàn tất`.
 
 - [x] **Cuối phase:** `pnpm typecheck`, `pnpm test`, `pnpm build`, `node scripts/quy-trinh/soat-ac.mjs CN-20`.
+
+## Phase 4 · Chủ phòng (DY-22)
+
+### Task P4.1: Chủ phòng bấm Vào game
+**Phủ:** AC-01, AC-03, AC-16, AC-17
+
+**Files:**
+- Sửa: `packages/rules/src/lobby.ts`, `packages/protocol/src/index.ts`, `apps/server/src/GameRoom.ts`, `apps/web/src/Lobby.tsx`, `Game.tsx`, `net/useGame.ts`, `index.css`
+- Test: `packages/rules/src/lobby.test.ts`, `apps/server/src/GameRoom.test.ts`, `apps/web/e2e/lobby.spec.ts`, `helpers.ts`
+
+**Interfaces:**
+- Tạo ra: `hostOf(ids)`, `canStart(seats)` (ghế đầu là chủ phòng), lệnh `startGame`, `data-testid` `start-game`.
+
+- [x] **Bước 1:** Viết code; `pnpm typecheck`.
+- [x] **Bước 2:** Viết test theo Then của spec; `pnpm test`, e2e.
+- [x] **Bước 3:** Chụp phòng chờ dọc và ngang; sửa `docs/code.md`; commit.
 
 ## Phạm vi ảnh hưởng
 ```

@@ -1,5 +1,5 @@
 import { useState, type PointerEvent } from 'react'
-import { CHARACTERS, MIN_PLAYERS } from '@benden/rules'
+import { CHARACTERS, MIN_PLAYERS, canStart, hostOf } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { characterName, characterStyle } from './characters'
 import { LivingFigure, Portrait } from './Portrait'
@@ -13,7 +13,7 @@ function lean(e: PointerEvent<HTMLElement>) {
   e.currentTarget.style.setProperty('--y', String((e.clientY - r.top) / r.height - 0.5))
 }
 
-/** Phòng chờ (CN-20): ghế, nhân vật, Sẵn sàng. Mọi người sẵn sàng thì máy chủ tự bắt đầu ván. */
+/** Phòng chờ (CN-20): ghế, nhân vật, Sẵn sàng. Mọi người khác sẵn sàng thì chủ phòng bấm Vào game. */
 export function Lobby({
   snapshot,
   me,
@@ -25,6 +25,7 @@ export function Lobby({
   small,
   onPick,
   onReady,
+  onStart,
   onLeave,
 }: {
   snapshot: GameSnapshot
@@ -40,12 +41,16 @@ export function Lobby({
   small: boolean
   onPick: (character: string) => void
   onReady: (ready: boolean) => void
+  onStart: () => void
   onLeave: () => void
 }) {
   const [copied, setCopied] = useState(false)
   const seats = Object.entries(snapshot.players)
   const mine = me ? snapshot.players[me] : undefined
-  const ready = seats.filter(([, p]) => p.ready).length
+  const host = hostOf(Object.keys(snapshot.players))
+  const isHost = !!mine && me === host
+  const startable = canStart(seats.map(([, p]) => p))
+  const ready = seats.filter(([id, p]) => id !== host && p.ready).length
   const chosen = characterStyle(mine?.character ?? 'kinh')
 
   const people = CHARACTERS.map((c) => {
@@ -57,6 +62,7 @@ export function Lobby({
       on: mine?.character === c.id,
       disabled: !online || !mine || taken || mine.ready,
       who: !holder ? 'Còn trống' : holder[0] === me ? 'Bạn' : holder[1].name,
+      host: !!holder && holder[0] === host,
       done: !!holder?.[1].ready,
     }
   })
@@ -86,7 +92,8 @@ export function Lobby({
           <li key={id} data-testid="player">
             <Portrait character={p.character} mood={p.ready ? 'turn' : 'idle'} size={1} />
             {p.name}
-            {id === me ? ' (bạn)' : ''} · {characterName(p.character)} · {!p.connected ? 'Mất kết nối' : p.ready ? 'Sẵn sàng' : 'Chưa sẵn sàng'}
+            {id === me ? ' (bạn)' : ''}
+            {id === host ? ' (chủ phòng)' : ''} · {characterName(p.character)} · {!p.connected ? 'Mất kết nối' : p.ready || id === host ? 'Sẵn sàng' : 'Chưa sẵn sàng'}
           </li>
         ))}
         {Array.from({ length: SEATS - seats.length }, (_, i) => (
@@ -124,7 +131,7 @@ export function Lobby({
               {p.who !== 'Còn trống' && (
                 <span className={p.on ? 'tag own' : 'tag'}>
                   {p.on ? 'Bạn chọn' : `${p.who} đã chọn`}
-                  {p.done ? ', sẵn sàng' : ''}
+                  {p.host ? ', chủ phòng' : p.done ? ', sẵn sàng' : ''}
                 </span>
               )}
             </button>
@@ -141,7 +148,14 @@ export function Lobby({
                   <Portrait character={p.id} mood={p.done ? 'collect' : p.on ? 'turn' : 'idle'} size={70} />
                 </span>
                 <strong>{characterName(p.id)}</strong>
-                <span className="who">{p.done ? `✓ ${p.who}` : p.who}</span>
+                <span className="who">
+                  {p.host && (
+                    <svg viewBox="0 0 20 16" role="img" aria-label="Chủ phòng">
+                      <path d="M2 14.5 1 4l5 3.5L10 1l4 6.5L19 4l-1 10.5Z" />
+                    </svg>
+                  )}
+                  {p.done ? `✓ ${p.who}` : p.who}
+                </span>
               </button>
             ))}
           </div>
@@ -149,7 +163,13 @@ export function Lobby({
         <div className="about">
           <h2>Phòng chờ cháy túi</h2>
           <p data-testid="lobby-hint">
-            {seats.length < MIN_PLAYERS ? `Chờ thêm người (cần ít nhất ${MIN_PLAYERS})` : `Ván bắt đầu khi mọi người sẵn sàng (${ready}/${seats.length})`}
+            {seats.length < MIN_PLAYERS
+              ? `Chờ thêm người (cần ít nhất ${MIN_PLAYERS})`
+              : !startable
+                ? `Chờ mọi người sẵn sàng (${ready}/${seats.length - 1})`
+                : isHost
+                  ? 'Đủ người rồi, bạn bấm Vào game'
+                  : `Chờ ${snapshot.players[host]?.name} vào game`}
           </p>
           <button className="plain" data-testid="logout" onClick={onLeave}>
             Đăng xuất
@@ -157,7 +177,12 @@ export function Lobby({
         </div>
         {!portrait && roomCode}
         {!portrait && inviteButton('soft')}
-        {mine && (
+        {isHost && (
+          <button className="primary go" disabled={!online || !startable} onClick={onStart} data-testid="start-game">
+            Vào game
+          </button>
+        )}
+        {mine && !isHost && (
           <button className={mine.ready ? 'soft go' : 'primary go'} disabled={!online} onClick={() => onReady(!mine.ready)} data-testid="ready">
             {mine.ready ? 'Bỏ sẵn sàng' : 'Sẵn sàng'}
           </button>

@@ -27,7 +27,13 @@ export function checkPick(input: { character: string; taken: Iterable<string>; r
   return { ok: true }
 }
 
-/** Đủ người, mọi ghế sẵn sàng và đang kết nối thì ván bắt đầu (BR-CN20-01). */
+/** Chủ phòng: ghế vào sớm nhất còn lại; `ids` theo thứ tự vào phòng (BR-CN20-M1). */
+export function hostOf(ids: Iterable<string>): string {
+  for (const id of ids) return id
+  return ''
+}
+
+/** Đủ người, mọi ghế đang kết nối, mọi ghế trừ chủ phòng (ghế đầu) sẵn sàng thì chủ phòng vào game được (BR-CN20-M2). */
 export function canStart(seats: readonly { ready: boolean; connected: boolean }[]): boolean {
-  return seats.length >= MIN_PLAYERS && seats.every((s) => s.ready && s.connected)
+  return seats.length >= MIN_PLAYERS && seats.every((s, i) => s.connected && (i === 0 || s.ready))
 }

@@ -61,10 +61,10 @@ export async function openGame(browser: Browser, state: Record<string, unknown>,
   return { a, b }
 }
 
-/** Từ phòng chờ: cả hai Sẵn sàng (CN-20), sang bước tung chọn người đi trước. */
+/** Từ phòng chờ: người vào sau Sẵn sàng, chủ phòng Vào game (CN-20), sang bước tung chọn người đi trước. */
 export async function readyBoth(a: Page, b: Page) {
-  await a.getByTestId('ready').click()
   await b.getByTestId('ready').click()
+  await a.getByTestId('start-game').click()
   await expect(a.getByTestId('phase')).toHaveText('Đang chọn người đi trước')
 }
 
