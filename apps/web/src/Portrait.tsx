@@ -7,6 +7,9 @@ import type { Mood } from './moods'
 const FACES = import.meta.glob<string>('./assets/nhan-vat/mat/*.webp', { query: '?url', import: 'default', eager: true })
 const BIG = import.meta.glob<string>('./assets/nhan-vat/*.webp', { query: '?url', import: 'default', eager: true })
 
+/** Ảnh chân dung vuông của một nét mặt. */
+export const portraitUrl = (character: CharacterId, mood: Mood) => FACES[`./assets/nhan-vat/mat/${character}-${mood}.webp`]!
+
 type Pose = 'nghi' | 'vui' | 'lo'
 type Layer = 'l1' | 'l2' | 'l3' | 'l4' | 'l3nham'
 
@@ -44,7 +47,7 @@ export function Portrait({ character, mood = 'idle', size, hop = false }: { char
   const { id, face } = characterStyle(character)
   return (
     <span className={hop ? 'portrait hop' : 'portrait'} style={{ width: size, height: size, background: face }} data-testid="portrait" data-character={id} data-mood={mood}>
-      <img src={FACES[`./assets/nhan-vat/mat/${id}-${mood}.webp`]} width={size} height={size} alt="" draggable={false} />
+      <img src={portraitUrl(id, mood)} width={size} height={size} alt="" draggable={false} />
       <Badge character={id} size={Math.round(size / 4)} />
     </span>
   )

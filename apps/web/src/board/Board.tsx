@@ -1,22 +1,24 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
-import { Matrix4, type InstancedMesh, type MeshBasicMaterial, type Vector3 } from 'three'
+import { Matrix4, Path, Shape, type InstancedMesh, type MeshBasicMaterial, type Vector3 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { BOARD } from '@benden/rules'
 import { Buildings } from './Buildings'
-import { Scenery } from './Scenery'
-import { DISTRICT_COLOR, STRIP_OFFSET, tilePlacement } from './layout'
+import { TILE_DEPTH, isCorner, tilePlacement } from './layout'
 import type { Levels } from './placement'
 
 /** Một nhịp sáng khi chọn ô (YC-32), giây. */
 const PULSE_SECONDS = 0.4
-const SELECTED_COLOR = '#FFE9A8'
-const BUILDABLE_COLOR = '#4BE38A'
+const SELECTED_COLOR = '#FFE27A'
+const CHOICE_COLOR = '#4BE38A'
 /** Kéo quá chừng này (điểm ảnh) là xoay bàn, không phải chọn ô (AC-14). */
 const DRAG_PIXELS = 6
+/** Viền chọn ô: lấn ra ngoài ô một chút, bề dày. */
+const RIM = 0.03
+const LINE = 0.06
 
-/** Viền vuông nằm sát mặt ô; `half` là nửa cạnh ngoài. */
-export function Outline({ color, half, pulse }: { color: string; half: number; pulse: boolean }) {
+/** Viền nằm sát mặt ô. */
+export function Outline({ color, width, pulse }: { color: string; width: number; pulse: boolean }) {
   const material = useRef<MeshBasicMaterial>(null)
   const elapsed = useRef(0)
   const invalidate = useThree((s) => s.invalidate)
@@ -28,66 +30,57 @@ export function Outline({ color, half, pulse }: { color: string; half: number; p
     material.current.opacity = Math.min(1, 0.15 + (0.85 * elapsed.current) / PULSE_SECONDS)
     invalidate()
   })
-  const outer = half * Math.SQRT2
+  const shape = useMemo(() => {
+    const w = width / 2 + RIM
+    const d = TILE_DEPTH / 2 + RIM
+    const frame = new Shape().moveTo(-w, -d).lineTo(w, -d).lineTo(w, d).lineTo(-w, d)
+    frame.holes.push(new Path().moveTo(LINE - w, LINE - d).lineTo(LINE - w, d - LINE).lineTo(w - LINE, d - LINE).lineTo(w - LINE, LINE - d))
+    return frame
+  }, [width])
   return (
-    <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, Math.PI / 4]}>
-      <ringGeometry args={[outer - 0.06, outer, 4]} />
+    <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <shapeGeometry args={[shape]} />
       <meshBasicMaterial ref={material} color={color} transparent opacity={pulse ? 0.15 : 1} />
     </mesh>
   )
 }
 
-type Slab = { tile: number; matrix: Matrix4 }
-const TURN = new Matrix4().makeRotationY(Math.PI / 2)
-
-/** Đế ô: lô và phà màu kem, ô đặc biệt màu xanh nhạt. */
-const BASES = BOARD.map((tile) => {
-  const p = tilePlacement(tile.id)
-  return { tile: tile.id, matrix: new Matrix4().makeTranslation(p.x, -0.05, p.z), color: tile.kind === 'lot' || tile.kind === 'ferry' ? '#FFF4DF' : '#D9DDF7' }
+/** Đế kem của ô: ô cạnh và ô góc khác cỡ nên là hai lệnh vẽ (CN-17/AC-06). */
+const BASES = [false, true].map((corner) => {
+  const tiles = BOARD.filter((t) => isCorner(t.id) === corner).map((t) => t.id)
+  return {
+    tiles,
+    shape: new RoundedBoxGeometry((corner ? TILE_DEPTH : 1) - 0.045, 0.1, TILE_DEPTH - 0.045, 3, 0.035),
+    matrices: tiles.map((id) => {
+      const p = tilePlacement(id)
+      return new Matrix4().makeRotationY(p.rotation).setPosition(p.x, -0.01, p.z)
+    }),
+  }
 })
-/** Dải màu khu, dài theo cạnh bàn; cạnh dọc thì xoay 90°. */
-const STRIPS = BOARD.flatMap((tile) => {
-  if (tile.kind !== 'lot') return []
-  const p = tilePlacement(tile.id)
-  const matrix = new Matrix4().makeTranslation(p.x + p.inX * STRIP_OFFSET, 0.018, p.z + p.inZ * STRIP_OFFSET)
-  if (p.inX !== 0) matrix.multiply(TURN)
-  return [{ tile: tile.id, matrix, color: DISTRICT_COLOR[tile.district] }]
-})
-const byColor = <T extends { color: string }>(items: T[]) =>
-  [...new Set(items.map((s) => s.color))].map((color) => ({ color, items: items.filter((s) => s.color === color) }))
-const BASE_GROUPS = byColor(BASES)
-const STRIP_GROUPS = byColor(STRIPS)
-const BASE_SHAPE = new RoundedBoxGeometry(0.965, 0.12, 0.965, 3, 0.05)
-const STRIP_SHAPE = new RoundedBoxGeometry(0.93, 0.03, 0.32, 2, 0.014)
 
 type Pick = (e: ThreeEvent<MouseEvent>, tile: number) => void
 
-/** Nhiều khối cùng vật liệu vẽ trong một lệnh (CN-17/AC-06). */
-const Slabs = memo(function Slabs({ items, color, strip, onPick }: { items: Slab[]; color: string; strip: boolean; onPick: Pick }) {
+const Slabs = memo(function Slabs({ base, onPick }: { base: (typeof BASES)[number]; onPick: Pick }) {
   const mesh = useRef<InstancedMesh>(null)
   useLayoutEffect(() => {
-    items.forEach((s, i) => mesh.current!.setMatrixAt(i, s.matrix))
+    base.matrices.forEach((m, i) => mesh.current!.setMatrixAt(i, m))
     mesh.current!.instanceMatrix.needsUpdate = true
     mesh.current!.computeBoundingSphere()
-  }, [items])
+  }, [base])
   return (
     <instancedMesh
       ref={mesh}
-      args={[strip ? STRIP_SHAPE : BASE_SHAPE, undefined, items.length]}
+      args={[base.shape, undefined, base.tiles.length]}
       frustumCulled={false}
-      castShadow={!strip}
+      castShadow
       receiveShadow
       dispose={null}
       onClick={(e) => {
-        const hit = e.instanceId === undefined ? undefined : items[e.instanceId]
-        if (hit) onPick(e, hit.tile)
+        const tile = e.instanceId === undefined ? undefined : base.tiles[e.instanceId]
+        if (tile !== undefined) onPick(e, tile)
       }}
     >
-      {strip ? (
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.18} roughness={0.75} />
-      ) : (
-        <meshStandardMaterial color={color} roughness={0.6} />
-      )}
+      <meshStandardMaterial color="#FFF6E6" roughness={0.7} />
     </instancedMesh>
   )
 })
@@ -98,7 +91,7 @@ const NO_TOKENS: readonly Vector3[] = []
 export const Board = memo(function Board({
   levels,
   selected = null,
-  buildable = [],
+  choices = [],
   reduced = false,
   live = false,
   tokens = NO_TOKENS,
@@ -106,8 +99,8 @@ export const Board = memo(function Board({
 }: {
   levels: Levels
   selected?: number | null
-  /** Các ô xây được ngay (YC-30) */
-  buildable?: readonly number[]
+  /** Các ô đang chờ người chơi chạm chọn, như chỗ mở hội chợ */
+  choices?: readonly number[]
   reduced?: boolean
   /** Đang trong ván: công trình mới có hiệu ứng mọc lên */
   live?: boolean
@@ -125,20 +118,16 @@ export const Board = memo(function Board({
   )
   return (
     <group>
-      <Buildings levels={levels} buildable={buildable} live={live} reduced={reduced} tokens={tokens} onPick={pick} />
-      <Scenery tokens={tokens} onPick={pick} />
-      {BASE_GROUPS.map((g) => (
-        <Slabs key={g.color} items={g.items} color={g.color} strip={false} onPick={pick} />
+      <Buildings levels={levels} next={selected} live={live} reduced={reduced} tokens={tokens} onPick={pick} />
+      {BASES.map((base) => (
+        <Slabs key={base.tiles[0]} base={base} onPick={pick} />
       ))}
-      {STRIP_GROUPS.map((g) => (
-        <Slabs key={g.color} items={g.items} color={g.color} strip onPick={pick} />
-      ))}
-      {BOARD.filter((t) => selected === t.id || buildable.includes(t.id)).map((t) => {
+      {BOARD.filter((t) => selected === t.id || choices.includes(t.id)).map((t) => {
         const p = tilePlacement(t.id)
+        const chosen = selected === t.id
         return (
-          <group key={t.id} position={[p.x, 0, p.z]}>
-            {selected === t.id && <Outline color={SELECTED_COLOR} half={0.51} pulse={!reduced} />}
-            {buildable.includes(t.id) && <Outline color={BUILDABLE_COLOR} half={0.43} pulse={false} />}
+          <group key={`${t.id}:${chosen}`} position={[p.x, 0, p.z]} rotation={[0, p.rotation, 0]}>
+            <Outline color={chosen ? SELECTED_COLOR : CHOICE_COLOR} width={p.width} pulse={chosen && !reduced} />
           </group>
         )
       })}

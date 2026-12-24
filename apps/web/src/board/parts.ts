@@ -4,10 +4,6 @@ import { useGLTF } from '@react-three/drei'
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, MeshStandardMaterial, type Mesh, type MeshStandardMaterial as Standard, type Object3D } from 'three'
 import { fadingMaterial } from './fade'
 
-/** Đèn của mô hình rực hơn, màu đỉnh sáng hơn cho hợp cảnh đêm. */
-const GLOW = 1.25
-const TINT = 1.3
-
 /**
  * Vật liệu chung của mọi mô hình GLB: màu nằm ở đỉnh, phần tự sáng ở thuộc tính `aGlow`. Nhờ vậy mỗi mô hình là một lệnh vẽ
  * thay vì ba (Palette, Signal, Pulse), và cả bàn chỉ biên dịch một lần (CN-17/AC-06).
@@ -28,7 +24,7 @@ function modelMaterial() {
 
 export const SOLID = modelMaterial()
 /** Bản đục lưới từ cao độ `from`, dùng khi mô hình che quân. */
-export const FADED = { house: fadingMaterial(SOLID, 1.05), tile: fadingMaterial(SOLID, 0.42) }
+export const FADED = fadingMaterial(SOLID, 1.05)
 
 /** Gộp các phần của một mẫu; mẫu xuất từ Blender không có phép biến đổi riêng ở từng phần. */
 export function mergeModel(root: Object3D): BufferGeometry {
@@ -44,11 +40,11 @@ export function mergeModel(root: Object3D): BufferGeometry {
     const { attributes, index: order } = mesh.geometry
     const material = mesh.material as Standard
     const base = position.length / 3
-    const shine = material.emissiveIntensity * GLOW
+    const shine = material.emissiveIntensity
     for (let i = 0; i < attributes.position!.count; i++) {
       position.push(attributes.position!.getX(i), attributes.position!.getY(i), attributes.position!.getZ(i))
       normal.push(attributes.normal!.getX(i), attributes.normal!.getY(i), attributes.normal!.getZ(i))
-      if (attributes.color) tint.fromBufferAttribute(attributes.color as Float32BufferAttribute, i).multiplyScalar(TINT)
+      if (attributes.color) tint.fromBufferAttribute(attributes.color as Float32BufferAttribute, i)
       else tint.copy(material.color)
       color.push(tint.r, tint.g, tint.b)
       glow.push(material.emissive.r * shine, material.emissive.g * shine, material.emissive.b * shine)

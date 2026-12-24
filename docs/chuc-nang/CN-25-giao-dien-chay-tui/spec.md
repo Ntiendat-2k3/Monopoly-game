@@ -15,19 +15,19 @@ Game mang tên Cháy Túi, có bốn cô gái kiểu anime nói năng hài hư�
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | AC-01 | Chính | Chưa đăng nhập | Mở trang ở 390 × 844 | Thấy "Cháy Túi", nút Google, ô email, nút "Gửi link đăng nhập"; không cuộn ngang | YC-53, YC-54 | E2E | Pass (23-12-2026) |
 | AC-02 | Chính | Phòng chờ ở 390 × 844 | Chọn Mực | Hiện "Mực Một Nắng" cùng lời giới thiệu; nút Sẵn sàng nằm trong 1/4 dưới màn hình | YC-53, YC-55 | E2E | Pass (23-12-2026) |
-| AC-03 | Chính | Đang chơi, 390 × 844 | Có người đứng ở ô chưa chủ | Bàn phóng vào ô đó, thẻ mua của CN-03/AC-22 hiện ở người tới lượt; quyết định xong thì về toàn bàn | YC-55, YC-85 | Chờ (E2E) | |
+| AC-03 | Chính | Đang chơi, 390 × 844 | Có người đứng ở ô chưa chủ | Bàn phóng vào ô đó, thẻ mua của CN-03/AC-22 hiện ở người tới lượt; quyết định xong thì về toàn bàn | YC-55, YC-85 | E2E | Pass (24-12-2026) |
 | AC-04 | Chính | Đang chơi, 390 × 844, bàn đang ở toàn cảnh | Bấm nút góc phải hai lần | Lần đầu phóng vào ô mình đứng, lần sau về toàn bàn | YC-55 | E2E | Pass (24-12-2026) |
-| AC-05 | Chính | Mực trả thuê ô của mình; trả lại; mua ô; mua lại ô; bị mua lại; lên khách sạn; tới vòng thuê tăng; mở hội chợ; tới lượt; đang nợ | Nhân vật nói | Mỗi việc có lời riêng, đúng tên và số tiền; cùng một việc thì lời không đổi giữa hai lần vẽ | YC-53 | Chờ (E2E) | |
+| AC-05 | Chính | Mực trả thuê ô của mình; trả lại; mua ô; mua lại ô; bị mua lại; lên khách sạn; tới vòng thuê tăng; mở hội chợ; tới lượt; đang nợ | Nhân vật nói | Mỗi việc có lời riêng, đúng tên và số tiền; cùng một việc thì lời không đổi giữa hai lần vẽ | YC-53 | E2E | Pass (24-12-2026) |
 | AC-06 | Trạng thái | Vừa có khoản thuê | Quân tới nơi | Thẻ thu tiền ghi rõ số CR, lô, số nhà, người trả, người nhận | YC-54, BR-08 | Không (Demo) | Pass (23-12-2026) |
-| AC-07 | Chính | Tới lượt, bước tung | Mở Giao dịch | Màn hai nửa, mỗi nửa có nhân vật, ô và tiền đưa ra; có câu cho biết đổi xong thì được gì | YC-54 | Chờ (E2E) | |
+| AC-07 | Chính | Tới lượt, bước tung | Mở Giao dịch | Màn hai nửa, mỗi nửa có nhân vật, ô và tiền đưa ra; có câu cho biết đổi xong thì được gì | YC-54 | E2E | Pass (24-12-2026) |
 | AC-08 | Trạng thái | Chọn giảm chuyển động | Chơi | Camera chuyển ngay, nhân vật không thở, không chớp mắt | YC-31 | Không (Demo) | Pass (23-12-2026) |
 | AC-09 | Trạng thái | Thế cờ như bản mẫu, 390 × 844 và 1440 × 900 | Chụp game thật, đặt cạnh bản mẫu | Cùng góc nhìn, màu, ánh sáng, bố cục | YC-54 | Không (Demo) | Pass (23-12-2026) |
-| AC-10 | Chính | Tới lượt mình, bước tung, 390 × 844 | Không mở bảng nào | Từ dưới hàng đối thủ tới trên hàng Giao dịch, Đất của tôi, Nhật ký còn ít nhất 70% chiều cao màn hình; không có hình nhân vật lớn | YC-61, YC-85 | Chờ (E2E) | |
-| AC-11 | Chính | Đang chơi, 390 × 844, toàn bàn | Nhìn bàn | Bàn nhìn thẳng: cạnh dưới nằm ngang, từ ô 00 tới ô 10 rộng ít nhất 90% bề ngang; thấy đủ 40 ô | YC-61, YC-67 | Chờ (E2E) | |
+| AC-10 | Chính | Tới lượt mình, bước tung, 390 × 844 | Không mở bảng nào | Từ dưới hàng đối thủ tới trên hàng Giao dịch, Đất của tôi, Nhật ký còn ít nhất 70% chiều cao màn hình; không có hình nhân vật lớn | YC-61, YC-85 | E2E | Pass (24-12-2026) |
+| AC-11 | Chính | Đang chơi, 390 × 844, toàn bàn | Nhìn bàn | Bàn nhìn thẳng: cạnh dưới nằm ngang, từ ô 00 tới ô 10 rộng ít nhất 90% bề ngang; thấy đủ 40 ô | YC-61, YC-67 | E2E | Pass (24-12-2026) |
 | AC-12 | Chính | Đang chơi, 390 × 844 | Mở Nhật ký, rồi bấm nút đóng | Bảng đứng thay hàng ba nút, nút của lượt vẫn thấy; đóng thì ba nút trở lại | YC-61, BR-CN25-03 | E2E | Pass (24-12-2026) |
-| AC-13 | Chính | Mình đang ở bước mua, 390 × 844 | Chọn từng cách trong thẻ | Cách đang chọn có viền đậm; giá trên nút chính đổi theo | YC-61, YC-85 | Chờ (E2E) | |
-| AC-14 | Chính | 390 × 844, tới lượt mình | Đo vị trí và cỡ các khối | Lệch bản mẫu không quá 4 px: hàng đối thủ cách trên 44, cao 46; nút góc phải 46 × 46 ở 102; hàng ba nút cao 44, khe 8; hàng dưới cao 60, cách đáy 28, thẻ tiền rộng 128; lề hai bên 10 | YC-85 | Chờ (E2E) | |
-| AC-15 | Chính | 1440 × 900, tới lượt mình | Đo vị trí và cỡ các khối | Lệch bản mẫu không quá 4 px: đối thủ cách trái và trên 28, mỗi thẻ rộng 136; cột phải rộng 400, cách phải 28, cách đáy 32 | YC-85 | Chờ (E2E) | |
+| AC-13 | Chính | Mình đang ở bước mua, 390 × 844 | Chọn từng cách trong thẻ | Cách đang chọn có viền đậm; giá trên nút chính đổi theo | YC-61, YC-85 | E2E | Pass (24-12-2026) |
+| AC-14 | Chính | 390 × 844, tới lượt mình | Đo vị trí và cỡ các khối | Lệch bản mẫu không quá 4 px: hàng đối thủ cách trên 44, cao 46; nút góc phải 46 × 46 ở 102; hàng ba nút cao 44, khe 8; hàng dưới cao 60, cách đáy 28, thẻ tiền rộng 128; lề hai bên 10 | YC-85 | E2E | Pass (24-12-2026) |
+| AC-15 | Chính | 1440 × 900, tới lượt mình | Đo vị trí và cỡ các khối | Lệch bản mẫu không quá 4 px: đối thủ cách trái và trên 28, mỗi thẻ rộng 136; cột phải rộng 400, cách phải 28, cách đáy 32 | YC-85 | E2E | Pass (24-12-2026) |
 | AC-16 | Trạng thái | Cùng thế cờ như từng mẫu: tới lượt, mua, xây, mua lại, bị mua lại, thu thuê, Đất của tôi, Thiếu tiền, Giao dịch, xóc cốc, mở cốc, toàn bàn; điện thoại và máy tính | Chụp game thật, đặt cạnh bản mẫu | Cùng bố cục, màu, cỡ chữ, câu chữ, góc nhìn, ánh sáng, cỡ nhà và thị trấn. Chỗ nào buộc phải khác thì ghi ở mục 9 kèm lý do, báo chủ dự án | YC-85 | Không (Demo) | |
 
 ## 4. Quy tắc riêng
@@ -57,7 +57,7 @@ Bảng Xây nhà, Nhật ký, Tuỳ chọn mở trên hàng nút của lượt, 
 ## 7. Thiết kế kỹ thuật
 - Nhân vật: nguồn vẽ ở `art/source/nhan-vat`, xuất WebP vào `apps/web/src/assets/nhan-vat`. Chân dung nhỏ có bảy nét theo `Mood`; hình lớn có ba nét.
 - Bàn: `board/look.ts` giữ màu và ánh sáng. Tên ô vẽ vào một ảnh chung thay cho nhãn HTML; lớp nhãn HTML còn lại trong suốt, cho trình đọc màn hình.
-- Ba mức hình (`Quality` ở `board/look.ts`): cao nhất có bóng đổ và quầng sáng toàn màn (`Bloom`), giữa có bóng đổ, thấp nhất dùng tấm sáng. Chạy dưới 30 khung mỗi giây thì `Watchdog` hạ một mức; máy không có GPU vào thẳng mức thấp nhất.
+- Ba mức hình (`Quality` ở `board/look.ts`): cao nhất đủ nét và có bóng đổ, giữa bớt điểm ảnh, thấp nhất bỏ cả bóng đổ. Chạy dưới 30 khung mỗi giây thì `Watchdog` hạ một mức; máy không có GPU vào thẳng mức thấp nhất.
 - Vật liệu biên dịch ngầm (`compileAsync`) trước khung đầu, trang không đứng hình lúc bàn đang dựng.
 - Lời nhân vật: `voice.ts`, hàm thuần từ trạng thái ván.
 
@@ -69,6 +69,7 @@ Bảng Xây nhà, Nhật ký, Tuỳ chọn mở trên hàng nút của lượt, 
 | Ảnh nhân vật làm nặng màn đầu | Vừa | Tải theo màn; chân dung nhỏ tách tệp |
 
 ## 9. Lịch sử thay đổi
+- 24-12-2026: làm xong giao diện của bàn 40 ô; bỏ quầng sáng, bàn giữ màu phẳng như bản mẫu
 - 24-12-2026 · DY-17, DY-19: thêm AC-14, AC-15, AC-16; sửa AC-03, AC-05, AC-07, AC-10, AC-11, AC-13. Thêm mục 4.1.
 - 24-12-2026 (DY-13): màn trong ván trên điện thoại dọc theo bản gọn đã duyệt. Sửa AC-03, thêm AC-10 … AC-13. Toàn bàn nhìn thẳng thay cho nhìn chéo; hình nhân vật lớn chỉ còn ở phòng chờ và giao dịch; lời nói tự tắt sau khoảng 3,6 giây; thẻ thu thuê tự nhường chỗ khi bàn lùi ra. Màn máy tính giữ nguyên.
 - 23-12-2026: AC-07 đổi sang E2E. Đo bằng `?do=1` trên Intel HD 530, 1280 × 720, bàn đầy 45 công trình, mức hình cao nhất: 43,6 FPS, p95 34,6 ms. Khác bản mẫu có chủ đích: khách sạn che tên ô thì phần trên mờ đi (YC-33); máy tính gộp nút âm thanh và tạm dừng vào Tuỳ chọn.

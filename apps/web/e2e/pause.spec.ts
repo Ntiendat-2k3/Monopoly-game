@@ -42,7 +42,7 @@ test('CN-12/AC-05: cả hai đồng ý thì lưu và tạm dừng, Chơi tiếp 
   }
   await expect(mover.getByTestId('roll')).toHaveText('Tung xúc xắc')
   await expect(mover.getByTestId('roll')).toBeEnabled()
-  await expect(other.getByTestId('roll')).toHaveText('Chờ lượt')
+  await expect(other.getByTestId('roll')).toHaveText(/^Chờ (Kinh|Muc)$/)
 })
 
 test('CN-12/AC-06: bỏ cuộc khi còn hai người thì người kia thắng', async ({ browser }) => {

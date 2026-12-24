@@ -3,10 +3,10 @@ import { BOARD, BUILD_COST, DISTRICTS, type DistrictId } from '@benden/rules'
 /** Thử một mức giá: nhân giá mua, tiền thuê hay phí xây của một khu với hệ số. */
 export type Tweak = { district: DistrictId; what: 'gia' | 'thue' | 'xay'; factor: number }
 
-/** Đọc `thuong-tang.thue=1.2`; sai dạng thì ném lỗi nói rõ sai gì. */
+/** Đọc `dinh-xa-hoi.thue=1.2`; sai dạng thì ném lỗi nói rõ sai gì. */
 export function parseTweak(text: string): Tweak {
   const m = /^([a-z-]+)\.(gia|thue|xay)=(\d+(?:\.\d+)?)$/.exec(text)
-  if (!m) throw new Error(`"${text}": cần dạng <khu>.<gia|thue|xay>=<hệ số>, ví dụ thuong-tang.thue=1.2`)
+  if (!m) throw new Error(`"${text}": cần dạng <khu>.<gia|thue|xay>=<hệ số>, ví dụ dinh-xa-hoi.thue=1.2`)
   const district = DISTRICTS.find((d) => d === m[1])
   if (!district) throw new Error(`"${m[1]}": không có khu này. Các khu: ${DISTRICTS.join(', ')}`)
   const factor = Number(m[3])

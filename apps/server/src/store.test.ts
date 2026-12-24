@@ -11,8 +11,8 @@ function saveOf(gameId: string, stateVersion: number, phase = 'playing', credits
   const state = newGameState()
   state.stateVersion = stateVersion
   state.phase = phase
-  state.lastAuction.price = credits
-  return encodeSave({ gameId, state, deck: { pile: [], used: [] }, bids: new Map(), afterDebt: null, rollAgainAfterDecision: false, accounts: new Map() })
+  state.lastFee.fee = credits
+  return encodeSave({ gameId, state, decks: { henXui: { pile: [], used: [] }, troiOi: { pile: [], used: [] } }, afterDebt: null, rollAgainAfterDecision: false, accounts: new Map() })
 }
 
 /** Mã ván riêng cho mỗi lần chạy, để test không đụng dữ liệu cũ. */
@@ -44,7 +44,7 @@ describe.skipIf(!url)('CN-10 kho PostgreSQL', () => {
     expect(games.rowCount).toBe(1)
     expect(games.rows[0].state_version).toBe(13)
     expect(games.rows[0].data.state.stateVersion).toBe(13)
-    expect(games.rows[0].data.state.lastAuction.price).toBe(2)
+    expect(games.rows[0].data.state.lastFee.fee).toBe(2)
     // CN-11/AC-22: mã đã có ván thì không cấp cho phòng mới.
     expect(await store.hasGame(g1)).toBe(true)
     expect(await store.hasGame(`${run}-chua-co`)).toBe(false)

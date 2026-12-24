@@ -1,7 +1,5 @@
-import { expect, type BrowserContextOptions, type Page } from '@playwright/test'
-import { chooseOrder, clickIfEnabled, openTwoPlayers, test } from './helpers'
-
-const PHONE: BrowserContextOptions = { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }
+import { expect, type Page } from '@playwright/test'
+import { PHONE, chooseOrder, openGame, openTwoPlayers, test } from './helpers'
 
 const fitsWidth = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
 /** Nút nằm trọn trong một phần tư dưới của màn hình: ngón cái với tới. */
@@ -40,37 +38,23 @@ test('CN-25/AC-02: phòng chờ trên điện thoại hiện biệt danh, nút S
   expect(await fitsWidth(a)).toBe(true)
 })
 
-test('CN-25/AC-03, CN-25/AC-13: có người đứng ở lô chưa chủ thì bàn phóng vào ô đó, xong thì về toàn bàn', async ({ browser }) => {
-  const { a, b } = await openTwoPlayers(browser, ['M3', 'M4'], PHONE)
-  await chooseOrder(a, b)
-  await expect(view(a)).toHaveAttribute('aria-label', 'Về ô đang đứng')
-  let mover: Page | undefined
-  await expect
-    .poll(
-      async () => {
-        for (const p of [a, b]) {
-          if ((await p.getByTestId('buy').count()) > 0) return !!(mover = p)
-          await clickIfEnabled(p.getByTestId('end-turn'))
-          await clickIfEnabled(p.getByTestId('roll'))
-        }
-        return false
-      },
-      { timeout: 40_000, intervals: [300] },
-    )
-    .toBe(true)
+test('CN-25/AC-03, CN-25/AC-13: có người đứng ở ô chưa ai mua thì bàn phóng vào ô đó, xong thì về toàn bàn', async ({ browser }) => {
+  const { a, b } = await openGame(browser, { turnStep: 'buy', players: { Kinh: { position: 16 } } })
   for (const p of [a, b]) await expect(view(p)).toHaveAttribute('aria-label', 'Xem toàn bàn')
-  const lot = /^Mua (.+) · \d+ CR$/.exec((await mover!.locator('.buy > p').textContent())!.trim())![1]!
-  await expect(mover!.getByTestId('offer')).toContainText(lot)
-  expect(await inThumbZone(mover!, 'buy')).toBe(true)
-  // CN-25/AC-13: thẻ một hàng, chạm thì mở đủ mức thuê.
-  const rents = mover!.getByTestId('offer').locator('dl')
-  await expect(rents).toBeHidden()
-  await mover!.getByTestId('offer').locator('summary').click()
-  await expect(rents).toBeVisible()
-  await mover!.getByTestId('offer').locator('summary').click()
-  await expect(rents).toBeHidden()
-  await mover!.getByTestId('buy').click()
-  for (const p of [a, b]) await expect(view(p)).toHaveAttribute('aria-label', 'Về ô đang đứng')
+  await expect(b.getByTestId('offer')).toHaveCount(0)
+  expect(await inThumbZone(a, 'buy')).toBe(true)
+  // CN-25/AC-13: cách đang chọn có viền đậm, giá trên nút chính đổi theo.
+  const border = (i: number) => a.getByTestId(`choice-${i}`).evaluate((el) => getComputedStyle(el).borderColor)
+  await a.getByTestId('choice-0').click()
+  await expect(a.getByTestId('buy')).toHaveText('Mua đất 180 CR')
+  const [on, off] = [await border(0), await border(1)]
+  expect(on).toBe('rgb(43, 35, 80)')
+  expect(off).not.toBe(on)
+  await a.getByTestId('choice-1').click()
+  await expect(a.getByTestId('buy')).toHaveText('Mua và xây 280 CR')
+  expect([await border(0), await border(1)]).toEqual([off, on])
+  await a.getByTestId('buy').click()
+  for (const p of [a, b]) await expect(view(p)).toHaveAttribute('aria-label', 'Về ô đang đứng', { timeout: 10_000 })
 })
 
 test('CN-25/AC-04: nút góc phải phóng vào ô mình đứng rồi về toàn bàn', async ({ browser }) => {
@@ -81,12 +65,12 @@ test('CN-25/AC-04: nút góc phải phóng vào ô mình đứng rồi về toà
   const x = async () => (await start.boundingBox())!.x
   await view(a).click()
   await expect(view(a)).toHaveAttribute('aria-label', 'Xem toàn bàn')
-  // Phóng vào thì ô kề cách xa hẳn ra: ba ô chừng 195 px, toàn bàn chừng 150 px.
+  // Phóng vào thì ô kề cách xa hẳn ra.
   const gap = async () => Math.abs((await a.locator('.tile-label').nth(3).boundingBox())!.x - (await x()))
-  await expect.poll(gap).toBeGreaterThan(175)
+  await expect.poll(gap).toBeGreaterThan(190)
   await view(a).click()
   await expect(view(a)).toHaveAttribute('aria-label', 'Về ô đang đứng')
-  await expect.poll(gap).toBeLessThan(165)
+  await expect.poll(gap).toBeLessThan(120)
 })
 
 test('CN-25/AC-10, CN-25/AC-11, CN-25/AC-12: phần giữa màn hình để nhìn bàn, bảng mở rồi đóng được', async ({ browser }) => {
@@ -99,11 +83,11 @@ test('CN-25/AC-10, CN-25/AC-11, CN-25/AC-12: phần giữa màn hình để nhì
   expect(nav.y - (top.y + top.height)).toBeGreaterThanOrEqual(844 * 0.7)
   await expect(mover.locator('.hud .figure')).toHaveCount(0)
 
-  // Cạnh dưới từ ô 00 tới ô 06 nằm ngang và chiếm phần lớn bề ngang.
+  // Cạnh dưới nằm ngang; từ mép ngoài ô 00 tới mép ngoài ô 10 (12 đơn vị, hai tâm cách 10,5) rộng ít nhất 90% bề ngang.
   const label = async (i: number) => (await mover.locator('.tile-label').nth(i).boundingBox())!
   const middle = (r: { x: number; y: number; width: number; height: number }) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 })
-  await expect.poll(async () => middle(await label(0)).x - middle(await label(6)).x).toBeGreaterThanOrEqual(390 * 0.7)
-  expect(Math.abs(middle(await label(1)).y - middle(await label(5)).y)).toBeLessThan(2)
+  await expect.poll(async () => middle(await label(0)).x - middle(await label(10)).x).toBeGreaterThanOrEqual((390 * 0.9 * 10.5) / 12)
+  expect(Math.abs(middle(await label(1)).y - middle(await label(9)).y)).toBeLessThan(2)
 
   await log.click()
   await expect(mover.locator('.log')).toBeVisible()
@@ -124,8 +108,36 @@ test('CN-25/AC-07: giao dịch hai nửa, đề nghị gửi đi thì người k
   await expect(trade.locator('.figure')).toHaveCount(2)
   await expect(mover.getByTestId('propose-trade')).toBeDisabled()
   await mover.getByTestId('trade-give-credits').fill('200')
-  await expect(trade).toContainText('còn lại 1300 CR')
+  await expect(trade).toContainText(/còn lại 1\.8[06]0\sCR/)
   expect(await fitsWidth(mover)).toBe(true)
   await mover.getByTestId('propose-trade').click()
-  await expect(other.getByTestId('trade-offer')).toContainText('đưa 200 CR')
+  await expect(other.getByTestId('trade-offer')).toContainText(/đưa 200\sCR/)
+})
+
+/** Khung của một phần tử, tính từ bốn mép màn hình. */
+async function edges(page: Page, target: ReturnType<Page['locator']>) {
+  const { width, height } = page.viewportSize()!
+  const r = (await target.boundingBox())!
+  return { left: r.x, top: r.y, right: width - r.x - r.width, bottom: height - r.y - r.height, width: r.width, height: r.height }
+}
+function near(actual: Record<string, number>, expected: Record<string, number>) {
+  for (const [k, v] of Object.entries(expected)) expect(Math.abs(actual[k]! - v), `${k}: ${actual[k]} so với ${v}`).toBeLessThanOrEqual(4)
+}
+
+test('CN-25/AC-14: điện thoại, các khối đúng chỗ của bản mẫu', async ({ browser }) => {
+  const { a } = await openGame(browser, {})
+  near(await edges(a, a.locator('.players')), { left: 10, top: 44, height: 46 })
+  near(await edges(a, a.getByTestId('tab-menu')), { right: 10, top: 44, width: 46, height: 46 })
+  near(await edges(a, view(a)), { right: 10, top: 102, width: 46, height: 46 })
+  const [trade, land] = [await edges(a, a.getByTestId('tab-trade')), await edges(a, a.getByTestId('tab-land'))]
+  near(trade, { left: 10, height: 44 })
+  near({ gap: land.left - trade.left - trade.width }, { gap: 8 })
+  near(await edges(a, a.locator('.moves')), { left: 10, right: 10, bottom: 28, height: 60 })
+  near(await edges(a, a.locator('.mine')), { width: 128 })
+})
+
+test('CN-25/AC-15: máy tính, các khối đúng chỗ của bản mẫu', async ({ browser }) => {
+  const { a } = await openGame(browser, {}, { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+  near(await edges(a, a.locator('.players li').first()), { left: 28, top: 28, width: 136 })
+  near(await edges(a, a.locator('.deck')), { right: 28, bottom: 32, width: 400 })
 })

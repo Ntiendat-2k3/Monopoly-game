@@ -15,14 +15,14 @@ Xong chức năng này, tới lượt mình người chơi thấy ngay khu nào 
 ## 3. Case nghiệm thu
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Kính có 06, 08; Mực có 09, đất trống | `suggestTrades` cho Kính | Một gợi ý khu Phố Ăn Vặt: lấy 09, đưa 280 CR (120 cộng nửa giá cả khu 160) | YC-50 | Chờ (Unit) | |
-| AC-02 | Chính | Kính có 06, 08, 01; Mực có 09, 03; đất trống | Gợi ý cho Kính; cho Mực | Kính: lấy 09, đưa 01 và 60 CR. Mực: lấy 01 và 60 CR, đưa 09 | YC-50 | Chờ (Unit) | |
+| AC-01 | Chính | Kính có 06, 08; Mực có 09, đất trống | `suggestTrades` cho Kính | Một gợi ý khu Phố Ăn Vặt: lấy 09, đưa 280 CR (120 cộng nửa giá cả khu 160) | YC-50 | Unit | Pass (24-12-2026) |
+| AC-02 | Chính | Kính có 06, 08, 01; Mực có 09, 03; đất trống | Gợi ý cho Kính; cho Mực | Kính: lấy 09, đưa 01 và 60 CR. Mực: lấy 01 và 60 CR, đưa 09 | YC-50 | Unit | Pass (24-12-2026) |
 | AC-03 | Chính | Lô thiếu nằm ở hai người; còn lô vô chủ; chưa có lô nào của khu; đã đủ khu | Gợi ý cho Kính | Không có gợi ý | YC-50 | Unit | Pass (23-12-2026) |
 | AC-04 | Chính | Người giữ lô thiếu đang do bot đánh thay, hoặc đã phá sản | Gợi ý cho Kính | Không có gợi ý | YC-50, YC-48 | Unit | Pass (23-12-2026) |
 | AC-05 | Trạng thái | Có gợi ý, tới lượt mình | Bấm "Điền sẵn", rồi "Gửi đề nghị"; người kia đồng ý | Người nhận, các ô tích và CR đúng như dòng gợi ý; giao dịch chạy như CN-09 | YC-50, YC-80 | Không (Demo) | Pass (23-12-2026) |
 | AC-06 | Ngoại lệ | Gợi ý cần nhiều CR hơn số đang có | Bấm "Điền sẵn" | Vẫn điền; nút gửi tắt, chữ "Không đủ CR"; sửa số CR thì gửi được | YC-50, BR-03 | Không (Demo) | Pass (23-12-2026) |
 | AC-07 | Trạng thái | Đang nợ | Mở bảng giao dịch | Không có gợi ý; giao dịch tự điền vẫn dùng được | YC-50 | Không (Demo) | Pass (23-12-2026) |
-| AC-08 | Chính | Kính có 06, 08; Mực có 09 cấp 2 | `suggestTrades` cho Kính | Đưa 380 CR (280 cộng 100 tiền xây) | YC-50, YC-80 | Chờ (Unit) | |
+| AC-08 | Chính | Kính có 06, 08; Mực có 09 cấp 2 | `suggestTrades` cho Kính | Đưa 380 CR (280 cộng 100 tiền xây) | YC-50, YC-80 | Unit | Pass (24-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN23-01**: Gợi ý khi người chơi có ít nhất một lô của khu và mọi lô còn thiếu đều của cùng một người khác giao dịch được. (nguồn: YC-50)

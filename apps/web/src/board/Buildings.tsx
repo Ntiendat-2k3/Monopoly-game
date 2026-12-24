@@ -97,14 +97,14 @@ const Hotel = memo(function Hotel({ item, mode, start: planned, tokens, onPick }
       moved()
       invalidate()
     }
-    m.material = hides(camera, item, volume, tokens) ? FADED.house : SOLID
+    m.material = hides(camera, item, volume, tokens) ? FADED : SOLID
   })
   return (
     <mesh
       ref={mesh}
       geometry={geometry}
       material={SOLID}
-      position={[item.x, 0.01, item.z]}
+      position={[item.x, 0.04, item.z]}
       rotation={[0, item.yaw, 0]}
       castShadow
       receiveShadow
@@ -170,13 +170,13 @@ const Row = memo(function Row({ item, mode, start: planned, reduced, tokens, onP
         invalidate()
       } else r.done = true
     }
-    m.material = hides(camera, item, volume, tokens) ? FADED.house : SOLID
+    m.material = hides(camera, item, volume, tokens) ? FADED : SOLID
   })
   return (
     <instancedMesh
       ref={mesh}
       args={[geometry, SOLID, MAX_HOUSES_PER_LOT]}
-      position={[item.x, 0.03, item.z]}
+      position={[item.x, 0.04, item.z]}
       rotation={[0, item.yaw, 0]}
       frustumCulled={false}
       castShadow
@@ -212,15 +212,15 @@ function Block({ item, onPick }: Pick<HouseProps, 'item' | 'onPick'>) {
 /** Nhà trên cả bàn (CN-16). Ô nào có nhà mới tải mẫu của ô đó; bàn không chờ mẫu. */
 export function Buildings({
   levels,
-  buildable,
+  next,
   live,
   reduced,
   tokens,
   onPick,
 }: {
   levels: Levels
-  /** Các ô xây được ngay: tải trước mẫu cấp kế tiếp để bấm Xây là có hình */
-  buildable: readonly number[]
+  /** Ô đang được chào mua hay xây: tải trước mẫu để bấm là có hình */
+  next: number | null
   live: boolean
   reduced: boolean
   tokens: readonly Vector3[]
@@ -231,10 +231,11 @@ export function Buildings({
   const placed = useMemo(() => placeBuildings(JSON.parse(key) as Levels), [key])
   const shown = useShown(placed, live, reduced)
   useEffect(() => {
-    for (const tile of buildable) useGLTF.preload(urlOf(tile, Math.min(HOTEL_LEVEL, (levels[tile] ?? 0) + 1)))
+    // Một lần ghé xây được tới hai cấp: có thể lên thẳng khách sạn.
+    if (next !== null && BOARD[next]?.kind === 'lot') for (const step of [1, 2]) useGLTF.preload(urlOf(next, Math.min(HOTEL_LEVEL, (levels[next] ?? 0) + step)))
     // Nhà đang có, của ai cũng vậy: người kia nâng cấp thì máy này cũng có sẵn hình.
     for (const b of placed) if (b.level < HOTEL_LEVEL) useGLTF.preload(urlOf(b.tile, b.level + 1))
-  }, [buildable, levels, placed])
+  }, [next, levels, placed])
   return shown.map((s) => {
     const block = s.mode === 'out' ? null : <Block item={s.item} onPick={onPick} />
     const Building = s.item.level === HOTEL_LEVEL ? Hotel : Row

@@ -14,12 +14,12 @@ Xong chức năng này, người chơi luôn thấy ván đang ở vòng mấy, 
 ## 3. Case nghiệm thu
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Mực có ô 39 (1 nhà), bến xe 05, công ty 12 | Tính thuê ở vòng 19, 20, 30, 40; ô 12 với 7 điểm | Ô 39: 200, 300, 400, 600; ô 05: 25, 38, 50, 75; ô 12: 28, 42, 56, 84 | YC-79 | Chờ (Unit) | |
+| AC-01 | Chính | Mực có ô 39 (1 nhà), bến xe 05, công ty 12 | Tính thuê ở vòng 19, 20, 30, 40; ô 12 với 7 điểm | Ô 39: 200, 300, 400, 600; ô 05: 25, 38, 50, 75; ô 12: 28, 42, 56, 84 | YC-79 | Unit | Pass (24-12-2026) |
 | AC-02 | Chính | Thứ tự A, B, C | Quyền đi chuyển B → C; C → A; C bị loại nên sang A; A bị loại nên sang B | Sang vòng mới ở trường hợp 2 và 3; trường hợp 1 và 4 thì không | YC-79, BR-CN17-01 | Unit | Pass (23-12-2026) |
-| AC-03 | Chính | Vòng 20; Mực có ô 14 cấp 2; Kính 300 CR | Kính xem ô 14 | Thuê hiện tại 270, thêm một cấp thì 750; trả thuê xong còn 30 CR | YC-79, YC-30 | Chờ (Unit) | |
-| AC-04 | Chính | Bản lưu 9 có vòng 31 | Khôi phục | Vẫn vòng 31, thuê ×2 | YC-79, YC-23 | Chờ (Unit) | |
-| AC-05 | Chính | Mô phỏng, hạt `5`, bốn người (ván dài hơn 30 vòng) | Chạy theo luật; chạy với thuê ×1,5 từ vòng 20, ×2 từ 30, ×3 từ 40 | Hai ván giống hệt | YC-49, YC-79 | Chờ (Unit) | |
-| AC-06 | Chính | Hai trình duyệt vừa vào ván | Nhìn góc trên bàn | Cả hai thấy "Vòng 1" | YC-79, YC-85 | Chờ (E2E) | |
+| AC-03 | Chính | Vòng 20; Mực có ô 14 cấp 2; Kính 300 CR | Kính xem ô 14 | Thuê hiện tại 270, thêm một cấp thì 750; trả thuê xong còn 30 CR | YC-79, YC-30 | Unit | Pass (24-12-2026) |
+| AC-04 | Chính | Bản lưu 9 có vòng 31 | Khôi phục | Vẫn vòng 31, thuê ×2 | YC-79, YC-23 | Unit | Pass (24-12-2026) |
+| AC-05 | Chính | Mô phỏng, hạt `3`, bốn người (ván dài hơn 40 vòng) | Chạy theo luật; chạy với thuê ×1,5 từ vòng 20, ×2 từ 30, ×3 từ 40 | Hai ván giống hệt | YC-49, YC-79 | Unit | Pass (24-12-2026) |
+| AC-06 | Chính | Hai trình duyệt vừa vào ván | Nhìn góc trên bàn | Cả hai thấy "Vòng 1" | YC-79, YC-85 | E2E | Pass (24-12-2026) |
 | AC-07 | Trạng thái | Ván ở vòng 19, người đi sau đang tới lượt | Kết thúc lượt; rồi một người đứng vào lô của người kia | Cả hai trang chuyển sang "Vòng 20 · thuê ×1,5"; khoản thuê, nhật ký và CR hai bên theo mức mới; vòng 30 và 40 tương tự với ×2, ×3 | YC-79, BR-08 | Không (Demo) | |
 | AC-08 | Trạng thái | Ván ở vòng 15 tới 19; 25 tới 29; 35 tới 39 | Nhìn góc trên bàn | Ghi thêm số vòng còn lại, ví dụ vòng 17: "Vòng 17 · 3 vòng nữa thuê ×1,5" | YC-79 | Không (Demo) | |
 | AC-09 | Trạng thái | Ván kết thúc ở vòng 31 | Chơi ván mới | Về phòng chờ, số vòng về 0; vào ván thì vòng 1 | YC-79, YC-39 | Unit | Pass (23-12-2026) |
@@ -65,3 +65,4 @@ Bảng thông tin ô ghi thẳng số thuê của vòng hiện tại. Dòng thu 
 - 23-12-2026: Tạo spec (DY-08). Không có quyết định thiết kế để mở. Spec, plan và code đi chung một nhánh.
 - 23-12-2026: Pass AC-01 → 09. AC-07, AC-08 thử bằng hai trang Edge và máy chủ có PostgreSQL: đặt bản lưu về vòng 24, bật lại, chơi tới vòng 34.
 - 24-12-2026 · DY-17, DY-19: sửa AC-01, AC-03, AC-04, AC-05, AC-06, AC-07, AC-08. Thêm mục 4.1.
+- 24-12-2026 · sửa AC-05: hạt `3`, vì theo luật mới ván hạt `5` xong ở vòng 27, chưa tới đủ ba mốc.

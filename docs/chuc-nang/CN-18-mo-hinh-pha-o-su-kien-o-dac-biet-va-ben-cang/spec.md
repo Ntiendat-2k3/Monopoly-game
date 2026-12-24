@@ -22,15 +22,16 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Mười GLB: `ben-xe`, `dien`, `nuoc`, `the`, `phat-nguoi`, `mua-cuoi`, `lanh-luong`, `dao-mat-song`, `hoi-cho`, `bi-tom` | Đọc từng file | Mỗi file một mesh, đúng ba vật liệu Palette, Signal, Pulse, đáy ở 0, gốc giữa đế, tối đa 5.000 tam giác | YC-82 | Chờ (E2E) | |
-| AC-02 | Chính | Bàn 40 ô | Xếp mô hình ô | Đúng 18 mô hình: bến xe ở 05, 15, 25, 35; điện ở 12, nước ở 28; thẻ ở 02, 07, 17, 22, 33, 36; Phạt Nguội 04, Mùa Cưới 38; bốn góc 00, 10, 20, 30 | YC-82, Q-19 | Chờ (E2E) | |
-| AC-03 | Chính | Mọi ô đất đều có khách sạn | So chân đế các mô hình | Không mô hình ô nào chồng lên khách sạn của ô bên cạnh | YC-82 | Chờ (E2E) | |
-| AC-04 | Trạng thái | Mười mẫu cạnh nhau, cao 64 px | Nhìn ảnh | Phân biệt được mười mẫu với nhau | YC-33, YC-82 | Không (Demo) | |
-| AC-05 | Trạng thái | Quân đứng ở ô có mô hình | Xoay bàn bốn hướng | Thấy được hình huy hiệu của quân, đọc được tên ô; mô hình che quân thì phần trên đế mờ đi | YC-33 | Không (Demo) | Pass (22-12-2026) |
-| AC-06 | Trạng thái | Ô có mô hình | Chạm vào mô hình | Chọn đúng ô đó; kéo để xoay thì không chọn | YC-82 | Không (Demo) | Pass (22-12-2026) |
-| AC-07 | Trạng thái | Mở bàn lần đầu | Xem thứ tự tải | Thị trấn giữa bàn chỉ dựng khi các mô hình khác đã tải xong hoặc lỗi | YC-82, YC-83 | Không (Demo) | |
+| AC-01 | Chính | Mười GLB: `ben-xe`, `dien`, `nuoc`, `the`, `phat-nguoi`, `mua-cuoi`, `lanh-luong`, `dao-mat-song`, `hoi-cho`, `bi-tom` | Đọc từng file | Mỗi file một mesh, đúng ba vật liệu Palette, Signal, Pulse, đáy ở 0, gốc giữa đế, tối đa 5.000 tam giác | YC-82 | Không (bỏ, DY-20) | |
+| AC-02 | Chính | Bàn 40 ô | Xếp mô hình ô | Đúng 18 mô hình: bến xe ở 05, 15, 25, 35; điện ở 12, nước ở 28; thẻ ở 02, 07, 17, 22, 33, 36; Phạt Nguội 04, Mùa Cưới 38; bốn góc 00, 10, 20, 30 | YC-82, Q-19 | Không (bỏ, DY-20) | |
+| AC-03 | Chính | Mọi ô đất đều có khách sạn | So chân đế các mô hình | Không mô hình ô nào chồng lên khách sạn của ô bên cạnh | YC-82 | Không (bỏ, DY-20) | |
+| AC-04 | Trạng thái | Mười mẫu cạnh nhau, cao 64 px | Nhìn ảnh | Phân biệt được mười mẫu với nhau | YC-33, YC-82 | Không (bỏ, DY-20) | |
+| AC-05 | Trạng thái | Quân đứng ở ô có mô hình | Xoay bàn bốn hướng | Thấy được hình huy hiệu của quân, đọc được tên ô; mô hình che quân thì phần trên đế mờ đi | YC-33 | Không (bỏ, DY-20) | |
+| AC-06 | Trạng thái | Ô có mô hình | Chạm vào mô hình | Chọn đúng ô đó; kéo để xoay thì không chọn | YC-82 | Không (bỏ, DY-20) | |
+| AC-07 | Trạng thái | Mở bàn lần đầu | Xem thứ tự tải | Thị trấn giữa bàn chỉ dựng khi các mô hình khác đã tải xong hoặc lỗi | YC-82, YC-83 | Không (bỏ, DY-20) | |
 | AC-08 | Ngoại lệ | GLB tải lỗi hoặc chưa tải xong | Mở bàn | Bàn, quân, nút vẫn dùng được; ô có khối đơn giản, giữa bàn như CN-26/AC-23 | BR-12 | Không (Demo) | |
-| AC-09 | Trạng thái | Bàn đã tải đủ | Đếm lệnh vẽ | Mười tám mô hình ô thêm tối đa 54 lệnh vẽ | YC-82 | Không (Demo) | |
+| AC-09 | Trạng thái | Bàn đã tải đủ | Đếm lệnh vẽ | Mười tám mô hình ô thêm tối đa 54 lệnh vẽ | YC-82 | Không (bỏ, DY-20) | |
+| AC-10 | Trạng thái | Bàn 40 ô, phóng vào | Nhìn 18 ô không phải đất | Mỗi ô in tên và hình của mình trên mặt ô như bản mẫu (xe buýt, bóng đèn, giọt nước, lá thẻ, dấu tiền, hình bốn góc); bến xe và công ty in thêm giá; không có mô hình 3D | YC-86, YC-85 | Không (Demo) | |
 
 ## 4. Quy tắc riêng
 - **BR-CN18-01**: Mỗi mẫu ô có một biểu tượng khối đọc được từ cả trước lẫn sau, vì nửa số ô quay lưng về góc nhìn ban đầu. (nguồn: YC-33)
@@ -38,8 +39,8 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 ### 4.1 Luật mới (DY-17, DY-19)
 Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng nghiệm thu thì theo mục này.
-- **BR-CN18-L1**: Bỏ bến cảng (`ben-cang.glb`), phà và lật gương; giữa bàn thuộc CN-26. (nguồn: YC-82, YC-83)
-- **BR-CN18-L2**: Mô hình không che tên và giá in trên ô. (nguồn: YC-85). Có làm mô hình hay chỉ in chữ như bản thiết kế: chờ Q-23.
+- **BR-CN18-L1**: Bỏ bến cảng (`ben-cang.glb`), phà và lật gương; giữa bàn thuộc CN-26. (nguồn: YC-83, YC-86)
+- **BR-CN18-L2**: Không làm mô hình 3D cho ô không phải đất; bỏ mười mẫu dự kiến và các GLB cảnh cũ. (nguồn: YC-86, Q-23 A)
 
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
@@ -104,3 +105,4 @@ Phạm vi ảnh hưởng
 - 22-12-2026: Tạo spec.
 - 22-12-2026: AC-05 thêm phần làm mờ: đo thấy mỗi ô có một ghế bị che tới hai phần ba ở một hướng.
 - 24-12-2026 · DY-17, DY-19: sửa AC-01, AC-02, AC-03, AC-04, AC-07, AC-08, AC-09. Thêm mục 4.1.
+- 24-12-2026 · DY-20: bỏ AC-01 đến AC-07 và AC-09, thêm AC-10. Sửa BR-CN18-L1, BR-CN18-L2.

@@ -6,7 +6,7 @@ For any game-development task, load the `router` skill first and follow the skil
 - Monorepo pnpm: `apps/web` (Vite 8, React 19, R3F 9, three r187), `apps/server` (Colyseus 0.18, @colyseus/schema 5 dùng `schema()` + `t.*`, không dùng decorator), `packages/rules` (luật thuần TS, Vitest), `packages/protocol`.
 - Máy chủ giữ quyền: trình duyệt chỉ gửi lệnh (mã lệnh, phiên bản trạng thái), không gửi kết quả xúc xắc hay số dư.
 - Luật mới viết test trước trong `packages/rules`. Lệnh: `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm dev:web`, `pnpm dev:server`, `pnpm --filter @benden/web e2e` (Playwright, 2 người chơi; dùng Edge có sẵn, tự bật server).
-- Công trình (YC-63): cấp 1–4 là 1–4 nhà con xếp trên dải màu của ô, mẫu theo khu `nha/con-<khu>.glb`, dựng bằng `art/source/buildings/nha_con.py`; cấp 5 là khách sạn riêng từng ô `nha/<số ô>-5.glb`, dựng bằng `nha.py`. Gốc giữa đáy, Y lên, mặt tiền +Z, 3 vật liệu chung `Palette`/`Signal`/`Pulse`.
+- Công trình (YC-63): cấp 1–4 là 1–4 nhà con xếp trên dải màu của ô, mẫu theo khu `nha/con-<khu>.glb`, cấp 5 là khách sạn riêng từng ô đất `nha/<số ô>-5.glb`; tất cả dựng bằng `art/source/buildings/nha_viet.py`. Gốc giữa đáy, Y lên, mặt tiền +Z, 3 vật liệu chung `Palette`/`Signal`/`Pulse`.
 - File gốc Blender ở `art/source`, GLB xuất ở `art/export`, bản dùng trong web ở `apps/web/src/assets/models` (nạp bằng `?url` để có mã băm). Không ghi đè file nguồn trong `art/source`.
 - Blender MCP: mở Blender 5.3, trong sidebar (N) tab BlenderMCP bấm Start MCP Server trước khi dùng.
 

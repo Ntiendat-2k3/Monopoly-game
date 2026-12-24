@@ -26,25 +26,25 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Kính 200 CR có ô 09; Mực 100 CR có bến xe 05 | Kính đưa 09 và 50 CR, lấy 05; Mực đồng ý | `checkTrade` hợp lệ; sau `applyTrade`: ô 09 của Mực, ô 05 của Kính, Kính 150, Mực 150 | YC-80, Q-14 | Chờ (Unit) | |
-| AC-02 | Chính | Kính có ô 14 cấp 1 | Kính đưa ô 14, Mực đồng ý | Ô 14 của Mực, vẫn cấp 1; không ai trả thêm phí | YC-80, Q-20 | Chờ (Unit) | |
-| AC-03 | Chính | Ô 08 của Kính đang thế chấp | Kính đưa 08 cho Mực, Mực đồng ý | Ô 08 của Mực, vẫn thế chấp; không ai trả phí | Q-14, BR-09 | Chờ (bỏ) | |
+| AC-01 | Chính | Kính 200 CR có ô 09; Mực 100 CR có bến xe 05 | Kính đưa 09 và 50 CR, lấy 05; Mực đồng ý | `checkTrade` hợp lệ; sau `applyTrade`: ô 09 của Mực, ô 05 của Kính, Kính 150, Mực 150 | YC-80, Q-14 | Unit | Pass (24-12-2026) |
+| AC-02 | Chính | Kính có ô 14 cấp 1 | Kính đưa ô 14, Mực đồng ý | Ô 14 của Mực, vẫn cấp 1; không ai trả thêm phí | YC-80, Q-20 | Unit | Pass (24-12-2026) |
+| AC-03 | Chính | Ô 08 của Kính đang thế chấp | Kính đưa 08 cho Mực, Mực đồng ý | Ô 08 của Mực, vẫn thế chấp; không ai trả phí | Q-14, BR-09 | Không (bỏ, DY-17) | |
 | AC-04 | Chính | Kính giữ một Thẻ thông hành | Kính đưa thẻ đó lấy 20 CR, Mực đồng ý | Thẻ chuyển sang Mực, Kính +20, Mực −20 | Q-14 | Unit | Pass (21-12-2026) |
 | AC-05 | Chính | Kính 30 CR; ô 06 vô chủ; Kính không giữ thẻ | Kính đưa 50 CR / đưa ô 06 / đưa thẻ `pass-1`; hoặc lấy 500 CR khi Mực có 100 | `not-enough-credits` / `not-owner` / `no-card` / `not-enough-credits` | BR-03, Q-14 | Unit | Pass (21-12-2026) |
 | AC-06 | Chính | Hai bên | Đề nghị không có gì cả hai bên; gửi cho chính mình; gửi cho người đã phá sản; một ô ghi hai lần; CR âm hoặc lẻ | `reason` = `bad-trade` | BR-01 | Unit | Pass (21-12-2026) |
 | AC-07 | Chính | Hai trình duyệt, đang chơi | Kính gửi đề nghị, Mực đồng ý; lần sau Mực từ chối; lần sau nữa để hết 30 giây | Hai trang cùng thấy dòng đề nghị, rồi dòng kết quả; tài sản và CR đổi đúng một lần | YC-80, Q-08 | Tay | Pass (21-12-2026) |
 | AC-08 | Quyền | Tới lượt Kính | Mực gửi đề nghị | `reason` = `not-your-turn` | Q-08 | Không (Demo) | Pass (21-12-2026) |
-| AC-09 | Trạng thái | Bước `buy`, `build`, `takeover` hoặc `festival` | Kính gửi đề nghị | `must-decide`; riêng bước `festival` là `must-pick-festival` | Q-08 | Chờ (Unit) | |
+| AC-09 | Trạng thái | Bước `buy`, `build`, `takeover` hoặc `festival` | Kính gửi đề nghị | `must-decide`; riêng bước `festival` là `must-pick-festival` | Q-08 | Unit | Pass (24-12-2026) |
 | AC-10 | Trạng thái | Đề nghị của Kính đang chờ | Kính gửi `roll`, `endTurn`, `payDebt`, `payJail`, `useCard`, hay đề nghị thứ hai | `reason` = `trade-pending` | [Suy luận] | Không (Demo) | |
 | AC-11 | Trạng thái | Đề nghị đang chờ | Hết 30 giây | Đề nghị bỏ, không gì đổi; "Đề nghị của Kinh hết giờ"; Kính làm tiếp được | Q-14 | Không (Demo) | Pass (21-12-2026) |
 | AC-12 | Trạng thái | Đề nghị đang chờ | Kính huỷ | Không gì đổi; "Kinh huỷ đề nghị" | [Suy luận] | Không (Demo) | Pass (21-12-2026) |
 | AC-13 | Trạng thái | Đề nghị đang chờ | Mực từ chối | Không gì đổi; "Muc từ chối giao dịch với Kinh" | YC-80 | Không (Demo) | Pass (21-12-2026) |
 | AC-14 | Quyền | Ba người, đề nghị Kính → Mực đang chờ | Song đồng ý / từ chối; Mực huỷ; ai đó gửi `tradeId` cũ | `not-trade-target` / `not-trade-target` / `not-trade-owner` / `no-trade` | Wiki mục Vai trò | Không (Demo) | Pass (21-12-2026) |
-| AC-15 | Trạng thái | Kính đang nợ Mực 100, có 80 CR và bến xe 05 | Kính đưa ô 05 lấy 30 CR của Mực, Mực đồng ý | Kính có 110 CR, máy chủ tự trả nợ: Kính còn 10, Mực −30 +100; hết nợ | Q-08, BR-05 | Chờ (Unit) | |
+| AC-15 | Trạng thái | Kính đang nợ Mực 100, có 80 CR và bến xe 05 | Kính đưa ô 05 lấy 30 CR của Mực, Mực đồng ý | Kính có 110 CR, máy chủ tự trả nợ: Kính còn 10, Mực −30 +100; hết nợ | Q-08, BR-05 | Unit | Pass (24-12-2026) |
 | AC-16 | Trạng thái | Đề nghị đang chờ, Mực mất kết nối | Mực mở lại trang trong 30 giây | Mực thấy đề nghị và trả lời được; không mở lại thì hết giờ như AC-11; không ai phá sản | BR-06 | Không (Demo) | Pass (23-12-2026) |
 | AC-17 | Ngoại lệ | Mực gửi `acceptTrade` | Gửi lại cùng `commandId` | Lần hai nhận kết quả cũ, `duplicate: true`; tài sản và CR chuyển một lần | BR-02 | Không (Demo) | Pass (21-12-2026) |
 | AC-18 | Ngoại lệ | Đề nghị đang chờ | Tài sản đổi trước lúc đồng ý (không xảy ra trong luồng thường vì Kính bị khoá) | Máy chủ kiểm lại khi đồng ý; không hợp lệ thì `reason` = `trade-invalid`, đề nghị bỏ, không gì đổi | BR-01 | Unit | Pass (23-12-2026) |
-| AC-19 | Chính | Kính đưa ô 14 cấp 1 và 600 CR, lấy ô 27 cấp 2 và ô 26 của Mực | Nhìn màn Giao dịch, 390 × 844 | Mỗi dòng ghi số nhà và tiền đã bỏ ra: Phố Tan Ca "1 nhà, 260 CR", Phố Bóc Phốt "2 nhà, 560 CR"; có câu "Nhà đi theo đất." | YC-80, YC-85 | Chờ (E2E) | |
+| AC-19 | Chính | Kính đưa ô 14 cấp 1 và 600 CR, lấy ô 27 cấp 2 và ô 26 của Mực | Nhìn màn Giao dịch, 390 × 844 | Mỗi dòng ghi số nhà và tiền đã bỏ ra: Phố Tan Ca "1 nhà, 260 CR", Phố Bóc Phốt "2 nhà, 560 CR"; có câu "Nhà đi theo đất." | YC-80, YC-85 | E2E | Pass (24-12-2026) |
 
 **Kiểm tay** (chỉ AC có "Kiểm bằng" là `Tay`):
 - AC-07: hai trang Edge `?name=Kinh`, `?name=Muc`, chơi tới khi Kính có lô và Mực có lô hay phà. 1. Trong lượt Kính, mục "Giao dịch" chọn Mực, đưa một lô và 50 CR, lấy một ô của Mực, gửi; hai trang thấy `trade-offer`. 2. Mực bấm Đồng ý; dòng người chơi hai bên đổi ô và CR. 3. Gửi đề nghị khác, Mực Từ chối. 4. Gửi đề nghị khác, chờ 30 giây. Bằng chứng: ảnh chụp hai trang ở mỗi bước.

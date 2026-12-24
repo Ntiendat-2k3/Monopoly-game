@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ArraySchema } from '@colyseus/schema'
 import { PlayerState, newGameState } from './state'
-import { PROTOCOL_VERSION } from '@benden/protocol'
-import { SAVE_VERSION, decodeSave, encodeSave, readableSave } from './save'
-import type { EconomyStats } from './economy'
+import { decodeSave, encodeSave } from './save'
+import { rentFactor } from '@benden/rules'
 
 function player(name: string, position: number, credits: number, cards: string[] = []) {
   return new PlayerState({
@@ -28,7 +27,7 @@ function player(name: string, position: number, credits: number, cards: string[]
 /** Ván theo Given của CN-10/AC-01. */
 function sampleGame() {
   const state = newGameState()
-  state.players.set('kinh', player('Kinh', 8, 1250, ['pass-1']))
+  state.players.set('kinh', player('Kinh', 8, 1250, ['hen-xui-6']))
   state.players.set('muc', player('Muc', 3, 1410))
   state.phase = 'playing'
   state.turn = 'kinh'
@@ -39,22 +38,14 @@ function sampleGame() {
   state.owners.set('8', 'kinh')
   state.owners.set('11', 'muc')
   state.levels.set('8', 2)
-  state.mortgaged.set('11', true)
-  state.bank.houses = 30
-  state.auction.id = 'a1'
-  state.auction.tile = 6
-  state.auction.round = 1
-  state.auction.deadline = 1_000
-  state.auction.bidders.push('kinh', 'muc')
-  state.auction.submitted.push('muc')
-  state.auction.priority.push('muc', 'kinh')
-  state.lastAuction.bids.set('kinh', 40)
+  state.festival = 8
+  state.round = 21
   state.trade.id = 't1'
   state.trade.from = 'kinh'
   state.trade.to = 'muc'
   state.trade.giveTiles.push(8)
   state.trade.giveCredits = 50
-  state.trade.getCards.push('pass-2')
+  state.trade.getCards.push('troi-oi-6')
   state.trade.deadline = 2_000
   state.debt.debtor = 'kinh'
   state.debt.creditor = 'muc'
@@ -63,8 +54,7 @@ function sampleGame() {
   return {
     gameId: 'g1',
     state,
-    deck: { pile: ['pay-1', 'move-2', 'pass-2', 'pay-2'], used: ['move-1', 'pass-1'] },
-    bids: new Map([['muc', 120]]),
+    decks: { henXui: { pile: ['hen-xui-1', 'hen-xui-4'], used: ['hen-xui-2'] }, troiOi: { pile: ['troi-oi-3'], used: ['troi-oi-1'] } },
     afterDebt: 'finish' as const,
     rollAgainAfterDecision: true,
     accounts: new Map([
@@ -74,22 +64,18 @@ function sampleGame() {
   }
 }
 
-it('CN-24/AC-04: khôi phục đúng số vòng; bản lưu cũ lấy ở chỉ số kinh tế, không có thì vòng 1', () => {
+it('CN-24/AC-04: khôi phục đúng vòng 31, thuê vẫn gấp đôi', () => {
   const game = sampleGame()
   game.state.round = 31
   const save = encodeSave(game)
-  expect(decodeSave(save).state.round).toBe(31)
-
-  const { round: _r, ...oldState } = save.state
-  const current: EconomyStats = { fromStart: true, turns: 23, round: 12, ownerChanges: [], money: [], firstOutTurn: 0 }
-  const old = { ...save, saveVersion: 7, state: oldState as typeof save.state }
-  expect(readableSave(7)).toBe(true)
-  expect(decodeSave({ ...old, economy: { current, finished: [] } }).state.round).toBe(12)
-  expect(decodeSave({ ...old, saveVersion: 5 }).state.round).toBe(1)
+  expect(save.saveVersion).toBe(9)
+  const { round } = decodeSave(save).state
+  expect(round).toBe(31)
+  expect(rentFactor(round)).toBe(2)
 })
 
 describe('CN-10 bản lưu', () => {
-  it('CN-10/AC-01: encodeSave rồi decodeSave cho lại đúng cả ván, gồm bộ thẻ, giá kín, nợ, giao dịch, afterDebt', () => {
+  it('CN-10/AC-01: encodeSave rồi decodeSave cho lại đúng cả ván, gồm bộ thẻ, hội chợ, nợ, giao dịch, afterDebt', () => {
     const game = sampleGame()
     const before = game.state.toJSON()
     const data = JSON.parse(JSON.stringify(encodeSave(game)))
@@ -106,36 +92,13 @@ describe('CN-10 bản lưu', () => {
     expect(after.players.kinh?.credits).toBe(1250)
     expect(after.players.muc?.credits).toBe(1410)
     expect(after.levels['8']).toBe(2)
-    expect(after.mortgaged['11']).toBe(true)
+    expect(after.festival).toBe(8)
+    expect(after.round).toBe(21)
     expect(after.debt.amount).toBe(60)
     expect(after.stateVersion).toBe(37)
-    expect(back.deck).toEqual(game.deck)
-    expect(back.bids.get('muc')).toBe(120)
+    expect(back.decks).toEqual(game.decks)
     expect(back.afterDebt).toBe('finish')
     expect(back.rollAgainAfterDecision).toBe(true)
     expect(back.accounts.get('kinh')).toBe('u-kinh')
-  })
-
-  it('CN-12/AC-21: bản lưu 3 (chưa có tạm dừng) vẫn khôi phục được, bản 2 thì không', () => {
-    expect([SAVE_VERSION, 3, 2].map(readableSave)).toEqual([true, true, false])
-    const old = JSON.parse(JSON.stringify(encodeSave(sampleGame())))
-    old.saveVersion = 3
-    old.state.protocolVersion = 12
-    delete old.state.pause
-    delete old.state.vote
-    delete old.state.lastBankrupt.reason
-    for (const p of Object.values<Record<string, unknown>>(old.state.players)) {
-      delete p.absent
-      delete p.bot
-    }
-
-    const s = decodeSave(old).state.toJSON()
-    expect(s.pause).toEqual({ reason: '', auctionLeft: 0, tradeLeft: 0 })
-    expect(s.vote).toEqual({ id: '', kind: '', by: '', target: '', agreed: [] })
-    expect(Object.values(s.players).map((p) => p.absent)).toEqual([false, false])
-    expect(Object.values(s.players).map((p) => p.bot)).toEqual([false, false])
-    expect(s.protocolVersion).toBe(PROTOCOL_VERSION)
-    expect(s.stateVersion).toBe(37)
-    expect(s.players.kinh?.credits).toBe(1250)
   })
 })

@@ -1,76 +1,117 @@
-/** Bản đồ thử 24 ô của Bến Đèn (mục 2 thiết kế). Giá mua theo BR-CN03-01, thuê khi chưa có nhà theo BR-CN04-01; phí xây chưa có (Q-01). */
+/** Bàn 40 ô Cháy Túi (YC-67): tên, giá, thuê, phí xây theo bảng "Bàn 40 ô" của docs/wiki.md (BR-CN26-01). */
 
-export type DistrictId = 'cho-tin-hieu' | 'pho-bi-danh' | 'ben-cap' | 'khu-chuyen-tiep' | 'thuong-tang'
+export const DISTRICTS = [
+  'xom-cuoi-thang',
+  'pho-an-vat',
+  'khu-cong-so',
+  'khu-song-ao',
+  'mien-tinh-truong',
+  'lang-thi-phi',
+  'khu-dai-gia',
+  'dinh-xa-hoi',
+] as const
+export type DistrictId = (typeof DISTRICTS)[number]
 
-export type Tile =
-  | {
-      id: number
-      kind: 'lot'
-      name: string
-      district: DistrictId
-      /** giá mua, CR (BR-CN03-01) */
-      price: number
-      /** thuê khi chưa có nhà, CR (BR-CN04-01) */
-      rent: number
-      /** thuê theo cấp 1 / 2 / 3 / 4 nhà / khách sạn, CR (BR-CN05-02) */
-      houseRent: readonly [number, number, number, number, number]
-    }
-  | { id: number; kind: 'ferry'; name: string; price: number }
-  | { id: number; kind: 'event'; name: string }
-  | { id: number; kind: 'salary' | 'signalLost' | 'fee' | 'transfer'; name: string }
+/** Hai bộ thẻ (YC-75). */
+export type DeckId = 'hen-xui' | 'troi-oi'
 
-export const DISTRICTS: readonly DistrictId[] = [
-  'cho-tin-hieu',
-  'pho-bi-danh',
-  'ben-cap',
-  'khu-chuyen-tiep',
-  'thuong-tang',
-]
-
-export const BOARD: readonly Tile[] = [
-  { id: 0, kind: 'salary', name: 'Nhận lương' },
-  { id: 1, kind: 'lot', name: 'Sạp Linh Kiện', district: 'cho-tin-hieu', price: 60, rent: 2, houseRent: [10, 30, 90, 160, 250] },
-  { id: 2, kind: 'lot', name: 'Hẻm Ăng-ten', district: 'cho-tin-hieu', price: 60, rent: 4, houseRent: [20, 60, 180, 320, 450] },
-  { id: 3, kind: 'event', name: 'Phong bì' },
-  { id: 4, kind: 'lot', name: 'Chợ Đêm', district: 'cho-tin-hieu', price: 80, rent: 6, houseRent: [30, 90, 270, 400, 550] },
-  { id: 5, kind: 'lot', name: 'Tiệm Mặt Nạ', district: 'pho-bi-danh', price: 100, rent: 6, houseRent: [30, 90, 270, 400, 550] },
-  { id: 6, kind: 'ferry', name: 'Phà Đông', price: 200 },
-  { id: 7, kind: 'lot', name: 'Ngõ Mực Tím', district: 'pho-bi-danh', price: 100, rent: 6, houseRent: [30, 90, 270, 400, 550] },
-  { id: 8, kind: 'lot', name: 'Phòng Thư', district: 'pho-bi-danh', price: 120, rent: 8, houseRent: [40, 100, 300, 450, 600] },
-  { id: 9, kind: 'signalLost', name: 'Mất tín hiệu' },
-  { id: 10, kind: 'lot', name: 'Kho Dây', district: 'ben-cap', price: 140, rent: 10, houseRent: [50, 150, 450, 625, 750] },
-  { id: 11, kind: 'lot', name: 'Cầu Quang', district: 'ben-cap', price: 140, rent: 10, houseRent: [50, 150, 450, 625, 750] },
-  { id: 12, kind: 'event', name: 'Phong bì' },
-  { id: 13, kind: 'lot', name: 'Xưởng Nổi', district: 'ben-cap', price: 160, rent: 12, houseRent: [60, 180, 500, 700, 900] },
-  { id: 14, kind: 'lot', name: 'Trạm Sóng', district: 'khu-chuyen-tiep', price: 180, rent: 14, houseRent: [70, 200, 550, 750, 950] },
-  { id: 15, kind: 'fee', name: 'Phí hạ tầng' },
-  { id: 16, kind: 'lot', name: 'Đài Rơ-le', district: 'khu-chuyen-tiep', price: 180, rent: 14, houseRent: [70, 200, 550, 750, 950] },
-  { id: 17, kind: 'lot', name: 'Mái Kính', district: 'khu-chuyen-tiep', price: 200, rent: 16, houseRent: [80, 220, 600, 800, 1000] },
-  { id: 18, kind: 'ferry', name: 'Phà Tây', price: 200 },
-  { id: 19, kind: 'lot', name: 'Vườn Trên Mây', district: 'thuong-tang', price: 220, rent: 18, houseRent: [90, 250, 700, 875, 1050] },
-  { id: 20, kind: 'event', name: 'Phong bì' },
-  { id: 21, kind: 'lot', name: 'Tháp Vọng', district: 'thuong-tang', price: 220, rent: 18, houseRent: [90, 250, 700, 875, 1050] },
-  { id: 22, kind: 'transfer', name: 'Điều chuyển' },
-  { id: 23, kind: 'lot', name: 'Bến Bình Minh', district: 'thuong-tang', price: 260, rent: 22, houseRent: [110, 330, 800, 975, 1150] },
-]
-
-/** Luật xây: tối đa 4 nhà mỗi lô, cấp 5 là khách sạn. Kho chung 32 nhà, 12 khách sạn. */
-export const MAX_HOUSES_PER_LOT = 4
-export const HOTEL_LEVEL = 5
-export const BANK_HOUSES = 32
-export const BANK_HOTELS = 12
-
-/** Phí mỗi lần xây (nhà hay khách sạn) theo khu, CR (BR-CN05-01). */
-export const BUILD_COST: Record<DistrictId, number> = {
-  'cho-tin-hieu': 50,
-  'pho-bi-danh': 50,
-  'ben-cap': 100,
-  'khu-chuyen-tiep': 100,
-  'thuong-tang': 120,
+export type LotTile = {
+  id: number
+  kind: 'lot'
+  name: string
+  /** Câu đùa của ô (YC-67) */
+  joke: string
+  district: DistrictId
+  /** giá mua, CR */
+  price: number
+  /** thuê khi chưa có nhà, CR */
+  rent: number
+  /** thuê theo cấp 1 / 2 / 3 / 4 nhà / khách sạn, CR */
+  houseRent: readonly [number, number, number, number, number]
 }
 
-export function lotsIn(district: DistrictId): Tile[] {
-  return BOARD.filter((t) => t.kind === 'lot' && t.district === district)
+export type Tile =
+  | LotTile
+  | { id: number; kind: 'station' | 'utility'; name: string; price: number }
+  | { id: number; kind: 'event'; name: string; deck: DeckId }
+  | { id: number; kind: 'fee'; name: string; amount: number }
+  | { id: number; kind: 'salary' | 'signalLost' | 'festival' | 'transfer'; name: string }
+
+/** Đảo Mất Sóng, Hội Chợ Quẩy, Bị Tóm. */
+export const SIGNAL_LOST_TILE = 10
+export const FESTIVAL_TILE = 20
+export const TRANSFER_TILE = 30
+
+type HouseRent = LotTile['houseRent']
+const lot = (id: number, district: DistrictId, name: string, joke: string, price: number, rent: number, houseRent: HouseRent): Tile => ({
+  id, kind: 'lot', name, joke, district, price, rent, houseRent,
+})
+const station = (id: number, name: string): Tile => ({ id, kind: 'station', name, price: 200 })
+const utility = (id: number, name: string): Tile => ({ id, kind: 'utility', name, price: 150 })
+const luck = (id: number): Tile => ({ id, kind: 'event', name: 'Hên Xui', deck: 'hen-xui' })
+const oops = (id: number): Tile => ({ id, kind: 'event', name: 'Trời Ơi', deck: 'troi-oi' })
+
+export const BOARD: readonly Tile[] = [
+  { id: 0, kind: 'salary', name: 'Lãnh Lương' },
+  lot(1, 'xom-cuoi-thang', 'Xóm Mì Gói', 'Đặc sản: mì không trứng', 60, 4, [20, 60, 180, 320, 450]),
+  luck(2),
+  lot(3, 'xom-cuoi-thang', 'Hẻm Hết Tiền', 'Đi vào thì nhớ mang lương', 60, 4, [20, 60, 180, 320, 450]),
+  { id: 4, kind: 'fee', name: 'Phạt Nguội', amount: 200 },
+  station(5, 'Bến Lỡ Chuyến'),
+  lot(6, 'pho-an-vat', 'Ngõ Trà Đá', 'Một cốc ngồi ba tiếng', 100, 6, [30, 90, 270, 400, 550]),
+  oops(7),
+  lot(8, 'pho-an-vat', 'Chợ Trả Giá', 'Nói một trăm, trả ba chục', 100, 6, [30, 90, 270, 400, 550]),
+  lot(9, 'pho-an-vat', 'Quán Bún Quát', 'Ngon, nhưng đừng hỏi thêm rau', 120, 8, [40, 100, 300, 450, 600]),
+  { id: SIGNAL_LOST_TILE, kind: 'signalLost', name: 'Đảo Mất Sóng' },
+  lot(11, 'khu-cong-so', 'Dốc Deadline', 'Càng leo càng gần hạn nộp', 140, 10, [50, 150, 450, 625, 750]),
+  utility(12, 'Điện Chập Chờn'),
+  lot(13, 'khu-cong-so', 'Tháp Họp Hoài', 'Họp để chốt lịch họp', 140, 10, [50, 150, 450, 625, 750]),
+  lot(14, 'khu-cong-so', 'Phố Tan Ca', 'Năm giờ là không còn bóng người', 160, 12, [60, 180, 500, 700, 900]),
+  station(15, 'Bến Nhồi Khách'),
+  lot(16, 'khu-song-ao', 'Hồ Sống Ảo', 'Nước trong nhờ chỉnh màu', 180, 14, [70, 200, 550, 750, 950]),
+  luck(17),
+  lot(18, 'khu-song-ao', 'Đồi Check-in', 'Lên chụp xong là xuống', 180, 14, [70, 200, 550, 750, 950]),
+  lot(19, 'khu-song-ao', 'Cầu Nghìn Like', 'Muốn qua cầu phải thả tim', 200, 16, [80, 220, 600, 800, 1000]),
+  { id: FESTIVAL_TILE, kind: 'festival', name: 'Hội Chợ Quẩy' },
+  lot(21, 'mien-tinh-truong', 'Bến Ế', 'Thuyền ghé, người thì chưa', 220, 18, [90, 250, 700, 875, 1050]),
+  oops(22),
+  lot(23, 'mien-tinh-truong', 'Vịnh Thả Thính', 'Câu cả ngày không dính', 220, 18, [90, 250, 700, 875, 1050]),
+  lot(24, 'mien-tinh-truong', 'Đèo Người Yêu Cũ', 'Đi qua cấm ngoái lại', 240, 20, [100, 300, 750, 925, 1100]),
+  station(25, 'Bến Dài Cổ'),
+  lot(26, 'lang-thi-phi', 'Làng Drama', 'Ngày nào cũng có tập mới', 260, 22, [110, 330, 800, 975, 1150]),
+  lot(27, 'lang-thi-phi', 'Phố Bóc Phốt', 'Có ảnh chụp màn hình đầy đủ', 260, 22, [110, 330, 800, 975, 1150]),
+  utility(28, 'Nước Nhỏ Giọt'),
+  lot(29, 'lang-thi-phi', 'Chung Cư Hóng Biến', 'Tường mỏng là một lợi thế', 280, 24, [120, 360, 850, 1025, 1200]),
+  { id: TRANSFER_TILE, kind: 'transfer', name: 'Bị Tóm' },
+  lot(31, 'khu-dai-gia', 'Đại Lộ Phông Bạt', 'Xe thuê, đồng hồ mượn', 300, 26, [130, 390, 900, 1100, 1275]),
+  lot(32, 'khu-dai-gia', 'Biệt Thự Trả Góp', 'Còn 239 kỳ nữa là của mình', 300, 26, [130, 390, 900, 1100, 1275]),
+  luck(33),
+  lot(34, 'khu-dai-gia', 'Đảo Tổng Tài', 'Lạnh lùng, nhưng thu tiền rất nhiệt tình', 320, 28, [150, 450, 1000, 1200, 1400]),
+  station(35, 'Bến Về Quê'),
+  oops(36),
+  lot(37, 'dinh-xa-hoi', 'Dinh Nóc Nhà', 'Nóc nói gì cũng đúng', 350, 35, [175, 500, 1100, 1300, 1500]),
+  { id: 38, kind: 'fee', name: 'Mùa Cưới', amount: 100 },
+  lot(39, 'dinh-xa-hoi', 'Lâu Đài Tỷ Phú Hụt', 'Còn thiếu đúng một tỷ', 400, 50, [200, 600, 1400, 1700, 2000]),
+]
+
+/** Tối đa 4 nhà mỗi ô, cấp 5 là khách sạn (YC-63). */
+export const MAX_HOUSES_PER_LOT = 4
+export const HOTEL_LEVEL = 5
+
+/** Phí xây mỗi cấp theo khu, CR. */
+export const BUILD_COST: Record<DistrictId, number> = {
+  'xom-cuoi-thang': 50,
+  'pho-an-vat': 50,
+  'khu-cong-so': 100,
+  'khu-song-ao': 100,
+  'mien-tinh-truong': 150,
+  'lang-thi-phi': 150,
+  'khu-dai-gia': 200,
+  'dinh-xa-hoi': 200,
+}
+
+export function lotsIn(district: DistrictId): LotTile[] {
+  return BOARD.filter((t): t is LotTile => t.kind === 'lot' && t.district === district)
 }
 
 export function advance(position: number, steps: number): { position: number; passedSalary: boolean } {
@@ -78,19 +119,31 @@ export function advance(position: number, steps: number): { position: number; pa
   return { position: raw % BOARD.length, passedSalary: raw >= BOARD.length }
 }
 
-/** Giá mua của ô; null với ô không bán (lương, sự kiện, Mất tín hiệu, phí, Điều chuyển). */
+/** Giá mua của ô; null với ô không bán (thẻ, mất tiền, bốn góc). */
 export function priceOf(tileId: number): number | null {
   const tile = BOARD[tileId]
-  return tile && (tile.kind === 'lot' || tile.kind === 'ferry') ? tile.price : null
+  return tile && 'price' in tile ? tile.price : null
 }
 
-/** Mua ô theo giá niêm yết; không đủ CR thì không mua (BR-03: CR không âm). */
+/** Phí xây một cấp ở ô này; 0 với ô không xây được. */
+export function buildCostOf(tileId: number): number {
+  const tile = BOARD[tileId]
+  return tile?.kind === 'lot' ? BUILD_COST[tile.district] : 0
+}
+
+/**
+ * Mua ô theo giá niêm yết, kèm xây `build` cấp (0 hoặc 1) ở ô đất; tính một lần, thiếu CR cho cả hai
+ * thì không làm gì (BR-CN03-L3, BR-03).
+ */
 export function purchase(
   credits: number,
   tileId: number,
-): { ok: true; credits: number; price: number } | { ok: false; reason: 'not-for-sale' | 'not-enough-credits' } {
+  build: 0 | 1 = 0,
+): { ok: true; credits: number; price: number; buildCost: number } | { ok: false; reason: 'not-for-sale' | 'not-a-lot' | 'not-enough-credits' } {
   const price = priceOf(tileId)
   if (price === null) return { ok: false, reason: 'not-for-sale' }
-  if (credits < price) return { ok: false, reason: 'not-enough-credits' }
-  return { ok: true, credits: credits - price, price }
+  if (build && BOARD[tileId]?.kind !== 'lot') return { ok: false, reason: 'not-a-lot' }
+  const buildCost = build * buildCostOf(tileId)
+  if (credits < price + buildCost) return { ok: false, reason: 'not-enough-credits' }
+  return { ok: true, credits: credits - price - buildCost, price, buildCost }
 }

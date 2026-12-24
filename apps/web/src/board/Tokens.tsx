@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
-import { SRGBColorSpace, type Group, type Mesh, type Vector3 } from 'three'
+import { MathUtils, SRGBColorSpace, type Group, type Mesh, type Vector3 } from 'three'
 import type { GameSnapshot } from '@benden/protocol'
 import { characterStyle } from '../characters'
 import type { Playing } from './Dice'
@@ -13,10 +13,13 @@ import { useCompiled } from './warm'
 
 const ART = import.meta.glob<string>('../assets/nhan-vat/quan/*.webp', { query: '?url', import: 'default', eager: true })
 
-/** Khoảng giữa hình nhân vật, tính từ mặt ô; phần làm mờ xét điểm này. */
-export const TOKEN_HEIGHT = 0.3
-/** Đứng chung ô thì nhỏ lại cho khỏi đè nhau. */
+/** Khổ tấm hình; đứng chung ô thì nhỏ lại cho khỏi đè nhau. */
+const CARD = [0.62, 0.775] as const
 const CROWDED = 0.72
+/** Nhìn cả bàn thì quân to lên cho dễ thấy: độ phóng 30 gấp rưỡi, từ 80 trở đi đúng cỡ (số của bản mẫu). */
+const sizeAt = (zoom: number) => MathUtils.clamp(1.8 - zoom * 0.01, 1, 1.5)
+/** Nhìn gần thẳng từ trên xuống thì tấm hình ngả ra và nhấc lên, không thì chỉ thấy mép giấy. */
+const HOVER = 0.9
 
 /** Tấm đứng in hình nhân vật; mất kết nối thì mờ đi. */
 function Card({ url, dim }: { url: string; dim: boolean }) {
@@ -29,9 +32,9 @@ function Card({ url, dim }: { url: string; dim: boolean }) {
   const card = useRef<Mesh>(null)
   useCompiled(card)
   return (
-    <mesh ref={card} position={[0, 0.36, 0]} castShadow>
-      <planeGeometry args={[0.46, 0.575]} />
-      <meshStandardMaterial map={map} emissiveMap={map} emissive="#FFFFFF" emissiveIntensity={dim ? 0.05 : 0.3} color={dim ? '#7C86B8' : '#FFFFFF'} alphaTest={0.5} roughness={0.6} side={2} />
+    <mesh ref={card} castShadow>
+      <planeGeometry args={[...CARD]} />
+      <meshStandardMaterial map={map} emissiveMap={map} emissive="#FFFFFF" emissiveIntensity={dim ? 0.05 : 0.35} color={dim ? '#7C86B8' : '#FFFFFF'} alphaTest={0.5} roughness={0.6} side={2} />
     </mesh>
   )
 }
@@ -48,37 +51,44 @@ export function Tokens({
 }) {
   const ids = Object.keys(snapshot.players)
   const groups = useRef<(Group | null)[]>([])
+  /** Chỗ quân đứng ngay trước lúc đi */
+  const origins = useRef<{ x: number; z: number }[]>([])
   // Ưu tiên -1: chạy trước phần làm mờ trong cùng khung vẽ.
   useFrame(({ invalidate, camera }) => {
     const move = playing.current?.move
     const elapsed = playing.current ? performance.now() - playing.current.start : 0
-    const facing = Math.atan2(camera.matrixWorld.elements[8]!, camera.matrixWorld.elements[10]!)
+    const eye = camera.matrixWorld.elements
+    const facing = Math.atan2(eye[8]!, eye[10]!)
+    const steep = Math.asin(MathUtils.clamp(eye[9]!, -1, 1))
+    const lean = MathUtils.smoothstep(steep, 0.8, 1.1)
+    const size = sizeAt(camera.zoom)
     ids.forEach((id, i) => {
       const group = groups.current[i]
       if (!group) return
       const tile = snapshot.players[id]!.position
+      const here = ids.filter((other) => snapshot.players[other]!.position === tile)
+      const end = tokenPlacement(tile, here.indexOf(id), here.length)
       let walking = false
       if (move?.player === id) {
-        walking = placeMoving(group.position, move, i, elapsed)
+        walking = placeMoving(group.position, move, origins.current[i] ?? tokenPlacement(move.from), tokenPlacement, end, elapsed)
         if (walking) {
           moved()
           invalidate()
         }
-      } else {
-        const p = tokenPlacement(tile, i)
-        group.position.set(p.x, 0, p.z)
-      }
-      const shared = !walking && ids.some((other) => other !== id && snapshot.players[other]!.position === tile)
-      group.scale.setScalar(shared ? CROWDED : 1)
-      group.rotation.y = facing
-      points[i]?.set(group.position.x, group.position.y + TOKEN_HEIGHT, group.position.z)
+      } else group.position.set(end.x, 0, end.z)
+      if (!walking) origins.current[i] = end
+      const k = size * (!walking && here.length > 1 ? CROWDED : 1)
+      group.position.y += MathUtils.lerp(0.04 + (CARD[1] / 2) * k, HOVER, lean)
+      group.scale.setScalar(k)
+      group.rotation.set(-steep * lean, facing, 0, 'YXZ')
+      points[i]?.copy(group.position)
     })
   }, -1)
   return (
     <group>
       {ids.map((id, i) => {
         const player = snapshot.players[id]!
-        const { id: character, color } = characterStyle(player.character)
+        const { id: character } = characterStyle(player.character)
         return (
           <group
             key={id}
@@ -86,10 +96,6 @@ export function Tokens({
               groups.current[i] = g
             }}
           >
-            <mesh position={[0, 0.06, 0]} castShadow>
-              <cylinderGeometry args={[0.19, 0.215, 0.09, 32]} />
-              <meshStandardMaterial color={color} emissive={color} emissiveIntensity={player.connected ? 0.25 : 0} roughness={0.35} />
-            </mesh>
             <Fallback fallback={null}>
               <Suspense fallback={null}>
                 <Card url={ART[`../assets/nhan-vat/quan/${character}.webp`]!} dim={!player.connected} />

@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 16
+export const PROTOCOL_VERSION = 17
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -19,14 +19,14 @@ export type Command =
   | (CommandBase & { type: 'newGame' })
   | (CommandBase & { type: 'orderRoll' })
   | (CommandBase & { type: 'roll' })
-  | (CommandBase & { type: 'buy' })
+  | (CommandBase & { type: 'buy'; build: 0 | 1 })
   | (CommandBase & { type: 'decline' })
-  | (CommandBase & { type: 'bid'; auctionId: string; amount: number })
-  | (CommandBase & { type: 'passBid'; auctionId: string })
-  | (CommandBase & { type: 'build'; tile: number })
-  | (CommandBase & { type: 'sellBuilding'; tile: number })
-  | (CommandBase & { type: 'mortgage'; tile: number })
-  | (CommandBase & { type: 'unmortgage'; tile: number })
+  | (CommandBase & { type: 'build'; tile: number; levels: 1 | 2 })
+  | (CommandBase & { type: 'skipBuild' })
+  | (CommandBase & { type: 'takeOver' })
+  | (CommandBase & { type: 'declineTakeOver' })
+  | (CommandBase & { type: 'pickFestival'; tile: number })
+  | (CommandBase & { type: 'payDebt'; sales: SaleCommand[] })
   | (CommandBase & { type: 'payJail' })
   | (CommandBase & { type: 'useCard'; cardId: string })
   | (CommandBase & { type: 'proposeTrade'; to: string; give: TradeSideCommand; get: TradeSideCommand })
@@ -40,6 +40,9 @@ export type Command =
   | (CommandBase & { type: 'answerVote'; voteId: string; agree: boolean })
   | (CommandBase & { type: 'resume' })
   | (CommandBase & { type: 'surrender' })
+
+/** Bán ở một ô để trả nợ (CN-08): số cấp nhà, và cả đất hay không. */
+export type SaleCommand = { tile: number; levels: number; land: boolean }
 
 /** Một bên của đề nghị giao dịch (CN-09): ô, CR, mã Thẻ thông hành. */
 export type TradeSideCommand = { tiles: number[]; credits: number; cards: string[] }
@@ -91,32 +94,11 @@ export type MyGamesResponse = { games: { gameId: string; phase: Exclude<GamePhas
 
 /** Phòng chờ (CN-20), đang chọn người đi trước, đang chơi theo lượt, hay đã kết thúc (CN-08). */
 export type GamePhase = 'lobby' | 'order' | 'playing' | 'ended'
-/** Bước trong lượt: chờ tung, chờ quyết định mua, đang đấu giá, chờ Kết thúc lượt, hay đang trả nợ (CN-08). */
-export type TurnStep = 'roll' | 'buy' | 'auction' | 'end' | 'debt'
-
-/** Đấu giá đang chạy; `id` rỗng là không có. Giá kín không bao giờ nằm ở đây (BR-07). */
-export type AuctionSnapshot = {
-  id: string
-  tile: number
-  /** 1, hoặc 2 khi nhóm bằng giá đấu lại */
-  round: number
-  /** Hết giờ, mili giây kể từ 1970 theo giờ máy chủ */
-  deadline: number
-  bidders: string[]
-  /** Những người đã gửi giá hoặc bỏ qua trong vòng này */
-  submitted: string[]
-  /** Thứ tự ưu tiên khi hoà ở vòng 2, công bố từ vòng 1 */
-  priority: string[]
-}
-
-/** Kết quả đấu giá gần nhất; `tile` -1 là chưa có, `winner` rỗng là không ai trả giá. */
-export type AuctionResultSnapshot = {
-  tile: number
-  winner: string
-  price: number
-  /** Giá của từng người, công bố sau khi chốt; 0 là bỏ qua */
-  bids: Record<string, number>
-}
+/**
+ * Bước trong lượt: chờ tung, mua ô vô chủ, xây ở ô của mình (CN-05), mua lại ô vừa trả thuê (CN-27),
+ * chọn chỗ mở hội chợ (CN-26), chờ Kết thúc lượt, đang trả nợ (CN-08).
+ */
+export type TurnStep = 'roll' | 'buy' | 'build' | 'takeover' | 'festival' | 'end' | 'debt'
 
 /** Lần thu thuê gần nhất (CN-04); `tile` -1 là chưa có. `rent - paid` là phần thiếu bỏ qua (BR-CN04-04). */
 export type RentSnapshot = {
@@ -129,21 +111,22 @@ export type RentSnapshot = {
   paid: number
   /** Chủ đủ khu nên thuê gấp đôi */
   doubled: boolean
-  /** Cấp lô lúc thu (0 với phà và lô trống) */
+  /** Cấp lô lúc thu (0 với đất trống, bến xe, công ty) */
   level: number
-  /** Số phà của chủ (0 với lô) */
-  ferries: number
-  /** Thu từ vòng 30 nên gấp đôi (CN-24) */
+  /** Số bến xe, số công ty của chủ; 0 nếu ô không phải loại đó */
+  stations: number
+  utilities: number
+  /** Đang có hội chợ nên gấp đôi (CN-26) */
+  festival: boolean
+  /** Thuê đã tăng theo vòng (CN-24) */
   late: boolean
 }
-
-/** Kho chung còn lại (CN-05). */
-export type BankSnapshot = { houses: number; hotels: number }
 
 /** Lần vào hay ra Mất tín hiệu gần nhất (CN-06); `player` rỗng là chưa có. `fee − paid` là phần thiếu. */
 export type SignalSnapshot = {
   player: string
-  reason: 'transfer' | 'triple-double' | 'paid' | 'card' | 'double' | 'failed' | 'forced'
+  /** `transfer`, `triple-double`, `lost-card`: vừa bị đưa ra Đảo Mất Sóng */
+  reason: 'transfer' | 'triple-double' | 'lost-card' | 'paid' | 'card' | 'double' | 'failed' | 'forced'
   /** Số lần đã thử sau sự kiện này (0–2) */
   tries: number
   paid: number
@@ -153,7 +136,7 @@ export type SignalSnapshot = {
 /** Lá vừa rút (CN-07); `player` rỗng là chưa có. `amount` là CR lá trả hay đòi, `paid` là CR đã trả. */
 export type CardSnapshot = { player: string; card: string; amount: number; paid: number }
 
-/** Phí hạ tầng vừa trả (CN-07); `player` rỗng là chưa có. `fee − paid` là phần thiếu. */
+/** Phạt Nguội hay Mùa Cưới vừa trả (CN-07); `player` rỗng là chưa có. `fee − paid` là phần thiếu. */
 export type FeeSnapshot = { player: string; fee: number; paid: number }
 
 /** Nợ đang chờ (CN-08); `debtor` rỗng là không nợ, `creditor` rỗng là ngân hàng. */
@@ -167,32 +150,33 @@ export type BankruptSnapshot = { player: string; creditor: string; reason: '' | 
 
 /**
  * Tạm dừng (CN-12); `reason` rỗng là đang chạy, `absent` là chờ người vắng, `saved` là cả nhóm lưu và tạm dừng.
- * `auctionLeft`, `tradeLeft`: mili giây còn lại của đấu giá, giao dịch lúc dừng.
+ * `tradeLeft`: mili giây còn lại của giao dịch lúc dừng.
  */
-export type PauseSnapshot = { reason: '' | 'absent' | 'saved'; auctionLeft: number; tradeLeft: number }
+export type PauseSnapshot = { reason: '' | 'absent' | 'saved'; tradeLeft: number }
 
 /** Phiếu đang mở (CN-12); `id` rỗng là không có. `target` là ghế được đề nghị cho rời ván, hay cho bot đánh thay (CN-13). */
 export type VoteSnapshot = { id: string; kind: '' | 'pause' | 'remove' | 'bot'; by: string; target: string; agreed: string[] }
 
-/** Vì sao có dòng nhật ký (CN-15). `transfer`, `triple-double`: quân bị đưa vào ô 09, 0 CR. */
+/** Vì sao có dòng nhật ký (CN-15). `transfer`, `triple-double`, `lost-card`: quân bị đưa ra ô 10, 0 CR; `festival`: chọn chỗ mở hội chợ, 0 CR. */
 export type LogReason =
   | 'salary'
   | 'buy'
-  | 'auction'
   | 'rent'
   | 'fee'
   | 'card'
   | 'signal'
   | 'build'
+  | 'takeover'
+  | 'festival'
   | 'sell'
-  | 'mortgage'
-  | 'unmortgage'
+  | 'sell-land'
   | 'trade'
   | 'bankrupt'
   | 'surrender'
   | 'removed'
   | 'transfer'
   | 'triple-double'
+  | 'lost-card'
 
 /**
  * Một khoản tiền từ `from` sang `to` (CN-15, BR-08); rỗng là ngân hàng. `tile` -1 là không gắn ô.
@@ -264,17 +248,14 @@ export type GameSnapshot = {
   lastRoll: number[]
   /** Mã ô → sessionId của chủ */
   owners: Record<string, string>
-  auction: AuctionSnapshot
-  lastAuction: AuctionResultSnapshot
   lastRent: RentSnapshot
   /** Mã ô → cấp 1–5 (5 là khách sạn); thiếu khoá là cấp 0 */
   levels: Record<string, number>
-  bank: BankSnapshot
+  /** Ô đang có hội chợ, thuê gấp đôi; -1 là chưa có (CN-26) */
+  festival: number
   lastSignal: SignalSnapshot
   lastCard: CardSnapshot
   lastFee: FeeSnapshot
-  /** Mã ô → đang thế chấp (CN-08) */
-  mortgaged: Record<string, boolean>
   debt: DebtSnapshot
   lastBankrupt: BankruptSnapshot
   trade: TradeSnapshot

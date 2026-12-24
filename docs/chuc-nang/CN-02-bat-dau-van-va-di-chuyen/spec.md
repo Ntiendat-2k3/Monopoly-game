@@ -33,12 +33,12 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Phòng có Kính (vào trước) và Mực, đang chọn thứ tự | Kính tung 2+3, Mực tung 6+3 | Thứ tự chốt: Mực đi trước, rồi Kính; `phase` = `playing`; lượt là Mực ở bước `roll`; cả hai ở ô 00 (tiền đầu ván: AC-17) | YC-81 | Chờ (Unit) | |
+| AC-01 | Chính | Phòng có Kính (vào trước) và Mực, đang chọn thứ tự | Kính tung 2+3, Mực tung 6+3 | Thứ tự chốt: Mực đi trước, rồi Kính; `phase` = `playing`; lượt là Mực ở bước `roll`; cả hai ở ô 00 (tiền đầu ván: AC-17) | YC-81 | Unit | Pass (24-12-2026) |
 | AC-02 | Ngoại lệ | Ba người đang chọn thứ tự | Tung ra tổng 8, 8, 4 | Chỉ hai người tổng 8 được tung lại; người tổng 4 gửi `orderRoll` nhận `reason` = `already-rolled`; ván chưa bắt đầu tới khi phân định được người cao nhất | YC-81, Q-07 | Không (Demo) | Pass (21-12-2026) |
-| AC-03 | Chính | Tới lượt Mực ở ô 36, 2.000 CR | Tung 3+2 | Mực ở ô 01, 2.200 CR (qua ô 00 nhận 200); lượt đi tiếp theo ô 01 | YC-81 | Chờ (Unit) | |
+| AC-03 | Chính | Tới lượt Mực ở ô 36, 2.000 CR | Tung 3+2 | Mực ở ô 01, 2.200 CR (qua ô 00 nhận 200); lượt đi tiếp theo ô 01 | YC-81 | Unit | Pass (24-12-2026) |
 | AC-04 | Ngoại lệ | Tới lượt Mực ở ô 35, 2.000 CR | Tung 2+3 (dừng đúng ô 00) | Mực ở ô 00, 2.200 CR | YC-81 | Không (Demo) | |
 | AC-05 | Chính | Tới lượt Mực ở ô 00, chưa ra đôi lần nào | Tung 4+4 | Mực ở ô 08; vẫn lượt Mực ở bước `roll`, đếm đôi = 1; gửi `endTurn` nhận `reason` = `must-roll` | YC-06 | Unit | Pass (21-12-2026) |
-| AC-06 | Chính | Tới lượt Mực ở ô 35, 2.000 CR, đã ra đôi 2 lần trong lượt này | Tung 5+5 | Mực ở ô 10, `signalLost` = true, 2.000 CR (không nhận 200 dù 35 + 10 qua ô 00); bước `end`; tung tiếp nhận `reason` = `must-end-turn` | YC-06, YC-74 | Chờ (Unit) | |
+| AC-06 | Chính | Tới lượt Mực ở ô 35, 2.000 CR, đã ra đôi 2 lần trong lượt này | Tung 5+5 | Mực ở ô 10, `signalLost` = true, 2.000 CR (không nhận 200 dù 35 + 10 qua ô 00); bước `end`; tung tiếp nhận `reason` = `must-end-turn` | YC-06, YC-74 | Unit | Pass (24-12-2026) |
 | AC-07 | Chính | Hai trình duyệt Kính và Mực, đã chọn thứ tự, tới lượt Mực | Mực tung (không đôi) rồi bấm "Kết thúc lượt" | Cả hai thấy cùng `last-roll` và vị trí của Mực; nút `roll` của Kính bật, của Mực tắt với chữ "Chờ lượt" | YC-81, YC-06 | E2E | Pass (21-12-2026) |
 | AC-08 | Quyền | Đang lượt Mực | Kính gửi `roll` hoặc `endTurn` | `reason` = `not-your-turn`; `stateVersion` không đổi | Wiki mục Vai trò, BR-01 | Không (Demo) | Pass (21-12-2026) |
 | AC-09 | Quyền | Phòng chỉ có Kính | Kính gửi `orderRoll` | `reason` = `not-enough-players`; không có kết quả tung | Wiki mục Vai trò | Không (Demo) | Pass (21-12-2026) |
@@ -49,8 +49,8 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-14 | Trạng thái | Tới lượt Mực, Mực mất kết nối | Kính gửi `roll` | `reason` = `not-your-turn`; Mực nối lại trong 90 giây thì vẫn đúng bước đang dở | BR-06 | Unit | Pass (23-12-2026) |
 | AC-15 | Trạng thái | Mực đã tung, đang ở bước `end` | Mực tải lại trang | Vẫn thấy nút "Kết thúc lượt", không thấy nút tung | YC-06 | Không (Demo) | Pass (21-12-2026) |
 | AC-16 | Trạng thái | Phòng đang chọn thứ tự | Một người mất kết nối quá 90 giây | Ghế đó bị bỏ; nếu những người còn lại (≥2) đã tung đủ thì ván bắt đầu | [Suy luận] | Không (Demo) | Pass (21-12-2026) |
-| AC-17 | Chính | Bốn người vừa chốt thứ tự đi | Ván bắt đầu | Tiền đầu ván theo thứ tự đi: 2.000, 2.060, 2.120, 2.180 CR | YC-81 | Chờ (Unit) | |
-| AC-18 | Chính | Hai trình duyệt đang chọn thứ tự | Chọn xong thứ tự | Lúc chọn thấy "Đi sau thì được bù: mỗi bậc thêm 60 CR đầu ván."; chọn xong cả hai trang thấy người đi trước 2.000 CR, người đi sau 2.060 CR, đều ở ô 00 | YC-81 | Chờ (E2E) | |
+| AC-17 | Chính | Bốn người vừa chốt thứ tự đi | Ván bắt đầu | Tiền đầu ván theo thứ tự đi: 2.000, 2.060, 2.120, 2.180 CR | YC-81 | Unit | Pass (24-12-2026) |
+| AC-18 | Chính | Hai trình duyệt đang chọn thứ tự | Chọn xong thứ tự | Lúc chọn thấy "Đi sau thì được bù: mỗi bậc thêm 60 CR đầu ván."; chọn xong cả hai trang thấy người đi trước 2.000 CR, người đi sau 2.060 CR, đều ở ô 00 | YC-81 | E2E | Pass (24-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN02-01**: Tiền đầu 1.500 CR, lương 200 CR, số đôi tối đa 3, ô Mất tín hiệu là 09. Các hằng này nằm trong `packages/rules`. (nguồn: YC-05, YC-06)

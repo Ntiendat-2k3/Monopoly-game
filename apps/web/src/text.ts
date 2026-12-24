@@ -1,7 +1,13 @@
-import { BOARD, CARD_NAMES, HOTEL_LEVEL, LATE_ROUND, MAX_SIGNAL_TRIES, TRANSFER_TILE, cardKind, levelOf } from '@benden/rules'
+import { BOARD, CARDS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, TRANSFER_TILE, levelOf } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 
 // Câu chữ ghi thẳng việc đã xảy ra và lý do (BR-08), dùng chung cho các bảng. Lời đùa nằm ở `voice.ts`.
+
+/** Số tiền trên màn hình: "1.540 CR", không xuống dòng giữa số và đơn vị. */
+export const cr = (n: number) => `${n.toLocaleString('vi-VN')}\u00a0CR`
+
+/** Tên lá giữ được để ra khỏi Đảo Mất Sóng. */
+export const PASS_NAME = CARDS['hen-xui-6']!.name
 
 /** Chữ cạnh tên khi đang chọn người đi trước. */
 export function orderNote(p: GameSnapshot['players'][string]) {
@@ -24,50 +30,44 @@ export function levelText(level: number) {
   return level >= HOTEL_LEVEL ? 'khách sạn' : `${level} nhà`
 }
 
+/** Như trên nhưng đứng riêng: "Đất trống", "2 nhà", "Khách sạn". */
+export const levelName = (level: number) => (level <= 0 ? 'Đất trống' : level >= HOTEL_LEVEL ? 'Khách sạn' : `${level} nhà`)
+
 /** " (2 nhà)" sau tên lô trong danh sách sở hữu (CN-05). */
 export function levelNote(snapshot: GameSnapshot, tile: number) {
   const text = levelText(levelOf(snapshot.levels, tile))
   return text ? ` (${text})` : ''
 }
 
-/** Tên các lô, phà người này đang sở hữu, theo thứ tự ô. */
+/** Tên các ô người này đang sở hữu, theo thứ tự ô. */
 export function ownedBy(snapshot: GameSnapshot, id: string) {
   return Object.entries(snapshot.owners)
     .filter(([, owner]) => owner === id)
     .map(([tile]) => Number(tile))
     .sort((x, y) => x - y)
-    .map((tile) => tileName(tile) + levelNote(snapshot, tile) + (snapshot.mortgaged[String(tile)] ? ' (thế chấp)' : ''))
+    .map((tile) => tileName(tile) + levelNote(snapshot, tile))
 }
 
 export function playerName(snapshot: GameSnapshot, id: string) {
   return snapshot.players[id]?.name ?? '?'
 }
 
-/** Dòng kết quả đấu giá gần nhất; giá của mọi người chỉ công bố sau khi chốt (BR-07). */
-export function auctionResultText(snapshot: GameSnapshot) {
-  const r = snapshot.lastAuction
-  const tile = tileName(r.tile)
-  if (!r.winner) return `Không ai trả giá, ${tile} vẫn vô chủ`
-  const bids = Object.entries(r.bids)
-    .map(([id, amount]) => `${playerName(snapshot, id)} ${amount > 0 ? amount : 'bỏ qua'}`)
-    .join(', ')
-  return `${playerName(snapshot, r.winner)} trúng ${tile} với ${r.price} CR · ${bids}`
-}
-
-/** Dòng thu thuê gần nhất (CN-04): "Kính trả Mực 4 CR thuê Hẻm Ăng-ten" kèm ghi chú gấp đôi, 2 phà, thiếu. */
+/** Dòng thu thuê gần nhất (CN-04): "Kính trả Mực 4 CR thuê Hẻm Ăng-ten" kèm ghi chú vì sao cao. */
 export function rentText(snapshot: GameSnapshot) {
   const r = snapshot.lastRent
   const notes = [
     r.doubled ? 'đủ khu, gấp đôi' : '',
-    r.ferries === 2 ? 'chủ có 2 phà' : '',
-    r.late ? `từ vòng ${LATE_ROUND}, gấp đôi` : '',
+    r.stations > 1 ? `chủ có ${r.stations} bến xe` : '',
+    r.utilities > 1 ? 'chủ có cả hai công ty' : '',
+    r.festival ? 'có hội chợ, gấp đôi' : '',
+    r.late ? `thuê tăng từ vòng ${RENT_STEPS[RENT_STEPS.length - 1]!.round}` : '',
     levelText(r.level),
   ].filter(Boolean)
   // Chưa trả (đang nợ hay đã phá sản, CN-08) thì ghi là nợ.
   const base =
     r.paid < r.rent
-      ? `${playerName(snapshot, r.payer)} nợ ${playerName(snapshot, r.owner)} ${r.rent} CR thuê ${tileName(r.tile)}`
-      : `${playerName(snapshot, r.payer)} trả ${playerName(snapshot, r.owner)} ${r.paid} CR thuê ${tileName(r.tile)}`
+      ? `${playerName(snapshot, r.payer)} nợ ${playerName(snapshot, r.owner)} ${cr(r.rent)} thuê ${tileName(r.tile)}`
+      : `${playerName(snapshot, r.payer)} trả ${playerName(snapshot, r.owner)} ${cr(r.paid)} thuê ${tileName(r.tile)}`
   return [base, ...notes].join(' · ')
 }
 
@@ -77,46 +77,58 @@ export function signalText(snapshot: GameSnapshot) {
   const who = playerName(snapshot, s.player)
   switch (s.reason) {
     case 'transfer':
-      return `${who} vào Mất tín hiệu: đứng ô ${tileName(TRANSFER_TILE)}`
+      return `${who} ra Đảo Mất Sóng: đứng ô ${tileName(TRANSFER_TILE)}`
     case 'triple-double':
-      return `${who} vào Mất tín hiệu: đôi lần thứ ba`
+      return `${who} ra Đảo Mất Sóng: đôi lần thứ ba`
+    case 'lost-card':
+      return `${who} ra Đảo Mất Sóng: rút thẻ`
     case 'paid':
-      return `${who} trả ${s.paid} CR, ra khỏi Mất tín hiệu`
+      return `${who} trả ${cr(s.paid)}, rời Đảo Mất Sóng`
     case 'double':
-      return `${who} tung đôi, ra khỏi Mất tín hiệu`
+      return `${who} tung đôi, rời Đảo Mất Sóng`
     case 'failed':
       return `${who} chưa ra được (đã thử ${s.tries}/${MAX_SIGNAL_TRIES})`
     case 'card':
-      return `${who} dùng ${CARD_NAMES.pass}, ra khỏi Mất tín hiệu`
+      return `${who} dùng ${PASS_NAME}, rời Đảo Mất Sóng`
     case 'forced': {
-      return s.paid < s.fee ? `${who} trượt lần thứ ba, nợ ${s.fee} CR và đi tiếp` : `${who} trượt lần thứ ba, trả ${s.paid} CR và đi tiếp`
+      return s.paid < s.fee ? `${who} trượt lần thứ ba, nợ ${cr(s.fee)} và đi tiếp` : `${who} trượt lần thứ ba, trả ${cr(s.paid)} và đi tiếp`
     }
   }
 }
 
-/** Dòng lá sự kiện vừa rút (CN-07): "Kính rút Thư chuyển phát nhanh: nhận 80 CR". */
+/** Dòng lá vừa rút (CN-07): "Kính rút Sếp thưởng nóng: nhận 150 CR". */
 export function cardText(snapshot: GameSnapshot) {
   const c = snapshot.lastCard
-  const kind = cardKind(c.card)
-  const head = `${playerName(snapshot, c.player)} rút ${CARD_NAMES[kind]}: `
-  if (kind === 'courier') return `${head}nhận ${c.amount} CR`
-  if (kind === 'pass') return `${head}giữ để ra khỏi Mất tín hiệu`
-  return c.paid < c.amount ? `${head}nợ ${c.amount} CR` : `${head}trả ${c.paid} CR`
+  const card = CARDS[c.card]
+  if (!card) return ''
+  const head = `${playerName(snapshot, c.player)} rút ${card.name}: `
+  switch (card.effect.kind) {
+    case 'gain':
+      return `${head}nhận ${cr(c.amount)}`
+    case 'home':
+      return `${head}tới ${tileName(0)}`
+    case 'lost':
+      return `${head}ra Đảo Mất Sóng`
+    case 'keep':
+      return `${head}giữ để rời Đảo Mất Sóng`
+    default:
+      return c.paid < c.amount ? `${head}nợ ${cr(c.amount)}` : `${head}trả ${cr(c.paid)}`
+  }
 }
 
-/** Dòng Phí hạ tầng vừa trả (CN-07): "Mực trả 100 CR Phí hạ tầng". */
+/** Dòng Phạt Nguội, Mùa Cưới vừa trả (CN-07): "Mực trả 200 CR". */
 export function feeText(snapshot: GameSnapshot) {
   const f = snapshot.lastFee
   const who = playerName(snapshot, f.player)
-  return f.paid < f.fee ? `${who} nợ ${f.fee} CR Phí hạ tầng` : `${who} trả ${f.paid} CR Phí hạ tầng`
+  return f.paid < f.fee ? `${who} nợ ${cr(f.fee)}` : `${who} trả ${cr(f.paid)}`
 }
 
 /** Dòng nợ đang chờ (CN-08): "Kính đang trả nợ Mực 44 CR"; người nợ thấy thêm số CR đang có. */
 export function debtText(snapshot: GameSnapshot, me: string | null) {
   const d = snapshot.debt
   const to = d.creditor ? playerName(snapshot, d.creditor) : 'ngân hàng'
-  const base = `${playerName(snapshot, d.debtor)} đang trả nợ ${to} ${d.amount} CR`
-  return d.debtor === me ? `${base} · đang có ${snapshot.players[d.debtor]?.credits ?? 0} CR` : base
+  const base = `${playerName(snapshot, d.debtor)} đang trả nợ ${to} ${cr(d.amount)}`
+  return d.debtor === me ? `${base} · đang có ${cr(snapshot.players[d.debtor]?.credits ?? 0)}` : base
 }
 
 /** Dòng phá sản gần nhất (CN-08). */
@@ -126,9 +138,9 @@ export function bankruptText(snapshot: GameSnapshot) {
   return `${playerName(snapshot, b.player)} ${what}, tài sản về ${b.creditor ? playerName(snapshot, b.creditor) : 'ngân hàng'}`
 }
 
-/** Liệt kê một bên đề nghị: "Phòng Thư, 50 CR, Thẻ thông hành"; rỗng là "không gì". */
+/** Liệt kê một bên đề nghị: "Ngõ Trà Đá, 50 CR, Thẻ thông hành"; rỗng là "không gì". */
 export function sideText(tiles: number[], credits: number, cards: string[]) {
-  const parts = [...tiles.map(tileName), ...(credits > 0 ? [`${credits} CR`] : []), ...cards.map(() => CARD_NAMES.pass)]
+  const parts = [...tiles.map(tileName), ...(credits > 0 ? [`${cr(credits)}`] : []), ...cards.map(() => PASS_NAME)]
   return parts.length ? parts.join(', ') : 'không gì'
 }
 

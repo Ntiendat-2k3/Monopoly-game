@@ -5,13 +5,26 @@ import { ArraySchema, MapSchema } from '@colyseus/schema'
 import { newPlayer, resetToLobby } from './lobby'
 import { newGameState, type PlayerState, type AfterDebt, type GameState } from './state'
 import { trackEconomy, type EconomyLog } from './economy'
-import { applySnapshot, encodeSave, savedRound, type SaveData } from './save'
+import { applySnapshot, encodeSave, type SaveData } from './save'
 import { addLog } from './log'
 import { newRoomCode } from './roomCode'
 import { MemoryStore, type GameStore } from './store'
 import {
-  AUCTION_SECONDS,
-  MIN_BID,
+  BOARD,
+  CARDS,
+  FESTIVAL_TILE,
+  HOTEL_LEVEL,
+  MAX_BUILD_PER_VISIT,
+  buildCostOf,
+  canPickFestival,
+  canTakeOver,
+  cardAmount,
+  checkSales,
+  drawCard,
+  festivalAfter,
+  festivalChoices,
+  levelOf,
+  newDecks,
   MIN_PLAYERS,
   canStart,
   canRemove,
@@ -23,45 +36,36 @@ import {
   type PauseReason,
   checkPick,
   firstFree,
-  auctionPriority,
   checkBuild,
   payToLeave,
   rollWhileLost,
-  cardEffect,
-  cardKind,
-  draw,
-  EVENT_TILES,
-  INFRA_FEE,
-  INFRA_TILE,
-  newDeck,
   returnCard,
   usePass,
   bankrupt,
-  checkMortgage,
-  checkSell,
-  checkUnmortgage,
+  houseSaleValue,
+  landSaleValue,
   liquidationValue,
   settleCharge,
+  SIGNAL_LOST_TILE,
   winnerOf,
   applyTrade,
   checkTrade,
   TRADE_TIMEOUT_MS,
   type TradeOffer,
   type Holdings,
-  type Deck,
+  type DeckId,
+  type Decks,
   SIGNAL_FEE,
   SALARY,
   priceOf,
   purchase,
   rentOf,
-  resolveAuction,
   resolveOrder,
   takeRoll,
   rentFactor,
   startCredits,
   startsNewRound,
   turnOrder,
-  type Bids,
   type Dice,
 } from '@benden/rules'
 import {
@@ -82,7 +86,7 @@ import {
 const RECONNECT_SECONDS = 90
 /** Số mã lệnh đã xử lý được nhớ để trả lại kết quả cũ khi gửi lặp. */
 const COMMAND_MEMORY = 500
-/** Đồng hồ đấu giá, giao dịch chạy lại sau khi tạm dừng còn ít nhất chừng này (CN-12, AC-10). */
+/** Đồng hồ giao dịch chạy lại sau khi tạm dừng còn ít nhất chừng này (CN-12, AC-10). */
 const MIN_RESUME_MS = 5000
 /** Ghi lỗi thì ván quay về bản cũ; chừng này sau xét lại ai đang vắng (CN-12). */
 const RECONCILE_MS = 5000
@@ -97,15 +101,13 @@ const PAUSE_COMMANDS: ReadonlySet<Command['type']> = new Set(['requestPause', 'r
 /** Lệnh nhắm vào một ghế vắng: cho rời ván (CN-12), cho bot đánh thay (CN-13). */
 type SeatCommand = Extract<Command, { type: 'requestRemove' | 'requestBot' }>
 type AnswerVoteCommand = Extract<Command, { type: 'answerVote' }>
-type BaseCommandType = 'newGame' | 'orderRoll' | 'roll' | 'endTurn' | 'buy' | 'decline'
-type BaseCommand = Extract<Command, { type: BaseCommandType }>
 type PickCharacterCommand = Extract<Command, { type: 'pickCharacter' }>
 type SetReadyCommand = Extract<Command, { type: 'setReady' }>
-type BidCommand = Extract<Command, { type: 'bid' }>
-type PassBidCommand = Extract<Command, { type: 'passBid' }>
+type BuyCommand = Extract<Command, { type: 'buy' }>
 type BuildCommand = Extract<Command, { type: 'build' }>
 type UseCardCommand = Extract<Command, { type: 'useCard' }>
-type TileCommand = Extract<Command, { type: 'mortgage' | 'unmortgage' | 'sellBuilding' }>
+type PickFestivalCommand = Extract<Command, { type: 'pickFestival' }>
+type PayDebtCommand = Extract<Command, { type: 'payDebt' }>
 type ProposeTradeCommand = Extract<Command, { type: 'proposeTrade' }>
 type TradeIdCommand = Extract<Command, { type: 'acceptTrade' | 'declineTrade' | 'cancelTrade' }>
 type Result = Omit<CommandResult, 'commandId'>
@@ -135,28 +137,39 @@ function isSetReady(x: unknown): x is SetReadyCommand {
   return hasBase(x, 'setReady') && typeof (x as Partial<SetReadyCommand>).ready === 'boolean'
 }
 
-function isBid(x: unknown): x is BidCommand {
-  const c = x as Partial<BidCommand>
-  return hasBase(x, 'bid') && typeof c.auctionId === 'string' && Number.isInteger(c.amount)
-}
-
-function isPassBid(x: unknown): x is PassBidCommand {
-  return hasBase(x, 'passBid') && typeof (x as Partial<PassBidCommand>).auctionId === 'string'
-}
-
 function isUseCard(x: unknown): x is UseCardCommand {
   const id = (x as Partial<UseCardCommand>).cardId
   return hasBase(x, 'useCard') && typeof id === 'string' && id.length > 0 && id.length <= 32
 }
 
-function isTileCommand(x: unknown, type: TileCommand['type']): x is TileCommand {
-  const tile = (x as Partial<TileCommand>).tile
-  return hasBase(x, type) && Number.isInteger(tile) && (tile as number) >= 0 && (tile as number) < 24
+function isTile(x: unknown): x is number {
+  return Number.isInteger(x) && (x as number) >= 0 && (x as number) < BOARD.length
+}
+
+function isBuy(x: unknown): x is BuyCommand {
+  const { build } = x as Partial<BuyCommand>
+  return hasBase(x, 'buy') && (build === 0 || build === 1)
 }
 
 function isBuild(x: unknown): x is BuildCommand {
-  const tile = (x as Partial<BuildCommand>).tile
-  return hasBase(x, 'build') && Number.isInteger(tile) && (tile as number) >= 0 && (tile as number) < 24
+  const c = x as Partial<BuildCommand>
+  return hasBase(x, 'build') && isTile(c.tile) && Number.isInteger(c.levels) && c.levels! >= 1 && c.levels! <= MAX_BUILD_PER_VISIT
+}
+
+function isPickFestival(x: unknown): x is PickFestivalCommand {
+  return hasBase(x, 'pickFestival') && isTile((x as Partial<PickFestivalCommand>).tile)
+}
+
+function isPayDebt(x: unknown): x is PayDebtCommand {
+  const { sales } = x as Partial<PayDebtCommand>
+  return (
+    hasBase(x, 'payDebt') &&
+    Array.isArray(sales) &&
+    sales.length <= BOARD.length &&
+    sales.every(
+      (s) => !!s && isTile(s.tile) && Number.isInteger(s.levels) && s.levels >= 0 && s.levels <= HOTEL_LEVEL && typeof s.land === 'boolean',
+    )
+  )
 }
 
 function isTradeSide(x: unknown): boolean {
@@ -164,8 +177,8 @@ function isTradeSide(x: unknown): boolean {
   return (
     !!s &&
     Array.isArray(s.tiles) &&
-    s.tiles.length <= 24 &&
-    s.tiles.every((t) => Number.isInteger(t) && t >= 0 && t < 24) &&
+    s.tiles.length <= BOARD.length &&
+    s.tiles.every(isTile) &&
     Number.isInteger(s.credits) &&
     (s.credits as number) >= 0 &&
     (s.credits as number) <= 1_000_000 &&
@@ -200,8 +213,8 @@ function rollDie(): number {
 }
 
 /**
- * Phòng một ván: phòng chờ (CN-20), chọn người đi trước, chơi theo lượt (CN-02), mua lô và đấu giá kín (CN-03).
- * Luật nằm trong @benden/rules; phòng tạo xúc xắc, giữ giá kín, hẹn giờ và giữ state.
+ * Phòng một ván: phòng chờ (CN-20), chọn người đi trước, chơi theo lượt (CN-02), mua, xây, mua lại, trả nợ.
+ * Luật nằm trong @benden/rules; phòng tạo xúc xắc, giữ bộ thẻ, hẹn giờ và giữ state.
  */
 export class GameRoom extends Room<{ state: GameState }> {
   /** Nhiều hơn số ghế: chuyển thiết bị thì hai kết nối cùng có mặt trong chốc lát (CN-12). Giới hạn 4 ghế ở `decideJoin`. */
@@ -210,13 +223,10 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   /** Kết quả của các lệnh đã xử lý, theo mã lệnh (BR-02). */
   private handled = new Map<string, CommandResult>()
-  /** Đứng lô xong (mua, từ chối, đấu giá) thì tung tiếp hay chờ Kết thúc lượt. */
+  /** Quyết định ở ô xong (mua, xây, mua lại, mở hội chợ, trả nợ) thì tung tiếp hay chờ Kết thúc lượt. */
   private rollAgainAfterDecision = false
-  /** Giá kín của vòng đấu giá đang chạy; chỉ ở máy chủ (BR-07). 0 là bỏ qua. */
-  private bids = new Map<string, number>()
-  private auctionTimer: Delayed | undefined
-  /** Bộ thẻ sự kiện; chỉ ở máy chủ, không vào state công khai (BR-07). Xáo lại khi vào ván. */
-  private deck: Deck = newDeck(Math.random)
+  /** Hai bộ thẻ; chỉ ở máy chủ, không vào state công khai (BR-07). Xáo lại khi vào ván. */
+  private decks: Decks = newDecks(Math.random)
   /** Việc còn lại khi đang nợ; null là không nợ (CN-08). */
   private afterDebt: AfterDebt | null = null
   /** Hẹn giờ của đề nghị giao dịch đang chờ (CN-09). */
@@ -318,8 +328,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     return encodeSave({
       gameId: this.roomId,
       state: this.state,
-      deck: this.deck,
-      bids: this.bids,
+      decks: this.decks,
       afterDebt: this.afterDebt,
       rollAgainAfterDecision: this.rollAgainAfterDecision,
       accounts: this.accounts,
@@ -375,10 +384,8 @@ export class GameRoom extends Room<{ state: GameState }> {
   private restoreFrom(save: SaveData, fresh: boolean) {
     const connected = new Map([...this.state.players.entries()].map(([id, p]) => [id, p.connected]))
     applySnapshot(this.state, save.state, save.seatOrder)
-    this.state.round = savedRound(save)
     this.state.players.forEach((p, id) => (p.connected = fresh ? false : (connected.get(id) ?? false)))
-    this.deck = { pile: [...save.deck.pile], used: [...save.deck.used] }
-    this.bids = new Map(Object.entries(save.bids))
+    this.decks = structuredClone(save.decks)
     this.afterDebt = save.afterDebt
     this.rollAgainAfterDecision = save.rollAgainAfterDecision
     this.accounts = new Map(Object.entries(save.accounts))
@@ -394,14 +401,6 @@ export class GameRoom extends Room<{ state: GameState }> {
 
     const now = Date.now()
     const left = (deadline: number, full: number) => (fresh ? full : Math.max(deadline - now, 1000))
-    this.auctionTimer?.clear()
-    this.auctionTimer = undefined
-    const a = this.state.auction
-    if (a.id) {
-      const ms = left(a.deadline, AUCTION_SECONDS * 1000)
-      a.deadline = now + ms
-      this.armAuctionTimer(a.id, ms)
-    }
     this.tradeTimer?.clear()
     this.tradeTimer = undefined
     const t = this.state.trade
@@ -436,10 +435,6 @@ export class GameRoom extends Room<{ state: GameState }> {
     })
   }
 
-  private armAuctionTimer(id: string, ms: number) {
-    this.auctionTimer = this.clock.setTimeout(() => this.runTimer(`timer:auction:${id}`, () => this.closeAuction(id)), ms)
-  }
-
   private armTradeTimer(id: string, ms: number) {
     this.tradeTimer = this.clock.setTimeout(
       () =>
@@ -467,23 +462,23 @@ export class GameRoom extends Room<{ state: GameState }> {
     endTurn: (client: Client, payload: unknown) =>
       this.handle(client, payload, hasBase(payload, 'endTurn'), (cmd) => this.endTurn(client, cmd)),
     buy: (client: Client, payload: unknown) =>
-      this.handle(client, payload, hasBase(payload, 'buy'), (cmd) => this.buy(client, cmd)),
+      this.handle(client, payload, isBuy(payload), (cmd) => this.buy(client, cmd as BuyCommand)),
     decline: (client: Client, payload: unknown) =>
       this.handle(client, payload, hasBase(payload, 'decline'), (cmd) => this.decline(client, cmd)),
-    bid: (client: Client, payload: unknown) =>
-      this.handle(client, payload, isBid(payload), (cmd) => this.submitBid(client, cmd as BidCommand)),
-    passBid: (client: Client, payload: unknown) =>
-      this.handle(client, payload, isPassBid(payload), (cmd) => this.submitBid(client, cmd as PassBidCommand)),
     useCard: (client: Client, payload: unknown) =>
       this.handle(client, payload, isUseCard(payload), (cmd) => this.useCard(client, cmd as UseCardCommand)),
     payJail: (client: Client, payload: unknown) =>
       this.handle(client, payload, hasBase(payload, 'payJail'), (cmd) => this.payJail(client, cmd)),
-    mortgage: (client: Client, payload: unknown) =>
-      this.handle(client, payload, isTileCommand(payload, 'mortgage'), (cmd) => this.mortgage(client, cmd as TileCommand)),
-    unmortgage: (client: Client, payload: unknown) =>
-      this.handle(client, payload, isTileCommand(payload, 'unmortgage'), (cmd) => this.unmortgage(client, cmd as TileCommand)),
-    sellBuilding: (client: Client, payload: unknown) =>
-      this.handle(client, payload, isTileCommand(payload, 'sellBuilding'), (cmd) => this.sellBuilding(client, cmd as TileCommand)),
+    skipBuild: (client: Client, payload: unknown) =>
+      this.handle(client, payload, hasBase(payload, 'skipBuild'), (cmd) => this.skipBuild(client, cmd)),
+    takeOver: (client: Client, payload: unknown) =>
+      this.handle(client, payload, hasBase(payload, 'takeOver'), (cmd) => this.takeOver(client, cmd)),
+    declineTakeOver: (client: Client, payload: unknown) =>
+      this.handle(client, payload, hasBase(payload, 'declineTakeOver'), (cmd) => this.declineTakeOver(client, cmd)),
+    pickFestival: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isPickFestival(payload), (cmd) => this.pickFestival(client, cmd as PickFestivalCommand)),
+    payDebt: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isPayDebt(payload), (cmd) => this.payDebt(client, cmd as PayDebtCommand)),
     proposeTrade: (client: Client, payload: unknown) =>
       this.handle(client, payload, isProposeTrade(payload), (cmd) => this.proposeTrade(client, cmd as ProposeTradeCommand)),
     acceptTrade: (client: Client, payload: unknown) =>
@@ -583,7 +578,6 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   private backToLobby() {
     resetToLobby(this.state)
-    this.bids.clear()
     this.afterDebt = null
     this.rollAgainAfterDecision = false
     this.clearAbsentTimers()
@@ -657,7 +651,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.state.round = 1
     this.state.turnStep = 'roll' satisfies TurnStep
     this.state.phase = 'playing' satisfies GamePhase
-    this.deck = newDeck(Math.random)
+    this.decks = newDecks(Math.random)
     // Mọi người rời thì ván vẫn còn để vào lại (CN-12, AC-11); ghế đang rớt thì bắt đầu tính giờ vắng.
     this.autoDispose = false
     this.reconcile()
@@ -677,14 +671,21 @@ export class GameRoom extends Room<{ state: GameState }> {
   }
 
   /**
-   * Bước `buy` / `auction` chặn tung và Kết thúc lượt (AC-14 của CN-03); bước `debt` chặn mọi lệnh
-   * trừ thế chấp, bán công trình (`allowDebt`) (BR-05).
+   * Bước chờ quyết định chặn mọi lệnh khác của lượt; bước `debt` chỉ cho trả nợ và giao dịch (`allowDebt`) (BR-05).
    */
   private pendingDecision(allowDebt = false): Result | null {
-    if (this.state.turnStep === 'buy') return { ok: false, reason: 'must-decide' }
-    if (this.state.turnStep === 'auction') return { ok: false, reason: 'auction-running' }
-    if (this.state.turnStep === 'debt' && !allowDebt) return { ok: false, reason: 'in-debt' }
-    return null
+    switch (this.state.turnStep as TurnStep) {
+      case 'buy':
+      case 'build':
+      case 'takeover':
+        return { ok: false, reason: 'must-decide' }
+      case 'festival':
+        return { ok: false, reason: 'must-pick-festival' }
+      case 'debt':
+        return allowDebt ? null : { ok: false, reason: 'in-debt' }
+      default:
+        return null
+    }
   }
 
   private roll(client: Actor, cmd: Command): Result {
@@ -704,7 +705,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       player.doubles = r.doubles
       if (r.passedSalary) this.log('', this.seatOf(client), SALARY, 'salary')
       if (r.signalLost) {
-        // Đứng ô 22 hay đôi lần thứ ba: vào ô 09, hết lượt, không xét ô (BR-CN06-02).
+        // Đứng ô 30 hay đôi lần thứ ba: ra ô 10, hết lượt, không xét ô (BR-CN06-02).
         this.enterSignalLost(this.seatOf(client), player, r.reason ?? 'transfer')
       } else {
         this.rollAgainAfterDecision = r.rollAgain
@@ -715,29 +716,44 @@ export class GameRoom extends Room<{ state: GameState }> {
     return { ok: true }
   }
 
-  /** Xử lý ô vừa đứng sau khi đi: chào mua lô vô chủ, hoặc thu thuê rồi xong ô. Lương đã cộng trước. */
+  /**
+   * Xử lý ô vừa đứng sau khi đi; lương đã cộng trước. Mở một bước quyết định, hoặc thu trả xong rồi `finishLanding`.
+   */
   private resolveLanding(playerId: string, tile: number) {
+    const player = this.state.players.get(playerId)!
     const owner = this.state.owners.get(String(tile))
-    if (priceOf(tile) !== null && owner === undefined) {
-      this.state.turnStep = 'buy' satisfies TurnStep
+    const t = BOARD[tile]!
+    if (priceOf(tile) !== null) {
+      if (owner === undefined) this.state.turnStep = 'buy' satisfies TurnStep
+      else if (owner !== playerId) {
+        if (this.collectRent(playerId, tile)) this.offerTakeOver(playerId, tile)
+      } else if (t.kind === 'lot' && levelOf(this.holdings().levels, tile) < HOTEL_LEVEL && player.credits >= buildCostOf(tile)) {
+        this.state.turnStep = 'build' satisfies TurnStep
+      } else this.finishLanding()
       return
     }
-    let settled = true
-    if (owner !== undefined && owner !== playerId) settled = this.collectRent(playerId, tile)
-    else if (EVENT_TILES.includes(tile)) settled = this.drawCard(playerId)
-    else if (tile === INFRA_TILE) settled = this.chargeFee(playerId)
-    if (settled) this.finishLanding()
+    if (t.kind === 'event') this.drawCard(playerId, t.deck)
+    else if (t.kind === 'fee') {
+      if (this.chargeFee(playerId, t.amount)) this.finishLanding()
+    } else if (tile === FESTIVAL_TILE && festivalChoices(playerId, this.holdings().owners).length > 0) {
+      this.state.turnStep = 'festival' satisfies TurnStep
+    } else this.finishLanding()
   }
 
-  // ---------- Trả nợ, thế chấp, phá sản (CN-08) ----------
+  /** Trả đủ thuê rồi: còn đủ CR thì hỏi mua lại, không thì đi tiếp (BR-CN27-02). */
+  private offerTakeOver(playerId: string, tile: number) {
+    const { owners, levels } = this.holdings()
+    const price = canTakeOver({ tile, player: playerId, credits: this.state.players.get(playerId)!.credits, owners, levels })
+    if (price === null) this.finishLanding()
+    else this.state.turnStep = 'takeover' satisfies TurnStep
+  }
+
+  // ---------- Trả nợ, bán nhà đất, phá sản (CN-08) ----------
 
   private holdings(): Holdings {
-    const bank = this.state.bank
     return {
       owners: Object.fromEntries(this.state.owners.entries()),
       levels: Object.fromEntries(this.state.levels.entries()),
-      mortgaged: Object.fromEntries(this.state.mortgaged.entries()),
-      bank: { houses: bank.houses, hotels: bank.hotels },
     }
   }
 
@@ -748,9 +764,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     }
     sync(this.state.owners, h.owners)
     sync(this.state.levels, h.levels)
-    sync(this.state.mortgaged, h.mortgaged)
-    this.state.bank.houses = h.bank.houses
-    this.state.bank.hotels = h.bank.hotels
+    this.state.festival = festivalAfter(this.state.festival, h.owners)
   }
 
   /**
@@ -761,12 +775,12 @@ export class GameRoom extends Room<{ state: GameState }> {
     const debtor = this.state.players.get(debtorId)
     if (!debtor) return true
     const h = this.holdings()
-    const value = liquidationValue(debtorId, debtor.credits, h.owners, h.levels, h.mortgaged)
+    const value = liquidationValue(debtorId, debtor.credits, h.owners, h.levels)
     switch (settleCharge(debtor.credits, amount, value)) {
       case 'pay':
         debtor.credits -= amount
         if (creditorId) this.state.players.get(creditorId)!.credits += amount
-        this.log(debtorId, creditorId, amount, reason, reason === 'rent' ? debtor.position : -1)
+        this.log(debtorId, creditorId, amount, reason, reason === 'rent' || reason === 'fee' ? debtor.position : -1)
         this.markPaid(reason, amount)
         return true
       case 'debt': {
@@ -805,12 +819,16 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (this.state.turnStep !== 'debt' || !debtor || debtor.credits < d.amount) return
     debtor.credits -= d.amount
     if (d.creditor) this.state.players.get(d.creditor)!.credits += d.amount
-    this.log(d.debtor, d.creditor, d.amount, d.reason as DebtReason, d.reason === 'rent' ? debtor.position : -1)
+    this.log(d.debtor, d.creditor, d.amount, d.reason as DebtReason, d.reason === 'rent' || d.reason === 'fee' ? debtor.position : -1)
     this.markPaid(d.reason, d.amount)
     const next = this.afterDebt
     const debtorId = d.debtor
+    const forRent = d.reason === 'rent'
     this.clearDebt()
-    if (next === null || next === 'finish') this.finishLanding()
+    if (next === null || next === 'finish') {
+      if (forRent) this.offerTakeOver(debtorId, debtor.position)
+      else this.finishLanding()
+    }
     else this.resolveLanding(debtorId, next.tile)
   }
 
@@ -839,7 +857,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.bot = false
     player.signalLost = false
     player.signalTries = 0
-    for (const card of player.cards) this.deck = returnCard(this.deck, card)
+    for (const card of player.cards) this.decks = returnCard(this.decks, card)
     player.cards.clear()
     this.state.lastBankrupt.player = playerId
     this.state.lastBankrupt.creditor = creditorId
@@ -872,95 +890,77 @@ export class GameRoom extends Room<{ state: GameState }> {
     }
   }
 
-  /** Thế chấp, bán công trình: lượt mình, bước `roll`, `end` hoặc `debt` (BR-CN08-04). */
-  private checkAssetTurn(client: Actor, cmd: Command): Result | null {
-    return this.checkTurn(client, cmd) ?? this.pendingDecision(true)
-  }
-
-  private mortgage(client: Actor, cmd: TileCommand): Result {
-    const denied = this.checkAssetTurn(client, cmd)
+  /** Bán các món đã chọn rồi trả nợ, trong một lần; thiếu hay sai một dòng thì không làm gì (BR-CN08-L3). */
+  private payDebt(client: Actor, cmd: PayDebtCommand): Result {
+    const denied = this.checkTurn(client, cmd)
     if (denied) return denied
-    const player = this.state.players.get(this.seatOf(client))
+    if (this.state.turnStep !== 'debt') return { ok: false, reason: 'no-debt' }
+    const seat = this.seatOf(client)
+    const player = this.state.players.get(seat)
     if (!player) return { ok: false, reason: 'no-seat' }
-    const h = this.holdings()
-    const r = checkMortgage(cmd.tile, this.seatOf(client), h.owners, h.levels, h.mortgaged)
+    const r = checkSales(cmd.sales, seat, this.holdings())
     if (!r.ok) return { ok: false, reason: r.reason }
-    player.credits += r.value
-    this.log('', this.seatOf(client), r.value, 'mortgage', cmd.tile)
-    this.state.mortgaged.set(String(cmd.tile), true)
+    if (player.credits + r.raised < this.state.debt.amount) return { ok: false, reason: 'not-enough-credits' }
+    for (const { tile, levels, land } of cmd.sales) {
+      if (levels > 0) this.log('', seat, levels * houseSaleValue(tile), 'sell', tile)
+      if (land) this.log('', seat, landSaleValue(tile), 'sell-land', tile)
+    }
+    player.credits += r.raised
+    this.applyHoldings(r.holdings)
     this.trySettleDebt()
     this.state.stateVersion++
     return { ok: true }
   }
 
-  private unmortgage(client: Client, cmd: TileCommand): Result {
-    const denied = this.checkTurn(client, cmd) ?? this.pendingDecision()
-    if (denied) return denied
-    const player = this.state.players.get(this.seatOf(client))
-    if (!player) return { ok: false, reason: 'no-seat' }
-    const h = this.holdings()
-    const r = checkUnmortgage(cmd.tile, this.seatOf(client), player.credits, h.owners, h.mortgaged)
-    if (!r.ok) return { ok: false, reason: r.reason }
-    player.credits -= r.cost
-    this.log(this.seatOf(client), '', r.cost, 'unmortgage', cmd.tile)
-    this.state.mortgaged.delete(String(cmd.tile))
-    this.state.stateVersion++
-    return { ok: true }
-  }
+  // ---------- Thẻ và ô mất tiền (CN-07) ----------
 
-  private sellBuilding(client: Actor, cmd: TileCommand): Result {
-    const denied = this.checkAssetTurn(client, cmd)
-    if (denied) return denied
-    const player = this.state.players.get(this.seatOf(client))
-    if (!player) return { ok: false, reason: 'no-seat' }
-    const h = this.holdings()
-    const r = checkSell(cmd.tile, this.seatOf(client), h.owners, h.levels, h.bank)
-    if (!r.ok) return { ok: false, reason: r.reason }
-    player.credits += r.refund
-    this.log('', this.seatOf(client), r.refund, 'sell', cmd.tile)
-    if (r.level > 0) this.state.levels.set(String(cmd.tile), r.level)
-    else this.state.levels.delete(String(cmd.tile))
-    this.state.bank.houses = r.bank.houses
-    this.state.bank.hotels = r.bank.hotels
-    this.trySettleDebt()
-    this.state.stateVersion++
-    return { ok: true }
-  }
-
-  // ---------- Thẻ sự kiện và phí hạ tầng (CN-07) ----------
-
-  /** Rút lá trên cùng và áp ngay; Thẻ thông hành thì giữ lại (BR-CN07-02, -03). */
-  private drawCard(playerId: string): boolean {
+  /** Rút lá trên cùng của bộ và áp ngay; Thẻ thông hành thì giữ lại (BR-CN07-L1, -03). */
+  private drawCard(playerId: string, deck: DeckId) {
     const player = this.state.players.get(playerId)
-    if (!player) return true
-    const { card, deck } = draw(this.deck, Math.random)
+    if (!player) return
+    const { card, decks } = drawCard(this.decks, deck, Math.random)
+    const { kind } = CARDS[card]!.effect
     const levels = [...this.state.owners.entries()]
       .filter(([, owner]) => owner === playerId)
       .map(([tile]) => this.state.levels.get(tile) ?? 0)
-    const e = cardEffect(card, player.credits, levels)
-    if (e.keep) {
-      player.cards.push(card)
-      this.deck = deck
-    } else this.deck = returnCard(deck, card)
+    const amount = kind === 'home' ? SALARY : cardAmount(card, levels)
+    this.decks = kind === 'keep' ? decks : returnCard(decks, card)
     const last = this.state.lastCard
     last.player = playerId
     last.card = card
-    last.amount = e.amount
+    last.amount = amount
     last.paid = 0
-    // Lá Bảo trì: thiếu CR thì vào bảng trả nợ (BR-CN08-05), không trả từng phần.
-    if (cardKind(card) === 'maintenance') return e.amount === 0 || this.charge(playerId, '', e.amount, 'card', 'finish')
-    player.credits = e.credits
-    if (e.amount > 0) this.log('', playerId, e.amount, 'card')
-    return true
+    switch (kind) {
+      case 'keep':
+        player.cards.push(card)
+        break
+      case 'lost':
+        this.enterSignalLost(playerId, player, 'lost-card')
+        player.position = SIGNAL_LOST_TILE
+        return
+      case 'home':
+        player.position = 0
+        player.credits += amount
+        this.log('', playerId, amount, 'card', 0)
+        break
+      case 'gain':
+        player.credits += amount
+        this.log('', playerId, amount, 'card')
+        break
+      default:
+        // Thiếu CR thì vào bảng trả nợ (BR-CN08-05), không trả từng phần.
+        if (amount > 0 && !this.charge(playerId, '', amount, 'card', 'finish')) return
+    }
+    this.finishLanding()
   }
 
-  /** Ô 15: trả Phí hạ tầng cho ngân hàng; thiếu thì vào bảng trả nợ (BR-CN07-01, BR-CN08-05). */
-  private chargeFee(playerId: string): boolean {
+  /** Phạt Nguội, Mùa Cưới: trả ngân hàng; thiếu thì vào bảng trả nợ (BR-CN07-L2, BR-CN08-05). */
+  private chargeFee(playerId: string, amount: number): boolean {
     const last = this.state.lastFee
     last.player = playerId
-    last.fee = INFRA_FEE
+    last.fee = amount
     last.paid = 0
-    return this.charge(playerId, '', INFRA_FEE, 'fee', 'finish')
+    return this.charge(playerId, '', amount, 'fee', 'finish')
   }
 
   /** Dùng Thẻ thông hành để ra khỏi Mất tín hiệu, trước khi tung (BR-CN07-04). */
@@ -971,11 +971,11 @@ export class GameRoom extends Room<{ state: GameState }> {
     const player = this.state.players.get(this.seatOf(client))
     if (!player) return { ok: false, reason: 'no-seat' }
     if (!player.signalLost) return { ok: false, reason: 'not-signal-lost' }
-    const r = usePass([...player.cards], cmd.cardId, this.deck)
+    const r = usePass([...player.cards], cmd.cardId, this.decks)
     if (!r.ok) return { ok: false, reason: r.reason }
     player.cards.clear()
     player.cards.push(...r.held)
-    this.deck = r.deck
+    this.decks = r.decks
     player.signalLost = false
     player.signalTries = 0
     this.setLastSignal(this.seatOf(client), 'card', 0, 0, 0)
@@ -985,7 +985,7 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   // ---------- Mất tín hiệu (CN-06) ----------
 
-  private enterSignalLost(playerId: string, player: PlayerState, reason: 'transfer' | 'triple-double') {
+  private enterSignalLost(playerId: string, player: PlayerState, reason: 'transfer' | 'triple-double' | 'lost-card') {
     player.signalLost = true
     player.signalTries = 0
     this.rollAgainAfterDecision = false
@@ -1048,10 +1048,16 @@ export class GameRoom extends Room<{ state: GameState }> {
     s.fee = fee
   }
 
-  /** Máy chủ tự thu thuê: trừ người đứng, cộng chủ; thiếu thì vào bảng trả nợ (BR-CN04-05, BR-CN08-05). Lô thế chấp không thu. */
+  /** Máy chủ tự thu thuê: trừ người đứng, cộng chủ; thiếu thì vào bảng trả nợ (BR-CN04-05, BR-CN08-05). */
   private collectRent(payerId: string, tile: number): boolean {
     const h = this.holdings()
-    const due = rentOf(tile, h.owners, h.levels, h.mortgaged, this.state.round)
+    const due = rentOf({
+      tile,
+      ...h,
+      round: this.state.round,
+      diceTotal: [...this.state.lastRoll].reduce((sum, d) => sum + d, 0),
+      festival: this.state.festival,
+    })
     if (!due || !this.state.players.get(payerId)) return true
     const last = this.state.lastRent
     last.tile = tile
@@ -1060,7 +1066,9 @@ export class GameRoom extends Room<{ state: GameState }> {
     last.rent = due.rent
     last.paid = 0
     last.doubled = due.doubled
-    last.ferries = due.ferries
+    last.festival = due.festival
+    last.stations = due.stations
+    last.utilities = due.utilities
     last.level = due.level
     last.late = rentFactor(this.state.round) > 1
     return this.charge(payerId, due.owner, due.rent, 'rent', 'finish')
@@ -1096,148 +1104,109 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   // ---------- Xây nhà và khách sạn (CN-05) ----------
 
-  /** Xây một cấp ở lô của mình, khi chưa tung hoặc đã tung xong; không đổi `turnStep` (BR-CN05-04). */
-  private build(client: Client, cmd: BuildCommand): Result {
-    const denied = this.checkTurn(client, cmd) ?? this.pendingDecision()
-    if (denied) return denied
-    const player = this.state.players.get(this.seatOf(client))
-    if (!player) return { ok: false, reason: 'no-seat' }
+  /** Người tới lượt đang ở đúng bước `step`; đang chờ quyết định khác thì báo việc phải làm, còn lại trả `reason`. */
+  private checkStep(client: Actor, cmd: Command, step: TurnStep, reason: string): Result | null {
+    const denied = this.checkTurn(client, cmd)
+    if (denied || this.state.turnStep === step) return denied
+    return this.pendingDecision() ?? { ok: false, reason }
+  }
 
-    const bank = this.state.bank
-    const r = checkBuild(
-      cmd.tile,
-      this.seatOf(client),
-      player.credits,
-      Object.fromEntries(this.state.owners.entries()),
-      Object.fromEntries(this.state.levels.entries()),
-      { houses: bank.houses, hotels: bank.hotels },
-      Object.fromEntries(this.state.mortgaged.entries()),
-    )
+  /** Xây 1 hoặc 2 cấp ở ô đang đứng (BR-CN05-L1). */
+  private build(client: Client, cmd: BuildCommand): Result {
+    const denied = this.checkStep(client, cmd, 'build', 'no-build')
+    if (denied) return denied
+    const seat = this.seatOf(client)
+    const player = this.state.players.get(seat)
+    if (!player) return { ok: false, reason: 'no-seat' }
+    const r = checkBuild({ tile: cmd.tile, add: cmd.levels, position: player.position, player: seat, credits: player.credits, ...this.holdings() })
     if (!r.ok) return { ok: false, reason: r.reason }
     player.credits -= r.cost
-    this.log(this.seatOf(client), '', r.cost, 'build', cmd.tile)
+    this.log(seat, '', r.cost, 'build', cmd.tile)
     this.state.levels.set(String(cmd.tile), r.level)
-    bank.houses = r.bank.houses
-    bank.hotels = r.bank.hotels
+    this.finishLanding()
     this.state.stateVersion++
     return { ok: true }
   }
 
-  // ---------- Mua lô (CN-03) ----------
+  private skipBuild(client: Actor, cmd: Command): Result {
+    return this.skipStep(client, cmd, 'build', 'no-build')
+  }
 
-  private buy(client: Client, cmd: Command): Result {
-    const denied = this.checkTurn(client, cmd)
+  /** Bỏ một bước quyết định: không ai mất gì, lượt đi tiếp. */
+  private skipStep(client: Actor, cmd: Command, step: TurnStep, reason: string): Result {
+    const denied = this.checkStep(client, cmd, step, reason)
     if (denied) return denied
-    if (this.state.turnStep !== 'buy') return { ok: false, reason: 'no-offer' }
-    const player = this.state.players.get(this.seatOf(client))
-    if (!player) return { ok: false, reason: 'no-seat' }
+    this.finishLanding()
+    this.state.stateVersion++
+    return { ok: true }
+  }
 
-    const r = purchase(player.credits, player.position)
+  // ---------- Mua ô (CN-03), mua lại (CN-27), hội chợ (CN-26) ----------
+
+  /** Mua ô đang đứng, kèm xây 1 nhà nếu `build` là 1; tính một lần (BR-CN03-L3). */
+  private buy(client: Client, cmd: BuyCommand): Result {
+    const denied = this.checkStep(client, cmd, 'buy', 'no-offer')
+    if (denied) return denied
+    const seat = this.seatOf(client)
+    const player = this.state.players.get(seat)
+    if (!player) return { ok: false, reason: 'no-seat' }
+    const tile = player.position
+    const r = purchase(player.credits, tile, cmd.build)
     if (!r.ok) return { ok: false, reason: r.reason }
     player.credits = r.credits
-    this.state.owners.set(String(player.position), this.seatOf(client))
-    this.log(this.seatOf(client), '', priceOf(player.position) ?? 0, 'buy', player.position)
+    this.state.owners.set(String(tile), seat)
+    this.log(seat, '', r.price, 'buy', tile)
+    if (cmd.build) {
+      this.state.levels.set(String(tile), 1)
+      this.log(seat, '', r.buildCost, 'build', tile)
+    }
     this.finishLanding()
     this.state.stateVersion++
     return { ok: true }
   }
 
+  /** Bỏ qua: ô vẫn vô chủ, không đấu giá (YC-68). */
   private decline(client: Actor, cmd: Command): Result {
-    const denied = this.checkTurn(client, cmd)
+    return this.skipStep(client, cmd, 'buy', 'no-offer')
+  }
+
+  /** Mua lại ô vừa trả thuê, nhà giữ nguyên; chủ cũ không từ chối được (YC-70). */
+  private takeOver(client: Client, cmd: Command): Result {
+    const denied = this.checkStep(client, cmd, 'takeover', 'no-takeover')
     if (denied) return denied
-    if (this.state.turnStep !== 'buy') return { ok: false, reason: 'no-offer' }
-    const player = this.state.players.get(this.seatOf(client))
+    const seat = this.seatOf(client)
+    const player = this.state.players.get(seat)
     if (!player) return { ok: false, reason: 'no-seat' }
-
-    // Mọi ghế trong ván được đấu, kể cả người vừa từ chối (BR-CN03-04).
-    const order = [...this.state.order]
-    this.openAuction(player.position, order, 1, auctionPriority(order, this.state.turn))
-    this.state.stateVersion++
-    return { ok: true }
-  }
-
-  // ---------- Đấu giá kín (CN-03) ----------
-
-  private openAuction(tile: number, bidders: readonly string[], round: 1 | 2, priority: readonly string[]) {
-    this.auctionTimer?.clear()
-    this.bids.clear()
-    const a = this.state.auction
-    a.id = crypto.randomUUID()
-    a.tile = tile
-    a.round = round
-    a.deadline = Date.now() + AUCTION_SECONDS * 1000
-    a.bidders.clear()
-    a.bidders.push(...bidders)
-    a.submitted.clear()
-    a.priority.clear()
-    a.priority.push(...priority)
-    this.state.turnStep = 'auction' satisfies TurnStep
-    this.armAuctionTimer(a.id, AUCTION_SECONDS * 1000)
-  }
-
-  /** Bỏ giá kín (`bid`) hoặc bỏ qua (`passBid`). Không kiểm stateVersion, kiểm mã phiên đấu. */
-  private submitBid(client: Actor, cmd: BidCommand | PassBidCommand): Result {
-    const a = this.state.auction
-    if (!a.id || cmd.auctionId !== a.id) return { ok: false, reason: 'no-auction' }
-    if (!a.bidders.includes(this.seatOf(client))) return { ok: false, reason: 'not-in-auction' }
-    if (this.bids.has(this.seatOf(client))) return { ok: false, reason: 'already-bid' }
-
-    let amount = 0
-    if (cmd.type === 'bid') {
-      const player = this.state.players.get(this.seatOf(client))
-      if (!player) return { ok: false, reason: 'no-seat' }
-      if (cmd.amount < MIN_BID) return { ok: false, reason: 'bid-too-low' }
-      if (cmd.amount > player.credits) return { ok: false, reason: 'not-enough-credits' }
-      amount = cmd.amount
-    }
-    this.bids.set(this.seatOf(client), amount)
-    a.submitted.push(this.seatOf(client))
-    if (a.bidders.every((id) => this.bids.has(id))) this.closeAuction(a.id)
-    this.state.stateVersion++
-    return { ok: true }
-  }
-
-  /** Chốt vòng đấu giá đúng một lần: hết giờ hoặc khi mọi người đã gửi. */
-  private closeAuction(id: string) {
-    const a = this.state.auction
-    // Hẹn giờ có thể đã nổ và xếp hàng ngay trước khi tạm dừng (CN-12).
-    if (!a.id || a.id !== id || this.state.pause.reason) return
-    this.auctionTimer?.clear()
-    this.auctionTimer = undefined
-
-    const bids: Bids = {}
-    for (const bidder of a.bidders) bids[bidder] = this.bids.get(bidder) ?? 0
-    const tile = a.tile
-    const outcome = resolveAuction(bids, a.round === 2 ? 2 : 1, [...a.priority])
-
-    if ('rebid' in outcome) {
-      this.openAuction(tile, outcome.rebid, 2, [...a.priority])
-      this.state.stateVersion++
-      return
-    }
-
-    const result = this.state.lastAuction
-    result.tile = tile
-    result.winner = ''
-    result.price = 0
-    result.bids.clear()
-    for (const [bidder, amount] of Object.entries(bids)) result.bids.set(bidder, amount)
-
-    if ('winner' in outcome) {
-      const winner = this.state.players.get(outcome.winner)
-      // Trong lúc đấu giá không ai đổi được CR; vẫn kiểm lại cho chắc (BR-03).
-      if (winner && winner.credits >= outcome.price) {
-        winner.credits -= outcome.price
-        this.log(outcome.winner, '', outcome.price, 'auction', tile)
-        this.state.owners.set(String(tile), outcome.winner)
-        result.winner = outcome.winner
-        result.price = outcome.price
-      }
-    }
-
-    this.clearAuction()
+    const tile = player.position
+    const price = canTakeOver({ tile, player: seat, credits: player.credits, ...this.holdings() })
+    if (price === null) return { ok: false, reason: 'not-enough-credits' }
+    const seller = this.state.owners.get(String(tile))!
+    player.credits -= price
+    this.state.players.get(seller)!.credits += price
+    this.state.owners.set(String(tile), seat)
+    this.log(seat, seller, price, 'takeover', tile)
     this.finishLanding()
     this.state.stateVersion++
+    return { ok: true }
+  }
+
+  private declineTakeOver(client: Actor, cmd: Command): Result {
+    return this.skipStep(client, cmd, 'takeover', 'no-takeover')
+  }
+
+  /** Mở hội chợ ở một ô đất của mình: thuê ô đó gấp đôi tới khi có người chọn ô khác (BR-CN26-04). */
+  private pickFestival(client: Actor, cmd: PickFestivalCommand): Result {
+    const denied = this.checkStep(client, cmd, 'festival', 'no-festival')
+    if (denied) return denied
+    const seat = this.seatOf(client)
+    if (!this.state.players.has(seat)) return { ok: false, reason: 'no-seat' }
+    const r = canPickFestival(cmd.tile, seat, this.holdings().owners)
+    if (!r.ok) return { ok: false, reason: r.reason }
+    this.state.festival = cmd.tile
+    this.log(seat, '', 0, 'festival', cmd.tile)
+    this.finishLanding()
+    this.state.stateVersion++
+    return { ok: true }
   }
 
   // ---------- Giao dịch giữa người chơi (CN-09) ----------
@@ -1252,7 +1221,6 @@ export class GameRoom extends Room<{ state: GameState }> {
     })
     return {
       owners: Object.fromEntries(this.state.owners.entries()),
-      levels: Object.fromEntries(this.state.levels.entries()),
       credits,
       cards,
       active: [...this.state.order],
@@ -1460,35 +1428,25 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.state.stateVersion++
     if (!before) {
       const now = Date.now()
-      const { auction, trade } = this.state
-      pause.auctionLeft = auction.id ? Math.max(auction.deadline - now, 0) : 0
+      const { trade } = this.state
       pause.tradeLeft = trade.id ? Math.max(trade.deadline - now, 0) : 0
       this.stopClocks()
     } else if (!next) this.startClocks()
   }
 
   private stopClocks() {
-    this.auctionTimer?.clear()
-    this.auctionTimer = undefined
     this.tradeTimer?.clear()
     this.tradeTimer = undefined
   }
 
   /** Chạy lại đồng hồ với thời gian còn lại lúc dừng (AC-10). */
   private startClocks() {
-    const { auction, trade, pause } = this.state
-    if (auction.id) {
-      const ms = Math.max(pause.auctionLeft, MIN_RESUME_MS)
-      auction.deadline = Date.now() + ms
-      this.armAuctionTimer(auction.id, ms)
-      this.closeAuctionIfDone()
-    }
+    const { trade, pause } = this.state
     if (trade.id) {
       const ms = Math.max(pause.tradeLeft, MIN_RESUME_MS)
       trade.deadline = Date.now() + ms
       this.armTradeTimer(trade.id, ms)
     }
-    pause.auctionLeft = 0
     pause.tradeLeft = 0
   }
 
@@ -1610,33 +1568,18 @@ export class GameRoom extends Room<{ state: GameState }> {
    * riêng đang nợ một người chơi thì tài sản về chủ nợ đó.
    */
   private leaveGame(seat: string, reason: 'surrender' | 'removed') {
-    const { trade, debt, auction } = this.state
+    const { trade, debt } = this.state
     if (trade.id && (trade.from === seat || trade.to === seat)) this.closeTrade('invalid')
     // Người khác đang nợ người rời ván: khoản đó thành nợ ngân hàng.
     if (debt.creditor === seat) debt.creditor = ''
     const creditor = debt.debtor === seat ? debt.creditor : ''
-    const hadTurn = this.state.turn === seat
     this.declareBankrupt(seat, creditor, reason)
     this.state.players.get(seat)!.absent = false
     this.absentTimers.get(seat)?.clear()
     this.absentTimers.delete(seat)
-    if (auction.id) {
-      if (this.state.phase === 'ended') this.clearAuction()
-      else {
-        for (const list of [auction.bidders, auction.submitted, auction.priority]) {
-          const rest = [...list].filter((id) => id !== seat)
-          list.clear()
-          list.push(...rest)
-        }
-        this.bids.delete(seat)
-        if (hadTurn) {
-          // Đấu cho xong lô đang đấu rồi người kế tung, như đầu lượt của họ (AC-18).
-          this.state.turnStep = 'auction' satisfies TurnStep
-          this.rollAgainAfterDecision = true
-        }
-        this.closeAuctionIfDone()
-      }
-    }
+    // Chủ ô đang được hỏi mua lại vừa rời: ô không còn của ai để mua lại, lượt đi tiếp.
+    const { turn, turnStep, players } = this.state
+    if (turnStep === 'takeover' && !this.state.owners.has(String(players.get(turn)?.position))) this.finishLanding()
     if (this.state.phase === 'playing') {
       this.refreshPause()
       this.settleVote()
@@ -1655,7 +1598,7 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   /** Việc bot phải làm lúc này; không ai đang xem thì bot chờ (AC-11). */
   private nextBotMove(): { seat: string; move: BotMove } | null {
-    const { phase, pause, order, players, turn, turnStep, auction, debt } = this.state
+    const { phase, pause, order, players, turn, turnStep, debt } = this.state
     if (phase !== 'playing' || pause.reason || ![...order].some((id) => players.get(id)?.connected)) return null
     for (const seat of order) {
       const p = players.get(seat)
@@ -1664,7 +1607,6 @@ export class GameRoom extends Room<{ state: GameState }> {
         seat,
         turn,
         step: turnStep as TurnStep,
-        bidding: auction.bidders.includes(seat) && !this.bids.has(seat),
         shortfall: debt.debtor === seat ? debt.amount - p.credits : 0,
         holdings: this.holdings(),
       })
@@ -1702,32 +1644,18 @@ export class GameRoom extends Room<{ state: GameState }> {
           return this.decline(actor, { ...base, type: 'decline' })
         case 'endTurn':
           return this.endTurn(actor, { ...base, type: 'endTurn' })
-        case 'passBid':
-          return this.submitBid(actor, { ...base, type: 'passBid', auctionId: this.state.auction.id })
-        case 'mortgage':
-          return this.mortgage(actor, { ...base, type: 'mortgage', tile: move.tile })
-        case 'sellBuilding':
-          return this.sellBuilding(actor, { ...base, type: 'sellBuilding', tile: move.tile })
+        case 'skipBuild':
+          return this.skipBuild(actor, { ...base, type: 'skipBuild' })
+        case 'declineTakeOver':
+          return this.declineTakeOver(actor, { ...base, type: 'declineTakeOver' })
+        case 'pickFestival':
+          return this.pickFestival(actor, { ...base, type: 'pickFestival', tile: move.tile })
+        case 'payDebt':
+          return this.payDebt(actor, { ...base, type: 'payDebt', sales: move.sales })
       }
     }
     const result = run()
     if (!result.ok) console.error(`Bot không làm được ${move.type} ở phòng ${this.roomId}: ${result.reason}`)
-  }
-
-  /** Mọi người còn trong đấu giá đã gửi giá thì chốt ngay; đang tạm dừng thì chờ chạy lại. */
-  private closeAuctionIfDone() {
-    const a = this.state.auction
-    if (a.id && !this.state.pause.reason && [...a.bidders].every((id) => this.bids.has(id))) this.closeAuction(a.id)
-  }
-
-  private clearAuction() {
-    const a = this.state.auction
-    this.auctionTimer?.clear()
-    this.auctionTimer = undefined
-    a.id = ''
-    a.bidders.clear()
-    a.submitted.clear()
-    this.bids.clear()
   }
 
   // ---------- Chung ----------
@@ -1839,7 +1767,6 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.state.stateVersion++
       } else {
         // Đang chơi: không tự phá sản khi đóng tab (BR-06); quá 90 giây thì ván tạm dừng chờ (CN-12).
-        // Đang đấu giá thì người này hết giờ sẽ tính là bỏ qua (BR-CN03-04).
         return this.applyChange(`leave:${client.sessionId}`, () => this.connectionLost(seat))
       }
       this.broadcastPatch()

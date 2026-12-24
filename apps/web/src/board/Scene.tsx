@@ -7,24 +7,27 @@ import type { Measuring } from '../MeterPanel'
 import { Board } from './Board'
 import { Dice, type Playing } from './Dice'
 import { LabelTracker } from './LabelTracker'
-import { Bloom, Watchdog } from './Effects'
-import { EYE, NIGHT, type Quality } from './look'
+import { Watchdog } from './Watchdog'
+import { Festival } from './Festival'
+import { EYE, SEA, type Quality } from './look'
 import { Meter } from './Meter'
 import { Owners } from './Owners'
 import { Spares } from './Spares'
 import type { Levels } from './placement'
 import { Stage } from './Stage'
-import { TileText } from './TileText'
+import { TileFaces } from './TileFaces'
 import { Tokens } from './Tokens'
+import { Town } from './Town'
 import { View } from './View'
-import { lowerQuality, maxDpr, type Pace } from './pace'
+import { lowerQuality, maxDpr } from './pace'
 import { ShadowCache } from './rest'
 import { compileAhead, level } from './warm'
 
 export type SceneProps = {
   levels: Levels
   selected: number | null
-  buildable: readonly number[]
+  /** Các ô đang chờ người chơi chạm chọn */
+  choices: readonly number[]
   live: boolean
   reduced: boolean
   onSelect: (tile: number) => void
@@ -70,22 +73,21 @@ function drawsOnCpu() {
 
 const ON_CPU = drawsOnCpu()
 
-/** Tên mới từ DY-15: số đã nhớ theo cách chia mức cũ làm hình mờ. */
-const QUALITY_KEY = 'benden.hinh'
+/** Tên mới từ DY-19: bàn sáng vẽ nhẹ hơn cảnh đêm có quầng sáng, mức đã nhớ trước đó không còn đúng. */
+const QUALITY_KEY = 'chaytui.hinh'
 /** Nhớ mức đã hạ chừng này rồi thử lại mức cao: có khi lần trước máy chỉ đang bận. */
 const REMEMBER_MS = 7 * 24 * 3600_000
 
-/** Mức hình bắt đầu: mức đã phải hạ lần trước trên máy này; máy ít bộ nhớ thì bỏ sẵn quầng sáng toàn màn. */
+/** Mức hình bắt đầu: mức đã phải hạ lần trước trên máy này. */
 function firstQuality(): Quality {
   if (ON_CPU) return 0
   try {
     const saved = JSON.parse(localStorage.getItem(QUALITY_KEY) ?? 'null') as { level: number; at: number } | null
-    if (saved && (saved.level === 0 || saved.level === 1 || saved.level === 1.5) && Date.now() - saved.at < REMEMBER_MS) return saved.level
+    if (saved && (saved.level === 0 || saved.level === 1) && Date.now() - saved.at < REMEMBER_MS) return saved.level
   } catch {
     // Trình duyệt chặn lưu: coi như chưa nhớ gì.
   }
-  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
-  return memory !== undefined && memory <= 4 ? 1.5 : 2
+  return 2
 }
 
 function rememberQuality(level: Quality) {
@@ -97,8 +99,6 @@ function rememberQuality(level: Quality) {
 }
 
 level.now = firstQuality()
-/** Bắt đầu có quầng sáng thì cả phiên vẽ qua ảnh trung gian: bỏ quầng về sau không phải biên dịch lại mọi vật. */
-level.composed = level.now === 2
 
 /** Bàn chỉ nghe chạm và bấm. Mặc định R3F còn dò từng tam giác ở mỗi lần ngón tay hay chuột nhích. */
 const tapsOnly: typeof pointerEvents = (store) => {
@@ -180,8 +180,8 @@ export default function Scene({
   const [lit, setLit] = useState(false)
   const onLit = useCallback(() => setLit(true), [])
   // Đổi chương trình vẽ của mọi vật thì dừng vẽ một nhịp cho `Warm` biên dịch ngầm, nút vẫn bấm được.
-  const lower = useCallback((pace: Exclude<Pace, 'ok'>) => {
-    const next = lowerQuality(level.now, pace)
+  const lower = useCallback(() => {
+    const next = lowerQuality(level.now)
     if (next === level.now) return
     level.now = next
     rememberQuality(level.now)
@@ -198,29 +198,31 @@ export default function Scene({
   return (
     <Canvas
       events={tapsOnly}
+      flat
       frameloop={warm ? 'demand' : 'never'}
       shadows="percentage"
       dpr={ON_CPU ? 0.6 : [1, maxDpr(quality, window.innerWidth < window.innerHeight)]}
       onCreated={({ gl }) => {
-        gl.toneMappingExposure = 1.05
         // Đọc nhật ký biên dịch buộc trang đứng chờ GPU: chỉ cần khi phát triển.
         gl.debug.checkShaderErrors = import.meta.env.DEV
       }}
       gl={(defaults) => {
         try {
-          return new WebGLRenderer({ ...(defaults as ConstructorParameters<typeof WebGLRenderer>[0]), antialias: !ON_CPU && !level.composed, alpha: false })
+          return new WebGLRenderer({ ...(defaults as ConstructorParameters<typeof WebGLRenderer>[0]), antialias: !ON_CPU, alpha: false })
         } catch (err) {
           onFail()
           throw err
         }
       }}
     >
-      <color attach="background" args={[NIGHT]} />
+      <color attach="background" args={[SEA]} />
       <OrthographicCamera makeDefault position={[...EYE]} zoom={60} near={0.1} far={100} />
       <Stage key={restores} quality={quality} onLit={onLit} />
       <Board {...board} tokens={tokens} />
-      <TileText numbers={compact} />
+      <TileFaces numbers={compact} />
+      <Town />
       {snapshot && <Owners snapshot={snapshot} />}
+      {snapshot && snapshot.festival >= 0 && <Festival tile={snapshot.festival} />}
       {snapshot && <Tokens snapshot={snapshot} playing={playing} points={tokens} />}
       {snapshot && <Dice values={snapshot.lastRoll} playing={playing} tossing={tossing} />}
       <Spares />
@@ -230,7 +232,6 @@ export default function Scene({
       <View fitKey={fitKey} focus={focus} reduced={board.reduced} onZoom={onZoom} />
       <ContextWatch onReady={onReady} onLost={onLost} onRestored={restored} />
       <ShadowCache />
-      {level.composed && warm && <Bloom bloom={quality === 2} fine={quality === 2} />}
       <Watchdog onSlow={lower} />
       {!warm && <Warm ready={lit || quality === 0} onWarm={warmed} />}
       {measuring && <Meter key={measuring.id} measuring={measuring} />}

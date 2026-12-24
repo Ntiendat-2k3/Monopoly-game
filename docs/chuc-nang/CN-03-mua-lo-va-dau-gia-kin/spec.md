@@ -37,13 +37,13 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Kính 2.000 CR đứng ô 01 Xóm Mì Gói vô chủ, bước `buy` | Kính mua đất, không xây | Kính 1.940 CR (giá 60), chủ ô 01 là Kính, đất trống, bước `end` | YC-68 | Chờ (Unit) | |
-| AC-02 | Ngoại lệ | Kính 50 CR đứng ô 39 Lâu Đài Tỷ Phú Hụt (giá 400) | Kính gửi `buy` | `reason` = `not-enough-credits`; vẫn ở bước `buy`; nút mua tắt, "Bỏ qua" vẫn bấm được | YC-68, BR-03 | Chờ (Unit) | |
-| AC-03 | Chính | Hai trình duyệt, tới lượt Kính, Kính đứng một ô vô chủ | Kính bấm "Bỏ qua" | Ô vẫn vô chủ, không ai mất CR, không mở đấu giá; hai trang cùng thấy Kính sang bước kế tiếp | YC-68 | Chờ (E2E) | |
-| AC-04 | Chính | Đấu giá vòng 1, Kính bỏ 70, Mực bỏ 90 | Chốt | Mực thắng, trả 90 | YC-08 | Chờ (bỏ) | |
-| AC-05 | Chính | Đấu giá vòng 1, Kính và Mực đều bỏ qua | Chốt | Không ai thắng; lô vẫn vô chủ, không ai mất CR | YC-07 | Chờ (bỏ) | |
-| AC-06 | Chính | Đấu giá vòng 1, Kính 80, Mực 80, Sóng 50 | Chốt vòng 1 | Mở vòng 2 chỉ cho Kính và Mực | YC-08 | Chờ (bỏ) | |
-| AC-07 | Chính | Đấu giá vòng 2, Kính 100, Mực 100; thứ tự ưu tiên Mực → Sóng → Kính | Chốt vòng 2 | Mực thắng, trả 100 | YC-08 | Chờ (bỏ) | |
+| AC-01 | Chính | Kính 2.000 CR đứng ô 01 Xóm Mì Gói vô chủ, bước `buy` | Kính mua đất, không xây | Kính 1.940 CR (giá 60), chủ ô 01 là Kính, đất trống, bước `end` | YC-68 | Unit | Pass (24-12-2026) |
+| AC-02 | Ngoại lệ | Kính 50 CR đứng ô 39 Lâu Đài Tỷ Phú Hụt (giá 400) | Kính gửi `buy` | `reason` = `not-enough-credits`; vẫn ở bước `buy`; nút mua tắt, "Bỏ qua" vẫn bấm được | YC-68, BR-03 | Unit | Pass (24-12-2026) |
+| AC-03 | Chính | Hai trình duyệt, tới lượt Kính, Kính đứng một ô vô chủ | Kính bấm "Bỏ qua" | Ô vẫn vô chủ, không ai mất CR, không mở đấu giá; hai trang cùng thấy Kính sang bước kế tiếp | YC-68 | E2E | Pass (24-12-2026) |
+| AC-04 | Chính | Đấu giá vòng 1, Kính bỏ 70, Mực bỏ 90 | Chốt | Mực thắng, trả 90 | YC-08 | Không (bỏ, DY-17) | |
+| AC-05 | Chính | Đấu giá vòng 1, Kính và Mực đều bỏ qua | Chốt | Không ai thắng; lô vẫn vô chủ, không ai mất CR | YC-07 | Không (bỏ, DY-17) | |
+| AC-06 | Chính | Đấu giá vòng 1, Kính 80, Mực 80, Sóng 50 | Chốt vòng 1 | Mở vòng 2 chỉ cho Kính và Mực | YC-08 | Không (bỏ, DY-17) | |
+| AC-07 | Chính | Đấu giá vòng 2, Kính 100, Mực 100; thứ tự ưu tiên Mực → Sóng → Kính | Chốt vòng 2 | Mực thắng, trả 100 | YC-08 | Không (bỏ, DY-17) | |
 | AC-08 | Ngoại lệ | Đấu giá đang chạy, Mực chưa gửi gì | Hết 20 giây | Mực tính là bỏ qua; đấu giá chốt với các giá đã có | YC-08, Q-06 | Không (bỏ, DY-17) | |
 | AC-09 | Ngoại lệ | Đấu giá đang chạy, Mực 300 CR | Mực bỏ 9, hoặc bỏ 301 | `reason` = `bid-too-low` / `not-enough-credits`; Mực vẫn gửi lại được | Q-06, BR-03 | Không (bỏ, DY-17) | |
 | AC-10 | Ngoại lệ | Mực đã gửi giá trong vòng này | Mực gửi `bid` hoặc `passBid` lần nữa | `reason` = `already-bid`; giá cũ giữ nguyên | YC-08 | Không (bỏ, DY-17) | |
@@ -56,9 +56,9 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-17 | Trạng thái | Tới lượt Kính | Kính đứng ô có chủ, hoặc ô không bán (00, 02, 04, 10, 30) | Không mở mua | YC-68 | Không (Demo) | |
 | AC-18 | Trạng thái | Kính ra đôi rồi đứng ô vô chủ | Kính mua hoặc bỏ qua | Kính tung tiếp (bước `roll`) | YC-06, YC-68 | Không (Demo) | |
 | AC-19 | Ngoại lệ | Bước `buy` | Gửi hai lần cùng `commandId` cho `buy` | Lần hai nhận kết quả cũ kèm `duplicate: true`; chỉ trừ tiền một lần | BR-02 | Không (Demo) | Pass (21-12-2026) |
-| AC-20 | Chính | Mực vừa mua ô 01 | Xem bàn 3D | Ô 01 có huy hiệu mặt nhân vật của Mực | YC-64, YC-68 | Chờ (Tay) | |
-| AC-21 | Chính | Kính 2.000 CR đứng ô 16 Hồ Sống Ảo vô chủ | Kính mua và xây 1 nhà | Kính 1.720 CR (180 + 100), ô 16 cấp 1, trong một lệnh | YC-68, YC-69 | Chờ (Unit) | |
-| AC-22 | Chính | Kính đứng ô 16 vô chủ, 390 × 844 | Nhìn thẻ mua, chọn từng cách | Thẻ có "Khu Sống Ảo", "Hồ Sống Ảo", "Chưa ai mua"; hai lựa chọn "Chỉ mua đất" 180 CR, khách trả 14 CR và "Mua, xây 1 nhà" 280 CR, khách trả 70 CR; nút "Mua đất 180 CR" hoặc "Mua và xây 280 CR", cạnh nút "Bỏ qua" | YC-68, YC-85 | Chờ (E2E) | |
+| AC-20 | Chính | Mực vừa mua ô 01 | Xem bàn 3D | Ô 01 có huy hiệu mặt nhân vật của Mực | YC-64, YC-68 | Tay | Pass (24-12-2026) |
+| AC-21 | Chính | Kính 2.000 CR đứng ô 16 Hồ Sống Ảo vô chủ | Kính mua và xây 1 nhà | Kính 1.720 CR (180 + 100), ô 16 cấp 1, trong một lệnh | YC-68, YC-69 | Unit | Pass (24-12-2026) |
+| AC-22 | Chính | Kính đứng ô 16 vô chủ, 390 × 844 | Nhìn thẻ mua, chọn từng cách | Thẻ có "Khu Sống Ảo", "Hồ Sống Ảo", "Chưa ai mua"; hai lựa chọn "Chỉ mua đất" 180 CR, khách trả 14 CR và "Mua, xây 1 nhà" 280 CR, khách trả 70 CR; nút "Mua đất 180 CR" hoặc "Mua và xây 280 CR", cạnh nút "Bỏ qua" | YC-68, YC-85 | E2E | Pass (24-12-2026) |
 | AC-23 | Ngoại lệ | Kính 200 CR đứng ô 16 | Nhìn thẻ mua; gửi lệnh mua kèm xây | Chỉ chọn được "Chỉ mua đất"; lệnh kèm xây nhận `not-enough-credits`, không mua gì | YC-68, BR-03 | Không (Demo) | |
 | AC-24 | Ngoại lệ | Kính đứng bến xe 05 hoặc công ty 12 vô chủ | Nhìn thẻ mua; gửi mua kèm xây | Thẻ chỉ có một cách "Mua"; lệnh kèm xây nhận `not-a-lot` | YC-68, YC-69 | Không (Demo) | |
 

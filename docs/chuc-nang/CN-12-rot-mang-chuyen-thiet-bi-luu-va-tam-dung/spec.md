@@ -53,7 +53,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-18 | Trạng thái | Kinh đang tới lượt, ở bước mua, xây, mua lại, chọn hội chợ hay nợ Muc | Kinh bỏ cuộc, còn từ 2 người | Đang ở bước nào thì bỏ bước đó, ô giữ như cũ, lượt sang người kế. Nợ Muc: tài sản về Muc như CN-08 | YC-47, YC-78 | Không (Demo) | |
 | AC-19 | Quyền | Người đã phá sản, hoặc ván chưa vào `playing` | Gửi `requestPause`, `requestRemove`, `answerVote`, `resume`, `surrender` | `bankrupt`, hoặc `wrong-phase`; ván không đổi. Người phá sản đóng trang thì ván không tạm dừng | BR-01 | Không (Demo) | Pass (22-12-2026) |
 | AC-20 | Trạng thái | Kinh vừa chơi ở máy mới | Kết nối của tab cũ rớt hẳn sau đó; tab cũ bấm "Chơi ở đây" | Ghế ở máy mới vẫn kết nối, không bị đánh dấu vắng; bấm thì ghế về tab cũ, máy mới bị ngắt | YC-23 | Không (Demo) | Pass (22-12-2026) |
-| AC-21 | Trạng thái | Ván đang chơi lưu bằng bản 3 (trước CN-12) | Máy chủ mới khởi động | Ván khôi phục được; ai không vào lại trong 90 giây thì ván tạm dừng chờ | YC-22, YC-23 | Unit | Pass (22-12-2026) |
+| AC-21 | Trạng thái | Ván đang chơi lưu bằng bản 3 (trước CN-12) | Máy chủ mới khởi động | Ván khôi phục được; ai không vào lại trong 90 giây thì ván tạm dừng chờ | YC-22, YC-23 | Không (bỏ, DY-18) | |
 
 ## 4. Quy tắc riêng
 - **BR-CN12-01**: Mất kết nối vì bất cứ lý do gì đều có 90 giây để vào lại. Hết giờ mà ván đang chơi và người đó chưa phá sản thì ghế là "vắng", ván tạm dừng. (nguồn: YC-23)
@@ -163,3 +163,4 @@ Phạm vi ảnh hưởng
 - 22-12-2026: Tạo spec. Người dùng chốt Q-11 A, Q-15 A, cho rời ván khi mọi người có mặt đồng ý (DY-03: thêm YC-47, sửa BR-06).
 - 22-12-2026: Pass AC-01 → 21: Unit, e2e, và chạy thử 2–4 client với PostgreSQL (thời gian vắng rút xuống dưới 1 giây để thử; chưa chờ đủ 90 giây thật). Chữ trên dải "chờ <tên> vào lại" và nút "Cho rời ván" kiểm ở máy chủ, chưa chụp màn hình.
 - 24-12-2026 · DY-17, DY-19: sửa AC-10, AC-17, AC-18. Thêm mục 4.1.
+- 24-12-2026 · bỏ AC-21: bản lưu của bàn 24 ô không dựng lại được nữa (CN-26/AC-24, DY-18).

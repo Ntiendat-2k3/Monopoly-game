@@ -39,9 +39,9 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-14 | Chính | Tới lượt mình, máy chủ trả lời chậm | Bấm Tung xúc xắc | Nút đổi ngay thành "Đang xóc…" và tắt, cốc úp xuống đĩa và xóc ngay (giảm chuyển động thì không); có kết quả thì xóc tiếp rồi mở ra (CN-19/AC-06); chỉ một lệnh được gửi | YC-56 | E2E | Pass (23-12-2026) |
 | AC-15 | Trạng thái | Đang trong ván | Viền chọn ô, dấu chủ đất, nhà đầu tiên hiện ra; máy chậm phải hạ mức hình | Không biên dịch chương trình vẽ nào trong lúc vẽ quá 20 ms; mức đã hạ được nhớ 7 ngày trên máy đó | YC-56 | Không (Demo) | Pass (23-12-2026) |
 | AC-16 | Chính | Vào phòng khi máy chủ chưa trả lời và bàn 3D chưa tải xong | Nhìn màn hình | Chỉ có một vòng xoay, không có dòng chữ chồng nhau; chữ chỉ dành cho trình đọc màn hình | YC-59 | E2E | Pass (23-12-2026) |
-| AC-17 | Chính | Bàn đủ nhà ở cả 15 lô | Vẽ một khung; rồi để yên | Mỗi nhà, mỗi mô hình ô là một lệnh vẽ (cả bàn dưới 80 khi không có bóng); để yên thì không vẽ khung nào | YC-60, YC-34 | E2E | Pass (23-12-2026) |
-| AC-18 | Trạng thái | Bàn đang có vật chuyển động | Máy vẽ dưới 40 khung mỗi giây, kể cả rất chậm (mỗi khung nửa giây) | Hạ mức hình, từ mức 1,5 trở xuống chỉ hạ khi dưới 30; bàn nghỉ, tab bị ẩn hay vài khung khựng lẻ thì không hạ | YC-60 | Unit | Pass (23-12-2026) |
-| AC-19 | Chính | Điện thoại dọc, mức hình 2 | Máy vẽ không kịp | Bỏ quầng sáng trước mà vẫn vẽ nét gấp đôi; dưới 30 khung mỗi giây mới giảm độ nét, còn ít nhất 1,5; dưới 15 khung thì giảm cả hai cùng lúc | YC-65 | Unit | Pass (24-12-2026) |
+| AC-17 | Chính | Bàn đủ nhà ở cả 22 ô đất | Vẽ một khung; rồi để yên | Mỗi nhà là một lệnh vẽ (cả bàn dưới 80 khi không có bóng); để yên thì không vẽ khung nào | YC-60, YC-34 | E2E | Pass (23-12-2026) |
+| AC-18 | Trạng thái | Bàn đang có vật chuyển động | Máy vẽ dưới 30 khung mỗi giây, kể cả rất chậm (mỗi khung nửa giây) | Hạ một mức hình; bàn nghỉ, tab bị ẩn hay vài khung khựng lẻ thì không hạ | YC-60 | Unit | Pass (23-12-2026) |
+| AC-19 | Chính | Điện thoại dọc, mức hình 2 | Máy vẽ không kịp | Giảm độ nét trước, còn ít nhất 1,5; vẫn chậm thì bỏ bóng đổ, rồi đứng lại ở mức đó | YC-65 | Unit | Pass (24-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN17-01**: Một lượt tính xong khi quyền đi chuyển sang người khác hoặc ván kết thúc. Một vòng tính xong khi quyền đi quay lại người đứng trước hay chính người vừa đi trong thứ tự lượt. Vòng đầu là 1. (quyết định của Claude)
@@ -130,6 +130,7 @@ Phạm vi ảnh hưởng
 | Vẽ gộp nền ô | `Board.tsx`, bấm chọn ô (CN-15) | Vừa | Thử bấm ô; so ảnh trước và sau |
 
 ## 9. Lịch sử thay đổi
+- 24-12-2026 (DY-17): AC-17, 18, 19 theo bàn 40 ô. Bàn mới không có quầng sáng nên bỏ mức 1,5: ba mức là đủ nét, bớt điểm ảnh, bỏ bóng
 - 24-12-2026 (DY-15): thêm AC-19, sửa AC-18: bỏ quầng sáng trước, giảm độ nét sau. Đo trên Intel HD 530, 390 × 844, bàn đủ 15 nhà, một khung tính cả chờ GPU (lấy giữa): đủ hình 32 ms; mức 1,5 mới (nét gấp đôi, không quầng sáng) 21 ms, cũ 15 ms; mức 1 mới (nét 1,6) 15 ms, cũ (nét 1,25) 11 ms. Mức đã nhớ theo cách chia cũ bị bỏ qua. Chưa đo trên điện thoại thật.
 - 23-12-2026: sửa AC-18 theo số đo chủ dự án gửi từ bản thật:
   - Điện thoại Android (384 × 742): 60,1 FPS, p95 18,2 ms, không mất ngữ cảnh. Phần 10 giây của AC-07 đạt; còn chờ Đo 30 phút.

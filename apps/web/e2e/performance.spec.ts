@@ -20,7 +20,7 @@ test('CN-17/AC-01: phần 3D chưa tải xong vẫn vào ván và tung được'
   await expect(notice(a!)).toHaveText('Đang tải bàn…')
 
   const { mover, other } = await chooseOrder(a!, b!)
-  // Lần tung chọn thứ tự cũng hiện ở dòng này: xem quân đã rời ô 00, hoặc vào ô 09 thì cũng khác 00.
+  // Lần tung chọn thứ tự cũng hiện ở dòng này: xem quân đã rời ô 00, hoặc vào ô 10 thì cũng khác 00.
   await mover.getByTestId('roll').click()
   await expect(other.getByTestId('position').filter({ hasNotText: 'ô 00' })).toHaveCount(1)
   await expect(notice(mover)).toHaveText('Đang tải bàn…')
@@ -90,7 +90,7 @@ test('CN-17/AC-04: ?do=1 đo khung hình 10 giây và chép được số đo', 
     /^Lệnh vẽ: [1-9]\d* · tam giác: [1-9]\d*$/m,
     /^Bộ nhớ: /m,
     /^Mất ngữ cảnh WebGL: 0 lần$/m,
-    /^Công trình trên bàn: 15$/m,
+    /^Công trình trên bàn: 22$/m,
   ])
     expect(text).toMatch(line)
 
@@ -135,12 +135,12 @@ test('CN-17/AC-14: bấm tung thì nút đổi ngay, không chờ máy chủ; ch
   const roll = mover.getByTestId('roll')
   holding = true
   await roll.click()
-  await expect(roll).toHaveText('Đang xóc…')
+  await expect(roll).toHaveText('Đang xóc')
   await expect(roll).toBeDisabled()
   // Máy chủ trả lời: hết chờ, quân rời ô 00, không có lệnh trùng nào bị từ chối.
   holding = false
   waiting.forEach((send) => send())
-  await expect(mover.getByText('Đang xóc…')).toHaveCount(0)
+  await expect(mover.getByText('Đang xóc')).toHaveCount(0)
   await expect(mover.getByTestId('position').filter({ hasNotText: 'ô 00' })).toHaveCount(1)
   await expect(mover.getByTestId('command-error')).toHaveCount(0)
 })
@@ -176,7 +176,7 @@ test('CN-17/AC-17: bàn đủ nhà vẫn vẽ ít lệnh, đứng yên thì khô
     }
   })
   const frames = () => page.evaluate(() => (window as unknown as { frames: number[] }).frames)
-  // `?do=1`: bàn trống được thay bằng bàn đủ nhà ở cả 15 lô.
+  // `?do=1`: bàn trống được thay bằng bàn đủ nhà ở cả 22 ô đất.
   await page.goto('/?do=1&name=Kinh')
   await page.getByTestId('create-room').click()
   await expect(page.getByTestId('invite-link').first()).toBeAttached()
@@ -189,7 +189,7 @@ test('CN-17/AC-17: bàn đủ nhà vẫn vẽ ít lệnh, đứng yên thì khô
     }, { timeout: 20_000 })
     .toBe(0)
   const last = (await frames()).at(-1)!
-  // 15 nhà và các mô hình ô, mỗi thứ một lệnh; ba phần một mẫu như trước là hơn 100.
+  // 22 nhà, mỗi ô một lệnh; bàn, thị trấn, chữ, quân thêm chừng 20.
   expect(last).toBeGreaterThan(30)
   expect(last).toBeLessThan(80)
 })

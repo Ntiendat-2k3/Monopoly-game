@@ -29,29 +29,29 @@ function rollOf(prev: GameSnapshot, after: GameSnapshot) {
   return typeof change === 'string' ? change : change.roll
 }
 
-test('CN-19/AC-01: quân đi lần lượt từng ô, qua ô 23 thì về 00', () => {
+test('CN-19/AC-01: quân đi lần lượt từng ô, qua ô 39 thì về 00', () => {
   expect(rollOf(state({ a: { position: 5 } }), next({ lastRoll: [3, 4], a: { position: 12 } }))).toEqual({
     dice: [3, 4],
     move: { player: 'a', from: 5, walk: [6, 7, 8, 9, 10, 11, 12], jump: null },
   })
-  const across = rollOf(state({ a: { position: 20 } }), next({ lastRoll: [2, 3], a: { position: 1 } }))
-  expect(across).toMatchObject({ move: { walk: [21, 22, 23, 0, 1], jump: null } })
+  const across = rollOf(state({ a: { position: 36 } }), next({ lastRoll: [2, 3], a: { position: 1 } }))
+  expect(across).toMatchObject({ move: { walk: [37, 38, 39, 0, 1], jump: null } })
   // Mỗi mốc 160 ms quân đứng đúng ô kế tiếp, cuối cùng dừng ở ô đích.
   if (!across || typeof across === 'string' || !across.move) throw new Error('phải có đường đi')
   const at = new Vector3()
-  for (const [i, tile] of [21, 22, 23, 0, 1].entries()) {
-    placeMoving(at, across.move, 0, DICE_MS + (i + 1) * STEP_MS)
+  for (const [i, tile] of [37, 38, 39, 0, 1].entries()) {
+    placeMoving(at, across.move, tokenPlacement(36), tokenPlacement, tokenPlacement(1), DICE_MS + (i + 1) * STEP_MS)
     expect(at.x).toBeCloseTo(tokenPlacement(tile, 0).x, 5)
     expect(at.z).toBeCloseTo(tokenPlacement(tile, 0).z, 5)
   }
-  expect(placeMoving(at, across.move, 0, 60_000)).toBe(false)
+  expect(placeMoving(at, across.move, tokenPlacement(36), tokenPlacement, tokenPlacement(1), 60_000)).toBe(false)
 })
 
-test('CN-19/AC-02: ô 22 đi tới nơi rồi chuyển về 09; đôi lần ba vào thẳng 09', () => {
-  const lost = { position: 9, signalLost: true }
-  expect(rollOf(state({ a: { position: 20 } }), next({ lastRoll: [1, 1], a: { ...lost, doubles: 1 } }))).toMatchObject({ move: { walk: [21, 22], jump: 9 } })
-  for (const [from, die] of [[4, 5], [3, 3], [18, 2]] as const)
-    expect(rollOf(state({ a: { position: from, doubles: 2 } }), next({ lastRoll: [die, die], a: { ...lost, doubles: 3 } }))).toMatchObject({ move: { walk: [], jump: 9 } })
+test('CN-19/AC-02: ô 30 đi tới nơi rồi chuyển tới 10; đôi lần ba vào thẳng 10', () => {
+  const lost = { position: 10, signalLost: true }
+  expect(rollOf(state({ a: { position: 28 } }), next({ lastRoll: [1, 1], a: { ...lost, doubles: 1 } }))).toMatchObject({ move: { walk: [29, 30], jump: 10 } })
+  for (const [from, die] of [[4, 5], [3, 3], [18, 6]] as const)
+    expect(rollOf(state({ a: { position: from, doubles: 2 } }), next({ lastRoll: [die, die], a: { ...lost, doubles: 3 } }))).toMatchObject({ move: { walk: [], jump: 10 } })
 })
 
 test('CN-19/AC-03: mặt máy chủ gửi ngửa lên, hai mặt đối nhau cộng bằng 7', () => {
@@ -64,7 +64,7 @@ test('CN-19/AC-03: mặt máy chủ gửi ngửa lên, hai mặt đối nhau c�
 
 test('CN-19/AC-04: ra đúng hai mặt cũ vẫn là lần tung mới; vào lại hay lỡ lệnh thì không diễn lại', () => {
   expect(rollOf(state(), next({ a: { position: 3 } }))).toMatchObject({ dice: [1, 2] })
-  const lost = { position: 9, signalLost: true }
+  const lost = { position: 10, signalLost: true }
   expect(rollOf(state({ a: lost }), next({ a: { ...lost, signalTries: 1 } }))).toEqual({ dice: [1, 2], move: null })
   expect(rollOf(state({ phase: 'order', a: { orderRoll: 0 } }), next({ phase: 'order', a: { orderRoll: 3 } }))).toEqual({ dice: [1, 2], move: null })
   // Không tung: mua lô, sang ván mới. Không diễn: mới vào, lỡ nhiều lệnh, cùng phiên bản.
@@ -89,7 +89,7 @@ test('CN-19/AC-05: đúng tiếng cho từng việc, thu thuê phát khi quân t
   expect(names(heard(state(), next({ a: { position: 3 }, log: line('rent') }), true))).toEqual(['roll', 'rent'])
 
   expect(names(heard(state(), next({ log: line('buy') })))).toEqual(['buy'])
-  expect(names(heard(state(), next({ log: line('auction') })))).toEqual(['buy'])
+  expect(names(heard(state(), next({ log: line('takeover') })))).toEqual(['buy'])
   for (const reason of ['bankrupt', 'surrender', 'removed'] as const)
     expect(names(heard(state(), next({ log: line(reason), a: { bankrupt: true } })))).toEqual(['bankrupt'])
   expect(names(heard(state(), next({ phase: 'ended', log: line('bankrupt'), a: { bankrupt: true } })))).toEqual(['bankrupt', 'win'])

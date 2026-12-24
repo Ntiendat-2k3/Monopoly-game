@@ -44,6 +44,23 @@ export async function openTwoPlayers(
   return { a, b }
 }
 
+/** Ghi thẳng vào state của ván trên máy chủ thử (apps/server/src/e2e.ts); người chơi ghi bằng tên. */
+export async function stage(page: Page, state: Record<string, unknown>) {
+  const response = await fetch('http://127.0.0.1:2568', { method: 'POST', body: JSON.stringify({ room: new URL(page.url()).searchParams.get('room'), ...state }) })
+  expect(response.ok, 'máy chủ thử không nhận tình huống').toBe(true)
+}
+
+export const PHONE: BrowserContextOptions = { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }
+
+/** Hai người đang chơi, tới lượt Kinh, vòng 1; `state` là tình huống riêng của bài. */
+export async function openGame(browser: Browser, state: Record<string, unknown>, options: BrowserContextOptions = PHONE) {
+  const { a, b } = await openTwoPlayers(browser, ['Kinh', 'Muc'], options)
+  const start = { phase: 'playing', order: ['Kinh', 'Muc'], turn: 'Kinh', turnStep: 'roll', round: 1 }
+  await stage(a, { ...start, ...state })
+  for (const p of [a, b]) await expect(p.getByTestId('phase')).toHaveText('Đang chơi')
+  return { a, b }
+}
+
 /** Từ phòng chờ: cả hai Sẵn sàng (CN-20), sang bước tung chọn người đi trước. */
 export async function readyBoth(a: Page, b: Page) {
   await a.getByTestId('ready').click()
@@ -72,7 +89,7 @@ export async function rollOrder(a: Page, b: Page): Promise<{ mover: Page; other:
   await expect(b.getByTestId('phase')).toHaveText('Đang chơi')
 
   const labels = async () => [await a.getByTestId('roll').textContent(), await b.getByTestId('roll').textContent()]
-  await expect.poll(async () => (await labels()).sort()).toEqual(['Chờ lượt', 'Tung xúc xắc'])
+  await expect.poll(async () => (await labels()).sort().join()).toMatch(/^Chờ .+,Tung xúc xắc$/)
   const aMoves = (await labels())[0] === 'Tung xúc xắc'
   return aMoves ? { mover: a, other: b } : { mover: b, other: a }
 }

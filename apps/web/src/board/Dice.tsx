@@ -11,8 +11,9 @@ import { FACES, restingFace } from './pose'
 export type Playing = Roll & { start: number }
 
 const SIZE = 0.62
-/** Mặt đĩa, nổi trên mặt nước giữa bến (CN-18). */
-const FLOOR = 0.1
+/** Đĩa nổi giữa hồ (YC-83): cao độ và cỡ so với mẫu cốc, đĩa. */
+const FLOOR = 0.02
+const TRAY = 0.93
 /** Chỗ nằm và độ lệch của từng viên trong đĩa: cố định, kết quả không phụ thuộc vào đây (BR-13). */
 const DICE = [
   { x: -0.42, z: 0.26, yaw: 0.25 },
@@ -79,7 +80,7 @@ export function Die() {
 const clamp = (t: number) => Math.min(1, Math.max(0, t))
 
 /**
- * Đĩa, cốc và hai xúc xắc giữa bến cảng (YC-58): cốc úp xuống, xóc, mở ra đúng mặt máy chủ gửi, nằm lại tới lần tung sau.
+ * Đĩa, cốc và hai xúc xắc giữa hồ (YC-58, YC-83): cốc úp xuống, xóc, mở ra đúng mặt máy chủ gửi, nằm lại tới lần tung sau.
  * `tossing`: đã bấm tung, chờ máy chủ; cốc úp và xóc ngay, có kết quả thì xóc tiếp liền mạch.
  */
 export function Dice({ values, playing, tossing }: { values: readonly number[]; playing: RefObject<Playing | null>; tossing: boolean }) {
@@ -133,7 +134,7 @@ export function Dice({ values, playing, tossing }: { values: readonly number[]; 
     })
   })
   return (
-    <group ref={table} position={[0, FLOOR, 0]}>
+    <group ref={table} position={[0, FLOOR, 0]} scale={TRAY}>
       <Plate />
       <group ref={cup}>
         <Cup />
