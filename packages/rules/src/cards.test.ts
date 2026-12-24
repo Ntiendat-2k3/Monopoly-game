@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BOARD } from './board'
-import { CARDS, cardAmount, drawCard, newDecks, returnCard, usePass, type Deck } from './cards'
+import { CARDS, cardAmount, cardMove, newDecks, pickCard, returnCard, usePass, type Deck } from './cards'
 
 /** Giữ nguyên thứ tự khi xáo (Fisher–Yates với j = i). */
 const identity = () => 0.999
@@ -17,7 +17,7 @@ describe('hai bộ thẻ và ô mất tiền', () => {
 
   it('CN-07/AC-02: Trúng số nhận 100, lá về cuối bộ Hên Xui', () => {
     const decks = { henXui: stack(['hen-xui-1', 'hen-xui-2']), troiOi: stack(['troi-oi-1']) }
-    const r = drawCard(decks, 'hen-xui', identity)
+    const r = pickCard(decks, 'hen-xui', 0, identity)
     expect(CARDS[r.card]!.name).toBe('Trúng số giải khuyến khích')
     expect(2000 + cardAmount(r.card, [])).toBe(2100)
     expect(returnCard(r.decks, r.card)).toEqual({ henXui: { pile: ['hen-xui-2'], used: ['hen-xui-1'] }, troiOi: decks.troiOi })
@@ -28,51 +28,74 @@ describe('hai bộ thẻ và ô mất tiền', () => {
     expect(2000 - cardAmount('troi-oi-4', [2, 5, 0])).toBe(1930)
   })
 
-  it('CN-07/AC-04: rút Thẻ thông hành thì giữ, bộ Hên Xui còn 5 lá, Trời Ơi vẫn 6', () => {
+  it('CN-07/AC-04: rút Thẻ thông hành thì giữ, bộ Hên Xui còn 13 lá, Trời Ơi vẫn 14', () => {
     const decks = newDecks(identity)
     decks.henXui.pile = ['hen-xui-6', ...decks.henXui.pile.filter((c) => c !== 'hen-xui-6')]
-    const r = drawCard(decks, 'hen-xui', identity)
+    const r = pickCard(decks, 'hen-xui', 0, identity)
     expect(CARDS[r.card]).toMatchObject({ name: 'Thẻ thông hành', effect: { kind: 'keep' } })
     expect(cardAmount(r.card, [])).toBe(0)
-    expect([r.decks.henXui.pile.length, r.decks.troiOi.pile.length]).toEqual([5, 6])
+    expect([r.decks.henXui.pile.length, r.decks.troiOi.pile.length]).toEqual([13, 14])
   })
 
-  it('CN-07/AC-05: dùng Thẻ thông hành thì lá về cuối bộ Hên Xui, đủ 6 lá', () => {
+  it('CN-07/AC-05: dùng Thẻ thông hành thì lá về cuối bộ Hên Xui, đủ 14 lá', () => {
     const decks = newDecks(identity)
     decks.henXui.pile = decks.henXui.pile.filter((c) => c !== 'hen-xui-6')
     const r = usePass(['hen-xui-6'], 'hen-xui-6', decks)
     expect(r).toMatchObject({ ok: true, held: [] })
     const deck = r.ok ? r.decks.henXui : decks.henXui
     expect(deck.used).toEqual(['hen-xui-6'])
-    expect(deck.pile).toHaveLength(5)
+    expect(deck.pile).toHaveLength(13)
   })
 
-  it('CN-07/AC-06: mỗi bộ 6 lá khác mã đúng bảng; lần 7 lấy từ lá đã dùng của chính bộ đó, xáo lại', () => {
-    // Tên và tác dụng chép từ bảng ở mục 4.1 của spec.
+  it('CN-07/AC-06: mỗi bộ 14 lá khác mã đúng bảng; còn dưới 4 lá thì lấy thêm lá đã dùng của chính bộ đó', () => {
+    // Tên và tác dụng chép từ bảng ở mục 4.1, 4.2 của spec.
     const table = {
-      'hen-xui': ['Trúng số giải khuyến khích 100', 'App hoàn tiền 50', 'Sếp thưởng nóng 150', 'Mừng tuổi muộn 80', 'Xe ôm quen đường home', 'Thẻ thông hành keep'],
-      'troi-oi': ['Vượt đèn đỏ -100', 'Đám cưới người yêu cũ -80', 'Rớt điện thoại xuống hồ -50', 'Nhà dột đúng mùa mưa repair', 'Quên đóng cước lost', 'Thẻ thông hành keep'],
+      'hen-xui': [
+        'Trúng số giải khuyến khích gain 100', 'App hoàn tiền gain 50', 'Sếp thưởng nóng gain 150', 'Mừng tuổi muộn gain 80', 'Xe ôm quen đường move 0', 'Thẻ thông hành keep',
+        'Sinh nhật bất ngờ collect 30', 'Bắt kịp chuyến xe station', 'Vé mời hội chợ move 20', 'Nóc nhà gọi về move 37', 'Bố vợ cho thợ raise', 'Thanh lý đồ cũ gain 120', 'Hụi tới lượt gain 200', 'Gây quỹ gì đó collect 50',
+      ],
+      'troi-oi': [
+        'Vượt đèn đỏ pay 100', 'Đám cưới người yêu cũ pay 80', 'Rớt điện thoại xuống hồ pay 50', 'Nhà dột đúng mùa mưa repair 20 50', 'Quên đóng cước lost', 'Thẻ thông hành keep',
+        'Quên đồ ở nhà back 3', 'Khao cả bàn share 40', 'Thuế thu nhập percent 10', 'Bão về ban đêm collapse', 'Bị rủ đi check-in move 18', 'Đau răng pay 70', 'Chốt đơn lúc 2 giờ sáng pay 120', 'Bạn bè hỏi vay share 25',
+      ],
     }
-    const label = (id: string) => {
-      const { name, effect: e } = CARDS[id]!
-      return `${name} ${e.kind === 'gain' ? e.amount : e.kind === 'pay' ? -e.amount : e.kind}`
-    }
+    const label = (id: string) => [CARDS[id]!.name, ...Object.values(CARDS[id]!.effect)].join(' ')
     for (const id of ['hen-xui', 'troi-oi'] as const) {
       let decks = newDecks(Math.random)
+      const mine = id === 'hen-xui' ? 'henXui' : 'troiOi'
       const other = id === 'hen-xui' ? 'troiOi' : 'henXui'
       const before = decks[other]
+      expect([...decks[mine].pile].map(label).sort()).toEqual([...table[id]].sort())
       const seen: string[] = []
-      for (let i = 0; i < 6; i++) {
-        const r = drawCard(decks, id, Math.random)
+      while (decks[mine].pile.length >= 4) {
+        const r = pickCard(decks, id, seen.length % 4, Math.random)
         seen.push(r.card)
         decks = returnCard(r.decks, r.card)
       }
-      expect(seen.map(label).sort()).toEqual([...table[id]].sort())
-      const seventh = drawCard(decks, id, Math.random)
-      expect(seen).toContain(seventh.card)
-      const deck = seventh.decks[id === 'hen-xui' ? 'henXui' : 'troiOi']
-      expect([deck.pile.length, deck.used.length]).toEqual([5, 0])
-      expect(seventh.decks[other]).toEqual(before)
+      expect([new Set(seen).size, seen.length]).toEqual([11, 11])
+      const next = pickCard(decks, id, 3, Math.random)
+      expect(new Set(next.offer).size).toBe(4)
+      expect(next.offer.slice(0, 3)).toEqual(decks[mine].pile)
+      expect(seen).toContain(next.card)
+      expect([next.decks[mine].pile.length, next.decks[mine].used.length]).toEqual([13, 0])
+      expect(next.decks[other]).toEqual(before)
     }
+  })
+
+  it('CN-07/AC-23: lá đưa quân tới đúng ô, đi tới qua ô 00 mới có lương', () => {
+    const to = (card: string, from: number) => cardMove(card, from)
+    const [bus, fair, home, photo, back] = ['hen-xui-8', 'hen-xui-9', 'hen-xui-10', 'troi-oi-11', 'troi-oi-7']
+    expect([2, 17, 33].map((from) => to(bus!, from)?.position)).toEqual([5, 25, 35])
+    expect(to(fair!, 33)).toEqual({ position: 20, passedSalary: true })
+    expect(to(fair!, 17)).toEqual({ position: 20, passedSalary: false })
+    expect(to(home!, 33)).toEqual({ position: 37, passedSalary: false })
+    expect(to(photo!, 36)).toEqual({ position: 18, passedSalary: true })
+    expect(to(back!, 36)).toEqual({ position: 33, passedSalary: false })
+    expect(to('hen-xui-1', 2)).toBeNull()
+  })
+
+  it('CN-07/AC-26: Thuế thu nhập lấy 10% số CR đang có, làm tròn xuống', () => {
+    expect(CARDS['troi-oi-9']!.name).toBe('Thuế thu nhập')
+    expect(1255 - cardAmount('troi-oi-9', [], 1255)).toBe(1130)
   })
 })

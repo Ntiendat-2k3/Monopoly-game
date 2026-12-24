@@ -20,7 +20,7 @@ type Change = Partial<Omit<GameSnapshot, 'players'>> & { a?: Partial<PlayerSnaps
 /** Trạng thái gọn: chỉ các trường mà phần diễn lại đọc. */
 function state(change: Change = {}): GameSnapshot {
   const { a, ...rest } = change
-  return { stateVersion: 1, phase: 'playing', lastRoll: [1, 2], log: [], players: { a: { ...PLAYER, ...a }, b: PLAYER }, ...rest } as GameSnapshot
+  return { stateVersion: 1, phase: 'playing', lastRoll: [1, 2], log: [], lastCard: { seq: 0 }, players: { a: { ...PLAYER, ...a }, b: PLAYER }, ...rest } as GameSnapshot
 }
 const next = (change: Change) => state({ stateVersion: 2, ...change })
 
@@ -47,11 +47,16 @@ test('CN-19/AC-01: quân đi lần lượt từng ô, qua ô 39 thì về 00', (
   expect(placeMoving(at, across.move, tokenPlacement(36), tokenPlacement, tokenPlacement(1), 60_000)).toBe(false)
 })
 
-test('CN-19/AC-02: ô 30 đi tới nơi rồi chuyển tới 10; đôi lần ba vào thẳng 10', () => {
-  const lost = { position: 10, signalLost: true }
-  expect(rollOf(state({ a: { position: 28 } }), next({ lastRoll: [1, 1], a: { ...lost, doubles: 1 } }))).toMatchObject({ move: { walk: [29, 30], jump: 10 } })
-  for (const [from, die] of [[4, 5], [3, 3], [18, 6]] as const)
-    expect(rollOf(state({ a: { position: from, doubles: 2 } }), next({ lastRoll: [die, die], a: { ...lost, doubles: 3 } }))).toMatchObject({ move: { walk: [], jump: 10 } })
+test('CN-19/AC-02: ô 30 thì đi tới rồi đứng đó, đôi lần ba thì đứng yên; đi theo cai ngục thì chuyển thẳng tới 10, không xóc', () => {
+  const caught = { turn: 'a', turnStep: 'arrest' } as const
+  const turn = { turn: 'a', turnStep: 'roll' } as const
+  expect(rollOf(state({ ...turn, a: { position: 28 } }), next({ ...caught, lastRoll: [1, 1], a: { position: 30, doubles: 1 } }))).toMatchObject({ move: { walk: [29, 30], jump: null } })
+  // Ra đúng hai mặt cũ vẫn là lần tung mới.
+  expect(rollOf(state({ ...turn, lastRoll: [5, 5], a: { position: 4, doubles: 2 } }), next({ ...caught, lastRoll: [5, 5], a: { position: 4, doubles: 3 } }))).toEqual({ dice: [5, 5], move: null })
+  const gone = next({ turn: 'a', turnStep: 'end', a: { position: 10, signalLost: true } })
+  expect(rollOf(state({ ...caught, a: { position: 30 } }), gone)).toEqual({ dice: null, wait: 0, move: { player: 'a', from: 30, walk: [], jump: 10 } })
+  // Không chịu đi: không có gì di chuyển.
+  expect(rollOf(state({ ...caught, a: { position: 30 } }), next({ ...caught, a: { position: 30 } }))).toBeNull()
 })
 
 test('CN-19/AC-03: mặt máy chủ gửi ngửa lên, hai mặt đối nhau cộng bằng 7', () => {

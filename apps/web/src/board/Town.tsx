@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useState } from 'react'
 import { useThree } from '@react-three/fiber'
 import type { BufferGeometry } from 'three'
 import { paint } from './look'
+import { buildProps } from './propsShape'
 import { LAKE, buildTown, plainGround } from './townShape'
 
 /** Mặt hồ sáng dần ra bờ, vài gợn sóng. */
@@ -43,24 +44,31 @@ export const Town = memo(function Town() {
   const ground = useMemo(plainGround, [])
   const lake = useMemo(() => paint(512, 512, drawLake), [])
   const [town, setTown] = useState<BufferGeometry | null>(null)
+  const [props, setProps] = useState<BufferGeometry | null>(null)
   useEffect(
     () =>
       whenIdle(() => {
         try {
           setTown(buildTown())
+          setProps(buildProps())
         } catch (err) {
           console.warn('Không dựng được thị trấn', err)
         }
       }),
     [],
   )
-  useEffect(() => invalidate(), [town, invalidate])
+  useEffect(() => invalidate(), [town, props, invalidate])
   return (
     <>
       {/* Một vật liệu từ đầu tới cuối: thị trấn tới sau không phải biên dịch lại. */}
       <mesh geometry={town ?? ground} castShadow receiveShadow>
         <meshStandardMaterial vertexColors roughness={0.85} side={2} />
       </mesh>
+      {props && (
+        <mesh geometry={props} position={[0, 0.042, 0]} castShadow receiveShadow>
+          <meshStandardMaterial vertexColors roughness={0.85} side={2} />
+        </mesh>
+      )}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.045, 0]} receiveShadow>
         <circleGeometry args={[LAKE + 0.05, 64]} />
         <meshStandardMaterial map={lake} roughness={0.35} />

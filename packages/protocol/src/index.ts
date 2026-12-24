@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 17
+export const PROTOCOL_VERSION = 18
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -26,6 +26,9 @@ export type Command =
   | (CommandBase & { type: 'takeOver' })
   | (CommandBase & { type: 'declineTakeOver' })
   | (CommandBase & { type: 'pickFestival'; tile: number })
+  | (CommandBase & { type: 'pickCard'; index: number })
+  | (CommandBase & { type: 'goJail' })
+  | (CommandBase & { type: 'refuseJail' })
   | (CommandBase & { type: 'payDebt'; sales: SaleCommand[] })
   | (CommandBase & { type: 'payJail' })
   | (CommandBase & { type: 'useCard'; cardId: string })
@@ -96,9 +99,9 @@ export type MyGamesResponse = { games: { gameId: string; phase: Exclude<GamePhas
 export type GamePhase = 'lobby' | 'order' | 'playing' | 'ended'
 /**
  * Bước trong lượt: chờ tung, mua ô vô chủ, xây ở ô của mình (CN-05), mua lại ô vừa trả thuê (CN-27),
- * chọn chỗ mở hội chợ (CN-26), chờ Kết thúc lượt, đang trả nợ (CN-08).
+ * chọn chỗ mở hội chợ (CN-26), chọn một trong 4 lá úp (CN-07), cai ngục chờ đưa ra ô 10 (CN-06), chờ Kết thúc lượt, đang trả nợ (CN-08).
  */
-export type TurnStep = 'roll' | 'buy' | 'build' | 'takeover' | 'festival' | 'end' | 'debt'
+export type TurnStep = 'roll' | 'buy' | 'build' | 'takeover' | 'festival' | 'card' | 'arrest' | 'end' | 'debt'
 
 /** Lần thu thuê gần nhất (CN-04); `tile` -1 là chưa có. `rent - paid` là phần thiếu bỏ qua (BR-CN04-04). */
 export type RentSnapshot = {
@@ -122,6 +125,9 @@ export type RentSnapshot = {
   late: boolean
 }
 
+/** Vì sao bị đưa ra ô 10: đứng ô Bị Tóm, ra đôi lần thứ ba, rút thẻ (CN-06). */
+export type ArrestReason = 'transfer' | 'triple-double' | 'lost-card'
+
 /** Lần vào hay ra Mất tín hiệu gần nhất (CN-06); `player` rỗng là chưa có. `fee − paid` là phần thiếu. */
 export type SignalSnapshot = {
   player: string
@@ -133,8 +139,11 @@ export type SignalSnapshot = {
   fee: number
 }
 
-/** Lá vừa rút (CN-07); `player` rỗng là chưa có. `amount` là CR lá trả hay đòi, `paid` là CR đã trả. */
-export type CardSnapshot = { player: string; card: string; amount: number; paid: number }
+/**
+ * Lá vừa rút (CN-07); `player` rỗng là chưa có. `amount` là CR lá trả hay đòi, `paid` là CR đã trả.
+ * `seq` là phiên bản ván lúc rút; `offer` là các lá đã úp, `index` là chỗ của lá được chọn; `tile` là ô được tới, thêm hay mất nhà, -1 là không có.
+ */
+export type CardSnapshot = { seq: number; player: string; card: string; amount: number; paid: number; offer: string[]; index: number; tile: number }
 
 /** Phạt Nguội hay Mùa Cưới vừa trả (CN-07); `player` rỗng là chưa có. `fee − paid` là phần thiếu. */
 export type FeeSnapshot = { player: string; fee: number; paid: number }
@@ -157,7 +166,7 @@ export type PauseSnapshot = { reason: '' | 'absent' | 'saved'; tradeLeft: number
 /** Phiếu đang mở (CN-12); `id` rỗng là không có. `target` là ghế được đề nghị cho rời ván, hay cho bot đánh thay (CN-13). */
 export type VoteSnapshot = { id: string; kind: '' | 'pause' | 'remove' | 'bot'; by: string; target: string; agreed: string[] }
 
-/** Vì sao có dòng nhật ký (CN-15). `transfer`, `triple-double`, `lost-card`: quân bị đưa ra ô 10, 0 CR; `festival`: chọn chỗ mở hội chợ, 0 CR. */
+/** Vì sao có dòng nhật ký (CN-15). `transfer`, `triple-double`, `lost-card`: quân bị đưa ra ô 10, 0 CR; `festival`: chọn chỗ mở hội chợ, 0 CR; `refuse`: không chịu đi theo cai ngục; `card-move`, `card-up`, `card-down`: lá đưa quân đi, thêm hay mất nhà, 0 CR. */
 export type LogReason =
   | 'salary'
   | 'buy'
@@ -177,6 +186,10 @@ export type LogReason =
   | 'transfer'
   | 'triple-double'
   | 'lost-card'
+  | 'refuse'
+  | 'card-move'
+  | 'card-up'
+  | 'card-down'
 
 /**
  * Một khoản tiền từ `from` sang `to` (CN-15, BR-08); rỗng là ngân hàng. `tile` -1 là không gắn ô.
@@ -253,6 +266,8 @@ export type GameSnapshot = {
   levels: Record<string, number>
   /** Ô đang có hội chợ, thuê gấp đôi; -1 là chưa có (CN-26) */
   festival: number
+  /** Vì sao bị cai ngục bắt, khi bước là `arrest`; rỗng là không (CN-06) */
+  arrest: '' | ArrestReason
   lastSignal: SignalSnapshot
   lastCard: CardSnapshot
   lastFee: FeeSnapshot

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
-import { BOARD, CARDS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, buildCostOf, levelOf, rentFactor } from '@benden/rules'
+import { BOARD, CARDS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, buildCostOf, levelOf, rentFactor, type CardEffect } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { rentAt } from './Decide'
 import { signed, type LogLine } from './LogPanel'
@@ -126,6 +126,8 @@ export function RoundPill({ round }: { round: number }) {
   )
 }
 
+const CARD_MOOD: Partial<Record<CardEffect['kind'], Mood>> = { gain: 'collect', collect: 'collect', raise: 'buy', pay: 'pay', share: 'pay', percent: 'pay', repair: 'pay', collapse: 'pay', lost: 'trouble' }
+
 type Told = { title: string; sub: string; who: string; mood: Mood }
 
 /** Việc vừa xảy ra, một dòng cho người đang xem. */
@@ -153,15 +155,18 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
       return { title: e.from === me ? `${tile} là của bạn` : `${name(e.from)} mua lại ${tile}`, sub: `${level > 0 ? `Có ${levelText(level)}` : 'Đất trống'}, ${rent()}`, who: e.from, mood: 'buy' }
     case 'card': {
       const card = CARDS[s.lastCard.card]
-      return card ? { title: `${name(s.lastCard.player)} rút ${card.name}`, sub: card.text, who: s.lastCard.player, mood: card.effect.kind === 'gain' ? 'collect' : card.effect.kind === 'pay' || card.effect.kind === 'lost' ? 'pay' : 'turn' } : null
+      return card ? { title: `${name(s.lastCard.player)} rút ${card.name}`, sub: card.text, who: s.lastCard.player, mood: CARD_MOOD[card.effect.kind] ?? 'turn' } : null
     }
     case 'fee':
       return { title: `${name(e.from)} vào ${tile}`, sub: 'Trả tiền cho ngân hàng', who: e.from, mood: 'pay' }
     case 'festival':
       return { title: `Hội chợ ở ${tile}: thuê gấp đôi`, sub: `${name(e.from)} vừa mở hội chợ`, who: e.from, mood: 'win' }
+    case 'refuse':
+      return { title: `${name(e.from)} cãi cai ngục`, sub: 'Cãi xong vẫn chưa chịu đi', who: e.from, mood: 'pay' }
     case 'transfer':
     case 'triple-double':
-      return { title: `${name(e.from)} ra Đảo Mất Sóng`, sub: e.reason === 'transfer' ? 'Đi trúng ô Bị Tóm' : 'Ra đôi ba lần liền', who: e.from, mood: 'trouble' }
+    case 'lost-card':
+      return { title: `${name(e.from)} ra Đảo Mất Sóng`, sub: { transfer: 'Đi trúng ô Bị Tóm', 'triple-double': 'Ra đôi ba lần liền', 'lost-card': 'Quên đóng cước' }[e.reason], who: e.from, mood: 'trouble' }
     default:
       return null
   }

@@ -5,6 +5,8 @@ Mọi tranh, mô hình, âm thanh đưa vào game đều ghi ở đây (YC-45, B
 | Tài nguyên | Nằm ở | Nguồn | Quyền |
 | --- | --- | --- | --- |
 | Kính, Mực, Sóng, Lụa: chân dung bảy nét, hình lớn, hình tách lớp, quân cờ; huy hiệu | `art/source/nhan-vat/` (nguồn), `apps/web/src/assets/nhan-vat/` (WebP), `characters.tsx` | Vẽ vector bằng code cho dự án (CN-14, CN-25); chạy `node art/source/nhan-vat/xuat.mjs` để xuất lại. Không dùng tranh, rig hay mẫu của LangCore, LivLiv, Live2D | Của dự án |
+| Cai ngục | `art/source/cai-nguc/cai-nguc.svg` (nguồn), `apps/web/src/assets/nhan-vat/cai-nguc.svg` | Vẽ vector bằng code cho dự án (CN-06) | Của dự án |
+| Mô hình ở 18 ô không phải đất | `apps/web/src/board/propsShape.ts` | Hình khối dựng bằng code (CN-18) | Của dự án |
 | Ảnh nền màn đăng nhập, màn đầu | `apps/web/src/assets/nen-doc.webp`, `nen-ngang.webp` | Chụp từ chính bàn 3D của dự án (CN-25) | Của dự án |
 | Nhà theo ô và cấp (75 GLB) | `apps/web/src/assets/models/nha`, nguồn `art/source/buildings/nha.py` | Dựng bằng script Blender của dự án (CN-16) | Của dự án |
 | Phà, ô sự kiện, ô đặc biệt, bến cảng (7 GLB) | `apps/web/src/assets/models/scenery`, nguồn `art/source/scenery` | Dựng bằng script Blender của dự án (CN-18) | Của dự án |

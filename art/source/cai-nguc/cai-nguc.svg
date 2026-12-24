@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 620" width="600" height="620">
+<defs>
+<linearGradient id="da" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6C39C"/><stop offset=".7" stop-color="#EDAE84"/><stop offset="1" stop-color="#D98F69"/></linearGradient>
+<linearGradient id="ao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4668C4"/><stop offset="1" stop-color="#243A86"/></linearGradient>
+<linearGradient id="mu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3D5CB8"/><stop offset="1" stop-color="#22367C"/></linearGradient>
+<linearGradient id="kinh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A3458"/><stop offset=".5" stop-color="#171228"/><stop offset="1" stop-color="#3B2C5C"/></linearGradient>
+<linearGradient id="vang" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE88F"/><stop offset="1" stop-color="#EFA51E"/></linearGradient>
+<clipPath id="mat"><path d="M168 232C160 330 166 400 206 438C240 470 268 478 300 478C332 478 360 470 394 438C434 400 440 330 432 232Z"/></clipPath>
+</defs>
+<g stroke="#1B1537" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+<!-- thân -->
+<path d="M40 620C44 520 92 474 190 452L300 500 410 452C508 474 556 520 560 620Z" fill="url(#ao)"/>
+<path d="M190 452L300 540 410 452 392 424H208Z" fill="#DCE6FF"/>
+<path d="M276 520L300 500 324 520 316 546 334 620H266L284 546Z" fill="#1E2A5E"/>
+<path d="M196 446L168 474 246 560 298 512ZM404 446L432 474 354 560 302 512Z" fill="#5C7EDB"/>
+<path d="M66 536C84 502 112 486 146 474L160 506C124 516 100 532 84 560Z" fill="url(#vang)"/>
+<path d="M534 536C516 502 488 486 454 474L440 506C476 516 500 532 516 560Z" fill="url(#vang)"/>
+<path d="M440 556L452 578 476 581 458 598 463 622 440 610 417 622 422 598 404 581 428 578Z" fill="url(#vang)" stroke-width="5"/>
+<!-- tai, mặt -->
+<path d="M172 296C138 274 118 304 128 342C136 374 158 386 180 376ZM428 296C462 274 482 304 472 342C464 374 442 386 420 376Z" fill="url(#da)"/>
+<path d="M168 232C160 330 166 400 206 438C240 470 268 478 300 478C332 478 360 470 394 438C434 400 440 330 432 232Z" fill="url(#da)"/>
+<g clip-path="url(#mat)" stroke="none">
+<path d="M150 210H450V276C380 252 220 252 150 276Z" fill="#8E4A3A" opacity=".38"/>
+<path d="M176 372C200 452 250 474 300 474C350 474 400 452 424 372C430 440 400 500 300 500C200 500 170 440 176 372Z" fill="#7D5A6B" opacity=".34"/>
+<ellipse cx="206" cy="366" rx="34" ry="22" fill="#F0705F" opacity=".4"/><ellipse cx="394" cy="366" rx="34" ry="22" fill="#F0705F" opacity=".4"/>
+</g>
+<!-- mũi, ria, miệng -->
+<path d="M272 432C288 422 312 422 328 432C322 448 278 448 272 432Z" fill="#8E2C3C" stroke-width="5"/>
+<path d="M280 432H320V437H280Z" fill="#fff" stroke="none"/>
+<path d="M300 386C268 370 224 380 200 420C190 434 176 436 166 428C172 456 214 466 250 446C274 434 290 424 300 414C310 424 326 434 350 446C386 466 428 456 434 428C424 436 410 434 400 420C376 380 332 370 300 386Z" fill="#3B2333"/>
+<path d="M222 420C240 402 262 396 284 400M378 420C360 402 338 396 316 400" fill="none" stroke="#7A5468" stroke-width="5"/>
+<path d="M270 372C262 344 280 326 300 326C320 326 338 344 330 372C322 390 278 390 270 372Z" fill="#E8946F" stroke-width="6"/>
+<path d="M286 344C290 338 296 336 302 336" fill="none" stroke="#FFE0C8" stroke-width="7"/>
+<!-- kính râm -->
+<path d="M168 292L186 296M432 292L414 296" fill="none" stroke-width="10"/>
+<path d="M182 282C214 272 258 274 288 288C288 330 268 354 236 354C202 354 182 326 182 282ZM418 282C386 272 342 274 312 288C312 330 332 354 364 354C398 354 418 326 418 282Z" fill="url(#kinh)"/>
+<path d="M288 294Q300 286 312 294" fill="none" stroke-width="8"/>
+<path d="M200 296L224 290 206 326ZM330 298L354 290 336 326Z" fill="#fff" opacity=".85" stroke="none"/>
+<path d="M232 290L240 289 216 338 210 332ZM362 290L370 289 346 338 340 332Z" fill="#fff" opacity=".45" stroke="none"/>
+<!-- mày cau -->
+<path d="M188 262C218 244 254 250 284 274L278 284C250 268 220 266 192 276ZM412 262C382 244 346 250 316 274L322 284C350 268 380 266 408 276Z" fill="#3B2333" stroke-width="4"/>
+<!-- mũ -->
+<path d="M112 148C104 92 192 40 300 40C408 40 496 92 488 148C484 178 460 190 438 196H162C140 190 116 178 112 148Z" fill="url(#mu)"/>
+<path d="M136 122C160 84 226 62 300 60" fill="none" stroke="#7D9BEE" stroke-width="8" opacity=".8"/>
+<path d="M162 190H438V232C390 220 210 220 162 232Z" fill="#17224F"/>
+<path d="M162 214C210 202 390 202 438 214" fill="none" stroke="#FFC93C" stroke-width="7"/>
+<path d="M150 236C190 212 410 212 450 236C462 250 452 268 432 264C380 240 220 240 168 264C148 268 138 250 150 236Z" fill="#120E26"/>
+<path d="M188 240C240 226 340 226 392 236" fill="none" stroke="#6C62A6" stroke-width="6" opacity=".8"/>
+<path d="M300 92L334 106C336 144 324 168 300 182C276 168 264 144 266 106Z" fill="url(#vang)"/>
+<path d="M300 112L307 129 325 130 311 141 316 159 300 149 284 159 289 141 275 130 293 129Z" fill="#E2374C" stroke-width="3"/>
+<!-- tay cầm còng số 8 -->
+<path d="M96 470C84 452 88 428 108 424C104 408 122 398 134 408C144 396 162 402 164 418C180 418 188 434 180 448C190 462 180 480 164 480C156 498 112 498 96 470Z" fill="url(#da)"/>
+<path d="M112 428C120 434 124 442 124 450M138 412C144 422 146 432 144 442M166 420C168 430 166 440 162 446" fill="none" stroke-width="5"/>
+</g>
+<g fill="none" stroke-linecap="round"><g stroke="#1B1537" stroke-width="21"><circle cx="82" cy="538" r="38"/><circle cx="176" cy="552" r="38"/><path d="M112 508L132 488 150 516"/></g><g stroke="#D9DDF0" stroke-width="10"><circle cx="82" cy="538" r="38"/><circle cx="176" cy="552" r="38"/><path d="M112 508L132 488 150 516"/></g><g stroke="#fff" stroke-width="4"><path d="M52 526A32 32 0 0 1 78 504M146 540A32 32 0 0 1 172 518"/></g></g>
+</svg>

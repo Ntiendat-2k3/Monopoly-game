@@ -37,6 +37,16 @@ Chế độ Demo: các mục dưới đây đều có AC `Không (Demo)`; kiểm
 | AC-05 | Unit | P1.1 | packages/rules/src/cards.test.ts |
 | AC-06 | Unit | P1.1 | packages/rules/src/cards.test.ts |
 | AC-07 | Tay | P3.2 | kiểm tay cuối CN |
+| AC-17 | Unit | P4.1 | apps/server/src/GameRoom.test.ts |
+| AC-20 | Unit | P4.1 | apps/server/src/GameRoom.test.ts |
+| AC-21 | Unit | P4.1 | apps/server/src/GameRoom.test.ts |
+| AC-22 | Unit | P4.1 | apps/server/src/GameRoom.test.ts |
+| AC-23 | Unit | P4.1 | packages/rules/src/cards.test.ts |
+| AC-24 | Unit | P4.1 | apps/server/src/GameRoom.test.ts |
+| AC-25 | Unit | P4.1 | apps/server/src/GameRoom.test.ts |
+| AC-26 | Unit | P4.1 | packages/rules/src/cards.test.ts |
+| AC-28 | Unit | P4.1 | apps/server/src/GameRoom.test.ts |
+| AC-27 | E2E | P5.1 | apps/web/e2e/cards.spec.ts |
 
 ## Phase 1 · Luật bộ thẻ và phí
 
@@ -162,6 +172,38 @@ Cuối phase: `pnpm typecheck` và `pnpm build`; `pnpm --filter @benden/web e2e`
 - [x] **Bước 2: Chạy cuối CN.** Lệnh: `pnpm test`, `pnpm --filter @benden/web e2e`, `node scripts/quy-trinh/soat-ac.mjs CN-07`. Mong đợi: xanh, soát đạt.
 
 Cuối phase (cuối CN): ghi kết quả vào spec, sửa `docs/code.md` (`cards.ts`, giao thức bản 7, `useCard`, `reason` và `data-testid` mới), commit `CN-07: hoàn tất`.
+
+## Phase 4 · Luật, máy chủ (DY-21)
+
+### Task P4.1: 28 lá, chọn 1 trong 4, cai ngục
+**Phủ:** AC-02, AC-04, AC-05, AC-06, AC-17, AC-20, AC-21, AC-22, AC-23, AC-24, AC-25, AC-26, AC-28 (và CN-06/AC-19, 20, 21, 23; CN-13/AC-01)
+
+**Files:**
+- Sửa: `packages/rules/src/cards.ts`, `signal.ts`, `bot.ts`, `packages/protocol/src/index.ts`, `apps/server/src/GameRoom.ts`, `state.ts`, `save.ts`, `sim/game.ts`
+- Test: `packages/rules/src/cards.test.ts`, `bot.test.ts`, `apps/server/src/GameRoom.test.ts`
+
+**Interfaces:**
+- Tạo ra: `pickCard(decks, id, index, random)`, `cardMove(card, position)`, `cardLot(kind, player, holdings)`, `cardAmount(card, levels, credits)`, `refuseFine(credits)`; lệnh `pickCard {index}`, `goJail`, `refuseJail`; bước `card`, `arrest`; `GameSnapshot.arrest`, `CardSnapshot.{seq, offer, index, tile}`; giao thức 18, bản lưu 10.
+
+- [x] **Bước 1:** Viết luật, máy chủ, mô phỏng; `pnpm typecheck`.
+- [x] **Bước 2:** Viết test theo Then của spec, chạy `pnpm test`.
+- [x] **Bước 3:** `pnpm mo-phong` với 2, 3, 4 người, ghi vào `docs/can-bang-kinh-te.md`.
+- [x] **Bước 4:** Commit.
+
+## Phase 5 · Màn hình (DY-21)
+
+### Task P5.1: Cai ngục, bàn chọn lá, mô hình ô
+**Phủ:** AC-27 (và CN-06/AC-22, CN-19/AC-02, CN-18/AC-11)
+
+**Files:**
+- Mới: `apps/web/src/Overlays.tsx`, `apps/web/src/board/propsShape.ts`, `apps/web/src/assets/nhan-vat/cai-nguc.svg`
+- Sửa: `Game.tsx`, `Hud.tsx`, `voice.ts`, `text.ts`, `LogPanel.tsx`, `moods.ts`, `index.css`, `net/useGame.ts`, `board/motion.ts`, `board/Dice.tsx`, `board/Town.tsx`, `board/townShape.ts`, `board/TileFaces.tsx`
+- Test: `apps/web/e2e/cards.spec.ts`, `apps/web/e2e/jail.spec.ts`, `apps/web/e2e/motion.spec.ts`
+
+- [x] **Bước 1:** Viết code; `pnpm typecheck`, `pnpm build`.
+- [x] **Bước 2:** Chụp 390 × 844 và 1440 × 900, so với mẫu cai ngục đã gửi.
+- [x] **Bước 3:** Viết test, chạy cả bộ e2e.
+- [x] **Bước 4:** Commit.
 
 ## Phạm vi ảnh hưởng
 ```

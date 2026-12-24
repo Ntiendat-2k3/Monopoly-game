@@ -14,6 +14,8 @@ test('CN-02/AC-07: tung rồi Kết thúc lượt, lượt sang người kia, ha
       async () => {
         if ((await mover.getByTestId('end-turn').count()) > 0) return true
         await clickIfEnabled(mover.getByTestId('decline'))
+        await clickIfEnabled(mover.getByTestId('card-0'))
+        await clickIfEnabled(mover.getByTestId('go-jail'))
         await clickIfEnabled(mover.getByTestId('roll'))
         return false
       },

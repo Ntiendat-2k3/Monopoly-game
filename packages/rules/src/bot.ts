@@ -6,7 +6,8 @@ import { rentOf } from './rent'
 
 /** Việc bot làm thay người vắng (BR-CN13-L2): không mua, không xây, không mua lại, không giao dịch. */
 export type BotMove =
-  | { type: 'roll' | 'decline' | 'skipBuild' | 'declineTakeOver' | 'endTurn' }
+  | { type: 'roll' | 'decline' | 'skipBuild' | 'declineTakeOver' | 'goJail' | 'endTurn' }
+  | { type: 'pickCard'; index: number }
   | { type: 'pickFestival'; tile: number }
   | { type: 'payDebt'; sales: Sale[] }
 
@@ -59,7 +60,7 @@ export function bestFestival(seat: string, h: Holdings): number | null {
 export function botMove(input: {
   seat: string
   turn: string
-  step: 'roll' | 'buy' | 'build' | 'takeover' | 'festival' | 'end' | 'debt'
+  step: 'roll' | 'buy' | 'build' | 'takeover' | 'festival' | 'card' | 'arrest' | 'end' | 'debt'
   /** Nợ còn thiếu bao nhiêu CR */
   shortfall: number
   holdings: Holdings
@@ -79,6 +80,10 @@ export function botMove(input: {
       const tile = bestFestival(seat, holdings)
       return tile === null ? null : { type: 'pickFestival', tile }
     }
+    case 'card':
+      return { type: 'pickCard', index: 0 }
+    case 'arrest':
+      return { type: 'goJail' }
     case 'end':
       return { type: 'endTurn' }
     case 'debt':

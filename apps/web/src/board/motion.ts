@@ -1,5 +1,5 @@
 import type { GameSnapshot, LogReason } from '@benden/protocol'
-import { BOARD, MAX_DOUBLES, SIGNAL_LOST_TILE, TRANSFER_TILE, advance } from '@benden/rules'
+import { advance } from '@benden/rules'
 
 /** Thời gian diễn, mili giây (AC-06). */
 /** Cốc úp xuống đĩa, xóc, rồi mở ra (CN-19/AC-06). Kết quả lộ ra khi cốc bắt đầu mở. */
@@ -10,26 +10,22 @@ export const OPEN_MS = 500
 export const DICE_MS = 3900
 export const STEP_MS = 160
 export const JUMP_MS = 400
+/** Lá vừa chọn lật ra và nằm đó chừng này cho đọc xong, rồi việc trên lá mới diễn (CN-19/AC-15). */
+export const CARD_MS = 3200
 /** Giảm chuyển động: quân tới ngay, chỉ chờ tiếng lăn xong rồi mới phát tiếng thu thuê. */
 const REDUCED_ARRIVAL_MS = 500
 const WIN_DELAY_MS = 900
 
 /** Quân đi `walk` lần lượt từng ô, rồi chuyển thẳng tới `jump` nếu bị đưa tới ô khác. */
 export type Move = { player: string; from: number; walk: number[]; jump: number | null }
-export type Roll = { dice: [number, number]; move: Move | null }
+/** `dice` null là quân đổi chỗ mà không xóc: vừa lật thẻ (chờ `wait` cho đọc lá), hay đi theo cai ngục. */
+export type Roll = { dice: [number, number] | null; wait?: number; move: Move | null }
 
 type Compared = 'same' | 'missed' | { roll: Roll | null }
 
-function movePath(player: string, from: number, to: number, steps: number, thirdDouble: boolean): Move {
-  // Đôi lần thứ ba thì ra thẳng Đảo Mất Sóng, không đi ô nào, kể cả khi số bước vừa khéo tới đó.
-  if (thirdDouble) return { player, from, walk: [], jump: to }
+function movePath(player: string, from: number, to: number, steps: number): Move {
   const walk = Array.from({ length: steps }, (_, i) => advance(from, i + 1).position)
-  const landing = walk[walk.length - 1]
-  if (landing === to) return { player, from, walk, jump: null }
-  // Đứng ô Bị Tóm, hay rút thẻ đưa đi chỗ khác, rồi mới nhảy tới đó.
-  const sent = landing !== undefined && (BOARD[landing]?.kind === 'event' || (landing === TRANSFER_TILE && to === SIGNAL_LOST_TILE))
-  if (sent) return { player, from, walk, jump: to }
-  return { player, from, walk: [], jump: to }
+  return walk[walk.length - 1] === to ? { player, from, walk, jump: null } : { player, from, walk: [], jump: to }
 }
 
 /**
@@ -40,10 +36,21 @@ export function compare(prev: GameSnapshot | null, next: GameSnapshot): Compared
   if (!prev) return 'missed'
   if (next.stateVersion === prev.stateVersion) return 'same'
   if (next.stateVersion !== prev.stateVersion + 1) return 'missed'
+  // Lật thẻ hay đi theo cai ngục: quân chuyển thẳng, không xóc.
+  if (prev.turnStep === 'card' || prev.turnStep === 'arrest') {
+    const drew = next.lastCard.seq !== prev.lastCard.seq
+    const id = prev.turn
+    const from = prev.players[id]?.position
+    const to = next.players[id]?.position
+    const move = from !== undefined && to !== undefined && from !== to ? { player: id, from, walk: [], jump: to } : null
+    return { roll: drew || move ? { dice: null, wait: drew ? CARD_MS : 0, move } : null }
+  }
   const [a, b] = next.lastRoll
   if (next.phase === 'lobby' || a === undefined || b === undefined) return { roll: null }
 
   let rolled = a !== prev.lastRoll[0] || b !== prev.lastRoll[1]
+  // Ra đôi lần thứ ba: quân đứng yên, cai ngục tới.
+  if (prev.turnStep === 'roll' && next.turnStep === 'arrest') rolled = true
   let move: Move | null = null
   for (const [id, p] of Object.entries(next.players)) {
     const q = prev.players[id]
@@ -51,9 +58,9 @@ export function compare(prev: GameSnapshot | null, next: GameSnapshot): Compared
     // Ra đúng hai mặt cũ thì phải nhìn vào người tung: đã đi, thử thoát thêm một lần, hay có tổng chọn thứ tự.
     if (p.position !== q.position) {
       rolled = true
-      move = movePath(id, q.position, p.position, a + b, a === b && p.signalLost && q.doubles === MAX_DOUBLES - 1)
+      move = movePath(id, q.position, p.position, a + b)
     }
-    if (p.signalTries > q.signalTries || (p.signalLost && !q.signalLost)) rolled = true
+    if (p.signalTries > q.signalTries) rolled = true
     if ((p.orderRoll > 0 && p.orderRoll !== q.orderRoll) || (p.mustReroll && !q.mustReroll)) rolled = true
   }
   if (prev.phase === 'order' && next.phase === 'playing') rolled = true
@@ -62,8 +69,8 @@ export function compare(prev: GameSnapshot | null, next: GameSnapshot): Compared
 
 export function arrivalMs(roll: Roll | null, reduced: boolean): number {
   if (!roll) return 0
-  if (reduced) return REDUCED_ARRIVAL_MS
-  return DICE_MS + (roll.move ? roll.move.walk.length * STEP_MS + (roll.move.jump === null ? 0 : JUMP_MS) : 0)
+  if (reduced) return roll.dice ? REDUCED_ARRIVAL_MS : (roll.wait ?? 0)
+  return (roll.dice ? DICE_MS : (roll.wait ?? 0)) + (roll.move ? roll.move.walk.length * STEP_MS + (roll.move.jump === null ? 0 : JUMP_MS) : 0)
 }
 
 export type Sound = 'roll' | 'step' | 'buy' | 'rent' | 'bankrupt' | 'win'
@@ -74,6 +81,7 @@ const LOG_SOUND: Partial<Record<LogReason, Sound>> = {
   buy: 'buy',
   takeover: 'buy',
   rent: 'rent',
+  refuse: 'rent',
   bankrupt: 'bankrupt',
   surrender: 'bankrupt',
   removed: 'bankrupt',
@@ -82,7 +90,7 @@ const LOG_SOUND: Partial<Record<LogReason, Sound>> = {
 /** Tiếng cần phát cho một lần đổi trạng thái (AC-05). */
 export function cues(prev: GameSnapshot, next: GameSnapshot, roll: Roll | null, reduced: boolean): Cue[] {
   const list: Cue[] = []
-  if (roll) {
+  if (roll?.dice) {
     list.push({ sound: 'roll', at: 0 })
     if (!reduced) roll.move?.walk.forEach((_, i) => list.push({ sound: 'step', at: DICE_MS + (i + 1) * STEP_MS }))
   }

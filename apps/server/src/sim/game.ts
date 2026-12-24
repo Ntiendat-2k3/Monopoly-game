@@ -15,16 +15,18 @@ import {
   buildCostOf,
   canTakeOver,
   cardAmount,
+  cardLot,
+  cardMove,
   checkBuild,
   checkSales,
   checkTrade,
-  drawCard,
   festivalAfter,
   levelOf,
   liquidationValue,
   lotsIn,
   newDecks,
   payToLeave,
+  pickCard,
   priceOf,
   purchase,
   rentOf,
@@ -304,7 +306,7 @@ class Sim {
 
   private card(s: Seat, deck: DeckId) {
     this.draws[deck]++
-    const { card, decks } = drawCard(this.decks, deck, this.random)
+    const { card, decks } = pickCard(this.decks, deck, 0, this.random)
     const { kind } = CARDS[card]!.effect
     if (kind === 'keep') {
       s.cards.push(card)
@@ -312,20 +314,37 @@ class Sim {
       return
     }
     this.decks = returnCard(decks, card)
-    if (kind === 'home') {
-      s.position = 0
-      this.salary(s)
+    const move = cardMove(card, s.position)
+    if (move) {
+      s.position = move.position
+      if (move.passedSalary) this.salary(s)
+      this.land(s)
     } else if (kind === 'lost') {
+      // Người chơi máy đi theo cai ngục ngay.
       s.position = SIGNAL_LOST_TILE
       s.signalLost = true
       s.tries = 0
+    } else if (kind === 'raise' || kind === 'collapse') {
+      const tile = cardLot(kind, s.id, this.h)
+      if (tile === null) return
+      const level = levelOf(this.h.levels, tile) + (kind === 'raise' ? 1 : -1)
+      if (level > 0) this.h.levels[tile] = level
+      else delete this.h.levels[tile]
     } else {
       const levels = Object.keys(this.h.owners)
         .filter((t) => this.h.owners[t] === s.id)
         .map((t) => this.h.levels[t] ?? 0)
-      const amount = cardAmount(card, levels)
+      const amount = cardAmount(card, levels, s.credits)
       if (kind === 'gain') this.bank(s, amount)
-      else if (amount > 0) this.charge(s, null, amount)
+      else if (kind === 'collect' || kind === 'share') {
+        for (const other of this.active()) {
+          if (other === s) continue
+          const [from, to] = kind === 'collect' ? [other, s] : [s, other]
+          const paid = Math.min(from.credits, amount)
+          from.credits -= paid
+          to.credits += paid
+        }
+      } else if (amount > 0) this.charge(s, null, amount)
     }
   }
 

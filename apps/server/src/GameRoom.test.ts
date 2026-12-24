@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { CommandResult } from '@benden/protocol'
 import { GameRoom } from './GameRoom'
 import { createVerifier } from './auth'
-import type { Deck } from '@benden/rules'
+import { CARDS, type Deck } from '@benden/rules'
 import type { SaveData } from './save'
 import { newPlayer } from './lobby'
 import type { AfterDebt, GameState } from './state'
@@ -220,6 +220,7 @@ it('CN-06/AC-09: ra ô 10 bằng đôi lần thứ ba, lượt sau tung là lầ
   const t = table({ K: { position: 12, doubles: 2 } })
   dice(2, 2)
   await t.send('K', 'roll')
+  await t.send('K', 'goJail')
   expect(t.K).toMatchObject({ position: 10, signalLost: true, signalTries: 0 })
   expect(await t.send('K', 'endTurn')).toEqual(ok)
   t.state.turn = 'K'
@@ -245,7 +246,110 @@ it('CN-06/AC-16: chủ đang Mất tín hiệu vẫn thu thuê', async () => {
   expect(t.K.credits).toBe(2004)
 })
 
+it('CN-06/AC-19: ô 30, đôi lần ba, lá Quên đóng cước đều dừng lại chờ đi theo cai ngục', async () => {
+  const cases = [
+    { from: { position: 28 }, roll: [1, 1], at: 30, reason: 'transfer' },
+    { from: { position: 12, doubles: 2 }, roll: [2, 2], at: 12, reason: 'triple-double' },
+    { from: { position: 32 }, roll: [2, 2], at: 36, reason: 'lost-card' },
+  ] as const
+  for (const c of cases) {
+    const t = table({ K: c.from })
+    t.room.decks.troiOi.pile.unshift('troi-oi-5')
+    dice(c.roll[0], c.roll[1])
+    await t.send('K', 'roll')
+    if (c.reason === 'lost-card') await t.send('K', 'pickCard', { index: 0 })
+    expect(t.K).toMatchObject({ position: c.at, signalLost: false })
+    expect([t.state.turnStep, t.state.arrest]).toEqual(['arrest', c.reason])
+    expect(await t.send('K', 'goJail')).toEqual(ok)
+    expect(t.K).toMatchObject({ position: 10, signalLost: true, credits: 2000 })
+    expect([t.state.turnStep, t.state.arrest, t.state.lastSignal.reason]).toEqual(['end', '', c.reason])
+  }
+})
+
+it('CN-06/AC-20: mỗi lần không đi mất 50, tới khi chịu đi', async () => {
+  const t = table({ K: { position: 30 }, step: 'arrest' })
+  t.state.arrest = 'transfer'
+  for (const left of [1950, 1900]) {
+    expect(await t.send('K', 'refuseJail')).toEqual(ok)
+    expect([t.K.credits, t.state.turnStep, t.K.position]).toEqual([left, 'arrest', 30])
+  }
+  expect([...t.state.log].map((l) => [l.reason, l.from, l.amount])).toEqual([['refuse', 'K', 50], ['refuse', 'K', 50]])
+  await t.send('K', 'goJail')
+  expect(t.K).toMatchObject({ position: 10, credits: 1900, signalLost: true })
+})
+
+it('CN-06/AC-21: còn 30 CR mà không đi thì mất 30, không nợ, không phá sản', async () => {
+  const t = table({ K: { position: 30, credits: 30 }, step: 'arrest' })
+  for (let i = 0; i < 2; i++) {
+    expect(await t.send('K', 'refuseJail')).toEqual(ok)
+    expect([t.K.credits, t.K.bankrupt, t.state.turnStep, t.state.debt.debtor]).toEqual([0, false, 'arrest', ''])
+  }
+})
+
+it('CN-06/AC-23: cai ngục đang chờ thì không làm việc khác; không bị bắt thì không có gì để đi', async () => {
+  const t = table({ K: { position: 30 }, step: 'arrest' })
+  expect(await t.send('K', 'endTurn')).toEqual(refused('must-go-jail'))
+  expect(await t.send('K', 'proposeTrade', { to: 'M', give: side([], 10), get: side() })).toEqual(refused('must-go-jail'))
+  t.state.turnStep = 'end'
+  for (const type of ['goJail', 'refuseJail']) expect(await t.send('K', type)).toEqual(refused('not-arrested'))
+  expect(t.K.credits).toBe(2000)
+})
+
 // ---------- CN-07 thẻ ----------
+
+/** Kính đang chọn lá ở ô `position`; lá `card` nằm trên cùng của bộ. */
+const drawing = (card: string, position: number, setup: Setup = {}) => {
+  const t = table({ ...setup, K: { position, ...setup.K }, step: 'card' })
+  const deck = t.room.decks[card.startsWith('hen-xui') ? 'henXui' : 'troiOi']
+  deck.pile = [card, ...deck.pile.filter((c) => c !== card)]
+  return t
+}
+
+it('CN-07/AC-22: tới ô thẻ thì chờ chọn; chọn lá thứ ba thì áp đúng lá đó, ba lá kia vẫn chưa rút', async () => {
+  const t = table({ K: { position: 4 } })
+  t.room.decks.troiOi.pile = ['troi-oi-1', 'troi-oi-2', 'troi-oi-3', 'troi-oi-6', 'troi-oi-12']
+  dice(1, 2)
+  await t.send('K', 'roll')
+  expect([t.state.turnStep, t.K.credits, t.state.lastCard.player, t.state.lastCard.offer.length]).toEqual(['card', 2000, '', 0])
+  expect(await t.send('K', 'pickCard', { index: 2 })).toEqual(ok)
+  expect(t.state.lastCard).toMatchObject({ player: 'K', card: 'troi-oi-3', index: 2, amount: 50, paid: 50 })
+  expect([...t.state.lastCard.offer]).toEqual(['troi-oi-1', 'troi-oi-2', 'troi-oi-3', 'troi-oi-6'])
+  expect([...t.room.decks.troiOi.pile].sort()).toEqual(['troi-oi-1', 'troi-oi-12', 'troi-oi-2', 'troi-oi-6'])
+  expect([t.K.credits, t.state.turnStep]).toEqual([1950, 'end'])
+})
+
+it('CN-07/AC-24: mọi người góp hay khao mọi người, thiếu thì có bao nhiêu đưa bấy nhiêu', async () => {
+  const birthday = drawing('hen-xui-7', 2, { M: { credits: 20 } })
+  await birthday.send('K', 'pickCard', { index: 0 })
+  expect([birthday.K.credits, birthday.M.credits, birthday.state.turnStep]).toEqual([2020, 0, 'end'])
+  const treat = drawing('troi-oi-8', 7, { M: { credits: 20 } })
+  await treat.send('K', 'pickCard', { index: 0 })
+  expect([treat.K.credits, treat.M.credits]).toEqual([1960, 60])
+})
+
+it('CN-07/AC-25: thêm nhà ở ô thấp nhất, mất nhà ở ô cao nhất; không có đất, không có nhà thì thôi', async () => {
+  const land = { owners: { 1: 'K', 3: 'K' }, levels: { 1: 2 } } as const
+  const levels = async (card: string, position: number, setup: Setup) => {
+    const t = drawing(card, position, setup)
+    await t.send('K', 'pickCard', { index: 0 })
+    expect([t.K.credits, t.state.turnStep]).toEqual([2000, 'end'])
+    return Object.fromEntries(t.state.levels.entries())
+  }
+  expect(await levels('hen-xui-11', 2, land)).toEqual({ 1: 2, 3: 1 })
+  expect(await levels('troi-oi-10', 7, land)).toEqual({ 1: 1 })
+  expect(await levels('hen-xui-11', 2, {})).toEqual({})
+  expect(await levels('troi-oi-10', 7, { owners: { 1: 'K' } })).toEqual({})
+})
+
+it('CN-07/AC-28: đang chọn lá thì không làm việc khác; chỗ sai hay sai lúc thì bị từ chối', async () => {
+  const t = drawing('hen-xui-1', 2)
+  expect(await t.send('K', 'roll')).toEqual(refused('must-pick-card'))
+  expect(await t.send('K', 'endTurn')).toEqual(refused('must-pick-card'))
+  expect(await t.send('K', 'pickCard', { index: 4 })).toEqual(refused('bad-command'))
+  t.state.turnStep = 'end'
+  expect(await t.send('K', 'pickCard', { index: 0 })).toEqual(refused('no-card-offer'))
+  expect(t.K.credits).toBe(2000)
+})
 
 it('CN-07/AC-13: dùng Thẻ thông hành sau khi tung trượt, hay khi đang chờ mua', async () => {
   const t = table({ K: { signalLost: true, signalTries: 1, position: 10, cards: ['hen-xui-6'] }, step: 'end' })
@@ -255,14 +359,15 @@ it('CN-07/AC-13: dùng Thẻ thông hành sau khi tung trượt, hay khi đang c
   expect([...t.K.cards]).toEqual(['hen-xui-6'])
 })
 
-it('CN-07/AC-17: xáo lại chỉ gồm 5 lá đã dùng, không có thẻ đang giữ', async () => {
-  const five = ['hen-xui-1', 'hen-xui-2', 'hen-xui-3', 'hen-xui-4', 'hen-xui-5']
+it('CN-07/AC-17: xáo lại chỉ gồm 13 lá đã dùng, không có thẻ đang giữ', async () => {
+  const rest = Object.keys(CARDS).filter((c) => c.startsWith('hen-xui') && c !== 'hen-xui-6').sort()
   const t = table({ K: { position: 14, cards: ['hen-xui-6'] }, M: { cards: ['troi-oi-6'] } })
-  t.room.decks.henXui = { pile: [], used: [...five] }
+  t.room.decks.henXui = { pile: [], used: [...rest] }
   dice(1, 2)
   await t.send('K', 'roll')
+  await t.send('K', 'pickCard', { index: 0 })
   const { pile, used } = t.room.decks.henXui
-  expect([...pile, ...used].sort()).toEqual(five)
+  expect([...pile, ...used].sort()).toEqual(rest)
   expect(used).toEqual([t.state.lastCard.card])
 })
 
@@ -271,6 +376,7 @@ it('CN-07/AC-20: Xe ôm quen đường đưa tới ô 00, nhận lương đúng 
   t.room.decks.henXui.pile = ['hen-xui-5']
   dice(1, 2)
   await t.send('K', 'roll')
+  await t.send('K', 'pickCard', { index: 0 })
   expect(t.K).toMatchObject({ position: 0, credits: 2200 })
   expect(t.state.turnStep).toBe('end')
 })
@@ -280,6 +386,8 @@ it('CN-07/AC-21: Quên đóng cước đưa ra ô 10, không lương, vừa ra �
   t.room.decks.troiOi.pile = ['troi-oi-5']
   dice(2, 2)
   await t.send('K', 'roll')
+  await t.send('K', 'pickCard', { index: 0 })
+  await t.send('K', 'goJail')
   expect(t.K).toMatchObject({ position: 10, signalLost: true, credits: 2000 })
   expect(t.state.turnStep).toBe('end')
 })

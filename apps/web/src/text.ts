@@ -1,4 +1,4 @@
-import { BOARD, CARDS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, TRANSFER_TILE, levelOf } from '@benden/rules'
+import { BOARD, CARDS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, TRANSFER_TILE, levelOf, type CardEffect } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 
 // Câu chữ ghi thẳng việc đã xảy ra và lý do (BR-08), dùng chung cho các bảng. Lời đùa nằm ở `voice.ts`.
@@ -96,6 +96,38 @@ export function signalText(snapshot: GameSnapshot) {
   }
 }
 
+/** Tác dụng in trên lá, một câu ngắn (CN-07). */
+export function effectText(e: CardEffect): string {
+  switch (e.kind) {
+    case 'gain':
+      return `Nhận ${cr(e.amount)}`
+    case 'pay':
+      return `Trả ${cr(e.amount)}`
+    case 'collect':
+      return `Mỗi người đưa bạn ${cr(e.amount)}`
+    case 'share':
+      return `Đưa mỗi người ${cr(e.amount)}`
+    case 'percent':
+      return `Trả ${e.amount}% số tiền đang có`
+    case 'repair':
+      return `Trả ${cr(e.perLot)} mỗi ô có nhà, ${cr(e.perHotel)} mỗi khách sạn`
+    case 'move':
+      return `Tới ${tileName(e.tile)}`
+    case 'station':
+      return 'Tới bến xe kế tiếp'
+    case 'back':
+      return `Lùi ${e.steps} ô`
+    case 'raise':
+      return 'Thêm một cấp nhà, khỏi trả tiền'
+    case 'collapse':
+      return 'Mất một cấp nhà'
+    case 'lost':
+      return 'Đi tù'
+    case 'keep':
+      return 'Giữ lại, dùng để rời Đảo Mất Sóng'
+  }
+}
+
 /** Dòng lá vừa rút (CN-07): "Kính rút Sếp thưởng nóng: nhận 150 CR". */
 export function cardText(snapshot: GameSnapshot) {
   const c = snapshot.lastCard
@@ -105,8 +137,18 @@ export function cardText(snapshot: GameSnapshot) {
   switch (card.effect.kind) {
     case 'gain':
       return `${head}nhận ${cr(c.amount)}`
-    case 'home':
-      return `${head}tới ${tileName(0)}`
+    case 'collect':
+      return `${head}mọi người đưa ${cr(c.paid)}`
+    case 'share':
+      return `${head}đưa mọi người ${cr(c.paid)}`
+    case 'move':
+    case 'station':
+    case 'back':
+      return `${head}tới ${tileName(c.tile)}`
+    case 'raise':
+      return c.tile < 0 ? `${head}chưa có ô nào để xây` : `${head}thêm nhà ở ${tileName(c.tile)}`
+    case 'collapse':
+      return c.tile < 0 ? `${head}không có nhà để mất` : `${head}mất nhà ở ${tileName(c.tile)}`
     case 'lost':
       return `${head}ra Đảo Mất Sóng`
     case 'keep':

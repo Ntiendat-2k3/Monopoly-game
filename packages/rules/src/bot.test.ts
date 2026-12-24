@@ -8,13 +8,15 @@ const at = (step: Input['step'], more: Partial<Input> = {}) =>
   botMove({ seat: 'm', turn: 'm', step, shortfall: 0, holdings: empty, ...more })
 
 describe('bot thay tạm', () => {
-  it('CN-13/AC-01: bot tung, bỏ qua, để sau, thôi, kết thúc lượt; lượt người khác thì không làm gì', () => {
+  it('CN-13/AC-01: bot tung, bỏ qua, để sau, thôi, chọn lá đầu, đi theo cai ngục, kết thúc lượt; lượt người khác thì không làm gì', () => {
     expect(at('roll')).toEqual({ type: 'roll' })
     expect(at('buy')).toEqual({ type: 'decline' })
     expect(at('build')).toEqual({ type: 'skipBuild' })
     expect(at('takeover')).toEqual({ type: 'declineTakeOver' })
+    expect(at('card')).toEqual({ type: 'pickCard', index: 0 })
+    expect(at('arrest')).toEqual({ type: 'goJail' })
     expect(at('end')).toEqual({ type: 'endTurn' })
-    for (const step of ['roll', 'buy', 'build', 'takeover', 'festival', 'end', 'debt'] as const) expect(at(step, { turn: 'k' })).toBeNull()
+    for (const step of ['roll', 'buy', 'build', 'takeover', 'festival', 'card', 'arrest', 'end', 'debt'] as const) expect(at(step, { turn: 'k' })).toBeNull()
   })
 
   it('CN-13/AC-02: bán món rẻ nhất đủ bù, không có thì món nhiều tiền nhất trước', () => {
