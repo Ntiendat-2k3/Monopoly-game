@@ -53,7 +53,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 - **BR-CN26-01**: Bảng "Bàn 40 ô" của wiki là nguồn của tên, giá, thuê, phí xây. Đổi giá thì chạy `pnpm mo-phong` trước. (nguồn: YC-67)
 - **BR-CN26-02**: Thuê công ty dùng tổng hai xúc xắc của lần tung đưa quân tới ô, kể cả lần tung ra khỏi Đảo Mất Sóng. Thẻ đưa quân tới công ty thì dùng lần tung gần nhất. (nguồn: YC-72, [Suy luận])
 - **BR-CN26-03**: Thứ tự nhân thuê: đủ khu ×2 khi đất trống, rồi hội chợ ×2, rồi hệ số theo vòng; làm tròn lên một lần ở cuối. (nguồn: YC-76, YC-79)
-- **BR-CN26-04**: Cả bàn có tối đa một hội chợ. Hội chợ gắn với ô đất, không gắn với người. Đang ở ô 20 mà có đất thì phải chọn, được chọn lại đúng ô cũ. ([Giả định] chờ Q-21)
+- **BR-CN26-04**: Cả bàn có tối đa một hội chợ. Hội chợ gắn với ô đất, không gắn với người. Đang ở ô 20 mà có đất thì phải chọn, được chọn lại đúng ô cũ. (nguồn: Q-21 A)
 - **BR-CN26-05**: Chọn chỗ mở hội chợ ghi một dòng nhật ký 0 CR. (nguồn: BR-08)
 
 ## 5. Màn hình
@@ -67,7 +67,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 ## 6. Chốt chỗ còn mơ hồ
 | Mã (Q-xx / [Giả định] / BR) | Mơ hồ ở đâu | Chốt |
 | --- | --- | --- |
-| Q-21 | Hội chợ kéo dài bao lâu | [Giả định] (chờ Q-21) Phương án A: cả bàn một hội chợ, giữ tới khi có người chọn ô khác. Đây là cách đã dùng khi mô phỏng |
+| Q-21 | Hội chợ kéo dài bao lâu | Phương án A (chủ dự án, 24-12-2026): cả bàn một hội chợ, giữ tới khi có người chọn ô khác. Đây là cách đã dùng khi mô phỏng |
 | YC-76 | Ô có hội chợ đổi chủ hoặc về vô chủ | Đổi chủ thì ở lại, về vô chủ thì hết (quyết định của Claude) |
 | YC-76 | Bến xe, công ty có mở hội chợ được không | Không: YC-76 ghi "ô đất" (quyết định của Claude) |
 | YC-67 | Giá chốt | Dùng đúng bảng của wiki; mô phỏng bằng luật thật ở phần CN-22 cuối đợt E rồi mới chỉnh (quyết định của Claude) |
@@ -76,7 +76,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | YC-83 | "Phải nhẹ" là bao nhiêu | Mẫu dựng khoảng 11.800 tam giác, chốt trần 13.000. Đo trên điện thoại, chậm thì bớt cây (quyết định của Claude) |
 
 ## 7. Thiết kế kỹ thuật
-Không có quyết định thiết kế để mở: bàn, thị trấn và cách chơi đã duyệt ở bảng thiết kế; thời hạn hội chợ theo đề xuất của Q-21.
+Không có quyết định thiết kế để mở: bàn, thị trấn và cách chơi đã duyệt ở bảng thiết kế; thời hạn hội chợ theo Q-21.
 
 ### 7.1 Gói, tầng, chiều phụ thuộc
 - `packages/rules`: `board.ts` thay dữ liệu bàn; `festival.ts` (mới) giữ luật hội chợ; `rent.ts` nhận thêm điểm tung và ô hội chợ.

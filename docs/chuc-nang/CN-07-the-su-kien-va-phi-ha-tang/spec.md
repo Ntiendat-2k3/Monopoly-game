@@ -25,25 +25,27 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Kính 1.500 CR | Kính đứng ô 15 | Trả 100: còn 1.400 CR | YC-17, Q-04 | Unit | Pass (21-12-2026) |
-| AC-02 | Chính | Kính 1.500 CR; lá trên cùng là Thư chuyển phát nhanh | Kính đứng ô 03 | Nhận 80: 1.580 CR; lá về cuối bộ | YC-16 | Unit | Pass (21-12-2026) |
-| AC-03 | Chính | Kính 1.500 CR, có ô 01 cấp 2 và ô 02 cấp 5; lá trên cùng là Bảo trì máy phát | Kính đứng ô 12 | Trả 70 (20 + 50): còn 1.430 CR | YC-16 | Unit | Pass (21-12-2026) |
-| AC-04 | Chính | Lá trên cùng là Thẻ thông hành | Kính đứng ô 20 | Kính giữ lá đó; CR không đổi; bộ còn 5 lá, không có lá đó | YC-16 | Unit | Pass (21-12-2026) |
-| AC-05 | Chính | Kính Mất tín hiệu, giữ Thẻ thông hành, bước `roll`, bộ còn 5 lá | Kính dùng thẻ | Hết Mất tín hiệu, số lần thử 0; Kính không còn giữ lá; lá nằm cuối bộ (bộ 6 lá); CR không đổi | YC-14, YC-16 | Unit | Pass (21-12-2026) |
-| AC-06 | Chính | Bộ mới | Tạo bộ; rút 6 lần (không ai giữ Thẻ thông hành) rồi rút tiếp | Bộ đầu có 6 lá: mỗi lá mẫu 2 bản, mã lá khác nhau; lần rút thứ 7 lấy từ các lá đã dùng được xáo lại | YC-16, Q-05 | Unit | Pass (21-12-2026) |
-| AC-07 | Chính | Hai trình duyệt | Chơi tới khi có người rút thẻ, đứng ô 15, giữ Thẻ thông hành rồi dùng nó khi Mất tín hiệu | Cả hai tab: `last-card` và `last-fee` đúng chữ; dòng người giữ thẻ có "· giữ Thẻ thông hành"; tab người đó có `use-card` "Dùng Thẻ thông hành" khi Mất tín hiệu; dùng xong `last-signal` "Kính dùng Thẻ thông hành, ra khỏi Mất tín hiệu" | YC-14, YC-16, YC-17 | Tay | Pass (21-12-2026) |
-| AC-08 | Ngoại lệ | Kính 60 CR | Kính đứng ô 15 | Trả 60, còn 0; `last-fee` "Kính trả 60 CR Phí hạ tầng · thiếu 40 CR" | YC-17, BR-03 | Không (bỏ, CN-08) | |
-| AC-09 | Ngoại lệ | Kính 30 CR, có ô 01 cấp 5; lá trên cùng là Bảo trì máy phát | Kính rút | Trả 30, còn 0; `last-card` kèm " · thiếu 20 CR" | YC-16, BR-03 | Không (bỏ, CN-08) | |
-| AC-10 | Trạng thái | Kính không có công trình; lá trên cùng là Bảo trì máy phát | Kính rút | Trả 0 CR; `last-card` "Kính rút Bảo trì máy phát: trả 0 CR" | YC-16 | Không (Demo) | Pass (21-12-2026) |
-| AC-11 | Ngoại lệ | Kính giữ Thẻ thông hành, không Mất tín hiệu | Kính dùng thẻ | `reason` = `not-signal-lost`; không có nút `use-card` | YC-14 | Không (Demo) | Pass (21-12-2026) |
-| AC-12 | Ngoại lệ | Kính Mất tín hiệu, không giữ lá có mã gửi lên | Kính dùng thẻ | `reason` = `no-card` | YC-14, BR-01 | Không (Demo) | Pass (21-12-2026) |
-| AC-13 | Trạng thái | Kính Mất tín hiệu, giữ thẻ, đã tung trượt (bước `end`); lần khác bước `buy` | Kính dùng thẻ | `reason` = `must-end-turn` / `must-decide` | YC-14 | Unit | Pass (23-12-2026) |
+| AC-01 | Chính | Kính 2.000 CR | Kính đứng ô 04 Phạt Nguội; lần khác đứng ô 38 Mùa Cưới | Trả 200: còn 1.800 CR; trả 100: còn 1.900 CR | YC-73 | Chờ (Unit) | |
+| AC-02 | Chính | Kính 2.000 CR; lá trên cùng của bộ Hên Xui là "Trúng số giải khuyến khích" | Kính đứng ô 02 | Nhận 100: 2.100 CR; lá về cuối bộ Hên Xui | YC-75 | Chờ (Unit) | |
+| AC-03 | Chính | Kính 2.000 CR, có ô 01 cấp 2 và ô 03 cấp 5; lá trên cùng của bộ Trời Ơi là "Nhà dột đúng mùa mưa" | Kính đứng ô 07 | Trả 70 (20 + 50): còn 1.930 CR | YC-75 | Chờ (Unit) | |
+| AC-04 | Chính | Lá trên cùng của bộ Hên Xui là Thẻ thông hành | Kính đứng ô 17 | Kính giữ lá đó; CR không đổi; bộ Hên Xui còn 5 lá, bộ Trời Ơi vẫn 6 lá | YC-75 | Chờ (Unit) | |
+| AC-05 | Chính | Kính Mất tín hiệu, giữ Thẻ thông hành của bộ Hên Xui, bước `roll` | Kính dùng thẻ | Hết Mất tín hiệu, số lần thử 0; lá về cuối bộ Hên Xui (đủ 6 lá); CR không đổi | YC-74, YC-75 | Chờ (Unit) | |
+| AC-06 | Chính | Hai bộ mới | Rút 6 lần ở một bộ (không ai giữ Thẻ thông hành) rồi rút tiếp | Mỗi bộ có 6 lá khác mã, đúng bảng ở mục 4.1; lần rút thứ 7 lấy từ các lá đã dùng của chính bộ đó, được xáo lại | YC-75, Q-22 | Chờ (Unit) | |
+| AC-07 | Chính | Hai trình duyệt | Chơi tới khi có người rút thẻ ở cả hai bộ, đứng ô 04 hoặc 38, giữ rồi dùng Thẻ thông hành | Cả hai tab thấy cùng tên lá, câu đùa và số CR; người giữ thẻ có dấu Thẻ thông hành; dùng xong thì mất dấu | YC-74, YC-75, YC-73 | Chờ (Tay) | |
+| AC-08 | Ngoại lệ | Kính 60 CR | Kính đứng ô 15 | Trả 60, còn 0; `last-fee` "Kính trả 60 CR Phí hạ tầng · thiếu 40 CR" | YC-73, BR-03 | Không (bỏ, CN-08) | |
+| AC-09 | Ngoại lệ | Kính 30 CR, có ô 01 cấp 5; lá trên cùng là Bảo trì máy phát | Kính rút | Trả 30, còn 0; `last-card` kèm " · thiếu 20 CR" | YC-75, BR-03 | Không (bỏ, CN-08) | |
+| AC-10 | Trạng thái | Kính không có nhà nào; lá trên cùng là "Nhà dột đúng mùa mưa" | Kính rút | Trả 0 CR | YC-75 | Không (Demo) | |
+| AC-11 | Ngoại lệ | Kính giữ Thẻ thông hành, không Mất tín hiệu | Kính dùng thẻ | `reason` = `not-signal-lost`; không có nút `use-card` | YC-74 | Không (Demo) | Pass (21-12-2026) |
+| AC-12 | Ngoại lệ | Kính Mất tín hiệu, không giữ lá có mã gửi lên | Kính dùng thẻ | `reason` = `no-card` | YC-74, BR-01 | Không (Demo) | Pass (21-12-2026) |
+| AC-13 | Trạng thái | Kính Mất tín hiệu, giữ thẻ, đã tung trượt (bước `end`) | Kính dùng thẻ | `reason` = `must-end-turn` | YC-74 | Chờ (Unit) | |
 | AC-14 | Quyền | Tới lượt Kính; Mực Mất tín hiệu và giữ thẻ | Mực dùng thẻ | `reason` = `not-your-turn` | Wiki mục Vai trò | Không (Demo) | Pass (21-12-2026) |
-| AC-15 | Ngoại lệ | Kính gửi `roll` và đứng ô 03 | Gửi lại `roll` cùng `commandId` | Lần hai nhận kết quả cũ kèm `duplicate: true`; chỉ rút một lá, tiền đổi một lần | BR-02, YC-16 | Không (Demo) | Pass (21-12-2026) |
+| AC-15 | Ngoại lệ | Kính gửi `roll` và đứng ô 02 | Gửi lại `roll` cùng `commandId` | Lần hai nhận kết quả cũ kèm `duplicate: true`; chỉ rút một lá, tiền đổi một lần | BR-02, YC-75 | Không (Demo) | |
 | AC-16 | Trạng thái | Ván đang chơi | Đọc state công khai | Không có thứ tự bộ thẻ; chỉ có lá đang giữ của từng người và lá vừa rút | BR-07 | Không (Demo) | Pass (21-12-2026) |
-| AC-17 | Trạng thái | Kính và Mực mỗi người giữ một Thẻ thông hành; bộ rút hết | Rút tiếp | Bộ xáo lại chỉ gồm 4 lá đã dùng, không có lá đang bị giữ | YC-16 | Unit | Pass (23-12-2026) |
-| AC-18 | Trạng thái | Kính tung đôi, đứng ô 03 | Rút xong | Vẫn được tung tiếp | YC-16 | Không (Demo) | Pass (21-12-2026) |
-| AC-19 | Trạng thái | Kính giữ Thẻ thông hành | Kính tải lại trang (nối lại) | Thấy "· giữ Thẻ thông hành", `last-card` như cũ | BR-06 | Không (Demo) | Pass (23-12-2026) |
+| AC-17 | Trạng thái | Kính và Mực mỗi người giữ Thẻ thông hành của một bộ; bộ Hên Xui rút hết | Rút tiếp ở bộ Hên Xui | Bộ xáo lại gồm 5 lá đã dùng, không có lá đang bị giữ | YC-75 | Chờ (Unit) | |
+| AC-18 | Trạng thái | Kính tung đôi, đứng ô 02 | Rút xong | Vẫn được tung tiếp | YC-75 | Không (Demo) | |
+| AC-19 | Trạng thái | Kính giữ Thẻ thông hành | Kính tải lại trang (nối lại) | Vẫn giữ Thẻ thông hành; lá vừa rút như cũ | BR-06 | Không (Demo) | |
+| AC-20 | Chính | Kính 2.000 CR ở ô 33; lá trên cùng của bộ Hên Xui là "Xe ôm quen đường" | Kính rút | Kính ở ô 00, 2.200 CR (lương cộng đúng một lần) | YC-75 | Chờ (Unit) | |
+| AC-21 | Chính | Kính 2.000 CR ở ô 36, vừa ra đôi; lá trên cùng của bộ Trời Ơi là "Quên đóng cước" | Kính rút | Kính ở ô 10, Mất tín hiệu, 2.000 CR; không tung tiếp | YC-75, YC-74 | Chờ (Unit) | |
 
 **Kiểm tay AC-07** (rút thẻ phụ thuộc xúc xắc và thứ tự xáo): chạy `pnpm dev:server`, `pnpm dev:web`, mở hai tab `?name=Kinh` và `?name=Muc`, chơi tới khi gặp ba lá và ô 15 (mỗi lượt khoảng 1/4 khả năng đứng ô sự kiện). Trên cả hai tab: chữ `last-card` và `last-fee` đúng; người giữ Thẻ thông hành có "· giữ Thẻ thông hành". Khi người đó Mất tín hiệu và tới lượt: có nút "Dùng Thẻ thông hành"; bấm thì hai tab cùng thấy hết Mất tín hiệu.
 
@@ -53,6 +55,30 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 - **BR-CN07-03**: Máy chủ xáo bộ đầu ván; rút lá trên cùng; lá đã áp về cuối bộ, lá Thẻ thông hành ở với người giữ tới khi dùng rồi về cuối bộ. Hết lá chưa dùng thì xáo lại các lá đã dùng (không gồm lá đang bị giữ). (nguồn: YC-16, BR-04, BR-07)
 - **BR-CN07-04**: Dùng Thẻ thông hành: người tới lượt, đang Mất tín hiệu, bước `roll`; hết Mất tín hiệu, số lần thử 0, rồi tung như thường. (nguồn: YC-14, thiết kế "Xóa trạng thái Mất tín hiệu ở đầu lượt, trả thẻ về cuối bộ rồi tung như thường")
 - **BR-CN07-05**: Thiếu tiền khi trả phí hay bảo trì: trả hết số đang có, phần thiếu bỏ qua, tạm tới CN-08. (nguồn: BR-03; [Suy luận] theo cách CN-04 đã chốt)
+
+### 4.1 Luật mới (DY-17, DY-19)
+Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng nghiệm thu thì theo mục này.
+- **BR-CN07-L1**: Hai bộ riêng, mỗi bộ 6 lá, thay bộ chung 6 lá của BR-CN07-02. Lá dùng xong về đúng bộ của nó. ([Giả định] nội dung lá chờ chủ dự án duyệt)
+- **BR-CN07-L2**: Ô 04 trả 200 CR, ô 38 trả 100 CR, thay BR-CN07-01. (nguồn: YC-73)
+- **BR-CN07-L3**: Lá đưa quân đi ghi một dòng nhật ký kèm lý do. (nguồn: BR-08)
+- **BR-CN07-L4**: `Deck` của bản lưu đổi thành `{ henXui, troiOi }`; thứ tự lá chỉ ở máy chủ (BR-07).
+
+Bộ thẻ (mỗi lá một bản, mã `<bộ>-<số>`):
+
+| Bộ | Lá | Câu trên thẻ | Tác dụng |
+| --- | --- | --- | --- |
+| Hên Xui | Trúng số giải khuyến khích | Đủ tiền mua thêm mười tờ nữa. | Nhận 100 CR |
+| Hên Xui | App hoàn tiền | Tiêu một triệu, hoàn năm chục. | Nhận 50 CR |
+| Hên Xui | Sếp thưởng nóng | Cầm lẹ, kẻo sếp nhớ ra. | Nhận 150 CR |
+| Hên Xui | Mừng tuổi muộn | Tết qua lâu rồi, phong bì vẫn ấm. | Nhận 80 CR |
+| Hên Xui | Xe ôm quen đường | Chưa kịp nói địa chỉ đã tới nơi. | Tới ô 00 Lãnh Lương, nhận 200 CR |
+| Hên Xui | Thẻ thông hành | Giơ ra là có sóng lại. | Giữ lại, dùng để rời Đảo Mất Sóng |
+| Trời Ơi | Vượt đèn đỏ | Camera chụp đẹp hơn ảnh thẻ. | Trả 100 CR |
+| Trời Ơi | Đám cưới người yêu cũ | Đi thì đau ví, không đi thì đau lòng. | Trả 80 CR |
+| Trời Ơi | Rớt điện thoại xuống hồ | Máy chống nước, chủ thì không. | Trả 50 CR |
+| Trời Ơi | Nhà dột đúng mùa mưa | Thợ báo giá xong, trời tạnh. | Trả 20 CR mỗi ô có nhà, 50 CR mỗi khách sạn |
+| Trời Ơi | Quên đóng cước | Nhà mạng nhớ bạn lắm. | Ra ô 10 Đảo Mất Sóng, không lương, hết lượt |
+| Trời Ơi | Thẻ thông hành | Của ai đánh rơi, giờ là của bạn. | Giữ lại, dùng để rời Đảo Mất Sóng |
 
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
@@ -155,3 +181,4 @@ Phạm vi ảnh hưởng
 - 21-12-2026: Hoàn tất CN-07. Pass: AC-01 → AC-06 (Unit), AC-07 (kiểm tay trên hai trang Edge: đủ ba lá, phí ô 15, giữ và dùng Thẻ thông hành), AC-10 ("trả 0 CR" trên cả hai trang), AC-11, AC-12, AC-14, AC-15, AC-16, AC-18 (chạy thử hai client, 700 bước). Chưa thấy đúng Then: AC-08, AC-09 (chưa gặp thiếu CR khi trả phí hay bảo trì; hàm luật đã kiểm nhanh ở P1.1); AC-13 (đã thấy `must-end-turn`, chưa thấy `must-decide`); AC-17 (đã thấy hai người cùng giữ thẻ và số lá giữ luôn ≤ 2, nhưng không đọc được bộ ẩn để thấy lần xáo lại); AC-19 (chưa tải lại trang khi giữ thẻ).
 - 21-12-2026: CN-08 thay cách tạm "trả hết số đang có" bằng bảng trả nợ (BR-CN08-05): AC-08, AC-09 ghi `Không (bỏ, CN-08)`.
 - 23-12-2026: Kiểm nốt case còn trống. AC-13, AC-17 bằng Unit (`apps/server/src/GameRoom.test.ts`). AC-19 trên trang thật với máy chủ thật.
+- 24-12-2026 · DY-17, DY-19: thêm AC-20, AC-21; sửa AC-01, AC-02, AC-03, AC-04, AC-05, AC-06, AC-07, AC-10, AC-13, AC-15, AC-17, AC-18, AC-19. Thêm mục 4.1.

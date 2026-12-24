@@ -38,7 +38,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-02 | Chính | Kinh giữ `kinh`, Muc giữ `muc`, chưa ai sẵn sàng | `firstFree(taken)`; `checkPick` của Muc với từng nhân vật | Nhân vật trống đầu tiên là `song`. Chọn `song`: ok. Chọn `kinh`: `character-taken`. Chọn `abc`: `bad-character`. Muc đã sẵn sàng rồi mới chọn `song`: `already-ready` | YC-39, BR-11 | Unit | Pass (22-12-2026) |
 | AC-03 | Chính | Kinh tạo phòng, Muc vào bằng link mời | Muc chọn Sóng; Kinh bấm Sẵn sàng; rồi Muc bấm Sẵn sàng | Cả hai trang thấy `phase` "Phòng chờ", 2 người, 2 dòng "Ghế trống", dòng của Muc có "Sóng"; sau khi chỉ Kinh sẵn sàng vẫn "Phòng chờ"; khi cả hai sẵn sàng, cả hai trang thấy "Đang chọn người đi trước" | YC-39, YC-02 | E2E | Pass (22-12-2026) |
 | AC-04 | Chính | Phòng có ghế của Kinh, Muc | Tài khoản Tom vào khi phòng ở `lobby`, `order`, `playing`, `ended` | `lobby`: ghế mới. Ba giai đoạn còn lại: `no-seat` | YC-39, Q-16 | Unit | Pass (22-12-2026) |
-| AC-05 | Chính | Ván `ended`, Kinh thắng: có chủ lô, nhà, thế chấp, lần tung, `winner` | `resetToLobby(state)` | `phase` `lobby`; mỗi ghế 1.500 CR, ô 00, không thẻ, chưa phá sản, chưa sẵn sàng, giữ tên và nhân vật; không còn chủ lô, nhà, thế chấp, `winner`, dòng gần nhất nào; kho 32 nhà, 12 khách sạn; `stateVersion` tăng, không về 0 | YC-39 | Unit | Pass (22-12-2026) |
+| AC-05 | Chính | Ván `ended`, Kinh thắng: có chủ ô, nhà, hội chợ, lần tung, `winner` | `resetToLobby(state)` | `phase` `lobby`; mỗi ghế 2.000 CR, ô 00, không thẻ, chưa phá sản, chưa sẵn sàng, giữ tên và nhân vật; không còn chủ ô, nhà, hội chợ, `winner`, dòng gần nhất nào; `stateVersion` tăng, không về 0 | YC-39, YC-81 | Chờ (Unit) | |
 | AC-06 | Ngoại lệ | Phòng chờ có một người | Người đó bấm Sẵn sàng | Ván không bắt đầu; trang ghi "Chờ thêm người (cần ít nhất 2)" | YC-02 | Không (Demo) | Pass (22-12-2026) |
 | AC-07 | Ngoại lệ | Muc đã sẵn sàng | Muc bấm "Bỏ sẵn sàng" | Ghế về "Chưa sẵn sàng", chọn lại nhân vật được | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
 | AC-08 | Ngoại lệ | Hai người chọn cùng một nhân vật cùng lúc | Lệnh tới sau được xử lý | `character-taken`; trang ghi "Nhân vật này đã có người chọn" | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
@@ -55,6 +55,10 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 - **BR-CN20-02**: Mỗi nhân vật chỉ một ghế giữ. Vào phòng thì được gán nhân vật trống đầu tiên theo thứ tự Kính, Mực, Sóng, Lụa. Đang sẵn sàng thì không đổi được. (nguồn: YC-39, [Suy luận])
 - **BR-CN20-03**: Chỉ nhận người mới khi phòng ở `lobby`. (nguồn: Q-16)
 - **BR-CN20-04**: Chơi ván mới: ai có ghế cũng bấm được; giữ mã phòng, ghế, tài khoản, nhân vật; mọi thứ khác về đầu ván. (nguồn: người dùng chọn khi lập spec, mục 7)
+
+### 4.1 Luật mới (DY-17, DY-19)
+Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng nghiệm thu thì theo mục này.
+- **BR-CN20-L1**: Phòng chờ ghi "Mỗi người có 2.000 CR, ai đi sau được thêm 60 CR mỗi ghế." như bản mẫu. (nguồn: YC-81, YC-85)
 
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
@@ -148,3 +152,4 @@ Phạm vi ảnh hưởng
 - 22-12-2026: Tạo spec. Người dùng chốt 3 quyết định ở mục 7 (Q-16 phương án B; chọn bí danh, màu, huy hiệu; ván mới ở cùng phòng).
 - 22-12-2026: Pass AC-01 → 14: Unit, e2e, và chạy thử hai, ba client với PostgreSQL (gồm ghi lỗi ngay lần đầu của ván mới và dựng lại ván từ bản lưu). AC-11: phần quá 90 giây chưa chờ thật, dùng chung đường `onLeave` với AC-10. AC-13: kiểm ở máy chủ, chưa xem nút trên trang vì cần chơi tới hết ván. AC-15: ảnh chụp cho thấy quân và huy hiệu đúng nhân vật; chưa xem vạch chủ lô nên chưa ghi Pass.
 - 22-12-2026: Pass AC-15 và nút Chơi ván mới của AC-13: thấy trên trang khi làm CN-12.
+- 24-12-2026 · DY-17, DY-19: sửa AC-05. Thêm mục 4.1.

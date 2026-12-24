@@ -23,27 +23,31 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Ô 08 Phòng Thư vô chủ, mình có 1.500 CR, rồi 100 CR | `tileInfo` ô 08 | Giá 120, thuê 8, sau nâng cấp 40; mua thì còn 1.380. Có 100 CR: mua thì còn −20 (thiếu 20) | YC-30 | Unit | Pass (22-12-2026) |
-| AC-02 | Chính | Mình đủ khu Phố Bí Danh (05, 07, 08), ô 08 chưa có nhà, có 500 CR | `tileInfo` ô 08; rồi ô 08 có 5 cấp | Thuê hiện tại 16 (gấp đôi), sau nâng cấp 40, xây (phí của khu) thì còn 500 trừ phí. Khách sạn: thuê 600, không còn nâng cấp | YC-30 | Unit | Pass (22-12-2026) |
-| AC-03 | Chính | Ô 04 của Muc có 2 nhà; ô 06 của Muc, Muc có một phà; ô 04 đang thế chấp | `tileInfo` của Kinh có 300 CR | Ô 04: thuê 90, sau nâng cấp 270, trả thuê thì còn 210. Ô 06: thuê 50, có 2 phà thì 100. Đang thế chấp: thuê 0, không có khoản phải trả | YC-30, BR-09 | Unit | Pass (22-12-2026) |
+| AC-01 | Chính | Ô 09 Quán Bún Quát vô chủ, mình có 1.500 CR, rồi 100 CR | `tileInfo` ô 09 | Giá 120, thuê 8, sau nâng cấp 40; mua thì còn 1.380. Có 100 CR: mua thì còn −20 (thiếu 20) | YC-30 | Chờ (Unit) | |
+| AC-02 | Chính | Mình đủ Phố Ăn Vặt (06, 08, 09), ô 09 chưa có nhà | `tileInfo` ô 09; rồi ô 09 có 5 cấp | Thuê hiện tại 16 (gấp đôi), thêm một cấp thì 40, phí xây 50. Khách sạn: thuê 600, không còn nâng cấp | YC-30 | Chờ (Unit) | |
+| AC-03 | Chính | Ô 14 của Muc có 2 nhà; bến xe 05 của Muc, Muc có một bến | `tileInfo` của Kinh có 300 CR | Ô 14: thuê 180, thêm một cấp thì 500, trả thuê thì còn 120. Ô 05: thuê 25, có 2 bến thì 50 | YC-30, YC-71 | Chờ (Unit) | |
 | AC-04 | Chính | Nhật ký có 100 dòng, dòng cuối số 100 | Thêm một dòng rồi lưu, dựng lại ván | Còn 100 dòng, dòng cuối số 101, dòng cũ nhất số 2; dựng lại giống hệt. Bản lưu 4 (chưa có nhật ký) vẫn khôi phục được với nhật ký rỗng | YC-31, BR-08 | Unit | Pass (22-12-2026) |
-| AC-05 | Chính | Hai người chơi trên PC | Bấm vào ô 08 trên bàn | Bảng `tile-info` có "Phòng Thư", "Chưa có chủ", "120 CR", "Mua xong còn 1380 CR" | YC-30 | E2E | Pass (22-12-2026) |
+| AC-05 | Chính | Hai người chơi trên PC | Bấm vào ô 09 trên bàn | Thông tin ô có "Quán Bún Quát", "Chưa ai mua", "120 CR", câu "Ngon, nhưng đừng hỏi thêm rau" | YC-30, YC-67 | Chờ (E2E) | |
 | AC-06 | Chính | Một người vừa mua lô | Nhìn nhật ký ở cả hai trang | Cùng một dòng "<tên> mua <lô>" với "−<giá> CR" | YC-31, BR-08 | E2E | Pass (22-12-2026) |
 | AC-07 | Chính | Màn hình 390 × 844, đang chơi | Mở trang, không cuộn | Nút tung nằm trọn trong 1/4 dưới màn hình; bàn thấy đủ, không có thanh cuộn ngang; bấm "Nhật ký" thì thấy nhật ký, nút tung vẫn còn đó | YC-31 | E2E | Pass (22-12-2026) |
-| AC-08 | Trạng thái | Chạy nhiều ván ngẫu nhiên có thuê, thẻ, phí, thế chấp, xây, giao dịch, phá sản | Cộng mọi dòng nhật ký theo người | Tiền đầu ván của người đó cộng các khoản nhận trừ các khoản trả đúng bằng CR của từng người sau mỗi lệnh | BR-08 | Không (Demo) | Pass (22-12-2026) |
-| AC-09 | Trạng thái | Quân bị đưa vào ô 09 vì ô 22 hay đôi lần ba | Nhìn nhật ký | Có dòng ghi lý do, 0 CR | BR-08 | Không (Demo) | Pass (22-12-2026) |
-| AC-10 | Trạng thái | Tới lượt mình, đủ một khu, đủ CR | Nhìn bàn | Chỉ các ô xây được ngay (xây đều, đủ CR, còn kho) có viền xanh lá; hết lượt thì tắt | YC-30 | Không (Demo) | Pass (22-12-2026) |
+| AC-08 | Trạng thái | Chạy nhiều ván ngẫu nhiên có thuê, thẻ, phạt, mua lại, xây, bán, giao dịch, phá sản | Cộng mọi dòng nhật ký theo người | Tiền đầu ván của người đó cộng các khoản nhận trừ các khoản trả đúng bằng CR của từng người sau mỗi lệnh | BR-08 | Không (Demo) | |
+| AC-09 | Trạng thái | Quân bị đưa ra ô 10 vì ô 30, đôi lần ba hay thẻ "Quên đóng cước" | Nhìn nhật ký | Có dòng ghi lý do, 0 CR | BR-08 | Không (Demo) | |
+| AC-10 | Trạng thái | Mình ở bước `build` hoặc `festival` | Nhìn bàn | Bước `build`: chỉ ô đang đứng có viền sáng. Bước `festival`: mọi ô đất của mình có viền sáng. Xong thì tắt | YC-30 | Không (Demo) | |
 | AC-11 | Trạng thái | Đã xoay, phóng bàn | Bấm "Toàn bàn" | Bàn về góc ban đầu, vừa khung | YC-31 | Không (Demo) | Pass (22-12-2026) |
 | AC-12 | Trạng thái | Bật "Giảm chuyển động", hoặc hệ điều hành đang bật | Chọn ô, xoay bàn | Viền sáng ngay không có nhịp, bàn dừng ngay khi thả tay; tải lại trang vẫn nhớ lựa chọn | YC-31, YC-32, BR-10 | Không (Demo) | Pass (22-12-2026) |
 | AC-13 | Trạng thái | Kinh (Lụa) có ô 11 | Nhìn bàn | Nhãn ô 11 có huy hiệu tam giác của Kinh cạnh chữ, chữ không có quầng sáng | YC-32, BR-10 | Không (Demo) | Pass (22-12-2026) |
-| AC-14 | Ngoại lệ | Kéo để xoay bàn, thả tay trên một ô | | Không chọn ô đó | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
+| AC-14 | Ngoại lệ | Kéo để xoay bàn, thả tay trên một ô |  | Không chọn ô đó | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
 | AC-15 | Trạng thái | Điện thoại dọc, bàn nhỏ | Nhìn nhãn ô | Nhãn là số ô hai chữ số, không đè nhau; phóng to thì hiện tên | YC-31, YC-32 | Không (Demo) | Pass (22-12-2026) |
-| AC-16 | Trạng thái | Điện thoại dọc, đang đấu giá, có đề nghị giao dịch, có phiếu, hay ván tạm dừng | Đang ở thẻ bất kỳ | Phần cần trả lời vẫn hiện, không nằm trong thẻ bị ẩn | YC-31 | Không (Demo) | Pass (22-12-2026) |
+| AC-16 | Trạng thái | Điện thoại dọc, đang ở bước mua, xây, mua lại, có đề nghị giao dịch, có phiếu, hay ván tạm dừng | Đang ở thẻ bất kỳ | Phần cần trả lời vẫn hiện, không nằm trong thẻ bị ẩn | YC-31 | Không (Demo) | |
 
 ## 4. Quy tắc riêng
 - **BR-CN15-01**: Mỗi dòng nhật ký là một khoản chuyển từ một bên sang một bên; ngân hàng là bên trống. Dòng 0 CR chỉ dùng cho việc đổi vị trí và rời ván. (nguồn: BR-08)
 - **BR-CN15-02**: Số tiền trong bảng thông tin ô lấy từ hàm luật mà máy chủ dùng, không tính riêng ở web. (nguồn: BR-04)
 - **BR-CN15-03**: Thứ đang chờ người chơi trả lời không bao giờ nằm trong thẻ bị ẩn. (nguồn: YC-31)
+
+### 4.1 Luật mới (DY-17, DY-19)
+Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng nghiệm thu thì theo mục này.
+- **BR-CN15-L1**: Bảng thông tin ô thêm câu đùa của ô, giá mua lại và "Đang có hội chợ"; bỏ mọi chữ thế chấp. (nguồn: YC-67, YC-70, YC-76)
 
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
@@ -125,3 +129,4 @@ Phạm vi ảnh hưởng
 - 23-12-2026 (DY-09, CN-25): không còn ba thẻ Chơi, Tài sản, Nhật ký. AC-07: nút "Nhật ký" mở bảng trong thẻ đáy, danh sách đối thủ vẫn thấy ở trên. AC-15: số và tên ô in thẳng trên bàn 3D, lớp nhãn HTML trong suốt cho trình đọc màn hình.
 - 22-12-2026: Tạo spec.
 - 22-12-2026: Làm xong. AC-09 bỏ "hay thẻ" vì bộ thẻ không có lá đổi vị trí. Nhãn ô chuyển từ `Html` của drei sang lớp HTML riêng (mục 7.1, 7.8). Trên điện thoại, thẻ Nhật ký ẩn bảng thông tin ô; mắc nợ thì tự mở thẻ Tài sản.
+- 24-12-2026 · DY-17, DY-19: sửa AC-01, AC-02, AC-03, AC-05, AC-08, AC-09, AC-10, AC-16. Thêm mục 4.1.

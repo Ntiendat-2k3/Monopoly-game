@@ -16,22 +16,28 @@ Xong chức năng này, chủ dự án có số liệu để quyết định gi�
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | AC-01 | Chính | Cùng hạt giống `7`, 4 người | Chạy hai lần; chạy với hạt `8` | Hai lần đầu cho kết quả giống hệt; hạt `8` cho kết quả khác | YC-49 | Unit | Pass (23-12-2026) |
-| AC-02 | Chính | 100 ván mỗi cỡ 2, 3, 4 người | Chạy tới hết ván | Sau mỗi lượt: tổng CR bằng tiền đầu ván cộng ngân hàng chi trừ ngân hàng thu; không ai âm CR; nhà, khách sạn trên bàn cộng kho luôn là 32 và 12 | YC-49, BR-03 | Unit | Pass (23-12-2026) |
+| AC-02 | Chính | 100 ván mỗi cỡ 2, 3, 4 người | Chạy tới hết ván | Sau mỗi lượt: tổng CR bằng tiền đầu ván cộng ngân hàng chi trừ ngân hàng thu; không ai âm CR; mỗi ô đất cấp 0–5, ô vô chủ cấp 0 | YC-49, BR-03 | Chờ (Unit) | |
 | AC-03 | Chính | Ván chạy tới khi còn một người, hoặc tới số vòng tối đa (mặc định 300) | Ván dừng | Còn một người: có người thắng. Tới số vòng tối đa: ghi là chưa kết thúc, không tính thắng cho ai | YC-49 | Unit | Pass (23-12-2026) |
-| AC-04 | Chính | Thử `thuong-tang.thue=2` | Chạy xong, hoặc lỗi giữa chừng | Trong lúc chạy, thuê ô 23 có 1 nhà là 220; khu khác giữ nguyên; xong thì bảng giá về như cũ (110) | YC-49 | Unit | Pass (23-12-2026) |
+| AC-04 | Chính | Thử `dinh-xa-hoi.thue=2` | Chạy xong, hoặc lỗi giữa chừng | Trong lúc chạy, thuê ô 39 có 1 nhà là 400; khu khác giữ nguyên; xong thì bảng giá về như cũ (200) | YC-49 | Chờ (Unit) | |
 | AC-05 | Trạng thái | 4 người, 2000 ván | Chạy lệnh | Xong trong một phút, in: số vòng, tỷ lệ chưa kết thúc, thắng theo thứ tự đi và theo kiểu chơi, sức mạnh từng khu, tiền lưu hành, phần ván phải chờ sau khi có người đầu tiên bị loại | YC-49, YC-35 | Không (Demo) | Pass (23-12-2026) |
 | AC-06 | Ngoại lệ | Tham số sai (`--nguoi 5`, khu không có) | Chạy lệnh | Báo tham số nào sai và cách dùng, không chạy | YC-49 | Không (Demo) | Pass (23-12-2026) |
-| AC-07 | Trạng thái | Đã có số liệu | Đọc `docs/can-bang-kinh-te.md` | Có số liệu hiện tại, nhận xét, các mức chỉnh đã thử và đề xuất, giới hạn của mô phỏng | YC-49 | Không (Demo) | Pass (23-12-2026) |
-| AC-08 | Chính | 4 người, hạt `7` | Thử tiền đầu ván 1500, 1520, 1540, 1560 theo thứ tự đi; rồi thử đúng mức của luật (1500, 1560, 1620, 1680) | Vòng 1 lưu hành 6120 CR; mức của luật cho ván giống hệt khi không thử | YC-49 | Unit | Pass (23-12-2026) |
+| AC-07 | Trạng thái | Đã có số liệu của luật mới | Đọc `docs/can-bang-kinh-te.md` | Có số liệu hiện tại, nhận xét, các mức chỉnh đã thử và đề xuất, giới hạn của mô phỏng | YC-49 | Không (Demo) | |
+| AC-08 | Chính | 4 người, hạt `7` | Thử tiền đầu ván 2.000, 2.020, 2.040, 2.060 theo thứ tự đi; rồi thử đúng mức của luật (2.000, 2.060, 2.120, 2.180) | Đầu ván lưu hành 8.120 CR; mức của luật cho ván giống hệt khi không thử | YC-49 | Chờ (Unit) | |
 | AC-09 | Chính | 4 người, hạt `7` | Thử lương lần đầu của người đi đầu là 100 | Lần đầu người đó tới hoặc qua ô 00 nhận 100 thay vì 200, người khác không đổi; để 200 cho cả bốn thì ván giống hệt khi không thử | YC-49 | Unit | Pass (23-12-2026) |
 | AC-10 | Ngoại lệ | 4 người, tham số `--tien-dau 1500,1520` hoặc `--luong-dau a,b,c,d` | Chạy lệnh | Báo tham số nào sai, cần mấy số; không chạy | YC-49 | Không (Demo) | Pass (23-12-2026) |
 | AC-11 | Chính | 4 người, hạt `7` | Thử lương 100 từ vòng 4 | Trước vòng 4 ván giống hệt; lần lương đầu tiên từ vòng 4 là 100 thay vì 200, người khác không đổi | YC-49 | Unit | Pass (23-12-2026) |
 | AC-12 | Chính | 4 người, hạt `7` | Thử tiền thuê gấp đôi từ vòng 4 | Trước vòng 4 ván giống hệt; khoản thuê đầu tiên từ vòng 4 gấp đôi: người đứng trả thêm đúng bằng số chủ nhận thêm, ngân hàng không đổi | YC-49 | Unit | Pass (23-12-2026) |
 | AC-13 | Ngoại lệ | Tham số `--luong-tu 20` hoặc `--thue-tu x=2` | Chạy lệnh | Báo tham số nào sai và dạng đúng; không chạy | YC-49 | Không (Demo) | Pass (23-12-2026) |
+| AC-14 | Chính | 4 người, hạt `7`, luật mới | Chạy tới hết ván | Có ít nhất một lần mua lại, một lần chọn hội chợ, một lần rút mỗi bộ thẻ; máy chơi chỉ xây ở ô đang đứng | YC-49, YC-69, YC-70 | Chờ (Unit) | |
+| AC-15 | Trạng thái | 4 người, 2.000 ván, luật mới | Đọc báo cáo | Có độ dài ván, phần ván chưa xong, tỷ lệ thắng theo ghế, số lần mua lại. Ván chưa xong trên 5% hoặc chênh thắng giữa các ghế trên 5 điểm thì nêu đề xuất chỉnh giá cho chủ dự án, không tự sửa | YC-49 | Không (Demo) | |
 
 ## 4. Quy tắc riêng
 - **BR-CN22-01**: Mô phỏng gọi các hàm luật của `packages/rules`, không chép lại công thức. ([Suy luận]: chép lại thì sửa luật xong số liệu sai)
 - **BR-CN22-02**: Ba kiểu chơi: cẩn thận giữ lại 400 CR, vừa phải 200 CR, liều 50 CR. Mỗi ghế nhận một kiểu ngẫu nhiên mỗi ván. ([Giả định])
+
+### 4.1 Luật mới (DY-17, DY-19)
+Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng nghiệm thu thì theo mục này.
+- **BR-CN22-L1**: Máy chơi mua, xây, mua lại, bán theo luật mới; bỏ đấu giá, thế chấp, kho nhà. (nguồn: YC-68, YC-69, YC-70, YC-77)
 
 ## 6. Chốt chỗ còn mơ hồ
 | Mã (Q-xx / [Giả định] / BR) | Mơ hồ ở đâu | Chốt |
@@ -47,3 +53,4 @@ Xong chức năng này, chủ dự án có số liệu để quyết định gi�
 - 23-12-2026: Thêm AC-08 → 10: thử tiền đầu ván và lương lần đầu theo thứ tự đi (đề xuất 4 của báo cáo). Pass cả ba. Không sửa luật.
 - 23-12-2026 · DY-07: sửa AC-08 (mức của luật giờ là 1500 / 1560 / 1620 / 1680).
 - 23-12-2026: Thêm AC-11 → 13: thử lương và tiền thuê đổi từ một vòng (rút ngắn ván dài). Pass cả ba. Không sửa luật.
+- 24-12-2026 · DY-17, DY-19: thêm AC-14, AC-15; sửa AC-02, AC-04, AC-07, AC-08. Thêm mục 4.1.

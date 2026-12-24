@@ -37,26 +37,30 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Kính 1.500 CR đứng ô 01 Sạp Linh Kiện vô chủ, bước `buy` | Kính mua | Kính 1.440 CR (giá 60), chủ ô 01 là Kính, bước `end` | YC-07, Q-01 | Unit | Pass (21-12-2026) |
-| AC-02 | Ngoại lệ | Kính 50 CR đứng ô 23 Bến Bình Minh (giá 260) | Kính gửi `buy` | `reason` = `not-enough-credits`; vẫn ở bước `buy`; nút `buy` tắt với chữ "Không đủ CR", `decline` vẫn bấm được | YC-07, BR-03 | Unit | Pass (23-12-2026) |
-| AC-03 | Chính | Hai trình duyệt Kính và Mực, tới lượt Kính, Kính đứng một lô vô chủ | Kính bấm "Không mua"; Kính bỏ giá 10, Mực bỏ giá 20 | Cả hai thấy khung `auction` với chữ "Đấu giá <tên lô>" rồi `auction-result` "Mực trúng <tên lô> với 20 CR"; Mực bớt 20 CR; tên lô hiện trong dòng của Mực ở `players` | YC-07, YC-08 | E2E | Pass (21-12-2026) |
-| AC-04 | Chính | Đấu giá vòng 1, Kính bỏ 70, Mực bỏ 90 | Chốt | Mực thắng, trả 90 | YC-08 | Unit | Pass (21-12-2026) |
-| AC-05 | Chính | Đấu giá vòng 1, Kính và Mực đều bỏ qua | Chốt | Không ai thắng; lô vẫn vô chủ, không ai mất CR | YC-07 | Unit | Pass (21-12-2026) |
-| AC-06 | Chính | Đấu giá vòng 1, Kính 80, Mực 80, Sóng 50 | Chốt vòng 1 | Mở vòng 2 chỉ cho Kính và Mực | YC-08 | Unit | Pass (21-12-2026) |
-| AC-07 | Chính | Đấu giá vòng 2, Kính 100, Mực 100; thứ tự ưu tiên Mực → Sóng → Kính | Chốt vòng 2 | Mực thắng, trả 100 | YC-08 | Unit | Pass (21-12-2026) |
-| AC-08 | Ngoại lệ | Đấu giá đang chạy, Mực chưa gửi gì | Hết 20 giây | Mực tính là bỏ qua; đấu giá chốt với các giá đã có | YC-08, Q-06 | Không (Demo) | Pass (21-12-2026) |
-| AC-09 | Ngoại lệ | Đấu giá đang chạy, Mực 300 CR | Mực bỏ 9, hoặc bỏ 301 | `reason` = `bid-too-low` / `not-enough-credits`; Mực vẫn gửi lại được | Q-06, BR-03 | Không (Demo) | Pass (21-12-2026) |
-| AC-10 | Ngoại lệ | Mực đã gửi giá trong vòng này | Mực gửi `bid` hoặc `passBid` lần nữa | `reason` = `already-bid`; giá cũ giữ nguyên | YC-08 | Không (Demo) | Pass (21-12-2026) |
+| AC-01 | Chính | Kính 2.000 CR đứng ô 01 Xóm Mì Gói vô chủ, bước `buy` | Kính mua đất, không xây | Kính 1.940 CR (giá 60), chủ ô 01 là Kính, đất trống, bước `end` | YC-68 | Chờ (Unit) | |
+| AC-02 | Ngoại lệ | Kính 50 CR đứng ô 39 Lâu Đài Tỷ Phú Hụt (giá 400) | Kính gửi `buy` | `reason` = `not-enough-credits`; vẫn ở bước `buy`; nút mua tắt, "Bỏ qua" vẫn bấm được | YC-68, BR-03 | Chờ (Unit) | |
+| AC-03 | Chính | Hai trình duyệt, tới lượt Kính, Kính đứng một ô vô chủ | Kính bấm "Bỏ qua" | Ô vẫn vô chủ, không ai mất CR, không mở đấu giá; hai trang cùng thấy Kính sang bước kế tiếp | YC-68 | Chờ (E2E) | |
+| AC-04 | Chính | Đấu giá vòng 1, Kính bỏ 70, Mực bỏ 90 | Chốt | Mực thắng, trả 90 | YC-08 | Chờ (bỏ) | |
+| AC-05 | Chính | Đấu giá vòng 1, Kính và Mực đều bỏ qua | Chốt | Không ai thắng; lô vẫn vô chủ, không ai mất CR | YC-07 | Chờ (bỏ) | |
+| AC-06 | Chính | Đấu giá vòng 1, Kính 80, Mực 80, Sóng 50 | Chốt vòng 1 | Mở vòng 2 chỉ cho Kính và Mực | YC-08 | Chờ (bỏ) | |
+| AC-07 | Chính | Đấu giá vòng 2, Kính 100, Mực 100; thứ tự ưu tiên Mực → Sóng → Kính | Chốt vòng 2 | Mực thắng, trả 100 | YC-08 | Chờ (bỏ) | |
+| AC-08 | Ngoại lệ | Đấu giá đang chạy, Mực chưa gửi gì | Hết 20 giây | Mực tính là bỏ qua; đấu giá chốt với các giá đã có | YC-08, Q-06 | Không (bỏ, DY-17) | |
+| AC-09 | Ngoại lệ | Đấu giá đang chạy, Mực 300 CR | Mực bỏ 9, hoặc bỏ 301 | `reason` = `bid-too-low` / `not-enough-credits`; Mực vẫn gửi lại được | Q-06, BR-03 | Không (bỏ, DY-17) | |
+| AC-10 | Ngoại lệ | Mực đã gửi giá trong vòng này | Mực gửi `bid` hoặc `passBid` lần nữa | `reason` = `already-bid`; giá cũ giữ nguyên | YC-08 | Không (bỏ, DY-17) | |
 | AC-11 | Quyền | Tới lượt Kính, bước `buy` | Mực gửi `buy` hoặc `decline` | `reason` = `not-your-turn` | Wiki mục Vai trò | Không (Demo) | Pass (21-12-2026) |
-| AC-12 | Quyền | Đấu giá vòng 2 giữa Kính và Mực | Sóng gửi `bid` | `reason` = `not-in-auction` | YC-08 | Không (Demo) | Pass (21-12-2026) |
-| AC-13 | Ngoại lệ | Đấu giá đã chốt | Gửi `bid` với `auctionId` cũ | `reason` = `no-auction` | YC-08 | Không (Demo) | Pass (21-12-2026) |
-| AC-14 | Trạng thái | Bước `buy` / `auction` | Người tới lượt gửi `roll` hoặc `endTurn` | `reason` = `must-decide` (bước `buy`) / `auction-running` (bước `auction`) | YC-07 | Không (Demo) | Pass (21-12-2026) |
-| AC-15 | Trạng thái | Đấu giá đang chạy, Kính đã bỏ giá | Mực xem state công khai | Chỉ thấy Kính "đã gửi", không thấy số tiền; số tiền mọi người hiện ở `auction-result` sau khi chốt | YC-08, BR-07 | Không (Demo) | Pass (21-12-2026) |
-| AC-16 | Trạng thái | Đấu giá đang chạy | Mực rớt mạng rồi nối lại trong 20 giây | Mực thấy đúng đấu giá đang chạy và giờ còn lại, vẫn gửi giá được; nối lại sau khi chốt thì thấy kết quả | BR-06 | Không (Demo) | Pass (21-12-2026) |
-| AC-17 | Trạng thái | Tới lượt Kính | Kính đứng lô có chủ (của mình hay người khác), hoặc ô không bán (00, 03, 09, 15, 22) | Không mở mua; sang bước `end` (hoặc `roll` nếu ra đôi) | YC-07 | Không (Demo) | Pass (21-12-2026) |
-| AC-18 | Trạng thái | Kính ra đôi rồi đứng lô vô chủ | Kính mua, hoặc đấu giá chốt | Kính tung tiếp (bước `roll`) | YC-06, YC-07 | Không (Demo) | Pass (21-12-2026) |
+| AC-12 | Quyền | Đấu giá vòng 2 giữa Kính và Mực | Sóng gửi `bid` | `reason` = `not-in-auction` | YC-08 | Không (bỏ, DY-17) | |
+| AC-13 | Ngoại lệ | Đấu giá đã chốt | Gửi `bid` với `auctionId` cũ | `reason` = `no-auction` | YC-08 | Không (bỏ, DY-17) | |
+| AC-14 | Trạng thái | Bước `buy` | Người tới lượt gửi `roll` hoặc `endTurn` | `reason` = `must-decide` | YC-68 | Không (Demo) | |
+| AC-15 | Trạng thái | Đấu giá đang chạy, Kính đã bỏ giá | Mực xem state công khai | Chỉ thấy Kính "đã gửi", không thấy số tiền; số tiền mọi người hiện ở `auction-result` sau khi chốt | YC-08, BR-07 | Không (bỏ, DY-17) | |
+| AC-16 | Trạng thái | Đấu giá đang chạy | Mực rớt mạng rồi nối lại trong 20 giây | Mực thấy đúng đấu giá đang chạy và giờ còn lại, vẫn gửi giá được; nối lại sau khi chốt thì thấy kết quả | BR-06 | Không (bỏ, DY-17) | |
+| AC-17 | Trạng thái | Tới lượt Kính | Kính đứng ô có chủ, hoặc ô không bán (00, 02, 04, 10, 30) | Không mở mua | YC-68 | Không (Demo) | |
+| AC-18 | Trạng thái | Kính ra đôi rồi đứng ô vô chủ | Kính mua hoặc bỏ qua | Kính tung tiếp (bước `roll`) | YC-06, YC-68 | Không (Demo) | |
 | AC-19 | Ngoại lệ | Bước `buy` | Gửi hai lần cùng `commandId` cho `buy` | Lần hai nhận kết quả cũ kèm `duplicate: true`; chỉ trừ tiền một lần | BR-02 | Không (Demo) | Pass (21-12-2026) |
-| AC-20 | Chính | Mực vừa trúng đấu giá ô 01 | Xem bàn 3D | Ô 01 có vạch màu của Mực (màu quân của Mực) ở mép ngoài | [Suy luận] (chờ YC-44 ở CN-14) | Tay | Pass (21-12-2026) |
+| AC-20 | Chính | Mực vừa mua ô 01 | Xem bàn 3D | Ô 01 có huy hiệu mặt nhân vật của Mực | YC-64, YC-68 | Chờ (Tay) | |
+| AC-21 | Chính | Kính 2.000 CR đứng ô 16 Hồ Sống Ảo vô chủ | Kính mua và xây 1 nhà | Kính 1.720 CR (180 + 100), ô 16 cấp 1, trong một lệnh | YC-68, YC-69 | Chờ (Unit) | |
+| AC-22 | Chính | Kính đứng ô 16 vô chủ, 390 × 844 | Nhìn thẻ mua, chọn từng cách | Thẻ có "Khu Sống Ảo", "Hồ Sống Ảo", "Chưa ai mua"; hai lựa chọn "Chỉ mua đất" 180 CR, khách trả 14 CR và "Mua, xây 1 nhà" 280 CR, khách trả 70 CR; nút "Mua đất 180 CR" hoặc "Mua và xây 280 CR", cạnh nút "Bỏ qua" | YC-68, YC-85 | Chờ (E2E) | |
+| AC-23 | Ngoại lệ | Kính 200 CR đứng ô 16 | Nhìn thẻ mua; gửi lệnh mua kèm xây | Chỉ chọn được "Chỉ mua đất"; lệnh kèm xây nhận `not-enough-credits`, không mua gì | YC-68, BR-03 | Không (Demo) | |
+| AC-24 | Ngoại lệ | Kính đứng bến xe 05 hoặc công ty 12 vô chủ | Nhìn thẻ mua; gửi mua kèm xây | Thẻ chỉ có một cách "Mua"; lệnh kèm xây nhận `not-a-lot` | YC-68, YC-69 | Không (Demo) | |
 
 **Kiểm tay AC-20** (chưa có công cụ test cảnh 3D): chạy `pnpm dev:server`, `pnpm dev:web`, mở hai tab `?name=Kinh` và `?name=Muc`, chơi tới khi một người mua hoặc trúng một lô; trên cả hai tab, ô đó có vạch mảnh cùng màu với chấm của chủ trong bảng `players`, nằm ở mép ngoài ô, không che tên ô; xoay bàn bốn hướng vẫn thấy.
 
@@ -65,6 +69,12 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 - **BR-CN03-02**: Đấu giá: giá tối thiểu 10 CR, mỗi vòng 20 giây, hết giờ người chưa gửi tính là bỏ qua; giá phải là số nguyên, không quá CR đang có. (nguồn: Q-06, chốt 21-12-2026; BR-03)
 - **BR-CN03-03**: Thứ tự ưu tiên khi hoà vòng 2: thứ tự lượt, bắt đầu từ người ngồi sau người đang tới lượt; công bố trong khung đấu giá ngay từ vòng 1. (nguồn: YC-08 "thứ tự ưu tiên luân phiên được công bố trước"; cách xoay là [Suy luận])
 - **BR-CN03-04**: Người được đấu là mọi người có ghế trong ván (kể cả người vừa từ chối, kể cả người đang mất kết nối: hết giờ thì tính bỏ qua). (nguồn: YC-07)
+
+### 4.1 Luật mới (DY-17, DY-19)
+Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng nghiệm thu thì theo mục này.
+- **BR-CN03-L1**: Bỏ đấu giá: bỏ `auction.ts`, lệnh `bid`, `passBid`, bước `auction`, state `auction`, `auctionResult` và mọi chữ đấu giá trên màn hình. BR-CN03-02 đến BR-CN03-04 hết hiệu lực.
+- **BR-CN03-L2**: Giá mua theo bảng "Bàn 40 ô" của wiki, thay BR-CN03-01. (nguồn: YC-67)
+- **BR-CN03-L3**: `buy` thêm `{ build: 0 | 1 }`. Mua và xây tính một lần: thiếu tiền cho cả hai thì không làm gì. (nguồn: YC-69)
 
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
@@ -176,3 +186,4 @@ Phạm vi ảnh hưởng
 - 21-12-2026: Tạo spec. Ba quyết định để mở (giờ và giá sàn đấu giá Q-06, bảng giá mua Q-01, vạch chủ lô) chốt với người dùng.
 - 21-12-2026: Ghi kết quả. AC-02 để trống: luật từ chối đúng (`not-enough-credits`), nút "Không đủ CR" chưa xem trên trình duyệt. AC-20 xem ở góc camera mặc định.
 - 23-12-2026: Kiểm nốt case còn trống. AC-02 bằng Unit (`apps/server/src/GameRoom.test.ts`).
+- 24-12-2026 · DY-17, DY-19: thêm AC-21, AC-22, AC-23, AC-24; sửa AC-01, AC-02, AC-03, AC-14, AC-17, AC-18, AC-20; bỏ AC-04, AC-05, AC-06, AC-07, AC-08, AC-09, AC-10, AC-12, AC-13, AC-15, AC-16. Thêm mục 4.1.
