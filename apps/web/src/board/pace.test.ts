@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createPace, type Pace } from './pace'
+import { createPace, lowerQuality, maxDpr, type Pace } from './pace'
 
 const feed = (gaps: number[], moving: boolean) => {
   const pace = createPace()
@@ -24,5 +24,22 @@ describe('CN-17/AC-18: nhịp vẽ của bàn', () => {
   })
   it('CN-17/AC-18: vài khung khựng lẻ không làm hạ mức', () => {
     expect(feed([...times(20, 16), 300, 300, ...times(26, 16)], true)).toEqual([])
+  })
+})
+
+describe('CN-17/AC-19: hạ mức hình trên điện thoại dọc', () => {
+  it('CN-17/AC-19: bỏ quầng sáng trước mà vẫn nét gấp đôi', () => {
+    expect(lowerQuality(2, 'heavy')).toBe(1.5)
+    expect(lowerQuality(2, 'slow')).toBe(1.5)
+    expect(maxDpr(1.5, true)).toBe(maxDpr(2, true))
+    expect(maxDpr(2, true)).toBe(2)
+  })
+  it('CN-17/AC-19: đã bỏ quầng sáng thì chỉ dưới 30 khung mỗi giây mới giảm độ nét', () => {
+    expect(lowerQuality(1.5, 'heavy')).toBe(1.5)
+    expect(lowerQuality(1.5, 'slow')).toBe(1)
+    expect(maxDpr(1, true)).toBeGreaterThanOrEqual(1.5)
+  })
+  it('CN-17/AC-19: dưới 15 khung mỗi giây thì giảm cả hai cùng lúc', () => {
+    expect(lowerQuality(2, 'crawl')).toBe(1)
   })
 })

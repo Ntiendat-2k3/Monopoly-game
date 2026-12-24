@@ -8,7 +8,7 @@ import { Board } from './Board'
 import { Dice, type Playing } from './Dice'
 import { LabelTracker } from './LabelTracker'
 import { Bloom, Watchdog } from './Effects'
-import { EYE, LOWER, NIGHT, type Quality } from './look'
+import { EYE, NIGHT, type Quality } from './look'
 import { Meter } from './Meter'
 import { Owners } from './Owners'
 import { Spares } from './Spares'
@@ -17,7 +17,7 @@ import { Stage } from './Stage'
 import { TileText } from './TileText'
 import { Tokens } from './Tokens'
 import { View } from './View'
-import type { Pace } from './pace'
+import { lowerQuality, maxDpr, type Pace } from './pace'
 import { ShadowCache } from './rest'
 import { compileAhead, level } from './warm'
 
@@ -70,7 +70,8 @@ function drawsOnCpu() {
 
 const ON_CPU = drawsOnCpu()
 
-const QUALITY_KEY = 'benden.quality'
+/** Tên mới từ DY-15: số đã nhớ theo cách chia mức cũ làm hình mờ. */
+const QUALITY_KEY = 'benden.hinh'
 /** Nhớ mức đã hạ chừng này rồi thử lại mức cao: có khi lần trước máy chỉ đang bận. */
 const REMEMBER_MS = 7 * 24 * 3600_000
 
@@ -84,7 +85,7 @@ function firstQuality(): Quality {
     // Trình duyệt chặn lưu: coi như chưa nhớ gì.
   }
   const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
-  return memory !== undefined && memory <= 4 ? 1 : 2
+  return memory !== undefined && memory <= 4 ? 1.5 : 2
 }
 
 function rememberQuality(level: Quality) {
@@ -97,22 +98,7 @@ function rememberQuality(level: Quality) {
 
 level.now = firstQuality()
 /** Bắt đầu có quầng sáng thì cả phiên vẽ qua ảnh trung gian: bỏ quầng về sau không phải biên dịch lại mọi vật. */
-level.composed = level.now > 1
-
-/** Số điểm ảnh vẽ trên mỗi điểm màn hình ở một mức hình. */
-function maxDpr(quality: Quality) {
-  const sharp = window.innerWidth < window.innerHeight ? 2 : 1.5
-  return { 2: sharp, 1.5: sharp * 0.75, 1: 1.25, 0: 1 }[quality]
-}
-
-/** Mức kế tiếp khi máy vẽ không kịp. */
-function lowerQuality(now: Quality, pace: Exclude<Pace, 'ok'>): Quality {
-  // Kẹt ở 30 khung mỗi giây thì bỏ quầng sáng; bóng đổ chỉ bỏ khi còn chậm hơn thế.
-  if (pace === 'heavy' && now <= 1) return now
-  // Chậm hẳn thì bỏ quầng sáng luôn, khỏi thử mức đệm.
-  if (now === 2 && pace === 'crawl') return 1
-  return LOWER[now]
-}
+level.composed = level.now === 2
 
 /** Bàn chỉ nghe chạm và bấm. Mặc định R3F còn dò từng tam giác ở mỗi lần ngón tay hay chuột nhích. */
 const tapsOnly: typeof pointerEvents = (store) => {
@@ -214,7 +200,7 @@ export default function Scene({
       events={tapsOnly}
       frameloop={warm ? 'demand' : 'never'}
       shadows="percentage"
-      dpr={ON_CPU ? 0.6 : [1, maxDpr(quality)]}
+      dpr={ON_CPU ? 0.6 : [1, maxDpr(quality, window.innerWidth < window.innerHeight)]}
       onCreated={({ gl }) => {
         gl.toneMappingExposure = 1.05
         // Đọc nhật ký biên dịch buộc trang đứng chờ GPU: chỉ cần khi phát triển.
@@ -244,7 +230,7 @@ export default function Scene({
       <View fitKey={fitKey} focus={focus} reduced={board.reduced} onZoom={onZoom} />
       <ContextWatch onReady={onReady} onLost={onLost} onRestored={restored} />
       <ShadowCache />
-      {level.composed && warm && <Bloom bloom={quality > 1} fine={quality === 2} />}
+      {level.composed && warm && <Bloom bloom={quality === 2} fine={quality === 2} />}
       <Watchdog onSlow={lower} />
       {!warm && <Warm ready={lit || quality === 0} onWarm={warmed} />}
       {measuring && <Meter key={measuring.id} measuring={measuring} />}

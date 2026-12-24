@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useThree } from '@react-three/fiber'
 import { BufferGeometry, Float32BufferAttribute } from 'three'
 import { BOARD, priceOf } from '@benden/rules'
-import { tilePlacement } from './layout'
+import { isFlat, outsideBelow, tilePlacement } from './layout'
 import { paint } from './look'
 
 const COLUMNS = 6
@@ -11,13 +11,6 @@ const ROWS = 4
 const NAME_CELL = 440
 const NUMBER_CELL = 200
 const HALF = 0.46
-
-const isFlat = (id: number) => tilePlacement(id).inZ !== 0
-/** Phía ngoài của ô nằm dưới chữ (đọc theo cạnh ngang hay dọc). */
-const outsideBelow = (id: number) => {
-  const p = tilePlacement(id)
-  return (isFlat(id) ? -p.inZ : -p.inX) > 0
-}
 
 function wrap(g: CanvasRenderingContext2D, text: string, width: number) {
   const lines: string[] = []

@@ -138,7 +138,7 @@ function Lamps({ quality }: { quality: Quality }) {
             <meshBasicMaterial map={glow} color="#FFA54A" transparent opacity={0.45} blending={AdditiveBlending} depthWrite={false} />
           </mesh>
           {/* Có quầng sáng thật thì ẩn, không gỡ: hạ mức hình khỏi phải biên dịch thêm. */}
-          <sprite position={[x, 0.54, z]} scale={0.62} visible={quality <= 1}>
+          <sprite position={[x, 0.54, z]} scale={0.62} visible={quality < 2}>
             <spriteMaterial map={glow} color="#FFC46B" transparent opacity={0.75} blending={AdditiveBlending} depthWrite={false} />
           </sprite>
         </group>
