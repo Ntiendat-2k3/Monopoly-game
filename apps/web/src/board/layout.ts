@@ -26,7 +26,7 @@ export function labelAnchor(id: number): { x: number; z: number } {
 /** Chỗ đứng của quân thứ `i` ở một ô: mỗi quân một góc, phía ngoài dải nhà. */
 export function tokenPlacement(tile: number, i: number): { x: number; z: number } {
   const p = tilePlacement(tile)
-  return { x: p.x + (i % 2 === 0 ? -1 : 1) * 0.18 - p.inX * 0.15, z: p.z + (i < 2 ? -1 : 1) * 0.18 - p.inZ * 0.15 }
+  return { x: p.x + (i % 2 === 0 ? -1 : 1) * 0.16 - p.inX * 0.13, z: p.z + (i < 2 ? -1 : 1) * 0.16 - p.inZ * 0.13 }
 }
 
 export const DISTRICT_COLOR: Record<DistrictId, string> = {
@@ -54,7 +54,7 @@ export const DISTRICT_NAME: Record<DistrictId, string> = {
   'thuong-tang': 'Thượng tầng',
 }
 
-/** 4 khe nhà nằm trên dải phía trong ô (mục 7 ChuanBi-CongNghe.md). */
+/** Dải màu khu ở phía trong ô, chỗ đứng của nhà. */
 export const STRIP_OFFSET = 0.3
 
 /** Giá trị `focus` nghĩa là phóng vào đĩa xúc xắc giữa bàn. */
@@ -62,29 +62,23 @@ export const DICE_SPOT = -1
 
 export const TILE_COUNT = BOARD.length
 
-/** Vạch và huy hiệu của chủ lô: sát mép ngoài ô (đối diện dải nhà), huy hiệu ở đầu vạch, chỗ quân không đứng tới. */
-export const OWNER_STRIP_OFFSET = 0.455
-export const OWNER_STRIP_LENGTH = 0.74
-export const OWNER_BADGE_RADIUS = 0.095
-const OWNER_BADGE_OFFSET = 0.4
-
-export function ownerStripPlacement(id: number): { x: number; z: number; rotationY: number } {
+/** Chữ trên ô chạy theo +X ở cạnh ngang, theo −Z ở cạnh dọc. */
+export const isFlat = (id: number) => tilePlacement(id).inZ !== 0
+/** Phía ngoài của ô nằm dưới chữ. */
+export const outsideBelow = (id: number) => {
   const p = tilePlacement(id)
-  // cạnh trên/dưới (hướng vào tâm theo Z) thì vạch nằm theo X, còn lại xoay 90°
-  const alongX = p.inZ !== 0
-  const shift = -0.1
-  return {
-    x: p.x - p.inX * OWNER_STRIP_OFFSET + (alongX ? shift : 0),
-    z: p.z - p.inZ * OWNER_STRIP_OFFSET + (alongX ? 0 : shift),
-    rotationY: alongX ? 0 : Math.PI / 2,
-  }
+  return (isFlat(id) ? -p.inZ : -p.inX) > 0
 }
 
+export const OWNER_BADGE_RADIUS = 0.11
+/** Lệch khỏi giữa ô, dọc theo cạnh bàn. */
+const OWNER_BADGE_SIDE = 0.385
+
+/** Huy hiệu của chủ lô: cạnh dòng giá, chỗ không có chữ, nhà hay quân. */
 export function ownerBadgePlacement(id: number): { x: number; z: number } {
   const p = tilePlacement(id)
-  const alongX = p.inZ !== 0
-  return {
-    x: p.x - p.inX * OWNER_BADGE_OFFSET + (alongX ? OWNER_BADGE_OFFSET : 0),
-    z: p.z - p.inZ * OWNER_BADGE_OFFSET + (alongX ? 0 : OWNER_BADGE_OFFSET),
-  }
+  // Cạnh dưới và phải: giá nằm sát mép ngoài. Cạnh trên và trái: giá nằm sát dải màu, chữ ngược chiều đi.
+  const out = outsideBelow(id) ? 0.385 : 0.03
+  const side = outsideBelow(id) ? OWNER_BADGE_SIDE : -OWNER_BADGE_SIDE
+  return isFlat(id) ? { x: p.x + side, z: p.z - p.inZ * out } : { x: p.x - p.inX * out, z: p.z - side }
 }

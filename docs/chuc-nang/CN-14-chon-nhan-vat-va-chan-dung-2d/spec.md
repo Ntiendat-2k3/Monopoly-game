@@ -26,7 +26,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-02 | Chính | Đang chơi | Tới lượt; đang nợ; mất tín hiệu; phá sản; thắng; còn lại | Nét mặt lần lượt là `turn`, `trouble`, `trouble`, `trouble`, `win`, `idle`; mỗi nhân vật có đủ bảy nét khác nhau | YC-29 | E2E | Pass (23-12-2026) |
 | AC-03 | Chính | Kinh đi 3 ô tới lô của Mực | Kinh trả 10 CR tiền thuê | Kinh `pay`, Mực `collect`, có một khoản 10 CR bay từ Kinh sang Mực, bắt đầu khi quân tới nơi (4380 ms, tính cả lúc xóc) | YC-29 | E2E | Pass (23-12-2026) |
 | AC-04 | Chính | Đang chơi | Mua lô, trúng đấu giá, trả phí; xây nhà, nhận lương; vào lại ván | Mua và trúng đấu giá: `buy`. Trả phí: `pay`, không có tiền bay. Xây, nhận lương: không đổi nét. Vào lại hay lỡ lệnh: không diễn lại | YC-29, BR-12 | E2E | Pass (23-12-2026) |
-| AC-05 | Chính | Lô 01 của Kính, lô 07 của Sóng, lô 13 của Mực, lô 19 của Lụa | Vẽ bàn | Mỗi lô có huy hiệu đúng hình và màu của chủ, nằm trọn trong mép ngoài ô, không chạm dải nhà và chỗ đứng của quân | YC-44 | E2E | Pass (23-12-2026) |
+| AC-05 | Chính | Lô 01 của Kính, lô 07 của Sóng, lô 13 của Mực, lô 19 của Lụa | Vẽ bàn | Mỗi lô có huy hiệu tròn đúng mặt nhân vật và màu của chủ, nằm trọn trong ô, không chạm dải nhà và chỗ đứng của quân | YC-64, YC-44 | E2E | Pass (24-12-2026) |
 | AC-06 | Trạng thái | Vừa mua lô hoặc trúng đấu giá | Máy chủ chốt | Huy hiệu hiện trên mép ô ngay, không chờ hoạt ảnh | YC-44, BR-12 | Không (Demo) | Pass (23-12-2026) |
 | AC-07 | Trạng thái | Chân dung đang phản ứng | Bấm Mua, Kết thúc lượt; có việc mới | Lệnh gửi được ngay; phản ứng mới thay phản ứng cũ; hết việc thì sau 2 giây về nét thường | YC-29, BR-12 | Không (Demo) | Pass (23-12-2026) |
 | AC-08 | Trạng thái | Bật giảm chuyển động | Trả tiền thuê | Nét mặt đổi ngay, không có tiền bay, không nhún | BR-10 | Không (Demo) | Pass (23-12-2026) |
@@ -45,7 +45,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | --- | --- | --- | --- | --- |
 | Phòng chờ | Người có ghế | Bốn thẻ có chân dung, huy hiệu, tên; mỗi ghế có chân dung | Chọn nhân vật | AC-01 |
 | Danh sách người chơi | Mọi người trong phòng | Chân dung kèm huy hiệu, tên, ô, CR; tiền bay giữa hai chân dung | Không | AC-02, 03, 04, 07 … 10 |
-| Bàn 3D | Mọi người trong phòng | Vạch và huy hiệu của chủ ở mép ngoài ô | Không | AC-05, 06 |
+| Bàn 3D | Mọi người trong phòng | Huy hiệu mặt nhân vật của chủ, cạnh dòng giá | Không | AC-05, 06 |
 
 ## 6. Chốt chỗ còn mơ hồ
 | Mã (Q-xx / [Giả định] / BR) | Mơ hồ ở đâu | Chốt |
@@ -55,6 +55,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | YC-29 | "Trên điện thoại chỉ một chân dung chạy hoạt ảnh" | Mọi máy đều chỉ một chân dung nhún: người nhận tiền, hoặc người mua (quyết định của Claude) |
 | YC-29 | "chuyển số CR rồi cập nhật nhật ký" | Nhật ký và số dư đổi ngay theo máy chủ, tiền bay chỉ để nhìn (BR-CN19-01) |
 | YC-44 | Huy hiệu thay hay thêm vào vạch chủ lô | Giữ vạch, đặt huy hiệu ở đầu vạch, chỗ quân không đứng tới: nhìn xa thấy màu, nhìn gần thấy hình (quyết định của Claude) |
+| YC-64 | Bỏ vạch màu hay giữ | Bỏ: vạch màu bị nhìn nhầm là nhà (DY-15). Vành huy hiệu giữ màu của chủ |
 | AC-09 | Link mời đẩy chân dung khỏi màn điện thoại | Đang chơi thì link mời nằm dưới danh sách người chơi (quyết định của Claude) |
 
 ## 7. Thiết kế kỹ thuật
@@ -107,6 +108,7 @@ Phạm vi ảnh hưởng
 | Vạch chủ lô vẽ gộp | `board/Owners.tsx` | Thấp | AC-05; chụp bàn |
 
 ## 9. Lịch sử thay đổi
+- 24-12-2026 (DY-15): dấu chủ ô là mặt nhân vật thay cho vạch và hình học (AC-05). Quân đứng gọn vào giữa ô hơn 0,02 để chừa chỗ.
 - 23-12-2026 (DY-11): AC-03 đổi 1280 ms thành 4380 ms vì xúc xắc nay xóc 3,9 giây (CN-19/AC-06).
 - 23-12-2026 (DY-09, CN-25): chân dung là ảnh xuất từ `art/source/nhan-vat`, `face.ts` đã bỏ. AC-02 so bảy tệp ảnh của từng nhân vật; AC-05 theo màu nhân vật mới (`#10D5E8`, `#FFC02E`, `#FF3D8E`, `#C9C2FF`). Then của hai AC giữ nguyên.
 - 22-12-2026: Tạo spec.

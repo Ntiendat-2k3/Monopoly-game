@@ -6,7 +6,7 @@ import type { GameSnapshot, LogReason, PlayerSnapshot } from '@benden/protocol'
 import { CHARACTERS } from '@benden/rules'
 import { OWNER_BADGE_RADIUS, tilePlacement, tokenPlacement } from '../src/board/layout'
 import { compare } from '../src/board/motion'
-import { HOUSE_OFFSET, HOUSE_SCALE, ownerMarks } from '../src/board/placement'
+import { ownerMarks } from '../src/board/placement'
 import { MOODS, reactions, restingMood } from '../src/moods'
 import { openTwoPlayers, test } from './helpers'
 
@@ -67,25 +67,26 @@ test('CN-14/AC-04: mua thì vui, trả phí thì nhăn, việc khác giữ nét 
   expect(compare(state(), state({ stateVersion: 5, log: line('buy') }))).toBe('missed')
 })
 
-test('CN-14/AC-05: huy hiệu đúng hình, màu của chủ, nằm trong mép ngoài ô, không chạm nhà và quân', () => {
+test('CN-14/AC-05: huy hiệu đúng mặt, màu của chủ, nằm trong ô, không chạm dải nhà và quân', () => {
   const players = Object.fromEntries(CHARACTERS.map((c) => [c.id, { character: c.id }]))
   const marks = ownerMarks({ 1: 'kinh', 7: 'song', 13: 'muc', 19: 'lua' }, players)
-  expect(marks.map((m) => [m.tile, m.shape, m.color])).toEqual([
-    [1, 'diamond', '#10D5E8'],
-    [7, 'circle', '#FFC02E'],
-    [13, 'square', '#FF3D8E'],
-    [19, 'triangle', '#C9C2FF'],
+  expect(marks.map((m) => [m.tile, m.character, m.color])).toEqual([
+    [1, 'kinh', '#10D5E8'],
+    [7, 'song', '#FFC02E'],
+    [13, 'muc', '#FF3D8E'],
+    [19, 'lua', '#C9C2FF'],
   ])
-  for (const { tile, badge } of marks) {
+  for (const { tile, ...badge } of marks) {
     const p = tilePlacement(tile)
     const reach = Math.max(Math.abs(badge.x - p.x), Math.abs(badge.z - p.z)) + OWNER_BADGE_RADIUS
     expect(reach).toBeLessThanOrEqual(0.5)
-    const outward = -(badge.x - p.x) * p.inX - (badge.z - p.z) * p.inZ
-    expect(outward - OWNER_BADGE_RADIUS).toBeGreaterThan(-HOUSE_OFFSET + (2.04 / 2) * HOUSE_SCALE)
+    // Dải màu bắt đầu cách giữa ô 0,14 về phía trong.
+    const inward = (badge.x - p.x) * p.inX + (badge.z - p.z) * p.inZ
+    expect(inward + OWNER_BADGE_RADIUS).toBeLessThan(0.14)
     // Đế quân bán kính 0,12.
     for (const seat of [0, 1, 2, 3]) {
       const t = tokenPlacement(tile, seat)
-      expect(Math.hypot(t.x - badge.x, t.z - badge.z)).toBeGreaterThan(0.12 + OWNER_BADGE_RADIUS)
+      expect(Math.hypot(t.x - badge.x, t.z - badge.z), `ô ${tile} ghế ${seat}`).toBeGreaterThanOrEqual(0.12 + OWNER_BADGE_RADIUS)
     }
   }
 })

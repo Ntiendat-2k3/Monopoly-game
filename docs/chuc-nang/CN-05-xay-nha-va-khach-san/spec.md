@@ -5,7 +5,7 @@
 
 ## 1. Mục tiêu và phạm vi
 Xong chức năng này, ai có đủ cả khu thì xây nhà trong lượt mình, xây đều từng lớp, tối đa 4 nhà mỗi lô, rồi đổi 4 nhà lấy 1 khách sạn. Kho chung có 32 nhà và 12 khách sạn. Thuê tăng theo số nhà. Nhà và khách sạn hiện thật trên bàn 3D của mọi người.
-- **Nguồn:** YC-11, YC-57; BR-01, BR-02, BR-03, BR-04, BR-10; Q-01 (phí xây, thuê có nhà), Q-08, Q-09
+- **Nguồn:** YC-11, YC-63; BR-01, BR-02, BR-03, BR-04, BR-10; Q-01 (phí xây, thuê có nhà), Q-08, Q-09
 - **Phụ thuộc:** CN-04 (`rentOf`, `lastRent`), CN-03 (`owners`), CN-02 (lượt, `turnStep`), CN-16 (mô hình NODE, HOTEL và 4 khe trên dải trong của ô, đã có code)
 - **Không làm:**
   - Bán công trình nửa giá, thế chấp, chuộc (YC-19): CN-08.
@@ -29,9 +29,9 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | AC-01 | Chính | Kính có 01, 02, 04 (chưa có nhà), 1.500 CR, kho 32 nhà | Kính xây ở ô 01 | Ô 01 cấp 1; Kính 1.450 CR (phí 50); kho 31 nhà | YC-11, Q-01 | Unit | Pass (21-12-2026) |
-| AC-02 | Chính | 01, 02, 04 của Kính đều cấp 4; kho 20 nhà, 12 khách sạn | Kính xây ở ô 01 | Ô 01 cấp 5 (khách sạn); Kính trả 50; kho 24 nhà, 11 khách sạn | YC-11, YC-57 | Unit | Pass (21-12-2026) |
+| AC-02 | Chính | 01, 02, 04 của Kính đều cấp 4; kho 20 nhà, 12 khách sạn | Kính xây ở ô 01 | Ô 01 cấp 5 (khách sạn); Kính trả 50; kho 24 nhà, 11 khách sạn | YC-11, YC-63 | Unit | Pass (21-12-2026) |
 | AC-03 | Chính | Mực có ô 04 cấp 2; Mực có ô 23 cấp 5 | Kính đứng ô 04; Kính đứng ô 23 | Thuê 90 CR ở ô 04; 1.150 CR ở ô 23 | YC-09, YC-11, Q-01 | Unit | Pass (21-12-2026) |
-| AC-04 | Chính | Hai trình duyệt, Kính có đủ một khu | Kính xây một nhà, rồi tới khách sạn ở một lô | Trên cả hai tab: lô đó có đúng một nhà, mỗi lần nâng cấp đổi sang hình của cấp mới, cấp 5 là khách sạn; kho trong bảng bên đổi đúng | YC-11, YC-57 | Tay | Chờ kiểm |
+| AC-04 | Chính | Hai trình duyệt, Kính có đủ một khu | Kính xây một nhà, rồi tới khách sạn ở một lô | Trên cả hai tab: lô đó có thêm một nhà con mỗi lần xây, tới 4 nhà, cấp 5 là một khách sạn thay cả bốn; kho trong bảng bên đổi đúng | YC-11, YC-63 | Tay | Chờ kiểm |
 | AC-05 | Ngoại lệ | 01 cấp 1, 02 và 04 cấp 0 | Kính xây ở ô 01 | `reason` = `uneven`; dòng ô 01 tắt nút, chữ "Xây đều: xây Hẻm Ăng-ten trước" | YC-11 | Unit | Pass (23-12-2026) |
 | AC-06 | Ngoại lệ | Kính có 01, 02, thiếu 04 | Kính xây ở ô 01 | `reason` = `need-district`; ô 01 không có trong mục "Xây" | YC-11 | Unit | Pass (23-12-2026) |
 | AC-07 | Ngoại lệ | Kính đủ khu Thượng Tầng, 100 CR | Kính xây ở ô 19 (phí 120) | `reason` = `not-enough-credits`; nút tắt, chữ "Không đủ CR" | YC-11, BR-03 | Unit | Pass (23-12-2026) |
@@ -156,6 +156,7 @@ Phạm vi ảnh hưởng
 | Kho chung và xây đều | `apps/server/src/GameRoom.ts` | Vừa | Luật trong hàm thuần `checkBuild`, máy chủ chỉ áp kết quả |
 
 ## 9. Lịch sử thay đổi
+- 24-12-2026 (DY-15): AC-04 theo YC-63, 1–4 nhà con rồi khách sạn. Vẫn chờ kiểm tay trên hai trình duyệt.
 - 23-12-2026 (DY-11): AC-04 theo YC-57, mỗi ô một nhà đổi hình theo cấp thay cho 4 khe.
 - 21-12-2026: Tạo spec. Ba quyết định để mở (phí xây và thuê có nhà Q-01; khi nào xây và hết kho Q-08, Q-09; cách bấm xây) chốt với người dùng.
 - 21-12-2026: Kết quả lúc hoàn tất. AC-01 → 03 bằng Unit; AC-04 kiểm tay trên hai trang Edge (cấp 1, 4, 5, xoay bàn). AC-09, 10, 13, 14 thấy qua hai client thật (`max-level`, dòng "Khách sạn" không có nút, `not-your-turn`, xây ở bước `roll` và `end`, gửi trùng `commandId`). Chưa ghi: AC-05, 07, 08 (chưa thấy chữ lý do trên nút; `uneven`, `not-enough-credits` đã đúng ở máy chủ), AC-06 (`need-district` chỉ kiểm ở hàm luật), AC-11 (chưa thử lô vô chủ), AC-12 (chưa gặp `auction-running` khi xây), AC-15 (thuê có nhà đúng bảng, ví dụ ô 07 có 4 nhà thu 400 CR, nhưng chưa gặp đúng ô 01 có 1 nhà), AC-16 (chưa tải lại trang khi có nhà).

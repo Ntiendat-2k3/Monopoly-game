@@ -75,3 +75,16 @@
 
 ### Task P3.3: Một vòng xoay, nút và bảng êm (CN-17/AC-16)
 - [x] `Waiting.tsx`; nút lún, bảng trượt.
+
+## Phase 4 · Nhà con, huy hiệu chủ ô, hình nét (DY-15)
+
+### Task P4.1: Nhà con và khách sạn trên dải màu
+**Phủ:** AC-01, AC-02, AC-04, AC-05, AC-06
+- [x] `art/source/buildings/nha_con.py`: 5 mẫu nhà con; gỡ 60 mẫu cấp 1–4 khỏi bản web.
+- [x] `placement.ts`, `Buildings.tsx`: dãy nhà con vẽ một lệnh mỗi ô, nhà mới bật lên, nhà cũ dịch sang.
+
+### Task P4.2: Huy hiệu mặt nhân vật (CN-14/AC-05)
+- [x] `Owners.tsx`, `layout.ts`: bốn mặt chung một ảnh, xoay cùng chiều với chữ trên ô.
+
+### Task P4.3: Giữ nét trên điện thoại (CN-17/AC-18, AC-19)
+- [x] `pace.ts`, `look.ts`, `Scene.tsx`: bỏ quầng sáng trước, giảm độ nét sau.
