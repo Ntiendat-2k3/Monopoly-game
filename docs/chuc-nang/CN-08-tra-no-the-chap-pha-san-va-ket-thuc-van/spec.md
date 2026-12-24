@@ -49,7 +49,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-21 | Trạng thái | Kính 40 CR, có ô 09 đất trống | Kính đứng ô 38 (trả 100), rồi bán ô 09 và trả | Nợ ngân hàng 100, lý do phí; bán được 60: còn 0 CR, hết nợ | YC-77 | Unit | Pass (24-12-2026) |
 | AC-22 | Trạng thái | Kính 30 CR, có 2 ô cấp 1; lá trên cùng là "Nhà dột đúng mùa mưa" (đòi 40) | Kính rút | Nợ ngân hàng 40, lý do thẻ | YC-77 | Không (Demo) | |
 | AC-23 | Trạng thái | Kính Mất tín hiệu, đã thử 2 lần, 30 CR, có ô 09 | Trượt lần ba | Nợ ngân hàng 50, lý do Mất tín hiệu; quân đã đi; trả xong mới xử lý ô đứng | YC-77 | Unit | Pass (24-12-2026) |
-| AC-24 | Trạng thái | Kính ra đôi rồi đứng ô nợ thuê | Kính trả xong nợ | Vẫn được tung tiếp (bước `roll`) | YC-77 | Unit | Pass (23-12-2026) |
+| AC-24 | Trạng thái | Kính ra đôi rồi đứng ô phí, thiếu tiền | Kính trả xong nợ | Vẫn được tung tiếp (bước `roll`) | YC-77 | Unit | Pass (23-12-2026) |
 | AC-25 | Trạng thái | Ba người; Kính phá sản trong lượt mình | Máy chủ xử lý phá sản | Ván tiếp tục; lượt sang người sau Kính, bước `roll`; dòng Kính có " · phá sản", không còn tới lượt | YC-78 | Không (Demo) | Pass (21-12-2026) |
 | AC-26 | Trạng thái | Kính 10 CR phá sản vì nợ Mực, có ô 14 cấp 1 và giữ Thẻ thông hành | Máy chủ xử lý phá sản | Mực nhận ô 14 đất trống và 60 CR (10 + nửa phí xây 100); Thẻ thông hành về cuối bộ của nó | YC-78 | Unit | Pass (24-12-2026) |
 | AC-27 | Trạng thái | Kính đang nợ | Kính đóng tab rồi mở lại | Không phá sản; vẫn nợ như cũ; bảng trả nợ hiện lại | BR-06 | Không (Demo) | Pass (23-12-2026) |
@@ -202,3 +202,4 @@ Phạm vi ảnh hưởng
 - 23-12-2026 · DY-06: sửa AC-04 (bán công trình ở Thượng Tầng nhận 60 thay vì 75).
 - 23-12-2026: Kiểm nốt case còn trống. AC-11, AC-12, AC-13, AC-14, AC-15, AC-18, AC-19, AC-20, AC-21, AC-23, AC-24, AC-26, AC-28, AC-29 bằng Unit (`apps/server/src/GameRoom.test.ts`). AC-27 trên trang thật với máy chủ thật. Sửa AC-29 từ 375 xuống 300 CR (sót khi làm DY-06, code đã đúng).
 - 24-12-2026 · DY-17, DY-19: thêm AC-31, AC-32; sửa AC-03, AC-04, AC-05, AC-06, AC-07, AC-08, AC-10, AC-13, AC-17, AC-18, AC-19, AC-20, AC-21, AC-22, AC-23, AC-26, AC-28, AC-30; bỏ AC-01, AC-02, AC-11, AC-12, AC-14, AC-15, AC-16, AC-29. Thêm mục 4.1.
+- 24-12-2026 · DY-25: sửa AC-24: ra đôi không còn trả thuê nên dùng ô phí.

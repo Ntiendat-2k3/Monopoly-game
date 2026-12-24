@@ -30,6 +30,7 @@
 | AC-11 | E2E | P4.1 | apps/web/e2e/mobile.spec.ts |
 | AC-12 | E2E | P4.1 | apps/web/e2e/mobile.spec.ts |
 | AC-13 | E2E | P4.1 | apps/web/e2e/mobile.spec.ts |
+| AC-20 | E2E | P4.1 | apps/web/e2e/voice.spec.ts |
 
 ## Phase 1 · Nhân vật
 

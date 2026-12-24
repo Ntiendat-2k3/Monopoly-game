@@ -35,7 +35,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | AC-01 | Chính | Danh sách ghế theo thứ tự vào phòng (ghế đầu là chủ phòng) với `ready`, `connected` | `canStart(seats)` | 2 hoặc 4 ghế, mọi ghế trừ chủ phòng sẵn sàng: `true`, chủ phòng không cần sẵn sàng. Một ghế; có ghế khác chưa sẵn sàng; có ghế mất kết nối (kể cả chủ phòng): `false` | YC-39, YC-02, Q-16 , YC-90 | Unit | Pass (22-12-2026) |
-| AC-02 | Chính | Kinh giữ `kinh`, Muc giữ `muc`, chưa ai sẵn sàng | `firstFree(taken)`; `checkPick` của Muc với từng nhân vật | Nhân vật trống đầu tiên là `song`. Chọn `song`: ok. Chọn `kinh`: `character-taken`. Chọn `abc`: `bad-character`. Muc đã sẵn sàng rồi mới chọn `song`: `already-ready` | YC-39, BR-11 | Unit | Pass (22-12-2026) |
+| AC-02 | Chính | Kinh giữ `kinh`, Muc giữ `muc`, chưa ai sẵn sàng | `firstFree(taken)`; `checkPick` của Muc với từng nhân vật | Nhân vật trống đầu tiên là `song`. Chọn `song`: ok. Chọn `kinh`: `character-taken`. Chọn `abc`: `bad-character`. Muc đã sẵn sàng rồi mới chọn `song`: `already-ready`. Nhân vật giữ chắc khi đã tự chọn hoặc sẵn sàng, mới gán sẵn thì không | YC-39, YC-94, BR-11 | Unit | Pass (22-12-2026) |
 | AC-03 | Chính | Kinh tạo phòng, Muc vào bằng link mời | Muc chọn Sóng, bấm Sẵn sàng; rồi Kinh bấm Vào game | Cả hai trang thấy `phase` "Phòng chờ", 2 người, 2 dòng "Ghế trống", dòng của Muc có "Sóng", dòng của Kinh có "chủ phòng". Trang Kinh có nút "Vào game", mờ tới khi Muc sẵn sàng, không có nút Sẵn sàng; trang Muc ngược lại. Muc sẵn sàng rồi vẫn "Phòng chờ", trang Muc ghi "Chờ Kinh vào game"; Kinh bấm Vào game thì cả hai trang thấy "Đang chọn người đi trước" | YC-39, YC-02 , YC-90 | E2E | Pass (22-12-2026) |
 | AC-04 | Chính | Phòng có ghế của Kinh, Muc | Tài khoản Tom vào khi phòng ở `lobby`, `order`, `playing`, `ended` | `lobby`: ghế mới. Ba giai đoạn còn lại: `no-seat` | YC-39, Q-16 | Unit | Pass (22-12-2026) |
 | AC-05 | Chính | Ván `ended`, Kinh thắng: có chủ ô, nhà, hội chợ, lần tung, `winner` | `resetToLobby(state)` | `phase` `lobby`; mỗi ghế 2.000 CR, ô 00, không thẻ, chưa phá sản, chưa sẵn sàng, giữ tên và nhân vật; không còn chủ ô, nhà, hội chợ, `winner`, dòng gần nhất nào; `stateVersion` tăng, không về 0 | YC-39, YC-81 | Unit | Pass (24-12-2026) |
@@ -51,6 +51,8 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-15 | Trạng thái | Kinh chọn Lụa, Muc chọn Kính, ván đang chơi | Nhìn bàn và bảng người chơi | Quân, vạch chủ lô và huy hiệu theo nhân vật: Lụa tam giác trắng, Kính thoi xanh; không theo thứ tự ghế | YC-39 | Không (Demo) | Pass (22-12-2026) |
 | AC-16 | Quyền | Phòng chờ có Kính (chủ phòng), Mực | Mực gửi `startGame`; Kính gửi `setReady`; Kính gửi `startGame` khi Mực chưa sẵn sàng, rồi khi Mực đã sẵn sàng | `not-host`; `is-host`; `not-ready`; rồi ok và `phase` `order` | YC-90, BR-01 | Unit | |
 | AC-17 | Trạng thái | Phòng chờ có Kính (chủ phòng), Mực đã sẵn sàng, Sóng đã sẵn sàng | Kính rời phòng | Mực thành chủ phòng, không còn "sẵn sàng" nên đổi nhân vật được; ván chưa bắt đầu; Mực bấm Vào game được | YC-90, [Suy luận] | Unit | |
+| AC-18 | Quyền | Phòng chờ, Kính (chủ phòng) giữ `kinh`, Mực giữ `muc`, đều mới gán sẵn | Kính chọn `muc`; Mực chọn lại `muc`; Mực sẵn sàng rồi bỏ, Kính chọn `kinh`; Kính chọn `lua` | Hai bên đổi nhân vật; `character-taken`; `character-taken`; ok | YC-94, BR-01 | Unit | |
+| AC-19 | Chính | Hai trình duyệt ở phòng chờ, chưa ai chọn | Chủ phòng bấm Mực; khách sẵn sàng; chủ phòng bấm Lụa | Chủ phòng thành Mực, khách thành Kính, khách không bấm lại Mực được; khách sẵn sàng rồi chủ phòng vẫn đổi được sang nhân vật trống | YC-94 | E2E | |
 
 ## 4. Quy tắc riêng
 - **BR-CN20-01**: Ván bắt đầu ngay khi phòng có từ 2 ghế và mọi ghế đều sẵn sàng, đang kết nối. Không có chủ phòng. (nguồn: Q-16, YC-02)
@@ -66,6 +68,7 @@ Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng
 Thay BR-CN20-01 và các chỗ nói "tự bắt đầu", "không có chủ phòng" ở mục 1, 2, 5, 6, 7.
 - **BR-CN20-M1**: Chủ phòng là người vào phòng sớm nhất trong số ghế còn lại, tức người tạo phòng. Chủ phòng rời thì ghế kế tiếp lên thay. Chơi ván mới thì giữ chủ phòng cũ nếu còn ghế. (nguồn: YC-90; chuyển quyền là quyết định của Claude, để phòng không kẹt)
 - **BR-CN20-M2**: Chủ phòng không bấm Sẵn sàng, đổi nhân vật được tới lúc vào. Từ 2 ghế, mọi ghế khác sẵn sàng và mọi ghế đang kết nối thì nút "Vào game" sáng; chỉ khi chủ phòng bấm ván mới bắt đầu. (nguồn: YC-90, YC-02)
+- **BR-CN20-M3**: Nhân vật gán sẵn lúc vào phòng còn nhường được: người khác bấm vào thì hai bên đổi cho nhau. Tự chọn hoặc bấm Sẵn sàng thì giữ chắc. (nguồn: YC-94; cách đổi chỗ là quyết định của Claude)
 - Lệnh mới `startGame` (không payload, không kiểm `stateVersion`): ok; `wrong-phase`, `no-seat`, `not-host`, `not-ready`. `setReady` của chủ phòng: `is-host`. Giao thức 19; state công khai và bản lưu không đổi, vì chủ phòng suy ra từ thứ tự ghế.
 
 ## 5. Màn hình
@@ -162,3 +165,4 @@ Phạm vi ảnh hưởng
 - 22-12-2026: Pass AC-15 và nút Chơi ván mới của AC-13: thấy trên trang khi làm CN-12.
 - 24-12-2026 · DY-17, DY-19: sửa AC-05. Thêm mục 4.1.
 - 24-12-2026 · DY-22: sửa AC-01, AC-03, AC-06, AC-10; thêm AC-16, AC-17 và mục 4.2 (chủ phòng bấm Vào game).
+- 24-12-2026 · DY-25: sửa AC-02; thêm AC-18, AC-19, BR-CN20-M3 (nhân vật gán sẵn nhường được).

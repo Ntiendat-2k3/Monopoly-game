@@ -29,6 +29,7 @@ Game mang tên Cháy Túi, có bốn cô gái kiểu anime nói năng hài hư�
 | AC-14 | Chính | 390 × 844, tới lượt mình | Đo vị trí và cỡ các khối | Lệch bản mẫu không quá 4 px: hàng đối thủ cách trên 10, cao 46; nút góc phải 46 × 46 ở 66; hàng ba nút cao 44, khe 8; hàng dưới cao 60, cách đáy 28, thẻ tiền rộng 128; lề hai bên 10 | YC-85 | E2E | Pass (24-12-2026) |
 | AC-15 | Chính | 1440 × 900, tới lượt mình | Đo vị trí và cỡ các khối | Lệch bản mẫu không quá 4 px: đối thủ cách trái và trên 28, mỗi thẻ rộng 136; cột phải rộng 400, cách phải 28, cách đáy 32 | YC-85 | E2E | Pass (24-12-2026) |
 | AC-16 | Trạng thái | Cùng thế cờ như từng mẫu: tới lượt, mua, xây, mua lại, bị mua lại, thu thuê, Đất của tôi, Thiếu tiền, Giao dịch, xóc cốc, mở cốc, toàn bàn; điện thoại và máy tính | Chụp game thật, đặt cạnh bản mẫu | Cùng bố cục, màu, cỡ chữ, câu chữ, góc nhìn, ánh sáng, cỡ nhà và thị trấn. Chỗ nào buộc phải khác thì ghi ở mục 9 kèm lý do, báo chủ dự án | YC-85 | Không (Demo) | |
+| AC-20 | Chính | An vừa ra đôi, vào ô của Bình | An và Bình nhìn màn hình | Bình nói một trong năm câu hài hước có tên An, hai máy cùng một câu; máy An thấy chân dung Bình cạnh lời nói, dưới có dòng ghi thẳng "ra đôi, khỏi trả thuê" và tên ô | YC-93 | E2E | |
 
 ## 4. Quy tắc riêng
 - **BR-CN25-01**: Lời hài hước chỉ ở lời nhân vật, giới thiệu và câu dẫn. Nút bấm, số tiền, lý do, nhật ký và cảnh báo ghi thẳng nghĩa. (nguồn: YC-53)
@@ -69,6 +70,7 @@ Bảng Xây nhà, Nhật ký, Tuỳ chọn mở trên hàng nút của lượt, 
 | Ảnh nhân vật làm nặng màn đầu | Vừa | Tải theo màn; chân dung nhỏ tách tệp |
 
 ## 9. Lịch sử thay đổi
+- 24-12-2026 · DY-25: thêm AC-20 (chủ nhà nói khi khách ra đôi). AC-17 đến AC-19 dành cho phần giọng nói đang gác lại.
 - 24-12-2026: sửa AC-14: hàng đối thủ sát mép trên hơn (10 thay 44) theo góp ý khi chơi trên điện thoại; trình duyệt đã có thanh riêng nên không cần chừa chỗ thanh trạng thái
 - 24-12-2026: làm xong giao diện của bàn 40 ô; bỏ quầng sáng, bàn giữ màu phẳng như bản mẫu
 - 24-12-2026 · DY-17, DY-19: thêm AC-14, AC-15, AC-16; sửa AC-03, AC-05, AC-07, AC-10, AC-11, AC-13. Thêm mục 4.1.

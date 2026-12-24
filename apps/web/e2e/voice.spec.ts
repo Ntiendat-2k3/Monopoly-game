@@ -58,3 +58,18 @@ test('CN-25/AC-05: việc của người khác thì không nói hộ; đang nợ
   // Đang chọn mua hay xây thì thẻ đã nói đủ.
   for (const turnStep of ['buy', 'build', 'takeover', 'festival']) expect(situation(state({ turn: 'a', turnStep }), 'a', null)).toBeNull()
 })
+
+test('CN-25/AC-20: khách ra đôi khỏi trả thuê thì chủ nhà nói, cả bàn nghe cùng một câu', () => {
+  const said = new Set<string>()
+  for (let seq = 1; seq <= 40; seq++) {
+    const e = { ...news('spared', 'a', 'b', 0), seq }
+    const line = speech(state({ turn: 'a' }), 'a', e)
+    expect(line).not.toMatch(/[{}]/)
+    expect(speech(state({ turn: 'a' }), 'b', e)).toBe(line)
+    for (const viewer of ['a', 'b']) expect(situation(state({ turn: 'a' }), viewer, e)?.by).toBe('b')
+    said.add(line)
+  }
+  expect(said.size).toBe(5)
+  expect([...said].every((line) => line.includes('An'))).toBe(true)
+  expect(situation(state(), 'a', news('rent', 'a', 'b', 70))?.by).toBeUndefined()
+})

@@ -5,9 +5,10 @@ import { applySnapshot } from './save'
 import { PlayerState, newGameState, type GameState } from './state'
 
 /** Ghế ở đầu ván: đủ tiền, ô 00, chưa sẵn sàng. */
-export function newPlayer(p: { name: string; character: string; connected: boolean }): PlayerState {
+export function newPlayer(p: { name: string; character: string; connected: boolean; picked?: boolean }): PlayerState {
   return new PlayerState({
     ...p,
+    picked: p.picked ?? false,
     ready: false,
     position: 0,
     credits: START_CREDITS,
@@ -29,7 +30,7 @@ export function newPlayer(p: { name: string; character: string; connected: boole
  */
 export function resetToLobby(state: GameState) {
   const seats = [...state.players.entries()].map(
-    ([id, { name, character, connected }]) => [id, newPlayer({ name, character, connected }).toJSON()] as const,
+    ([id, { name, character, connected, picked }]) => [id, newPlayer({ name, character, connected, picked }).toJSON()] as const,
   )
   const fresh = newGameState().toJSON() as GameSnapshot
   const players = Object.fromEntries(seats) as GameSnapshot['players']

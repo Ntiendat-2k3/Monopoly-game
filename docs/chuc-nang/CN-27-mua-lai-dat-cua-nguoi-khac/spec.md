@@ -20,7 +20,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | AC-01 | Chính | Mực có ô 27 Phố Bóc Phốt cấp 2 (giá 260, phí xây 150), vòng 1; Kính 1.870 CR | Kính đứng ô 27 rồi mua lại | Trả thuê 330, rồi trả Mực 1.120 (2 × (260 + 300)): Kính 420 CR; ô 27 của Kính, vẫn cấp 2; Mực nhận cả hai khoản | YC-70 | Unit | Pass (24-12-2026) |
-| AC-02 | Chính | Như AC-01 | Kính bấm "Thôi" | Ô 27 vẫn của Mực; Kính 1.540 CR; sang bước `end`, hoặc `roll` nếu vừa ra đôi | YC-70 | Unit | Pass (24-12-2026) |
+| AC-02 | Chính | Như AC-01 | Kính bấm "Thôi" | Ô 27 vẫn của Mực; Kính 1.540 CR; sang bước `end` | YC-70 | Unit | Pass (24-12-2026) |
 | AC-03 | Chính | Ô của Mực là khách sạn; bến xe; công ty; ô đất nhưng Kính không đủ tiền sau khi trả thuê | Kính đứng ô đó | Trả thuê xong thì đi tiếp, không mở bước `takeover` | YC-70, Q-20 | Unit | Pass (24-12-2026) |
 | AC-04 | Chính | Hai trình duyệt, Kính ở bước `takeover` tại ô 27 như AC-01, 390 × 844 | Kính nhìn thẻ rồi bấm mua lại | Thẻ: "Của Mực, 2 nhà"; "Bạn vừa trả Mực 330 CR tiền thuê. Muốn mua lại ô này không?"; "Mua lại, giữ cả 2 nhà" 1.120 CR; "Giá gấp đôi tiền Mực đã bỏ ra: (đất 260 + 2 nhà 300) × 2. Mực không từ chối được."; nút "Mua lại 1.120 CR" và "Thôi". Trang Mực thấy "Kính mua lại Phố Bóc Phốt", "+1.120 CR" | YC-70, YC-85 | E2E | Pass (24-12-2026) |
 | AC-05 | Trạng thái | Kính vừa mua lại ô 27 | Nhìn bước kế tiếp | Không được xây thêm trong lần đó; lần sau dừng lại mới xây | YC-70, Q-20 | Không (Demo) | |
@@ -95,3 +95,4 @@ Phạm vi ảnh hưởng
 
 ## 9. Lịch sử thay đổi
 - 24-12-2026 · DY-17, DY-19: Tạo spec.
+- 24-12-2026 · DY-25: sửa AC-02: vừa ra đôi thì không trả thuê nên không có bước mua lại (BR-CN04-L5).

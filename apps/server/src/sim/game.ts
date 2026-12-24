@@ -257,7 +257,7 @@ class Sim {
       s.tries = 0
       return false
     }
-    this.land(s)
+    this.land(s, r.rollAgain)
     // Thẻ Quên đóng cước: hết lượt dù vừa ra đôi.
     return r.rollAgain && !s.signalLost
   }
@@ -275,7 +275,8 @@ class Sim {
     return false
   }
 
-  private land(s: Seat) {
+  /** `again`: vừa ra đôi, còn được tung tiếp nên khỏi trả thuê (BR-CN04-L5). */
+  private land(s: Seat, again = false) {
     const tile = s.position
     const t = BOARD[tile]!
     const owner = this.h.owners[tile]
@@ -284,7 +285,7 @@ class Sim {
     if (priceOf(tile) !== null) {
       if (owner === undefined) this.offer(s, tile)
       else if (owner === s.id) this.build(s, tile, MAX_BUILD_PER_VISIT)
-      else if (this.payRent(s, this.seats[Number(owner)]!, tile)) this.takeOver(s, this.seats[Number(owner)]!, tile)
+      else if (!again && this.payRent(s, this.seats[Number(owner)]!, tile)) this.takeOver(s, this.seats[Number(owner)]!, tile)
     } else if (t.kind === 'event') this.card(s, t.deck)
     else if (t.kind === 'fee') this.charge(s, null, t.amount)
     else if (tile === FESTIVAL_TILE) {

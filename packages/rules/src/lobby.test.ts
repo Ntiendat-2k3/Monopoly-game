@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canStart, checkPick, firstFree } from './lobby'
+import { canStart, checkPick, firstFree, holdsFirmly } from './lobby'
 
 const seat = (ready: boolean, connected = true) => ({ ready, connected })
 
@@ -20,5 +20,7 @@ describe('CN-20 phòng chờ', () => {
     expect(checkPick({ ...muc, character: 'kinh' })).toEqual({ ok: false, reason: 'character-taken' })
     expect(checkPick({ ...muc, character: 'abc' })).toEqual({ ok: false, reason: 'bad-character' })
     expect(checkPick({ ...muc, character: 'song', ready: true })).toEqual({ ok: false, reason: 'already-ready' })
+    // Mới được gán sẵn thì nhường được; tự chọn hoặc đã sẵn sàng thì giữ chắc.
+    expect([[false, false], [true, false], [false, true]].map(([picked, ready]) => holdsFirmly({ picked: picked!, ready: ready! }))).toEqual([false, true, true])
   })
 })

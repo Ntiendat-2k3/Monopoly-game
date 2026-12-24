@@ -45,6 +45,8 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
       return `${from} rút thẻ, thêm nhà ở ${tile}`
     case 'card-down':
       return `${from} rút thẻ, mất nhà ở ${tile}`
+    case 'spared':
+      return `${from} vào ${tile}${e.to === me ? ' của bạn' : ''}, ra đôi nên khỏi trả thuê`
     case 'refuse':
       return `${from} không chịu đi với cai ngục`
     case 'signal':

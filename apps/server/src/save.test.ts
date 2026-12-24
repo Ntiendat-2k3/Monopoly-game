@@ -8,6 +8,7 @@ function player(name: string, position: number, credits: number, cards: string[]
   return new PlayerState({
     name,
     character: name === 'Kinh' ? 'lua' : 'kinh',
+    picked: true,
     ready: true,
     position,
     credits,

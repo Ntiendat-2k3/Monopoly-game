@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 19
+export const PROTOCOL_VERSION = 20
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -167,7 +167,7 @@ export type PauseSnapshot = { reason: '' | 'absent' | 'saved'; tradeLeft: number
 /** Phiếu đang mở (CN-12); `id` rỗng là không có. `target` là ghế được đề nghị cho rời ván, hay cho bot đánh thay (CN-13). */
 export type VoteSnapshot = { id: string; kind: '' | 'pause' | 'remove' | 'bot'; by: string; target: string; agreed: string[] }
 
-/** Vì sao có dòng nhật ký (CN-15). `transfer`, `triple-double`, `lost-card`: quân bị đưa ra ô 10, 0 CR; `festival`: chọn chỗ mở hội chợ, 0 CR; `refuse`: không chịu đi theo cai ngục; `card-move`, `card-up`, `card-down`: lá đưa quân đi, thêm hay mất nhà, 0 CR. */
+/** Vì sao có dòng nhật ký (CN-15). `transfer`, `triple-double`, `lost-card`: quân bị đưa ra ô 10, 0 CR; `festival`: chọn chỗ mở hội chợ, 0 CR; `refuse`: không chịu đi theo cai ngục; `spared`: `from` vừa ra đôi nên khỏi trả thuê cho `to`, 0 CR; `card-move`, `card-up`, `card-down`: lá đưa quân đi, thêm hay mất nhà, 0 CR. */
 export type LogReason =
   | 'salary'
   | 'buy'
@@ -188,6 +188,7 @@ export type LogReason =
   | 'triple-double'
   | 'lost-card'
   | 'refuse'
+  | 'spared'
   | 'card-move'
   | 'card-up'
   | 'card-down'
@@ -225,6 +226,8 @@ export type PlayerSnapshot = {
   name: string
   /** Nhân vật đang giữ, không trùng ghế khác (CN-20): `kinh`, `muc`, `song`, `lua`. */
   character: string
+  /** Đã tự chọn nhân vật, không chỉ là được gán sẵn lúc vào phòng (CN-20). */
+  picked: boolean
   /** Đã bấm Sẵn sàng ở phòng chờ (CN-20). */
   ready: boolean
   position: number
