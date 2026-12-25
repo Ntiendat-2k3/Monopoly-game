@@ -182,8 +182,15 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-132 | "ok theo đề xuất, làm luôn đi" (duyệt plan ba đợt) | Danh hiệu cuối ván theo cách đối xử với nhau: chủ nợ, chúa chổm, ép giá, người tốt | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
 | YC-133 | "đã có vay nợ rồi thì ở tab giao dịch xóa mục giao dịch tiền đi đang bị trùng" | Màn Giao dịch không còn dòng tiền mặt; mỗi ô, mỗi thẻ có giá trên dòng của nó | Chức năng | Rõ | DY-34 · 26-12-2026 | Hiệu lực |
 | YC-134 | "cứ 3 vòng sẽ có con rồng ở giữa phun nước lên và mỗi nhà sẽ đc số CR tương ứng vòng đó … vòng 1 mặc định rồng phun ... CR mỗi nhà(con số tùy bạn)" | Vòng 1 mỗi người 50 CR; cứ 3 vòng mỗi người được số vòng × 10, tối đa 100 CR; rồng trồi lên giữa hồ phun nước | Chức năng | Rõ | DY-34 · 26-12-2026 | Hiệu lực |
-| YC-135 | "5 vòng là lấy tiền ngãu nhiên của 1 nhà cố định 100CR" | Cứ 5 vòng rồng lấy 100 CR của một người bất kỳ | Chức năng | Rõ | DY-34 · 26-12-2026 | Hiệu lực |
+| YC-135 | "5 vòng là lấy tiền ngãu nhiên của 1 nhà cố định 100CR" | Cứ 5 vòng rồng lấy 100 CR của một người bất kỳ | Chức năng | Rõ | DY-34 · 26-12-2026 | Thay bởi YC-137 (DY-36) |
 | YC-136 | "làm thêm hướng ứng thỉnh thoảng nghe tiếng sóng to vỗ vào bờ nữa" | Lâu lâu có một con sóng to: nghe tiếng ầm, thấy bọt tràn lên bãi cát | Giao diện | Rõ | DY-35 · 26-12-2026 | Hiệu lực |
+| DY-36 | 26-12-2026 | "làm case rồng 3 vòng tặng cấp số của ván 5 vòng thì thu đủ 200 …"; "case trộm nhưng chỉ trộm 20CR thôi, của trôi dạt bờ là khi có tiếng sóng, bão đổ bộ, bà con thương" | sửa YC-135 → YC-137; thêm YC-138 → YC-142 | CN-37 · đã merge; CN-38 · đã spec | CN-37: sửa AC-01, AC-09, bỏ AC-02, AC-04, AC-05 | Spec, plan CN-38 trong cùng nhánh |
+| YC-137 | "cứ … 5 vòng thì thu đủ 200 nghĩa là mỗi ng 50 nếu k đủ lấy 200 của ng góp ít nhất còn đủ thì thôi" | Cứ 5 vòng rồng đòi cống 50 CR mỗi nhà. Mỗi người chọn kín 0, 50 hay 100. Đủ thì thôi; thiếu thì rồng lấy cả phần cống của người góp ít nhất | Chức năng | Rõ | DY-36 · 26-12-2026 | Hiệu lực |
+| YC-138 | "case trộm nhưng chỉ trộm 20CR thôi" | Tên trộm chạy quanh bàn sau mỗi vòng, móc 20 CR của mỗi quân trên đường; dừng đúng ô hắn đứng thì lấy cả bao | Chức năng | Rõ | DY-36 · 26-12-2026 | Hiệu lực |
+| YC-139 | "của trôi dạt bờ là khi có tiếng sóng" | Có tiếng sóng to thì một vali dạt lên một ô; ai đi tới hay đi ngang trước thì được | Chức năng | Rõ | DY-36 · 26-12-2026 | Hiệu lực |
+| YC-140 | "bão đổ bộ" | Bão báo trước một vòng rồi vào một cạnh bàn, vài ô có nhà mất một cấp | Chức năng | Rõ | DY-36 · 26-12-2026 | Hiệu lực |
+| YC-141 | "bà con thương" | Lâu lâu người nghèo nhất được một lá Hên Xui có tiền | Chức năng | Rõ | DY-36 · 26-12-2026 | Hiệu lực |
+| YC-142 | "lưu ý nhớ test game để cân đối về tiền bạc tránh gây nản cho ng chơi và đảm bảo game hay cuốn hút" | Chốt số bằng mô phỏng: ván không kéo dài quá, không ai cháy túi vì các chuyện này | Phi chức năng | Rõ | DY-36 · 26-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -226,7 +233,8 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-34 | Giá từng ô khi giao dịch và trả giá | YC-125, YC-126 | CN-08, CN-09, CN-23 | H | chuc-nang/CN-34-gia-tung-o-khi-giao-dich-va-tra-gia/spec.md |
 | CN-35 | Vay bạn bè và ngân hàng | YC-127, YC-128, YC-129 | CN-08, CN-10, CN-13, CN-34 | H | chuc-nang/CN-35-vay-ban-be-va-ngan-hang/spec.md |
 | CN-36 | Lì xì, lá chỉ mặt, danh hiệu đối xử | YC-130, YC-131, YC-132 | CN-07, CN-28, CN-35 | H | chuc-nang/CN-36-li-xi-la-chi-mat-danh-hieu-doi-xu/spec.md |
-| CN-37 | Rồng giữa hồ phun nước, quắp tiền | YC-133, YC-134, YC-135 | CN-24, CN-32, CN-34, CN-35, CN-36 | H | chuc-nang/CN-37-rong-giua-ho-phun-nuoc-quap-tien/spec.md |
+| CN-37 | Rồng giữa hồ phun nước, quắp tiền | YC-133, YC-134 | CN-24, CN-32, CN-34, CN-35, CN-36 | H | chuc-nang/CN-37-rong-giua-ho-phun-nuoc-quap-tien/spec.md |
+| CN-38 | Chuyện bất ngờ trong ván | YC-137, YC-138, YC-139, YC-140, YC-141, YC-142 | CN-07, CN-19, CN-28, CN-32, CN-37 | H | chuc-nang/CN-38-chuyen-bat-ngo-trong-van/spec.md |
 
 ## 5. Quy tắc chung
 Chỉ ghi quy tắc dùng cho nhiều chức năng. Quy tắc riêng của một chức năng nằm trong spec của chức năng đó.
@@ -312,7 +320,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 | E. Luật mới | CN-26 trước, cùng phần sửa của CN-02, CN-04, CN-06, CN-07, CN-15, CN-16, CN-18, CN-19; rồi CN-03, CN-05, CN-08, CN-09, CN-24; rồi CN-27; cuối cùng CN-13, CN-22, CN-23 | Theo DY-17. Bản đang chạy giữ luật cũ tới khi xong cả đợt, vì nửa cũ nửa mới không chơi được |
 | F. Dễ chơi hơn | CN-28 | Theo DY-28, DY-29 |
 | G. Hình mới (v2) | CN-29 → CN-30 → CN-31 → CN-32 → CN-33 | Theo DY-32. Ẩn sau `?v2` tới hết CN-32; mỗi CN xong thì lên bản thật mà vẫn ẩn. CN-30, CN-31, CN-32 làm song song được. Nhân vật và quân cờ để sau đợt này |
-| H. Chơi với nhau | CN-34 → CN-35 → CN-36 → CN-37 | Theo DY-33, DY-34. Xong CN nào lên bản thật CN đó. CN-35 phải chạy mô phỏng 2, 3, 4 người trước khi chốt lãi và trần vay |
+| H. Chơi với nhau | CN-34 → CN-35 → CN-36 → CN-37 → CN-38 | Theo DY-33, DY-34, DY-36. Xong CN nào lên bản thật CN đó. CN-35 phải chạy mô phỏng 2, 3, 4 người trước khi chốt lãi và trần vay |
 
 ## 9. Lịch sử thay đổi
 - 21-12-2026: Bản đầu theo khuôn quy trình `qt-*`, lập từ thiết kế 20-12-2026. Chế độ Demo. Phần kỹ thuật của wiki cũ (cách chạy, kiến trúc, giao thức, máy chủ, web, mô hình 3D, công cụ AI, kiểm thử, xử lý sự cố, quy ước) chuyển sang `docs/code.md`.
@@ -368,6 +376,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 26-12-2026: DY-33 thêm YC-125 → YC-132, CN-34 → CN-36, đợt H (giá từng ô, vay nợ, tương tác giữa người chơi). Sửa trả lời của Q-14.
 - 26-12-2026: DY-34 thêm YC-133 → YC-135, CN-37 (rồng tặng và quắp tiền; bỏ tiền mặt ở màn Giao dịch).
 - 26-12-2026: DY-35 thêm YC-136 (tiếng sóng to vỗ bờ). Sửa spec CN-19.
+- 26-12-2026: DY-36 thêm YC-137 → YC-142, CN-38 (rồng đòi cống, tên trộm, vali dạt bờ, bão, bà con thương). Sửa spec CN-37.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
