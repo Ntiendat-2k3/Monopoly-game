@@ -32,6 +32,10 @@ export const PlayerState = schema(
     jailed: t.uint16(),
     built: t.uint16(),
     taken: t.uint16(),
+    lent: t.uint32(),
+    borrowed: t.uint32(),
+    kind: t.uint32(),
+    haggled: t.uint16(),
     place: t.uint8(),
     outRound: t.uint16(),
     outBy: t.string(),
@@ -40,7 +44,7 @@ export const PlayerState = schema(
 )
 export type PlayerState = SchemaType<typeof PlayerState>
 
-export const NO_TALLY = { rentIn: 0, rentOut: 0, jailed: 0, built: 0, taken: 0, place: 0, outRound: 0, outBy: '' as const }
+export const NO_TALLY = { rentIn: 0, rentOut: 0, jailed: 0, built: 0, taken: 0, lent: 0, borrowed: 0, kind: 0, haggled: 0, place: 0, outRound: 0, outBy: '' as const }
 
 /** Lần thu thuê gần nhất (CN-04); `tile` -1 là chưa có. */
 export const RentState = schema(
@@ -79,10 +83,16 @@ export const CardState = schema(
     offer: t.array('string'),
     index: t.uint8(),
     tile: t.int16(),
+    /** Người bị chỉ mặt (CN-36); rỗng là chưa chọn hay lá không cần */
+    target: t.string(),
   },
   'CardState',
 )
 export type CardState = SchemaType<typeof CardState>
+
+/** Lần lì xì gần nhất (CN-36); `from` rỗng là chưa có. */
+export const GiftState = schema({ seq: t.uint32(), from: t.string(), to: t.string(), amount: t.uint16(), line: t.uint8() }, 'GiftState')
+export type GiftState = SchemaType<typeof GiftState>
 
 /** Phạt Nguội hay Mùa Cưới vừa trả (CN-07); `player` rỗng là chưa có. */
 export const FeeState = schema({ player: t.string(), fee: t.uint32(), paid: t.uint32() }, 'FeeState')
@@ -180,6 +190,7 @@ export const GameState = schema(
     arrest: t.string(),
     lastSignal: t.ref(SignalState),
     lastCard: t.ref(CardState),
+    lastGift: t.ref(GiftState),
     lastFee: t.ref(FeeState),
     debt: t.ref(DebtState),
     lastBankrupt: t.ref(BankruptState),
@@ -217,7 +228,8 @@ export function newGameState(): GameState {
     festival: -1,
     arrest: '',
     lastSignal: new SignalState({ player: '', reason: '', tries: 0, paid: 0, fee: 0 }),
-    lastCard: new CardState({ seq: 0, player: '', card: '', amount: 0, paid: 0, index: 0, tile: -1 }),
+    lastCard: new CardState({ seq: 0, player: '', card: '', amount: 0, paid: 0, index: 0, tile: -1, target: '' }),
+    lastGift: new GiftState({ seq: 0, from: '', to: '', amount: 0, line: 0 }),
     lastFee: new FeeState({ player: '', fee: 0, paid: 0 }),
     debt: new DebtState({ debtor: '', creditor: '', amount: 0, reason: '', loan: '', begged: false, broke: false }),
     lastBankrupt: new BankruptState({ player: '', creditor: '', reason: '' }),

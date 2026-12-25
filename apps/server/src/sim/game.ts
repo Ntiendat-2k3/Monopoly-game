@@ -38,6 +38,7 @@ import {
   newDecks,
   payToLeave,
   pickCard,
+  pointCard,
   priceOf,
   purchase,
   rentOf,
@@ -352,6 +353,18 @@ class Sim {
       const level = levelOf(this.h.levels, tile) + (kind === 'raise' ? 1 : -1)
       if (level > 0) this.h.levels[tile] = level
       else delete this.h.levels[tile]
+    } else if (kind === 'pick') {
+      // Chỉ người nhiều tiền nhất, như bot.
+      const [target] = this.active().filter((o) => o !== s).sort((a, b) => b.credits - a.credits)
+      if (!target) return
+      const byId = new Map([s, target].map((x) => [x.id, x]))
+      for (const m of pointCard(card, s.id, target.id, { [s.id]: s.credits, [target.id]: target.credits })) {
+        if (!m.to) this.bank(byId.get(m.from)!, -m.amount)
+        else {
+          byId.get(m.from)!.credits -= m.amount
+          byId.get(m.to)!.credits += m.amount
+        }
+      }
     } else {
       const levels = Object.keys(this.h.owners)
         .filter((t) => this.h.owners[t] === s.id)

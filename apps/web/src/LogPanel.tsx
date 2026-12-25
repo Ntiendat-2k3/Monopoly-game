@@ -61,6 +61,8 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
       return `${to} bán ${tile}`
     case 'trade':
       return `${from} trả ${other(e.to)} khi giao dịch`
+    case 'gift':
+      return `${from} lì xì ${other(e.to)}`
     case 'loan':
       return e.from ? `${from} cho ${other(e.to)} vay` : `${to} vay ngân hàng`
     case 'repay':

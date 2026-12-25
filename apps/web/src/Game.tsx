@@ -19,6 +19,7 @@ import { Clock, FlyingMoney, Icon, Mine, Rivals, RoundPill, SayPanel, Speaker, T
 import { DebtPanel, FestivalPanel, LandPanel, raisedBy, salesOf, type Sold } from './Land'
 import { LoanForm, LoanPanel, RequestNotice } from './Loans'
 import { Lobby } from './Lobby'
+import { GiftPanel, PointPanel } from './Social'
 import { LogPanel, mergeLog, type LogLine } from './LogPanel'
 import { MeterPanel, type Measuring } from './MeterPanel'
 import { Arrest, PickCard } from './Overlays'
@@ -44,7 +45,7 @@ const NO_TILES: readonly number[] = []
 const COMPACT_ZOOM = 45
 
 /** Bảng đang mở trong thẻ đáy (điện thoại) hay cột phải (máy tính); `trade` phủ cả màn hình. */
-type Panel = 'trade' | 'loan' | 'land' | 'log' | 'menu' | 'say'
+type Panel = 'trade' | 'loan' | 'gift' | 'land' | 'log' | 'menu' | 'say'
 const NAV = [
   ['trade', 'Giao dịch'],
   ['loan', 'Vay nợ'],
@@ -74,11 +75,13 @@ const COMMAND_ERROR_TEXT: Record<string, string> = {
   'already-extended': 'Khoản này đã khất một lần rồi',
   'already-begged': 'Hỏi một lần rồi, họ không chịu',
   'bank-loan': 'Ngân hàng không cho khất',
+  'stale-state': 'Có người vừa chen ngang, bấm lại nhé',
+  'bad-gift': 'Người này không còn trong ván',
   'seat-absent': 'Chưa đủ người',
 }
 
 /** Việc đáng nói nhất trong các dòng nhật ký vừa có, xếp từ quan trọng nhất. */
-const NEWS: LogReason[] = ['bankrupt', 'surrender', 'removed', 'trade', 'takeover', 'seize', 'loan', 'mercy', 'owe', 'extend', 'rent', 'repay', 'spared', 'card', 'triple-double', 'transfer', 'lost-card', 'refuse', 'fee', 'buy', 'build', 'festival', 'salary']
+const NEWS: LogReason[] = ['bankrupt', 'surrender', 'removed', 'trade', 'takeover', 'seize', 'loan', 'mercy', 'owe', 'extend', 'rent', 'repay', 'gift', 'spared', 'card', 'triple-double', 'transfer', 'lost-card', 'refuse', 'fee', 'buy', 'build', 'festival', 'salary']
 /** Việc gắn với một ô: bàn còn phóng vào ô đó trong lúc thẻ báo hiện. */
 const AT_TILE: ReadonlySet<LogReason> = new Set(['takeover', 'rent', 'spared', 'buy', 'build', 'seize'])
 /** Thẻ báo hiện chừng này rồi nhường chỗ cho lời nhân vật. */
@@ -102,7 +105,7 @@ function newsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null): LogL
   }
   const c = next.lastCard
   // Lá không dính tới tiền thì không có dòng nhật ký riêng.
-  if (c.player && c.seq !== prev.lastCard.seq && !fresh.some((e) => e.reason === 'card')) fresh.push({ seq: next.stateVersion, from: c.player, to: '', amount: 0, reason: 'card', tile: -1 })
+  if (c.player && (c.seq !== prev.lastCard.seq || c.target !== prev.lastCard.target) && !fresh.some((e) => e.reason === 'card')) fresh.push({ seq: next.stateVersion, from: c.player, to: '', amount: 0, reason: 'card', tile: -1 })
   const top = NEWS.flatMap((reason) => fresh.filter((e) => e.reason === reason))[0]
   if (top?.reason !== 'card') return top
   // Một lá có thể đổi tiền nhiều dòng: cộng phần của mình; lá không đụng tới mình thì phần của người rút.
@@ -380,7 +383,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     setPanel((p) => (p === next ? null : next))
   }
   const onZoom = useCallback((zoom: number) => setCompact(zoom < COMPACT_ZOOM), [])
-  const { status, snapshot: live, sessionId, lastResult, joinError, moved, pending, said, say, roomId, leave, pickCharacter, setReady, startGame, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, build, skipBuild, takeOver, declineTakeOver, pickFestival, pickCard, goJail, refuseJail, payDebt, payJail, playCard, proposeTrade, counterTrade, askLoan, counterLoan, repayLoan, askExtend, begRent, acceptTrade, declineTrade, cancelTrade } =
+  const { status, snapshot: live, sessionId, lastResult, joinError, moved, pending, said, say, roomId, leave, pickCharacter, setReady, startGame, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, build, skipBuild, takeOver, declineTakeOver, pickFestival, pickCard, goJail, refuseJail, payDebt, payJail, playCard, proposeTrade, counterTrade, askLoan, pointAt, giveGift, counterLoan, repayLoan, askExtend, begRent, acceptTrade, declineTrade, cancelTrade } =
     useGame(target, name)
   useTaunts(said, live, sessionId, voice)
   const { playing: playing3d, reaction, moving, flipping, news, telling, landing, held, watching, riding, show, closed, skipShow } = usePlayback(live, sessionId, reduced, sound)
@@ -514,7 +517,9 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   const standing = BOARD[offerTile]
   const deck = acting && snapshot.turnStep === 'card' && standing?.kind === 'event' ? standing.deck : null
   const arrested = acting && snapshot.turnStep === 'arrest'
-  const mustAct = !!decision || !!deck || arrested || choices.length > 0 || inDebt
+  const pointing = acting && snapshot.turnStep === 'point' && !flipping
+  const canGift = playing && !paused && !!mine && !mine.bankrupt && !inDebt
+  const mustAct = !!decision || pointing || !!deck || arrested || choices.length > 0 || inDebt
   const spinning = tossing || watching
   const opened = watching && !held
   // Quân đi xong mới tổng kết; mất mạng thì trả lại khung thường để có nút vào lại.
@@ -539,6 +544,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     if (tossing) return { label: 'Đang xóc', id: 'roll', off: true }
     if (watching || moving) return { label: landing === null ? 'Chờ chút' : `Đi ${points} ô`, id: 'roll', off: true }
     if (snapshot.turnStep === 'card') return { label: 'Chọn một lá', id: 'roll', off: true }
+    if (snapshot.turnStep === 'point') return sheet ? { label: 'Quay lại', id: 'back', run: closeSheet } : { label: 'Chọn một người', id: 'roll', off: true }
     if (snapshot.turnStep === 'arrest') return { label: 'Cai ngục đang chờ', id: 'roll', off: true }
     if (mustAct && sheet) return { label: 'Quay lại', id: 'back', run: closeSheet }
     if (inDebt) {
@@ -579,7 +585,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
             run: { buy: decline, build: skipBuild, takeover: declineTakeOver }[decision.kind],
           }
         : null
-  const waitingFor = snapshot && playing && !myTurn && !moving && !paused ? { buy: `mua ${tileName(offerTile)} không`, build: `xây ở ${tileName(offerTile)}`, takeover: `mua lại ${tileName(offerTile)} không`, card: `chọn lá ${tileName(offerTile)} nào`, arrest: 'cách cãi cai ngục', festival: '', roll: '', end: '', debt: '' }[snapshot.turnStep] : ''
+  const waitingFor = snapshot && playing && !myTurn && !moving && !paused ? { buy: `mua ${tileName(offerTile)} không`, build: `xây ở ${tileName(offerTile)}`, takeover: `mua lại ${tileName(offerTile)} không`, card: `chọn lá ${tileName(offerTile)} nào`, arrest: 'cách cãi cai ngục', point: 'chỉ mặt ai', festival: '', roll: '', end: '', debt: '' }[snapshot.turnStep] : ''
 
   const inviteLink = roomId ? `${location.origin}/?room=${roomId}` : ''
   const switches = (
@@ -770,6 +776,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
             {panel === null && selected !== null && <TileInfoCard snapshot={snapshot} me={sessionId} id={selected} onClose={() => setSelected(null)} />}
             {!sheet && decision && <DecisionCard key={decision.key} decision={decision} pick={pick} credits={credits} onPick={(i) => setPicked({ key: decision.key, i })} />}
             {!sheet && sessionId && choices.length > 0 && <FestivalPanel snapshot={snapshot} me={sessionId} tiles={choices} pick={fairPick} onPick={setFair} />}
+            {!sheet && sessionId && pointing && <PointPanel snapshot={snapshot} me={sessionId} busy={!online || pending === 'pointAt'} onPoint={pointAt} />}
             {!sheet && sessionId && inDebt && !moving && !held && <DebtPanel snapshot={snapshot} me={sessionId} sold={sold} online={online} onSell={(tile) => setSold((was) => ({ ...was, [tile]: (was[tile] ?? 0) + 1 }))} onBeg={begRent} onExtend={askExtend} onBorrow={() => toggle('loan')} onGiveUp={() => payDebt([])} />}
 
             {inGame && panel === 'trade' && !trading && (
@@ -838,6 +845,25 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
                   character={mine.character}
                   onSay={(line) => {
                     say(line)
+                    setPanel(null)
+                  }}
+                />
+                {canGift && (
+                  <button className="give-gift" onClick={() => setPanel('gift')} data-testid="open-gift">
+                    Lì xì cho ai đó
+                  </button>
+                )}
+              </section>
+            )}
+            {panel === 'gift' && canGift && sessionId && (
+              <section className="card sheet" aria-label="Lì xì" data-testid="panel-gift">
+                {panelHead('Lì xì')}
+                <GiftPanel
+                  snapshot={snapshot}
+                  me={sessionId}
+                  online={online}
+                  onGive={(to, amount, line) => {
+                    giveGift(to, amount, line)
                     setPanel(null)
                   }}
                 />

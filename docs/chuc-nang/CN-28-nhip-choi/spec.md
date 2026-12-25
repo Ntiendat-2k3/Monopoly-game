@@ -53,7 +53,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 - **BR-CN28-05**: Câu trêu chỉ lấy trong danh sách có sẵn, mỗi người cách nhau 1,5 giây, không lưu. (quyết định của Claude)
 - **BR-CN28-06**: Mẹo chỉ nói cách bấm, không mách trước hậu quả bất ngờ như mất tiền khi cãi cai ngục. (nguồn: YC-88)
 - **BR-CN28-07**: Tổng tài sản = tiền mặt + giá mua đất, bến xe, công ty + tiền xây đã bỏ ra. Chỉ hiện của người thắng, vì người khác đã trắng tay. (quyết định của Claude)
-- **BR-CN28-08**: Danh hiệu theo người đứng đầu: thu thuê, trả thuê, ra đảo (từ 2 lần), xây nhà (từ 3 căn), mua lại đất. Mỗi người chỉ nhận một. (quyết định của Claude)
+- **BR-CN28-08**: Danh hiệu theo người đứng đầu: thu thuê, trả thuê, ra đảo (từ 2 lần), xây nhà (từ 3 căn), mua lại đất. Cách đối xử với nhau xét trước (CN-36/BR-CN36-03). Mỗi người chỉ nhận một. (quyết định của Claude)
 
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |

@@ -6,7 +6,7 @@ import { signed, type LogLine } from './LogPanel'
 import { restingMood, type Mood, type Reaction } from './moods'
 import { Portrait } from './Portrait'
 import { cr, PASS_NAME, cardOutcome, levelText, orderNote, ownedBy, playerName, tileName } from './text'
-import { SAID_MS, SAYS } from './says'
+import { GIFT_SAYS, SAID_MS, SAYS } from './says'
 import { sayOnce } from './talk'
 import type { VoiceMode } from './settings'
 import { situation, utterance, voiced, type Toss } from './voice'
@@ -226,7 +226,9 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
       const card = CARDS[s.lastCard.card]
       if (!card) return null
       // Người rút vừa đọc câu đùa trên lá rồi, giờ cần biết lá đó làm gì; lá không đổi tiền thì ai cũng cần biết.
-      const outcome = cardOutcome(s)
+      const outcome = cardOutcome(s, me)
+      const { target } = s.lastCard
+      if (target) return { title: `${name(s.lastCard.player)} chỉ mặt ${target === me ? 'bạn' : name(target)}`, sub: `${card.name}: ${outcome}`, who: s.lastCard.player, mood: 'collect' }
       const sub = s.lastCard.player === me || e.amount === 0 ? outcome.charAt(0).toUpperCase() + outcome.slice(1) : card.text
       return { title: `${name(s.lastCard.player)} rút ${card.name}`, sub, who: s.lastCard.player, mood: CARD_MOOD[card.effect.kind] ?? 'turn' }
     }
@@ -240,6 +242,8 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
     case 'triple-double':
     case 'lost-card':
       return { title: `${name(e.from)} ra Đảo Mất Sóng`, sub: { transfer: 'Đi trúng ô Bị Tóm', 'triple-double': 'Ra đôi ba lần liền', 'lost-card': 'Quên đóng cước' }[e.reason], who: e.from, mood: 'trouble' }
+    case 'gift':
+      return { title: `${name(e.from)} lì xì ${e.to === me ? 'bạn' : name(e.to)}`, sub: GIFT_SAYS[s.lastGift.line] ?? '', who: e.from, mood: 'collect' }
     case 'loan': {
       const l = s.loans.findLast((x) => x.borrower === e.to && x.lender === e.from)
       const sub = l ? `Vòng ${l.due} trả ${cr(l.amount)}${l.tile >= 0 ? `, làm tin ${tileName(l.tile)}` : ''}` : 'Đã vào sổ nợ'

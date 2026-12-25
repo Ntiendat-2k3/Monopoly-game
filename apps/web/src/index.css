@@ -467,6 +467,14 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 .loan-form .sum-up { margin: 0 4px; min-height: 40px; font-size: 15px; line-height: 1.35; font-weight: 500; }
 .loan-form .sum-up.warn { color: #A8123F; }
 .loan-form .primary { height: 56px; font-size: 18px; }
+/* Lá chỉ mặt, lì xì (CN-36) */
+.faces { display: flex; gap: 8px; margin-top: 8px; }
+.faces button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 16px; background: #fff; }
+.faces strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
+.faces small { font-size: 14px; color: var(--soft); }
+.gift-says { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.loan-form .gift-says [role='radio'] { height: 52px; font-size: 14px; line-height: 1.2; white-space: normal; }
+.give-gift { width: 100%; height: 58px; margin-top: 8px; font-size: 16px; background: #FFE3A8; }
 .more-loan { width: 100%; height: 52px; font-size: 16px; }
 .ways { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
 .ways button { flex: 1 1 auto; background: #FFE3A8; }

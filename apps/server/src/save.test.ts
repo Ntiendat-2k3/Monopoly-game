@@ -22,7 +22,7 @@ function player(name: string, position: number, credits: number, cards: string[]
     bankrupt: false,
     absent: false,
     bot: false,
-    idle: false, rentIn: 1200, rentOut: 340, jailed: 2, built: 7, taken: 1, place: 0, outRound: 0, outBy: '',
+    idle: false, rentIn: 1200, rentOut: 340, jailed: 2, built: 7, taken: 1, lent: 200, borrowed: 0, kind: 50, haggled: 1, place: 0, outRound: 0, outBy: '',
   })
 }
 
@@ -123,4 +123,14 @@ it('CN-35/AC-21: sổ nợ lưu rồi mở lại còn nguyên; bản lưu trư�
   delete (save.state as Partial<typeof save.state>).loans
   const { state } = decodeSave(save)
   expect([state.loans.length, state.debt.broke, state.trade.kind]).toEqual([0, false, ''])
+})
+
+it('CN-36/AC-10: bản lưu trước khi có lì xì, lá chỉ mặt vẫn mở được', () => {
+  const save = encodeSave(sampleGame())
+  delete (save.state as Partial<typeof save.state>).lastGift
+  delete (save.state.lastCard as Partial<typeof save.state.lastCard>).target
+  for (const p of Object.values(save.state.players)) for (const key of ['lent', 'borrowed', 'kind', 'haggled']) delete (p as unknown as Record<string, unknown>)[key]
+  const { state } = decodeSave(save)
+  expect([state.lastGift.from, state.lastCard.target]).toEqual(['', ''])
+  expect([...state.players.values()].map((p) => [p.lent, p.borrowed, p.kind, p.haggled])).toEqual([...state.players.values()].map(() => [0, 0, 0, 0]))
 })

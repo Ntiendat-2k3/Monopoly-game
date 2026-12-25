@@ -10,11 +10,19 @@ export type Tally = {
   built: number
   /** Số lần mua lại đất của người khác */
   taken: number
+  /** CR đã cho người khác vay, kể cả tiền thuê cho ghi nợ (CN-36) */
+  lent: number
+  /** CR đã vay của bạn hay của ngân hàng */
+  borrowed: number
+  /** CR đã lì xì và đã bớt tiền thuê */
+  kind: number
+  /** Số lần trả giá, ra điều kiện khác */
+  haggled: number
   /** Thứ hạng lúc ra khỏi ván; 0 là còn trong ván */
   place: number
 }
 
-export type TitleId = 'landlord' | 'payer' | 'prisoner' | 'builder' | 'grabber' | 'last' | 'early' | 'tourist'
+export type TitleId = 'lender' | 'borrower' | 'saint' | 'haggler' | 'landlord' | 'payer' | 'prisoner' | 'builder' | 'grabber' | 'last' | 'early' | 'tourist'
 export type Title = { id: TitleId; value: number }
 
 /** Tổng tài sản: tiền mặt, giá mua đất và tiền xây đã bỏ ra (BR-CN28-07). */
@@ -29,8 +37,12 @@ export function ranking<T extends { place: number; bankrupt: boolean }>(players:
   return Object.keys(players).sort((a, b) => key(players[a]!) - key(players[b]!))
 }
 
-/** Danh hiệu lấy theo người đứng đầu từng số liệu; số dưới mức này thì chưa đáng gọi tên. */
+/** Danh hiệu lấy theo người đứng đầu từng số liệu; số dưới mức này thì chưa đáng gọi tên. Cách đối xử với nhau xét trước (BR-CN36-03). */
 const RECORDS = [
+  ['lender', 'lent', 100],
+  ['borrower', 'borrowed', 100],
+  ['saint', 'kind', 50],
+  ['haggler', 'haggled', 2],
   ['landlord', 'rentIn', 1],
   ['payer', 'rentOut', 1],
   ['prisoner', 'jailed', 2],

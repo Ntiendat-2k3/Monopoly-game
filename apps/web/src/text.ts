@@ -107,6 +107,13 @@ export function effectText(e: CardEffect): string {
       return `Mỗi người đưa bạn ${cr(e.amount)}`
     case 'share':
       return `Đưa mỗi người ${cr(e.amount)}`
+    case 'pick':
+      return {
+        take: `Chọn một người, họ đưa bạn ${cr(e.amount)}`,
+        fine: `Chọn một người, họ nộp phạt ${cr(e.amount)}`,
+        give: `Chọn một người, đưa họ ${cr(e.amount)}`,
+        split: `Chọn một người, chia đôi hoá đơn ${cr(e.amount)}`,
+      }[e.act]
     case 'percent':
       return `Trả ${e.amount}% số tiền đang có`
     case 'repair':
@@ -129,7 +136,7 @@ export function effectText(e: CardEffect): string {
 }
 
 /** Lá vừa rút làm gì thật, kể cả khi không mất gì (CN-07/AC-30). */
-export function cardOutcome(snapshot: GameSnapshot) {
+export function cardOutcome(snapshot: GameSnapshot, me: string | null = null) {
   const c = snapshot.lastCard
   const card = CARDS[c.card]
   if (!card) return ''
@@ -140,6 +147,12 @@ export function cardOutcome(snapshot: GameSnapshot) {
       return `mọi người đưa ${cr(c.paid)}`
     case 'share':
       return `đưa mọi người ${cr(c.paid)}`
+    case 'pick': {
+      if (!c.target) return 'đang chọn người để chỉ mặt'
+      const who = c.target === me ? 'bạn' : playerName(snapshot, c.target)
+      if (c.paid === 0) return `chỉ ${who} mà chẳng ai còn đồng nào`
+      return { take: `${who} đưa ${cr(c.paid)}`, fine: `${who} nộp phạt ${cr(c.paid)}`, give: `đưa ${who} ${cr(c.paid)}`, split: `cùng ${who} trả ${cr(c.paid)}` }[card.effect.act]
+    }
     case 'move':
     case 'station':
     case 'back':

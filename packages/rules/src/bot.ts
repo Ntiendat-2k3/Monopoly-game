@@ -9,6 +9,7 @@ export type BotMove =
   | { type: 'roll' | 'decline' | 'skipBuild' | 'declineTakeOver' | 'goJail' | 'endTurn' }
   | { type: 'pickCard'; index: number }
   | { type: 'pickFestival'; tile: number }
+  | { type: 'pointAt'; to: string }
   | { type: 'payDebt'; sales: Sale[] }
 
 /** Chỉ bật bot cho người đã vắng quá hạn, còn trong ván và chưa có bot (BR-CN13-01). */
@@ -60,10 +61,12 @@ export function bestFestival(seat: string, h: Holdings): number | null {
 export function botMove(input: {
   seat: string
   turn: string
-  step: 'roll' | 'buy' | 'build' | 'takeover' | 'festival' | 'card' | 'arrest' | 'end' | 'debt'
+  step: 'roll' | 'buy' | 'build' | 'takeover' | 'festival' | 'card' | 'point' | 'arrest' | 'end' | 'debt'
   /** Nợ còn thiếu bao nhiêu CR */
   shortfall: number
   holdings: Holdings
+  /** Những người còn lại trong ván, cho lá chỉ mặt (CN-36) */
+  rivals?: readonly { id: string; credits: number }[]
 }): BotMove | null {
   const { seat, holdings } = input
   if (input.turn !== seat) return null
@@ -82,6 +85,11 @@ export function botMove(input: {
     }
     case 'card':
       return { type: 'pickCard', index: 0 }
+    case 'point': {
+      // Người nhiều tiền nhất chịu được nhất.
+      const [rich] = [...(input.rivals ?? [])].sort((a, b) => b.credits - a.credits)
+      return rich ? { type: 'pointAt', to: rich.id } : null
+    }
     case 'arrest':
       return { type: 'goJail' }
     case 'end':

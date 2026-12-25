@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { awardTitles, netWorth, ranking, type Tally } from './ending'
 
-const none: Tally = { rentIn: 0, rentOut: 0, jailed: 0, built: 0, taken: 0, place: 0 }
+const none: Tally = { rentIn: 0, rentOut: 0, jailed: 0, built: 0, taken: 0, lent: 0, borrowed: 0, kind: 0, haggled: 0, place: 0 }
 
 describe('Màn kết thúc ván', () => {
   it('CN-28/AC-19: tổng tài sản gồm tiền mặt, giá đất và tiền xây; xếp hạng theo lúc ra khỏi ván', () => {
@@ -14,5 +14,12 @@ describe('Màn kết thúc ván', () => {
     expect(awardTitles(['a', 'b', 'c', 'd'], t)).toEqual({ a: { id: 'landlord', value: 900 }, b: { id: 'payer', value: 700 }, c: { id: 'prisoner', value: 5 }, d: { id: 'builder', value: 9 } })
     const quiet = awardTitles(['a', 'b', 'c'], { a: none, b: none, c: none })
     expect([quiet.a!.id, quiet.b!.id, quiet.c!.id]).toEqual(['last', 'tourist', 'early'])
+  })
+
+  it('CN-36/AC-02: cách đối xử với nhau được gọi tên trước; dưới mức tối thiểu thì thôi', () => {
+    const t = { a: { ...none, rentIn: 900, lent: 300 }, b: { ...none, borrowed: 500 }, c: { ...none, kind: 150 }, d: { ...none, haggled: 3 } }
+    expect(awardTitles(['a', 'b', 'c', 'd'], t)).toEqual({ a: { id: 'lender', value: 300 }, b: { id: 'borrower', value: 500 }, c: { id: 'saint', value: 150 }, d: { id: 'haggler', value: 3 } })
+    const little = awardTitles(['a', 'b'], { a: { ...none, lent: 90, rentIn: 10 }, b: { ...none, borrowed: 90, kind: 40, haggled: 1 } })
+    expect([little.a!.id, little.b!.id]).toEqual(['landlord', 'early'])
   })
 })

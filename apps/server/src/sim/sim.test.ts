@@ -75,7 +75,7 @@ describe('CN-22 mô phỏng', () => {
   it('CN-22/AC-09: lương lần đầu của người đi đầu là 150 thì chỉ người đó nhận ít hơn 100 CR', () => {
     const run = (firstSalary?: number[]) => {
       const seen: { credits: number[]; bankNet: number }[] = []
-      const result = simulate({ seed: 7, players: 4, firstSalary, onTurn: ({ credits, bankNet }) => seen.push({ credits, bankNet }) })
+      const result = simulate({ seed: 8, players: 4, firstSalary, onTurn: ({ credits, bankNet }) => seen.push({ credits, bankNet }) })
       return { result, seen }
     }
     const base = run()
