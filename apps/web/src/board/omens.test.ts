@@ -41,4 +41,12 @@ describe('CN-32: chuyện lớn trong ván', () => {
     expect(omens.send({ kind: 'roar' })).toBe(false)
     expect(listen).toHaveBeenCalledTimes(1)
   })
+
+  it('CN-37/AC-10: rồng giữa hồ phun nước, quắp tiền; cùng lúc thì phun nước, có người cháy túi thì thôi', () => {
+    const line = (seq: number, reason: 'spray' | 'snatch') => ({ seq, from: '', to: '', amount: 100, reason, tile: -1 }) as const
+    expect(omenOf(game(), next({ log: [line(1, 'spray')] }))).toEqual({ kind: 'spray' })
+    expect(omenOf(game(), next({ log: [line(1, 'snatch')] }))).toEqual({ kind: 'snatch' })
+    expect(omenOf(game(), next({ log: [line(1, 'spray'), line(2, 'snatch')] }))).toEqual({ kind: 'spray' })
+    expect(omenOf(game(), next({ players: { a: player(), b: player(true) }, log: [line(1, 'spray')] }))).toEqual({ kind: 'dive' })
+  })
 })

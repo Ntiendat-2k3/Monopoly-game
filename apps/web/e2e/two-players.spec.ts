@@ -37,12 +37,12 @@ test('CN-02/AC-07: tung rồi Kết thúc lượt, lượt sang người kia, ha
   expect(await positions(other)).toEqual(await positions(mover))
 })
 
-test('CN-02/AC-18: chọn xong thứ tự thì người đi trước có 2.500 CR, người đi sau 2.560 CR', async ({ browser }) => {
+test('CN-02/AC-18: chọn xong thứ tự thì rồng tặng mỗi người 50, nên người đi trước có 2.550 CR, người đi sau 2.610 CR', async ({ browser }) => {
   const { a, b } = await openTwoPlayers(browser)
   await readyBoth(a, b)
   await expect(a.getByTestId('order-bonus')).toHaveText('Đi sau thì được bù: mỗi bậc thêm 60 CR đầu ván.')
   await rollOrder(a, b)
-  for (const p of [a, b]) await expect.poll(async () => (await p.getByTestId('position').allTextContents()).sort()).toEqual(['ô 00 · 2.500 CR', 'ô 00 · 2.560 CR'])
+  for (const p of [a, b]) await expect.poll(async () => (await p.getByTestId('position').allTextContents()).sort()).toEqual(['ô 00 · 2.550 CR', 'ô 00 · 2.610 CR'])
 })
 
 test('CN-24/AC-06: vào ván thì cả hai trang thấy Vòng 1', async ({ browser }) => {

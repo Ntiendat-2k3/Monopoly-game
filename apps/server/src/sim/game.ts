@@ -26,6 +26,8 @@ import {
   checkSales,
   checkTrade,
   dueLoan,
+  snatchAt,
+  sprayAt,
   festivalAfter,
   freeHoldings,
   houseSaleValue,
@@ -82,6 +84,8 @@ export type SimOptions = {
   rentFrom?: readonly FromRound[]
   /** Cho vay (CN-35): ngân hàng, bạn bè, năn nỉ tiền thuê; bỏ trống thì có cả ba */
   loans?: { bank: boolean; friends: boolean; beg: boolean }
+  /** false: không có rồng phun nước, quắp tiền (CN-37) */
+  dragon?: boolean
   /** Gọi sau mỗi lượt, để test kiểm sổ tiền */
   onTurn?: (g: SimView) => void
 }
@@ -181,6 +185,7 @@ class Sim {
   loaned = { bank: 0, friends: 0, owed: 0, halved: 0, seized: 0 }
   readonly salaryFrom: readonly FromRound[]
   readonly rentFrom: readonly FromRound[]
+  readonly dragonLess: boolean
 
   constructor(o: SimOptions) {
     this.random = seeded(o.seed)
@@ -188,6 +193,7 @@ class Sim {
     this.lending = o.loans ?? { bank: true, friends: true, beg: true }
     this.salaryFrom = o.salaryFrom ?? []
     this.rentFrom = o.rentFrom ?? []
+    this.dragonLess = o.dragon === false
     const names = Object.keys(STYLES) as Style[]
     this.seats = Array.from({ length: o.players }, (_, i) => ({
       id: String(i),
@@ -214,6 +220,14 @@ class Sim {
   private bank(s: Seat, amount: number) {
     s.credits += amount
     this.bankNet += amount
+  }
+
+  /** Rồng phun nước, rồng quắp tiền lúc sang vòng (CN-37). */
+  dragon() {
+    const gift = this.dragonLess ? 0 : sprayAt(this.round)
+    if (gift) for (const s of this.active()) this.bank(s, gift)
+    const prey = this.dragonLess ? null : snatchAt(this.round, Object.fromEntries(this.active().map((s) => [s.id, s.credits])), this.random)
+    if (prey) this.bank(this.seats[Number(prey.from)]!, -prey.amount)
   }
 
   private salary(s: Seat) {
@@ -599,6 +613,7 @@ export function simulate(o: SimOptions): SimResult {
   const maxRounds = o.maxRounds ?? MAX_ROUNDS
   const total = () => g.seats.reduce((n, s) => n + s.credits, 0)
   g.money.push(total())
+  g.dragon()
   while (g.active().length > 1 && g.round <= maxRounds) {
     for (const s of g.seats) {
       if (s.out || g.active().length < 2) continue
@@ -608,6 +623,7 @@ export function simulate(o: SimOptions): SimResult {
     }
     if (g.active().length > 1) {
       g.round++
+      g.dragon()
       g.money.push(total())
     }
   }

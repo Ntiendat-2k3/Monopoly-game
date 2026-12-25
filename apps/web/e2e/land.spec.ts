@@ -53,7 +53,7 @@ test('CN-09/AC-19: màn Giao dịch ghi số nhà và tiền đã bỏ ra, nhà 
   await expect(thing('Phố Tan Ca')).toContainText(/1 nhà, 260\sCR/)
   await expect(thing('Phố Bóc Phốt')).toContainText(/2 nhà, 560\sCR/)
   for (const name of ['Phố Tan Ca', 'Phố Bóc Phốt', 'Làng Drama']) await thing(name).locator('input').check()
-  await a.getByTestId('trade-give-credits').fill('600')
+  await a.getByTestId('price-14').fill('0')
   await expect(trade).toContainText('Nhà đi theo đất.')
   await expect(a.getByTestId('propose-trade')).toBeEnabled()
 })

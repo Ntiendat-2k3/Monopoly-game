@@ -21,6 +21,12 @@ import {
   BANK_RATE,
   BANK_TERM,
   EXTRA_ROUNDS,
+  SNATCH,
+  SNATCH_EVERY,
+  SPRAY_EVERY,
+  SPRAY_FIRST,
+  SPRAY_MAX,
+  SPRAY_PER_ROUND,
   GIFT_AMOUNTS,
   LOAN_RATES,
   LOAN_TERMS,
@@ -293,6 +299,9 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
           <Kind mark="jail" title={BOARD[SIGNAL_LOST_TILE]!.name}>Chỉ ghé ngang thì không sao, bị bắt mới phải ở lại.</Kind>
         </ul>
         <p>Vài lá bắt bạn chỉ mặt một người: đòi tiền, bắt nộp phạt hay rủ chia đôi hoá đơn. Người bị chỉ có bao nhiêu trả bấy nhiêu, không ai phá sản vì lá này.</p>
+        <h3>Rồng giữa hồ</h3>
+        <p>Vòng 1 rồng phun nước tặng mỗi nhà {cr(SPRAY_FIRST)}. Từ đó cứ {SPRAY_EVERY} vòng tặng một lần, mỗi nhà được số vòng nhân {SPRAY_PER_ROUND}, nhiều nhất {cr(SPRAY_MAX)}.</p>
+        <p>Cứ {SNATCH_EVERY} vòng rồng đói, quắp {cr(SNATCH)} của một nhà bất kỳ. Nhà nào hết tiền thì thôi, không thành nợ.</p>
       </>
     ),
   },

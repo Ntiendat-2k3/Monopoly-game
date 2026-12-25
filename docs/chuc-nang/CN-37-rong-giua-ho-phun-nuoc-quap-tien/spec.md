@@ -1,0 +1,72 @@
+# CN-37 · Rồng giữa hồ phun nước, quắp tiền: Spec
+
+> Wiki: ../../wiki.md › CN-37 · Plan: plan.md · Chế độ: Demo
+> Loại: Đầy đủ (đổi luật tiền và giao thức)
+
+## 1. Mục tiêu và phạm vi
+Cứ vài vòng thì cả bàn cùng có chuyện: rồng trồi lên giữa hồ phun nước tặng tiền, hoặc quắp tiền một nhà. Bỏ dòng tiền mặt ở màn Giao dịch vì đã có vay nợ và lì xì.
+- **Nguồn:** YC-133, YC-134, YC-135; BR-01, BR-02, BR-03, BR-07, BR-08
+- **Phụ thuộc:** CN-24 (vòng), CN-32 (rồng v2), CN-34 (giá từng ô), CN-35, CN-36
+- **Không làm:** rồng ở bộ hình cũ (chỉ có thẻ báo); câu đọc thành tiếng cho rồng.
+
+## 2. Luồng chính
+1. Chọn xong thứ tự, vào vòng 1: rồng tặng mỗi nhà 50 CR.
+2. Hết vòng 5, sang vòng 6: rồng trồi lên quanh cốc, phun nước; mỗi nhà thêm 60 CR, thẻ báo "Rồng phun nước tặng cả bàn".
+3. Sang vòng 10: rồng quắp 100 CR của một nhà bất kỳ, cả bàn thấy nhà nào.
+
+## 3. Case nghiệm thu
+Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bảng này**, tên test mang mã `CN-37/AC-yy`.
+
+| Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| AC-01 | Chính | Các vòng 1 đến 60 | Tính tiền tặng | Vòng 1: 50; 3: 30; 6: 60; 9: 90; từ 12: 100; vòng không chia hết cho 3: 0 | YC-134 | Unit | |
+| AC-02 | Chính | Kính 500, Mực 60, Song 0 | Tới vòng 5 | Lấy 100 của Kính, hoặc 60 của Mực, hoặc 0 của Song, tuỳ số ngẫu nhiên; vòng khác không lấy | YC-135 | Unit | |
+| AC-03 | Chính | Hai người 2.000 CR, vòng 5 | Người cuối hết lượt | Vòng 6, mỗi người 2.060, một dòng nhật ký `spray` 60; sang vòng 7 thì không có gì | YC-134 | Unit | |
+| AC-04 | Ngoại lệ | Mực 40 CR, vòng 4 | Sang vòng 5, trúng Mực | Mực còn 0, không mang nợ, không phá sản; nhật ký `snatch` 40 | YC-135 | Unit | |
+| AC-05 | Chính | Vòng 14 | Sang vòng 15, trúng Kính | Cả hai +100 rồi Kính −100; nhật ký `spray` rồi `snatch` | YC-134, YC-135 | Unit | |
+| AC-06 | Chính | Kính 200 CR nợ Mực 240, hạn vòng 6 | Sang vòng 6 | Được tặng 60 trước, trả nợ sau: Kính còn 20, bước `roll` | YC-134 | Unit | |
+| AC-07 | Chính | Mực có Thẻ thông hành | Kính mở Giao dịch, chọn thẻ, để giá 80; Mực trả giá 90; Kính nhận | Màn không có dòng tiền mặt; bên chưa có gì thì "Chưa có gì để đổi"; Kính −90, Mực +90 | YC-133 | E2E | |
+| AC-08 | Chính | Rồng đang vắng hay đang lượn | Phun nước, quắp tiền | Trong 2,7 giây đầu rồng cao hơn 2 đơn vị, không ra khỏi hồ, không giật cục; phun nước thì có nước, quắp tiền thì không; xong thì lặn hẳn | YC-134, YC-135 | Unit | |
+| AC-09 | Chính | Hai trang, vòng 5 rồi vòng 9 | Người cuối hết lượt | Cả hai trang thấy thẻ báo, tiền đổi, có dòng nhật ký; vòng 10 đúng một nhà mất 100 | YC-134, YC-135 | E2E | |
+| AC-10 | Chính | Hai trạng thái liền nhau | Có `spray`, `snatch`, cả hai, hay cùng lúc có người cháy túi | Cảnh phun nước; cảnh quắp; phun nước; rồng lặn | YC-134 | Unit | |
+
+## 4. Quy tắc riêng
+- **BR-CN37-01**: Vòng 1 mỗi nhà 50 CR. Vòng chia hết cho 3: mỗi nhà số vòng × 10, tối đa 100 CR. (nguồn: YC-134)
+- **BR-CN37-02**: Vòng chia hết cho 5: lấy 100 CR của một nhà bất kỳ còn trong ván, trả về ngân hàng; có ít hơn thì lấy phần đang có, không thành nợ. (nguồn: YC-135)
+- **BR-CN37-03**: Cả hai tính lúc sang vòng, tặng trước, quắp sau, rồi mới thu nợ tới hạn của người mở vòng. "Nhà" là người chơi còn trong ván, kể cả đang có bot đánh thay.
+- **BR-CN37-04**: Giao dịch không có tiền mặt riêng. Ô và thẻ đều có giá ngay trên dòng; cho tiền thì dùng Lì xì, thiếu tiền thì dùng Vay nợ. (nguồn: YC-133)
+
+## 5. Màn hình
+- Thẻ báo ghi phần mình được; vòng 15, 30 ghi thêm quắp của ai.
+- v2: rồng chui từ đáy hồ, cuộn quanh cốc xóc, ngửa đầu phun; nước và tiền rơi xuống cả đảo khoảng 6 giây. Không chặn nút nào (BR-CN32-01). Giảm chuyển động hay mức hình thấp nhất thì chỉ có thẻ báo.
+
+## 6. Chốt chỗ còn mơ hồ
+| Mã (Q-xx / [Giả định] / BR) | Mơ hồ ở đâu | Chốt |
+| --- | --- | --- |
+| YC-134 | "Mỗi nhà" là người chơi hay căn nhà đã xây | Người chơi, vì vế sau nói "lấy tiền ngẫu nhiên của 1 nhà" [Giả định] |
+| YC-134 | Nhân mấy, có trần không | × 10, trần 100. Không có trần thì 30% ván 4 người không dứt (quyết định của Claude, theo mô phỏng) |
+| YC-134 | Vòng 1 tặng bao nhiêu | 50 (người dùng để Claude chọn) |
+| YC-133 | Bỏ tiền mặt thì mua Thẻ thông hành bằng gì | Thẻ có giá riêng như ô đất, sẵn 50 CR (quyết định của Claude) |
+
+## 7. Thiết kế kỹ thuật
+- `packages/rules/src/dragon.ts`: `sprayAt`, `snatchAt`; máy chủ và mô phỏng dùng chung.
+- `LogReason` thêm `spray`, `snatch`; `PROTOCOL_VERSION` 26, `SAVE_VERSION` giữ 10. Lệnh giao dịch không đổi: giá của thẻ đi bằng `credits` của bên nhận thẻ.
+- `dragonSwim.ts` thêm kiểu bơi `lake`; `dragonSpray.ts` thêm cột nước xoè và mưa.
+
+## 8. Hiện trạng code, phạm vi ảnh hưởng và rủi ro
+| Thay đổi | Nơi bị ảnh hưởng | Rủi ro (Thấp / Vừa / Cao) | Cách giảm |
+| --- | --- | --- | --- |
+| Bơm tiền vào ván | Độ dài ván | Cao | Mô phỏng 1.500 ván mỗi cột, đặt trần |
+| Tiền đổi lúc sang vòng | `passTurn`, thu nợ tới hạn | Vừa | AC-03 → AC-06 |
+| Bỏ tiền mặt | Gợi ý đủ khu, trả giá, CN-34/AC-14 | Vừa | Phần chênh dồn vào giá ô; AC-07 |
+
+Mô phỏng 1.500 ván mỗi cột, số vòng 10% / giữa / 90%:
+
+| Số người | Không có rồng | × 10 không trần | × 10 trần 100 |
+| --- | --- | --- | --- |
+| 2 | 38 / 48 / 66 | 42 / 58 / 113 | 39 / 49 / 68 |
+| 3 | 43 / 53 / 73 | 55 / 86 / 150 | 45 / 58 / 83 |
+| 4 | 47 / 61 / 84 | 69 / 105 / 189, 30% không dứt | 54 / 72 / 107 |
+
+## 9. Lịch sử thay đổi
+- 26-12-2026: Tạo spec (DY-34).

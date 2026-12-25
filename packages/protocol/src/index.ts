@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 25
+export const PROTOCOL_VERSION = 26
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -198,7 +198,8 @@ export type PauseSnapshot = { reason: '' | 'absent' | 'saved'; tradeLeft: number
 export type VoteSnapshot = { id: string; kind: '' | 'pause' | 'remove' | 'bot'; by: string; target: string; agreed: string[] }
 
 /** Vì sao có dòng nhật ký (CN-15). `transfer`, `triple-double`, `lost-card`: quân bị đưa ra ô 10, 0 CR; `festival`: chọn chỗ mở hội chợ, 0 CR; `refuse`: không chịu đi theo cai ngục; `spared`: `from` vừa ra đôi nên khỏi trả thuê cho `to`, 0 CR; `card-move`, `card-up`, `card-down`: lá đưa quân đi, thêm hay mất nhà, 0 CR.
- * `loan`: cho vay, `repay`: trả nợ vay; `seize`: ô làm tin của `from` về `to`; `extend`: `to` cho `from` khất; `owe`, `mercy`: `to` cho `from` ghi nợ hay giảm nửa tiền thuê; bốn việc sau 0 CR (CN-35). */
+ * `loan`: cho vay, `repay`: trả nợ vay; `seize`: ô làm tin của `from` về `to`; `extend`: `to` cho `from` khất; `owe`, `mercy`: `to` cho `from` ghi nợ hay giảm nửa tiền thuê; bốn việc sau 0 CR (CN-35).
+ * `spray`: rồng phun nước, `amount` là phần của mỗi người còn trong ván, `from` và `to` đều rỗng; `snatch`: rồng quắp tiền của `from` (CN-37). */
 export type LogReason =
   | 'salary'
   | 'buy'
@@ -230,6 +231,8 @@ export type LogReason =
   | 'owe'
   | 'mercy'
   | 'gift'
+  | 'spray'
+  | 'snatch'
 
 /**
  * Một khoản tiền từ `from` sang `to` (CN-15, BR-08); rỗng là ngân hàng. `tile` -1 là không gắn ô.

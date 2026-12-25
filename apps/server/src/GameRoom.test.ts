@@ -1119,3 +1119,38 @@ it('CN-36/AC-09: cho vay, bớt tiền thuê, lì xì và trả giá đều cộ
   await t.send('K', 'acceptTrade', { tradeId: t.state.trade.id })
   expect([t.M.lent, t.M.kind, t.M.haggled, t.K.borrowed]).toEqual([100, 70, 1, 100])
 })
+
+/** Hết lượt M (người cuối) ở vòng `round`: sang vòng kế. */
+async function rollOver(round: number, setup: Setup = {}, before: (t: ReturnType<typeof table>) => unknown = () => {}) {
+  const t = table({ turn: 'M', step: 'end', ...setup })
+  t.state.round = round
+  before(t)
+  await t.send('M', 'endTurn')
+  return t
+}
+
+it('CN-37/AC-03: sang vòng 6 rồng tặng mỗi người 60, một dòng nhật ký; vòng 7 thì không', async () => {
+  const t = await rollOver(5)
+  expect([t.state.round, t.state.turn, t.K.credits, t.M.credits]).toEqual([6, 'K', 2060, 2060])
+  expect(t.state.log.map((e) => [e.from, e.to, e.amount, e.reason])).toEqual([['', '', 60, 'spray']])
+  const quiet = await rollOver(6)
+  expect([quiet.K.credits, quiet.M.credits, quiet.state.log.length]).toEqual([2000, 2000, 0])
+})
+
+it('CN-37/AC-04: sang vòng 5 rồng quắp 100 của một người, có ít hơn thì lấy hết mà không thành nợ', async () => {
+  // Mở bàn cũng dùng số ngẫu nhiên nên cài sau đó.
+  const t = await rollOver(4, { M: { credits: 40 } }, () => vi.spyOn(Math, 'random').mockReturnValueOnce(0.9))
+  expect([t.K.credits, t.M.credits, t.state.turnStep, t.M.bankrupt]).toEqual([2000, 0, 'roll', false])
+  expect(t.state.log.at(-1)).toMatchObject({ from: 'M', to: '', amount: 40, reason: 'snatch' })
+})
+
+it('CN-37/AC-05: vòng 15 tặng 100 trước rồi quắp 100', async () => {
+  const t = await rollOver(14, {}, () => vi.spyOn(Math, 'random').mockReturnValueOnce(0))
+  expect([t.K.credits, t.M.credits]).toEqual([2000, 2100])
+  expect(t.state.log.map((e) => e.reason)).toEqual(['spray', 'snatch'])
+})
+
+it('CN-37/AC-06: nợ tới hạn đúng vòng rồng phun thì được tặng trước, trả nợ sau', async () => {
+  const t = await rollOver(5, { K: { credits: 200 } }, (x) => x.state.loans.push(new LoanState({ id: 'l0', lender: 'M', borrower: 'K', amount: 240, due: 6, tile: -1, extended: false })))
+  expect([t.K.credits, t.M.credits, t.state.turnStep, t.state.loans.length]).toEqual([20, 2300, 'roll', 0])
+})

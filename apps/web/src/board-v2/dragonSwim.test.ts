@@ -110,3 +110,30 @@ describe('CN-32: rồng', () => {
     for (const g of Object.values(shapes)) for (const name of ['position', 'normal']) expect(Array.from(g.attributes[name]!.array).every(Number.isFinite), name).toBe(true)
   })
 })
+
+describe('CN-37: rồng giữa hồ', () => {
+  it('CN-37/AC-08: trồi lên giữa hồ trong 2,5 giây, đầu cao hơn cốc, phun nước rồi lặn hẳn; quắp tiền thì không có nước', () => {
+    for (const wait of [1, 20, 40])
+      for (const kind of ['spray', 'snatch'] as const) {
+        const swim = createSwim(half)
+        run(swim, wait)
+        swim.fountain(kind)
+        let top = 0
+        let wet = 0
+        let before: typeof at | null = null
+        run(swim, 9, (t) => {
+          if (swim.state.mode !== 'lake') return void (before = null)
+          const now = head(swim)
+          if (t < 2.7) top = Math.max(top, now.y)
+          wet = Math.max(wet, swim.state.spray)
+          // Không ra khỏi hồ, không giật cục.
+          expect(Math.hypot(now.x, now.z)).toBeLessThan(3.4)
+          if (before && swim.state.visible) expect(Math.hypot(now.x - before.x, now.y - before.y, now.z - before.z)).toBeLessThan(0.4)
+          before = now
+        })
+        expect(top, `${wait} ${kind}`).toBeGreaterThan(2)
+        expect(wet > 0.9).toBe(kind === 'spray')
+        expect(swim.state.mode).not.toBe('lake')
+      }
+  })
+})

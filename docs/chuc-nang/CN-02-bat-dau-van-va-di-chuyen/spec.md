@@ -50,7 +50,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-15 | Trạng thái | Mực đã tung, đang ở bước `end` | Mực tải lại trang | Vẫn thấy nút "Kết thúc lượt", không thấy nút tung | YC-06 | Không (Demo) | Pass (21-12-2026) |
 | AC-16 | Trạng thái | Phòng đang chọn thứ tự | Một người mất kết nối quá 90 giây | Ghế đó bị bỏ; nếu những người còn lại (≥2) đã tung đủ thì ván bắt đầu | [Suy luận] | Không (Demo) | Pass (21-12-2026) |
 | AC-17 | Chính | Bốn người vừa chốt thứ tự đi | Ván bắt đầu | Tiền đầu ván theo thứ tự đi: 2.500, 2.560, 2.620, 2.680 CR | YC-96 | Unit | Pass (24-12-2026) |
-| AC-18 | Chính | Hai trình duyệt đang chọn thứ tự | Chọn xong thứ tự | Lúc chọn thấy "Đi sau thì được bù: mỗi bậc thêm 60 CR đầu ván."; chọn xong cả hai trang thấy người đi trước 2.500 CR, người đi sau 2.560 CR, đều ở ô 00 | YC-96 | E2E | Pass (24-12-2026) |
+| AC-18 | Chính | Hai trình duyệt đang chọn thứ tự | Chọn xong thứ tự | Lúc chọn thấy "Đi sau thì được bù: mỗi bậc thêm 60 CR đầu ván."; chọn xong cả hai trang thấy người đi trước 2.550 CR, người đi sau 2.610 CR (đã gồm 50 CR rồng tặng ở vòng 1, CN-37), đều ở ô 00 | YC-96 | E2E | Pass (24-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN02-01**: Tiền đầu 1.500 CR, lương 200 CR, số đôi tối đa 3, ô Mất tín hiệu là 09. Các hằng này nằm trong `packages/rules`. (nguồn: YC-05, YC-06)
@@ -167,3 +167,4 @@ Phạm vi ảnh hưởng
 - 23-12-2026: Kiểm nốt case còn trống. AC-14 bằng Unit (`apps/server/src/GameRoom.test.ts`).
 - 24-12-2026 · DY-17, DY-19: sửa AC-01, AC-03, AC-04, AC-06, AC-17, AC-18. Thêm mục 4.1.
 - 24-12-2026 · DY-26: vốn 2.500, lương 250; sửa AC-03, AC-04, AC-06, AC-17, AC-18, BR-CN02-L1.
+- 26-12-2026 · DY-34: rồng tặng 50 CR ở vòng 1 (CN-37); sửa AC-18.
