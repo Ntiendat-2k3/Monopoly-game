@@ -1,6 +1,7 @@
 import { memo, useState } from 'react'
 import { BufferGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, MeshStandardMaterial, type WebGLProgramParametersWithUniforms } from 'three'
 import { coast } from '../board/islandShape'
+import { CONTACT_SPAN } from './contact'
 import { along, circle, ringMesh, square } from './rings'
 import { SHORE_GLSL, ISLETS, WATER_Y, landHeight, mix, seabedHeight } from './shore'
 import { UNDERWATER_GLSL, shared, texture } from './shared'
@@ -91,7 +92,7 @@ function groundMaterial(seabed: boolean): MeshStandardMaterial {
         '#include <common>',
         /* glsl */ `#include <common>
         varying vec3 vWorld;
-        uniform sampler2D tSand, tSandN, tGrass, tGrassN, tPaving, tAsphalt, tFoam;
+        uniform sampler2D tSand, tSandN, tGrass, tGrassN, tPaving, tAsphalt, tFoam, tContact;
         ${SHORE_GLSL}
         ${UNDERWATER_GLSL}
         float wet, sandy, grassy, offshore;`,
@@ -122,6 +123,8 @@ function groundMaterial(seabed: boolean): MeshStandardMaterial {
           land = mix(land, road, smoothstep(0.205, 0.195, across));
           grassy = 1.0 - max(plaza, path);
         }
+        // Ảnh chụp từ trên xuống, trục dọc của ảnh ngược với z.
+        land *= texture2D(tContact, vec2(0.5 + p.x / ${CONTACT_SPAN.toFixed(1)}, 0.5 - p.y / ${CONTACT_SPAN.toFixed(1)})).r;
         // Cát ướt theo nhịp sóng vỗ, cùng nhịp với mép bọt.
         float swash = 0.12 * sin(uTime * 0.55 + atan(p.y, p.x) * 3.0) + (fine - 0.5) * 0.16;
         wet = smoothstep(-0.34, -0.14, offshore + swash) * sandy;

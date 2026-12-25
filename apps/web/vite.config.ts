@@ -11,6 +11,8 @@ export default defineConfig(({ command, mode }) => {
   // Vercel cho biết tên miền bản thật lúc build; ứng dụng nhắn tin cần địa chỉ ảnh đầy đủ.
   const site = process.env.VERCEL_PROJECT_PRODUCTION_URL
   return {
+    // Gói ảnh và mô hình của v2.
+    assetsInclude: ['**/*.bin'],
     plugins: [
       react(),
       {
