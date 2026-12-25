@@ -20,31 +20,31 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Vay 200 lãi 20% | Tính số phải trả | 240; 110 lãi 10% là 121; số lẻ làm tròn lên | YC-127 | Unit | |
-| AC-02 | Ngoại lệ | Kính hỏi vay Mực đang có 1.000 | Vay 205, lãi 60%, hạn 4 vòng, vay chính mình, vay 1.010, làm tin ô người khác hay ô đã làm tin | `bad-loan`, `not-enough-credits`, `not-owner`, `tile-pledged` | YC-127 | Unit | |
-| AC-03 | Chính | Kính chỉ có ô 01 giá 60 | Hỏi mức ngân hàng cho vay | 30; nhiều đất thì trần 500; đang nợ ngân hàng thì 0; sai lãi hay hạn thì `bad-loan` | YC-128 | Unit | |
-| AC-04 | Chính | Hai khoản hẹn vòng 8 và 9 | Xét ở vòng 7, vòng 9 | Vòng 7 chưa khoản nào; vòng 9 lấy khoản hẹn vòng 8 trước | YC-127 | Unit | |
-| AC-05 | Chính | Ô 39 đang làm tin | Tính phần bán được | Không có ô 39 | YC-127 | Unit | |
-| AC-06 | Ngoại lệ | Kính nợ Mực, Mực và Song nợ Kính | Kính ra khỏi ván | Nợ của Kính xoá; ai nợ Kính thì nợ người nhận tài sản, người đó nợ chính mình thì xoá | YC-127 | Unit | |
-| AC-07 | Chính | Kính 100 CR có ô 39, Mực 2.000 | Hỏi vay 200, 20%, 5 vòng, làm tin ô 39; Mực gật | Kính 300, Mực 1.800, sổ ghi 240 hẹn vòng 6, nhật ký `loan` 200 | YC-127 | Unit | |
-| AC-08 | Chính | Kính hỏi vay 200 không lãi | Mực `counterLoan` 100 lãi 50% 3 vòng, Kính gật | Kính nợ 150 hẹn vòng 4; `counterTrade` với lời hỏi vay trả `no-trade` | YC-127, YC-126 | Unit | |
-| AC-09 | Chính | Kính chỉ có ô 39 | Vay ngân hàng đúng mức, rồi vay nữa; Mực vay ngoài lượt | Nhận tiền ngay; `bank-limit`; `not-your-turn` | YC-128 | Unit | |
-| AC-10 | Chính | Kính 2.000 nợ Mực 240 hẹn vòng 2 | Tới lượt Kính ở vòng 2 | Kính 1.760, Mực 2.240, hết nợ, bước `roll` | YC-127 | Unit | |
-| AC-11 | Ngoại lệ | Kính 0 CR có ô 39, tới hạn 100 | Tới lượt; bán ô 39 | Bước `debt` lý do `repay`; bán xong trả 100 rồi `roll` | YC-127 | Unit | |
-| AC-12 | Ngoại lệ | Kính 50 CR, ô 39 cấp 2 làm tin cho khoản 240 | Tới hạn | Ô 39 cấp 2 về Mực, Kính còn 50 và chơi tiếp, hết nợ | YC-127 | Unit | |
-| AC-13 | Ngoại lệ | Ô 14 làm tin cho khoản 60 | Đem đổi, đem bán; Mực mua lại ô | `tile-pledged`; mua lại thì tiền trả khoản 60 trước, phần dư về Kính | YC-127 | Unit | |
-| AC-14 | Chính | Kính nợ Mực và ngân hàng | Xin khất từng khoản; xin lần hai; xin lúc tới hạn không có tiền | Mực gật thì thêm 2 vòng; `bank-loan`; `already-extended`; đang trong bảng nợ thì tung tiếp | YC-129 | Unit | |
-| AC-15 | Chính | Kính 60 CR, thuê 100, không có gì bán | Năn nỉ, Mực lấy nửa | Kính 10, Mực 2.050, bước `end` | YC-129 | Unit | |
-| AC-16 | Chính | Như AC-15 | Mực cho ghi nợ | Kính vẫn 60, sổ ghi 100 không lãi, hẹn thêm 5 vòng | YC-129 | Unit | |
-| AC-17 | Ngoại lệ | Như AC-15, Mực đòi đủ | Năn nỉ lại; vay 40 của Mực; hay không bán gì | `already-begged`; vay đủ thì tự trả; không bán gì thì phá sản | YC-129, YC-127 | Unit | |
-| AC-18 | Ngoại lệ | Chủ nhà có bot đánh thay | Kính bán hết vẫn thiếu thuê | Phá sản ngay như cũ | YC-129 | Unit | |
-| AC-19 | Ngoại lệ | Kính nợ Mực làm tin ô 39, Song nợ Kính | Kính bỏ cuộc | Ô 39 về Mực, ô khác vô chủ, Song nợ ngân hàng | YC-127 | Unit | |
-| AC-20 | Chính | Kính nợ Mực 240 hẹn vòng 9 | Kính trả luôn; Mực gửi thay | Trả đủ 240, hết nợ; Mực nhận `not-your-turn` | YC-127 | Unit | |
-| AC-21 | Trạng thái | Ván có sổ nợ; bản lưu từ trước CN-35 | Lưu rồi mở lại | Sổ nợ còn nguyên; bản cũ mở được, chưa ai nợ ai | YC-127, BR-07 | Unit | |
-| AC-22 | Chính | Hai trang | Kính hỏi vay 200 lãi 10%, Mực ra điều kiện 50%, Kính gật | Trang Kính "Bạn nợ Muc 300 CR", trang Mực "Kinh nợ bạn 300 CR", có vòng hẹn và ô làm tin | YC-127 | E2E | |
-| AC-23 | Chính | Kính có ô 01 | Vay ngân hàng 200, rồi 30, rồi Trả luôn | Ghi mức tối đa 30 và khoá nút; vay 30 thì ví 330; trả thì 294 | YC-128 | E2E | |
-| AC-24 | Chính | Kính thiếu thuê, bán hết không đủ | Bấm Năn nỉ, Mực bấm Lấy nửa | Kính trả nửa, bảng Thiếu tiền đóng, còn nút Kết thúc lượt | YC-129 | E2E | |
-| AC-25 | Ngoại lệ | Như AC-24 | Mực đòi đủ, Kính bấm Chịu thua | Nút năn nỉ khoá; Chịu thua phải bấm hai lần mới phá sản | YC-129 | E2E | |
+| AC-01 | Chính | Vay 200 lãi 20% | Tính số phải trả | 240; 110 lãi 10% là 121; số lẻ làm tròn lên | YC-127 | Unit | Pass (26-12-2026) |
+| AC-02 | Ngoại lệ | Kính hỏi vay Mực đang có 1.000 | Vay 205, lãi 60%, hạn 4 vòng, vay chính mình, vay 1.010, làm tin ô người khác hay ô đã làm tin | `bad-loan`, `not-enough-credits`, `not-owner`, `tile-pledged` | YC-127 | Unit | Pass (26-12-2026) |
+| AC-03 | Chính | Kính chỉ có ô 01 giá 60 | Hỏi mức ngân hàng cho vay | 30; nhiều đất thì trần 500; đang nợ ngân hàng thì 0; sai lãi hay hạn thì `bad-loan` | YC-128 | Unit | Pass (26-12-2026) |
+| AC-04 | Chính | Hai khoản hẹn vòng 8 và 9 | Xét ở vòng 7, vòng 9 | Vòng 7 chưa khoản nào; vòng 9 lấy khoản hẹn vòng 8 trước | YC-127 | Unit | Pass (26-12-2026) |
+| AC-05 | Chính | Ô 39 đang làm tin | Tính phần bán được | Không có ô 39 | YC-127 | Unit | Pass (26-12-2026) |
+| AC-06 | Ngoại lệ | Kính nợ Mực, Mực và Song nợ Kính | Kính ra khỏi ván | Nợ của Kính xoá; ai nợ Kính thì nợ người nhận tài sản, người đó nợ chính mình thì xoá | YC-127 | Unit | Pass (26-12-2026) |
+| AC-07 | Chính | Kính 100 CR có ô 39, Mực 2.000 | Hỏi vay 200, 20%, 5 vòng, làm tin ô 39; Mực gật | Kính 300, Mực 1.800, sổ ghi 240 hẹn vòng 6, nhật ký `loan` 200 | YC-127 | Unit | Pass (26-12-2026) |
+| AC-08 | Chính | Kính hỏi vay 200 không lãi | Mực `counterLoan` 100 lãi 50% 3 vòng, Kính gật | Kính nợ 150 hẹn vòng 4; `counterTrade` với lời hỏi vay trả `no-trade` | YC-127, YC-126 | Unit | Pass (26-12-2026) |
+| AC-09 | Chính | Kính chỉ có ô 39 | Vay ngân hàng đúng mức, rồi vay nữa; Mực vay ngoài lượt | Nhận tiền ngay; `bank-limit`; `not-your-turn` | YC-128 | Unit | Pass (26-12-2026) |
+| AC-10 | Chính | Kính 2.000 nợ Mực 240 hẹn vòng 2 | Tới lượt Kính ở vòng 2 | Kính 1.760, Mực 2.240, hết nợ, bước `roll` | YC-127 | Unit | Pass (26-12-2026) |
+| AC-11 | Ngoại lệ | Kính 0 CR có ô 39, tới hạn 100 | Tới lượt; bán ô 39 | Bước `debt` lý do `repay`; bán xong trả 100 rồi `roll` | YC-127 | Unit | Pass (26-12-2026) |
+| AC-12 | Ngoại lệ | Kính 50 CR, ô 39 cấp 2 làm tin cho khoản 240 | Tới hạn | Ô 39 cấp 2 về Mực, Kính còn 50 và chơi tiếp, hết nợ | YC-127 | Unit | Pass (26-12-2026) |
+| AC-13 | Ngoại lệ | Ô 14 làm tin cho khoản 60 | Đem đổi, đem bán; Mực mua lại ô | `tile-pledged`; mua lại thì tiền trả khoản 60 trước, phần dư về Kính | YC-127 | Unit | Pass (26-12-2026) |
+| AC-14 | Chính | Kính nợ Mực và ngân hàng | Xin khất từng khoản; xin lần hai; xin lúc tới hạn không có tiền | Mực gật thì thêm 2 vòng; `bank-loan`; `already-extended`; đang trong bảng nợ thì tung tiếp | YC-129 | Unit | Pass (26-12-2026) |
+| AC-15 | Chính | Kính 60 CR, thuê 100, không có gì bán | Năn nỉ, Mực lấy nửa | Kính 10, Mực 2.050, bước `end` | YC-129 | Unit | Pass (26-12-2026) |
+| AC-16 | Chính | Như AC-15 | Mực cho ghi nợ | Kính vẫn 60, sổ ghi 100 không lãi, hẹn thêm 5 vòng | YC-129 | Unit | Pass (26-12-2026) |
+| AC-17 | Ngoại lệ | Như AC-15, Mực đòi đủ | Năn nỉ lại; vay 40 của Mực; hay không bán gì | `already-begged`; vay đủ thì tự trả; không bán gì thì phá sản | YC-129, YC-127 | Unit | Pass (26-12-2026) |
+| AC-18 | Ngoại lệ | Chủ nhà có bot đánh thay | Kính bán hết vẫn thiếu thuê | Phá sản ngay như cũ | YC-129 | Unit | Pass (26-12-2026) |
+| AC-19 | Ngoại lệ | Kính nợ Mực làm tin ô 39, Song nợ Kính | Kính bỏ cuộc | Ô 39 về Mực, ô khác vô chủ, Song nợ ngân hàng | YC-127 | Unit | Pass (26-12-2026) |
+| AC-20 | Chính | Kính nợ Mực 240 hẹn vòng 9 | Kính trả luôn; Mực gửi thay | Trả đủ 240, hết nợ; Mực nhận `not-your-turn` | YC-127 | Unit | Pass (26-12-2026) |
+| AC-21 | Trạng thái | Ván có sổ nợ; bản lưu từ trước CN-35 | Lưu rồi mở lại | Sổ nợ còn nguyên; bản cũ mở được, chưa ai nợ ai | YC-127, BR-07 | Unit | Pass (26-12-2026) |
+| AC-22 | Chính | Hai trang | Kính hỏi vay 200 lãi 10%, Mực ra điều kiện 50%, Kính gật | Trang Kính "Bạn nợ Muc 300 CR", trang Mực "Kinh nợ bạn 300 CR", có vòng hẹn và ô làm tin | YC-127 | E2E | Pass (26-12-2026) |
+| AC-23 | Chính | Kính có ô 01 | Vay ngân hàng 200, rồi 30, rồi Trả luôn | Ghi mức tối đa 30 và khoá nút; vay 30 thì ví 330; trả thì 294 | YC-128 | E2E | Pass (26-12-2026) |
+| AC-24 | Chính | Kính thiếu thuê, bán hết không đủ | Bấm Năn nỉ, Mực bấm Lấy nửa | Kính trả nửa, bảng Thiếu tiền đóng, còn nút Kết thúc lượt | YC-129 | E2E | Pass (26-12-2026) |
+| AC-25 | Ngoại lệ | Như AC-24 | Mực đòi đủ, Kính bấm Chịu thua | Nút năn nỉ khoá; Chịu thua phải bấm hai lần mới phá sản | YC-129 | E2E | Pass (26-12-2026) |
 | AC-26 | Trạng thái | Kính là bot hay để hết giờ khi thiếu tiền | Tới giờ | Bán ô không làm tin để trả; không đủ thì phá sản; không vay, không năn nỉ | YC-127, YC-129 | Không (Demo) | |
 
 ## 4. Quy tắc riêng
