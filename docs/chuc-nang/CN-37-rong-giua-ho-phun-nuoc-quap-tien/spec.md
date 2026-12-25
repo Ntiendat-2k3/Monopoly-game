@@ -19,16 +19,16 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Các vòng 1 đến 60 | Tính tiền tặng | Vòng 1: 50; 3: 30; 6: 60; 9: 90; từ 12: 100; vòng không chia hết cho 3: 0 | YC-134 | Unit | |
-| AC-02 | Chính | Kính 500, Mực 60, Song 0 | Tới vòng 5 | Lấy 100 của Kính, hoặc 60 của Mực, hoặc 0 của Song, tuỳ số ngẫu nhiên; vòng khác không lấy | YC-135 | Unit | |
-| AC-03 | Chính | Hai người 2.000 CR, vòng 5 | Người cuối hết lượt | Vòng 6, mỗi người 2.060, một dòng nhật ký `spray` 60; sang vòng 7 thì không có gì | YC-134 | Unit | |
-| AC-04 | Ngoại lệ | Mực 40 CR, vòng 4 | Sang vòng 5, trúng Mực | Mực còn 0, không mang nợ, không phá sản; nhật ký `snatch` 40 | YC-135 | Unit | |
-| AC-05 | Chính | Vòng 14 | Sang vòng 15, trúng Kính | Cả hai +100 rồi Kính −100; nhật ký `spray` rồi `snatch` | YC-134, YC-135 | Unit | |
-| AC-06 | Chính | Kính 200 CR nợ Mực 240, hạn vòng 6 | Sang vòng 6 | Được tặng 60 trước, trả nợ sau: Kính còn 20, bước `roll` | YC-134 | Unit | |
-| AC-07 | Chính | Mực có Thẻ thông hành | Kính mở Giao dịch, chọn thẻ, để giá 80; Mực trả giá 90; Kính nhận | Màn không có dòng tiền mặt; bên chưa có gì thì "Chưa có gì để đổi"; Kính −90, Mực +90 | YC-133 | E2E | |
-| AC-08 | Chính | Rồng đang vắng hay đang lượn | Phun nước, quắp tiền | Trong 2,7 giây đầu rồng cao hơn 2 đơn vị, không ra khỏi hồ, không giật cục; phun nước thì có nước, quắp tiền thì không; xong thì lặn hẳn | YC-134, YC-135 | Unit | |
-| AC-09 | Chính | Hai trang, vòng 5 rồi vòng 9 | Người cuối hết lượt | Cả hai trang thấy thẻ báo, tiền đổi, có dòng nhật ký; vòng 10 đúng một nhà mất 100 | YC-134, YC-135 | E2E | |
-| AC-10 | Chính | Hai trạng thái liền nhau | Có `spray`, `snatch`, cả hai, hay cùng lúc có người cháy túi | Cảnh phun nước; cảnh quắp; phun nước; rồng lặn | YC-134 | Unit | |
+| AC-01 | Chính | Các vòng 1 đến 60 | Tính tiền tặng | Vòng 1: 50; 3: 30; 6: 60; 9: 90; từ 12: 100; vòng không chia hết cho 3: 0 | YC-134 | Unit | Pass (26-12-2026) |
+| AC-02 | Chính | Kính 500, Mực 60, Song 0 | Tới vòng 5 | Lấy 100 của Kính, hoặc 60 của Mực, hoặc 0 của Song, tuỳ số ngẫu nhiên; vòng khác không lấy | YC-135 | Unit | Pass (26-12-2026) |
+| AC-03 | Chính | Hai người 2.000 CR, vòng 5 | Người cuối hết lượt | Vòng 6, mỗi người 2.060, một dòng nhật ký `spray` 60; sang vòng 7 thì không có gì | YC-134 | Unit | Pass (26-12-2026) |
+| AC-04 | Ngoại lệ | Mực 40 CR, vòng 4 | Sang vòng 5, trúng Mực | Mực còn 0, không mang nợ, không phá sản; nhật ký `snatch` 40 | YC-135 | Unit | Pass (26-12-2026) |
+| AC-05 | Chính | Vòng 14 | Sang vòng 15, trúng Kính | Cả hai +100 rồi Kính −100; nhật ký `spray` rồi `snatch` | YC-134, YC-135 | Unit | Pass (26-12-2026) |
+| AC-06 | Chính | Kính 200 CR nợ Mực 240, hạn vòng 6 | Sang vòng 6 | Được tặng 60 trước, trả nợ sau: Kính còn 20, bước `roll` | YC-134 | Unit | Pass (26-12-2026) |
+| AC-07 | Chính | Mực có Thẻ thông hành | Kính mở Giao dịch, chọn thẻ, để giá 80; Mực trả giá 90; Kính nhận | Màn không có dòng tiền mặt; bên chưa có gì thì "Chưa có gì để đổi"; Kính −90, Mực +90 | YC-133 | E2E | Pass (26-12-2026) |
+| AC-08 | Chính | Rồng đang vắng hay đang lượn | Phun nước, quắp tiền | Trong 2,7 giây đầu rồng cao hơn 2 đơn vị, không ra khỏi hồ, không giật cục; phun nước thì có nước, quắp tiền thì không; xong thì lặn hẳn | YC-134, YC-135 | Unit | Pass (26-12-2026) |
+| AC-09 | Chính | Hai trang, vòng 5 rồi vòng 9 | Người cuối hết lượt | Cả hai trang thấy thẻ báo, tiền đổi, có dòng nhật ký; vòng 10 đúng một nhà mất 100 | YC-134, YC-135 | E2E | Pass (26-12-2026) |
+| AC-10 | Chính | Hai trạng thái liền nhau | Có `spray`, `snatch`, cả hai, hay cùng lúc có người cháy túi | Cảnh phun nước; cảnh quắp; phun nước; rồng lặn | YC-134 | Unit | Pass (26-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN37-01**: Vòng 1 mỗi nhà 50 CR. Vòng chia hết cho 3: mỗi nhà số vòng × 10, tối đa 100 CR. (nguồn: YC-134)
