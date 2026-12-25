@@ -2,10 +2,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { CommandResult } from '@benden/protocol'
 import { GameRoom } from './GameRoom'
 import { createVerifier } from './auth'
-import { CARDS, type Deck } from '@benden/rules'
+import { CARDS, bankLimit, takeOverPrice, type Deck } from '@benden/rules'
 import type { SaveData } from './save'
 import { newPlayer } from './lobby'
-import type { AfterDebt, GameState } from './state'
+import { LoanState, type AfterDebt, type GameState } from './state'
 import { MemoryStore } from './store'
 
 /**
@@ -490,6 +490,9 @@ it('CN-08/AC-26: phá sản vì nợ người chơi thì chủ nợ nhận đấ
   t.room.decks.henXui = { pile: ['hen-xui-1'], used: ['hen-xui-2'] }
   dice(1, 2)
   await t.send('K', 'roll')
+  // Bán hết cũng thiếu: còn một nhịp để năn nỉ hay vay, không bán gì là chịu thua (CN-35).
+  expect([t.K.bankrupt, t.state.turnStep, t.state.debt.broke]).toEqual([false, 'debt', true])
+  await t.send('K', 'payDebt', { sales: [] })
   expect(t.K.bankrupt).toBe(true)
   expect([t.state.owners.get('14'), t.state.levels.get('14') ?? 0]).toEqual(['M', 0])
   expect(t.M.credits).toBe(2075)
@@ -873,4 +876,174 @@ it('CN-28/AC-21: máy chủ đếm tiền thuê, số nhà, số lần ra đảo
   t.state.round = 7
   expect(await t.send('K', 'surrender')).toEqual(ok)
   expect([t.state.phase, t.state.winner, t.K.place, t.K.outRound, t.K.outBy, t.M.place]).toEqual(['ended', 'M', 2, 7, 'surrender', 0])
+})
+
+// ---------- CN-35 vay nợ ----------
+
+const terms = (amount: number, rate = 20, term = 5, tile = -1) => ({ amount, rate, term, tile })
+const book = (t: ReturnType<typeof table>) => t.state.loans.map((l) => [l.lender, l.borrower, l.amount, l.due, l.tile])
+/** Sổ nợ dựng sẵn; mặc định Kính nợ Mực 240, tới hạn vòng 2. */
+function owe(t: ReturnType<typeof table>, l: Partial<{ id: string; lender: string; borrower: string; amount: number; due: number; tile: number; extended: boolean }> = {}) {
+  t.state.loans.push(new LoanState({ id: 'l0', lender: 'M', borrower: 'K', amount: 240, due: 2, tile: -1, extended: false, ...l }))
+}
+/** Mực hết lượt ở vòng 1: vòng 2 tới lượt Kính, các khoản hẹn vòng 2 tới hạn. */
+const nextRound = (t: ReturnType<typeof table>) => t.send('M', 'endTurn')
+
+it('CN-35/AC-07: Mực gật thì tiền sang Kính, sổ nợ ghi 240 hẹn vòng 6 kèm ô làm tin', async () => {
+  const t = table({ owners: { 39: 'K' }, K: { credits: 100 } })
+  expect(await t.send('K', 'askLoan', { to: 'M', ...terms(200, 20, 5, 39) })).toEqual(ok)
+  expect([t.state.trade.kind, t.state.trade.borrower, t.state.trade.to]).toEqual(['loan', 'K', 'M'])
+  expect(t.K.credits).toBe(100)
+  await t.send('M', 'acceptTrade', { tradeId: t.state.trade.id })
+  expect([t.K.credits, t.M.credits]).toEqual([300, 1800])
+  expect(book(t)).toEqual([['M', 'K', 240, 6, 39]])
+  expect(t.state.log.map((e) => [e.from, e.to, e.amount, e.reason])).toEqual([['M', 'K', 200, 'loan']])
+})
+
+it('CN-35/AC-08: Mực đòi lãi 50%, Kính gật thì vay theo giá của Mực; đổi đất không trả giá được bằng lệnh vay', async () => {
+  const t = table()
+  await t.send('K', 'askLoan', { to: 'M', ...terms(200, 0) })
+  const first = t.state.trade.id
+  expect(await t.send('M', 'counterTrade', { tradeId: first, give: side(), get: side([], 10) })).toEqual(refused('no-trade'))
+  await t.send('M', 'counterLoan', { tradeId: first, ...terms(100, 50, 3) })
+  expect([t.state.trade.from, t.state.trade.borrower, t.state.trade.counters]).toEqual(['M', 'K', 1])
+  await t.send('K', 'acceptTrade', { tradeId: t.state.trade.id })
+  expect([t.K.credits, t.M.credits]).toEqual([2100, 1900])
+  expect(book(t)).toEqual([['M', 'K', 150, 4, -1]])
+})
+
+it('CN-35/AC-09: vay ngân hàng nhận tiền ngay, mỗi người một khoản; ngoài lượt thì không vay được', async () => {
+  const t = table({ owners: { 39: 'K' }, K: { credits: 0 } })
+  const max = bankLimit('K', { owners: { 39: 'K' }, levels: {} }, [])
+  expect(await t.send('K', 'askLoan', { to: '', ...terms(max + 10) })).toEqual(refused('bank-limit'))
+  expect(await t.send('K', 'askLoan', { to: '', ...terms(max) })).toEqual(ok)
+  expect(t.K.credits).toBe(max)
+  expect(book(t)).toEqual([['', 'K', Math.ceil(max * 1.2), 6, -1]])
+  expect(await t.send('K', 'askLoan', { to: '', ...terms(10) })).toEqual(refused('bank-limit'))
+  expect(await t.send('M', 'askLoan', { to: 'K', ...terms(10) })).toEqual(refused('not-your-turn'))
+})
+
+it('CN-35/AC-10: tới hạn thì đầu lượt tự trừ rồi mới tung', async () => {
+  const t = table({ turn: 'M', step: 'end' })
+  owe(t)
+  await nextRound(t)
+  expect([t.K.credits, t.M.credits, t.state.turn, t.state.turnStep, t.state.loans.length]).toEqual([1760, 2240, 'K', 'roll', 0])
+})
+
+it('CN-35/AC-11: tới hạn mà thiếu thì vào bảng trả nợ, bán đủ thì trả rồi tung', async () => {
+  const t = table({ turn: 'M', step: 'end', owners: { 39: 'K' }, K: { credits: 0 } })
+  owe(t, { amount: 100 })
+  await nextRound(t)
+  expect([t.state.turnStep, t.state.debt.reason, t.state.debt.amount, t.state.debt.broke]).toEqual(['debt', 'repay', 100, false])
+  await t.send('K', 'payDebt', { sales: [sale(39, 0, true)] })
+  expect([t.state.turnStep, t.state.loans.length, t.M.credits]).toEqual(['roll', 0, 2100])
+})
+
+it('CN-35/AC-12: tới hạn không trả nổi thì ô làm tin cùng nhà về Mực, Kính chơi tiếp', async () => {
+  const t = table({ turn: 'M', step: 'end', owners: { 39: 'K' }, levels: { 39: 2 }, K: { credits: 50 } })
+  owe(t, { tile: 39 })
+  await nextRound(t)
+  expect([t.state.owners.get('39'), t.state.levels.get('39'), t.K.credits, t.K.bankrupt, t.state.turnStep, t.state.loans.length]).toEqual(['M', 2, 50, false, 'roll', 0])
+})
+
+it('CN-35/AC-13: ô làm tin không bán, không đổi được; có người mua lại thì tiền trả nợ trước', async () => {
+  const t = table({ owners: { 14: 'K' }, K: { credits: 0 }, step: 'end' })
+  owe(t, { tile: 14, amount: 60 })
+  expect(await t.send('K', 'proposeTrade', { to: 'M', give: side([14]), get: side([], 50) })).toEqual(refused('tile-pledged'))
+  Object.assign(t.state.debt, { debtor: 'K', amount: 50, reason: 'fee' })
+  t.state.turnStep = 'debt'
+  expect(await t.send('K', 'payDebt', { sales: [sale(14, 0, true)] })).toEqual(refused('tile-pledged'))
+
+  const u = table({ owners: { 14: 'K' }, K: { credits: 0 }, M: { position: 14 }, turn: 'M', step: 'takeover' })
+  owe(u, { tile: 14, amount: 60 })
+  const price = takeOverPrice(14, 0)
+  await u.send('M', 'takeOver')
+  expect([u.K.credits, u.M.credits, u.state.loans.length, u.state.owners.get('14')]).toEqual([price - 60, 2000 - price + 60, 0, 'M'])
+})
+
+it('CN-35/AC-14: xin khất một lần, thêm 2 vòng; ngân hàng không cho khất', async () => {
+  const t = table()
+  owe(t)
+  owe(t, { id: 'l1', lender: '', due: 3 })
+  expect(await t.send('K', 'askExtend', { loanId: 'l1' })).toEqual(refused('bank-loan'))
+  await t.send('K', 'askExtend', { loanId: 'l0' })
+  await t.send('M', 'acceptTrade', { tradeId: t.state.trade.id })
+  expect(t.state.loans.map((l) => [l.id, l.due, l.extended])).toEqual([['l0', 4, true], ['l1', 3, false]])
+  expect(await t.send('K', 'askExtend', { loanId: 'l0' })).toEqual(refused('already-extended'))
+})
+
+it('CN-35/AC-14: tới hạn không có tiền mà Mực cho khất thì Kính tung tiếp', async () => {
+  const t = table({ turn: 'M', step: 'end', K: { credits: 0 } })
+  owe(t)
+  await nextRound(t)
+  expect([t.state.turnStep, t.state.debt.broke]).toEqual(['debt', true])
+  await t.send('K', 'askExtend', { loanId: 'l0' })
+  await t.send('M', 'acceptTrade', { tradeId: t.state.trade.id })
+  expect([t.state.turnStep, t.state.debt.debtor, t.state.loans[0]!.due]).toEqual(['roll', '', 4])
+})
+
+/** Kính 10 CR, không có gì để bán, vào ô 39 của Mực thuê 100. */
+async function brokeOnRent() {
+  const t = table({ owners: topM, K: { credits: 60, position: 36 } })
+  dice(1, 2)
+  await t.send('K', 'roll')
+  expect([t.state.turnStep, t.state.debt.amount, t.state.debt.broke]).toEqual(['debt', 100, true])
+  return t
+}
+
+it('CN-35/AC-15: năn nỉ, Mực giảm nửa thì trả 50 rồi đi tiếp', async () => {
+  const t = await brokeOnRent()
+  await t.send('K', 'begRent')
+  expect([t.state.trade.kind, t.state.trade.to, t.state.trade.amount]).toEqual(['rent', 'M', 100])
+  await t.send('M', 'acceptTrade', { tradeId: t.state.trade.id, how: 'half' })
+  expect([t.K.credits, t.M.credits, t.state.turnStep, t.K.bankrupt]).toEqual([10, 2050, 'end', false])
+})
+
+it('CN-35/AC-16: năn nỉ, Mực cho ghi nợ thì 100 vào sổ, không lãi, hẹn 5 vòng', async () => {
+  const t = await brokeOnRent()
+  await t.send('K', 'begRent')
+  await t.send('M', 'acceptTrade', { tradeId: t.state.trade.id, how: 'owe' })
+  expect([t.K.credits, t.state.turnStep]).toEqual([60, 'end'])
+  expect(book(t)).toEqual([['M', 'K', 100, 6, -1]])
+})
+
+it('CN-35/AC-17: Mực lắc đầu thì không năn nỉ lại được; vay đủ thì tự trả, không thì chịu thua', async () => {
+  const t = await brokeOnRent()
+  await t.send('K', 'begRent')
+  await t.send('M', 'declineTrade', { tradeId: t.state.trade.id })
+  expect(await t.send('K', 'begRent')).toEqual(refused('already-begged'))
+  await t.send('K', 'askLoan', { to: 'M', ...terms(40) })
+  await t.send('M', 'acceptTrade', { tradeId: t.state.trade.id })
+  expect([t.K.credits, t.K.bankrupt, t.state.debt.debtor]).toEqual([0, false, ''])
+
+  const u = await brokeOnRent()
+  await u.send('K', 'payDebt', { sales: [] })
+  expect([u.K.bankrupt, u.state.winner]).toEqual([true, 'M'])
+})
+
+it('CN-35/AC-18: chủ nhà đang có bot đánh thay thì không ai để năn nỉ, thiếu là phá sản như cũ', async () => {
+  const t = table({ owners: topM, K: { credits: 60, position: 36 } })
+  t.M.bot = true
+  dice(1, 2)
+  await t.send('K', 'roll')
+  expect(t.K.bankrupt).toBe(true)
+})
+
+it('CN-35/AC-19: Kính bỏ cuộc thì ô làm tin về Mực, khoản Kính nợ xoá, ai nợ Kính thì nợ ngân hàng', async () => {
+  const t = table({ owners: { 39: 'K', 14: 'K' } })
+  t.state.players.set('S', newPlayer({ name: 'Song', character: '', connected: true }))
+  t.state.order.push('S')
+  owe(t, { tile: 39 })
+  owe(t, { id: 'l1', lender: 'K', borrower: 'S', due: 9 })
+  await t.send('K', 'surrender')
+  expect([t.state.owners.get('39'), t.state.owners.has('14')]).toEqual(['M', false])
+  expect(book(t)).toEqual([['', 'S', 240, 9, -1]])
+})
+
+it('CN-35/AC-20: trả sớm đủ cả lãi thì hết nợ', async () => {
+  const t = table()
+  owe(t, { due: 9 })
+  expect(await t.send('M', 'repayLoan', { loanId: 'l0' })).toEqual(refused('not-your-turn'))
+  await t.send('K', 'repayLoan', { loanId: 'l0' })
+  expect([t.K.credits, t.M.credits, t.state.loans.length]).toEqual([1760, 2240, 0])
 })

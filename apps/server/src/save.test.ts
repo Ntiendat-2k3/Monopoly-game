@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ArraySchema } from '@colyseus/schema'
-import { PlayerState, newGameState } from './state'
+import { LoanState, PlayerState, newGameState } from './state'
 import { decodeSave, encodeSave } from './save'
 import { rentFactor } from '@benden/rules'
 
@@ -112,4 +112,15 @@ it('CN-34/AC-10: bản lưu trước khi có giá từng ô vẫn đọc đượ
   const { trade } = decodeSave(save).state
   expect([...trade.getTiles]).toEqual([8])
   expect([trade.givePrices.length, trade.getPrices.length, trade.counters]).toEqual([0, 0, 0])
+})
+
+it('CN-35/AC-21: sổ nợ lưu rồi mở lại còn nguyên; bản lưu trước khi có vay thì chưa ai nợ ai', () => {
+  const game = sampleGame()
+  const loan = { id: 'l5', lender: 'muc', borrower: 'kinh', amount: 240, due: 9, tile: 39, extended: true }
+  game.state.loans.push(new LoanState(loan))
+  const save = encodeSave(game)
+  expect(decodeSave(save).state.loans.toJSON()).toEqual([loan])
+  delete (save.state as Partial<typeof save.state>).loans
+  const { state } = decodeSave(save)
+  expect([state.loans.length, state.debt.broke, state.trade.kind]).toEqual([0, false, ''])
 })

@@ -90,7 +90,7 @@ export type FeeState = SchemaType<typeof FeeState>
 
 /** Nợ đang chờ (CN-08); `debtor` rỗng là không nợ, `creditor` rỗng là ngân hàng. */
 export const DebtState = schema(
-  { debtor: t.string(), creditor: t.string(), amount: t.uint32(), reason: t.string() },
+  { debtor: t.string(), creditor: t.string(), amount: t.uint32(), reason: t.string(), loan: t.string(), begged: t.boolean(), broke: t.boolean() },
   'DebtState',
 )
 export type DebtState = SchemaType<typeof DebtState>
@@ -115,14 +115,28 @@ export const TradeState = schema(
     getPrices: t.array('uint32'),
     counters: t.uint8(),
     deadline: t.float64(),
+    kind: t.string(),
+    borrower: t.string(),
+    amount: t.uint32(),
+    rate: t.uint8(),
+    term: t.uint8(),
+    tile: t.int16(),
+    loan: t.string(),
   },
   'TradeState',
 )
 export type TradeState = SchemaType<typeof TradeState>
 
 /** Đề nghị gần nhất đã đóng (CN-09); `result` rỗng là chưa có. */
-export const LastTradeState = schema({ id: t.string(), from: t.string(), to: t.string(), result: t.string() }, 'LastTradeState')
+export const LastTradeState = schema({ id: t.string(), from: t.string(), to: t.string(), result: t.string(), kind: t.string() }, 'LastTradeState')
 export type LastTradeState = SchemaType<typeof LastTradeState>
+
+/** Khoản đang vay (CN-35); `lender` rỗng là ngân hàng, `tile` -1 là không có ô làm tin. */
+export const LoanState = schema(
+  { id: t.string(), lender: t.string(), borrower: t.string(), amount: t.uint32(), due: t.uint16(), tile: t.int16(), extended: t.boolean() },
+  'LoanState',
+)
+export type LoanState = SchemaType<typeof LoanState>
 
 /** Tạm dừng (CN-12); `reason` rỗng là đang chạy. */
 export const PauseState = schema({ reason: t.string(), tradeLeft: t.uint32() }, 'PauseState')
@@ -172,6 +186,7 @@ export const GameState = schema(
     winner: t.string(),
     trade: t.ref(TradeState),
     lastTrade: t.ref(LastTradeState),
+    loans: t.array(LoanState),
     pause: t.ref(PauseState),
     vote: t.ref(VoteState),
     log: t.array(LogState),
@@ -180,8 +195,8 @@ export const GameState = schema(
 )
 export type GameState = SchemaType<typeof GameState>
 
-/** Việc còn lại sau khi trả xong nợ: xong ô, hay xử lý ô vừa đứng (CN-08). */
-export type AfterDebt = 'finish' | { tile: number }
+/** Việc còn lại sau khi trả xong nợ: xong ô, xử lý ô vừa đứng (CN-08), hay vào lượt sau khi trả khoản vay tới hạn (CN-35). */
+export type AfterDebt = 'finish' | { tile: number } | { loan: string }
 
 /** State lúc mở phòng: phòng chờ, chưa có ghế (CN-20). */
 export function newGameState(): GameState {
@@ -204,11 +219,11 @@ export function newGameState(): GameState {
     lastSignal: new SignalState({ player: '', reason: '', tries: 0, paid: 0, fee: 0 }),
     lastCard: new CardState({ seq: 0, player: '', card: '', amount: 0, paid: 0, index: 0, tile: -1 }),
     lastFee: new FeeState({ player: '', fee: 0, paid: 0 }),
-    debt: new DebtState({ debtor: '', creditor: '', amount: 0, reason: '' }),
+    debt: new DebtState({ debtor: '', creditor: '', amount: 0, reason: '', loan: '', begged: false, broke: false }),
     lastBankrupt: new BankruptState({ player: '', creditor: '', reason: '' }),
     winner: '',
-    trade: new TradeState({ id: '', from: '', to: '', giveCredits: 0, getCredits: 0, counters: 0, deadline: 0 }),
-    lastTrade: new LastTradeState({ id: '', from: '', to: '', result: '' }),
+    trade: new TradeState({ id: '', from: '', to: '', giveCredits: 0, getCredits: 0, counters: 0, deadline: 0, kind: '', borrower: '', amount: 0, rate: 0, term: 0, tile: -1, loan: '' }),
+    lastTrade: new LastTradeState({ id: '', from: '', to: '', result: '', kind: '' }),
     pause: new PauseState({ reason: '', tradeLeft: 0 }),
     vote: new VoteState({ id: '', kind: '', by: '', target: '' }),
   })

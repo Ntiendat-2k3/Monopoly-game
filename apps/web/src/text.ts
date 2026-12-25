@@ -220,18 +220,19 @@ export function sideText(tiles: number[], credits: number, cards: string[], pric
 /** Dòng đề nghị gần nhất đã đóng (CN-09). */
 export function lastTradeText(snapshot: GameSnapshot) {
   const l = snapshot.lastTrade
+  const what = { '': 'giao dịch', loan: 'chuyện vay', extend: 'cho khất', rent: 'bớt tiền thuê' }[l.kind ?? '']
   const from = playerName(snapshot, l.from)
   const to = playerName(snapshot, l.to)
   switch (l.result) {
     case 'accepted':
-      return `${to} đồng ý giao dịch với ${from}`
+      return `${to} đồng ý ${what} với ${from}`
     case 'declined':
-      return `${to} từ chối giao dịch với ${from}`
+      return `${to} từ chối ${what} với ${from}`
     case 'cancelled':
       return `${from} huỷ đề nghị`
     case 'expired':
       return `Đề nghị của ${from} hết giờ`
     default:
-      return `Giao dịch của ${from} không còn hợp lệ`
+      return `Đề nghị của ${from} không còn hợp lệ`
   }
 }

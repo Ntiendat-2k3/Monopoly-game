@@ -5,7 +5,7 @@ import { rentAt } from './Decide'
 import { signed, type LogLine } from './LogPanel'
 import { restingMood, type Mood, type Reaction } from './moods'
 import { Portrait } from './Portrait'
-import { PASS_NAME, cardOutcome, levelText, orderNote, ownedBy, playerName, tileName } from './text'
+import { cr, PASS_NAME, cardOutcome, levelText, orderNote, ownedBy, playerName, tileName } from './text'
 import { SAID_MS, SAYS } from './says'
 import { sayOnce } from './talk'
 import type { VoiceMode } from './settings'
@@ -240,6 +240,21 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
     case 'triple-double':
     case 'lost-card':
       return { title: `${name(e.from)} ra Đảo Mất Sóng`, sub: { transfer: 'Đi trúng ô Bị Tóm', 'triple-double': 'Ra đôi ba lần liền', 'lost-card': 'Quên đóng cước' }[e.reason], who: e.from, mood: 'trouble' }
+    case 'loan': {
+      const l = s.loans.findLast((x) => x.borrower === e.to && x.lender === e.from)
+      const sub = l ? `Vòng ${l.due} trả ${cr(l.amount)}${l.tile >= 0 ? `, làm tin ${tileName(l.tile)}` : ''}` : 'Đã vào sổ nợ'
+      return e.from ? { title: `${name(e.from)} cho ${e.to === me ? 'bạn' : name(e.to)} vay`, sub, who: e.from, mood: 'collect' } : { title: `${name(e.to)} vay ngân hàng`, sub, who: e.to, mood: 'pay' }
+    }
+    case 'repay':
+      return { title: `${name(e.from)} trả nợ ${e.to === me ? 'bạn' : e.to ? name(e.to) : 'ngân hàng'}`, sub: 'Có vay có trả', who: e.from, mood: 'pay' }
+    case 'seize':
+      return { title: `${tile} về ${e.to === me ? 'bạn' : e.to ? name(e.to) : 'ngân hàng'}`, sub: `${name(e.from)} không trả được nợ, mất ô làm tin`, who: e.from, mood: 'trouble' }
+    case 'extend':
+      return { title: `${name(e.to)} cho ${e.from === me ? 'bạn' : name(e.from)} khất nợ`, sub: 'Thêm 2 vòng nữa mới phải trả', who: e.to, mood: 'collect' }
+    case 'owe':
+      return { title: `${name(e.to)} cho ${e.from === me ? 'bạn' : name(e.from)} ghi nợ`, sub: 'Tiền thuê vào sổ, không tính lãi', who: e.to, mood: 'collect' }
+    case 'mercy':
+      return { title: `${name(e.to)} bớt nửa tiền thuê`, sub: `Thương tình ${e.from === me ? 'bạn' : name(e.from)} cháy túi`, who: e.to, mood: 'collect' }
     case 'bankrupt':
     case 'surrender':
     case 'removed': {
@@ -247,9 +262,10 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
       return { title: `${name(e.from)} ${what}`, sub: `Tài sản về ${e.to === me ? 'bạn' : e.to ? name(e.to) : 'ngân hàng'}`, who: e.from, mood: 'trouble' }
     }
     case 'trade': {
-      const { result } = s.lastTrade
+      const { result, kind: about } = s.lastTrade
       const to = e.to === me ? 'bạn' : name(e.to)
       const from = e.from === me ? 'bạn' : name(e.from)
+      if (about && result === 'declined') return { title: `${name(e.to)} lắc đầu với ${from}`, sub: { loan: 'Chuyện vay không thành', extend: 'Không cho khất, tới hạn là phải trả', rent: 'Đòi đủ tiền thuê' }[about], who: e.to, mood: 'pay' }
       if (result === 'accepted') return { title: `${name(e.from)} và ${to} đã đổi xong`, sub: e.note ?? '', who: e.to, mood: 'collect' }
       if (result === 'declined') return { title: `${name(e.to)} từ chối đổi với ${from}`, sub: 'Thử ra giá khác xem', who: e.to, mood: 'pay' }
       if (result === 'expired') return { title: `${name(e.to)} không trả lời`, sub: `Đề nghị của ${from} hết giờ`, who: e.to, mood: 'idle' }

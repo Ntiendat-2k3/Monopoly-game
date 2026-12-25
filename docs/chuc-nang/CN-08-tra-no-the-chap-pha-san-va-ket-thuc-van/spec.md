@@ -51,7 +51,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-23 | Trạng thái | Kính Mất tín hiệu, đã thử 2 lần, 30 CR, có ô 09 | Trượt lần ba | Nợ ngân hàng 50, lý do Mất tín hiệu; quân đã đi; trả xong mới xử lý ô đứng | YC-95 | Unit | Pass (24-12-2026) |
 | AC-24 | Trạng thái | Kính ra đôi rồi đứng ô phí, thiếu tiền | Kính trả xong nợ | Vẫn được tung tiếp (bước `roll`) | YC-95 | Unit | Pass (23-12-2026) |
 | AC-25 | Trạng thái | Ba người; Kính phá sản trong lượt mình | Máy chủ xử lý phá sản | Ván tiếp tục; lượt sang người sau Kính, bước `roll`; dòng Kính có " · phá sản", không còn tới lượt | YC-78 | Không (Demo) | Pass (21-12-2026) |
-| AC-26 | Trạng thái | Kính 10 CR phá sản vì nợ Mực, có ô 14 cấp 1 và giữ Thẻ thông hành | Máy chủ xử lý phá sản | Mực nhận ô 14 đất trống và 75 CR (10 + 2/3 phí xây 100); Thẻ thông hành về cuối bộ của nó | YC-78 | Unit | Pass (24-12-2026) |
+| AC-26 | Trạng thái | Kính 10 CR phá sản vì nợ Mực, có ô 14 cấp 1 và giữ Thẻ thông hành | Kính bán hết vẫn thiếu, bấm Chịu thua (CN-35) | Mực nhận ô 14 đất trống và 75 CR (10 + 2/3 phí xây 100); Thẻ thông hành về cuối bộ của nó | YC-78 | Unit | Pass (24-12-2026) |
 | AC-27 | Trạng thái | Kính đang nợ | Kính đóng tab rồi mở lại | Không phá sản; vẫn nợ như cũ; bảng trả nợ hiện lại | BR-06 | Không (Demo) | Pass (23-12-2026) |
 | AC-28 | Ngoại lệ | Kính gửi `payDebt` | Gửi lại cùng `commandId` | Lần hai nhận kết quả cũ, `duplicate: true`; chỉ bán và trả một lần | BR-02 | Unit | Pass (24-12-2026) |
 | AC-29 | Trạng thái | Kính có khách sạn ô 23, 19 và 21 cấp 4; kho 2 nhà | Kính bán ở ô 23 | Kho không đủ 4 nhà: ô 23 về cấp 0, nhận 300 (nửa giá 5 cấp); kho 2 nhà, khách sạn +1 | YC-19 | Không (bỏ, DY-17) | |
@@ -82,7 +82,7 @@ Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng
 - **BR-CN08-L1**: Bỏ thế chấp và chuộc: BR-CN08-01 đến BR-CN08-04 cùng bảng giá thế chấp hết hiệu lực; bỏ lệnh `mortgage`, `unmortgage`, `sellBuilding`, state `mortgaged`. (nguồn: YC-95)
 - **BR-CN08-L2**: Bán nhà được 2/3 phí xây mỗi cấp; bán đất, bến xe, công ty được 2/3 giá mua, làm tròn tới 5 CR; ô về vô chủ. Đất còn nhà thì bán hết nhà trước. (nguồn: YC-95)
 - **BR-CN08-L3**: `payDebt` là `{ sales: [{ tile, levels, land }] }`: máy chủ kiểm cả danh sách, bán và trả nợ trong một lần; thiếu thì không làm gì. Phần đang chọn chỉ nằm ở máy người nợ. (nguồn: YC-84, mẫu "Bấm Trả thì mới bán thật")
-- **BR-CN08-L4**: Giá trị thanh lý = CR + giá bán lại mọi cấp nhà và mọi ô (BR-CN08-L2). Nhỏ hơn số nợ thì phá sản ngay. (nguồn: YC-78)
+- **BR-CN08-L4**: Giá trị thanh lý = CR + giá bán lại mọi cấp nhà và mọi ô (BR-CN08-L2). Nhỏ hơn số nợ thì phá sản ngay; chủ nợ là người chơi thì còn một nhịp năn nỉ, khất, vay (CN-35/BR-CN35-06). (nguồn: YC-78)
 - **BR-CN08-L5**: Phá sản vì nợ người chơi: nhà bán 2/3 phí xây, chủ nợ nhận tiền và đất trống. Vì nợ ngân hàng: ô về vô chủ. (nguồn: YC-78, Q-20)
 - **BR-CN08-L6**: Mẫu màn "Thiếu tiền" không có nút Giao dịch, nên để trong "Tuỳ chọn". (quyết định của Claude)
 
@@ -205,3 +205,4 @@ Phạm vi ảnh hưởng
 - 24-12-2026 · DY-25: sửa AC-24: ra đôi không còn trả thuê nên dùng ô phí.
 - 24-12-2026 · DY-26: bán lại được 2/3 thay cho nửa giá; sửa AC-03 đến AC-08, AC-21 đến AC-23, AC-26, AC-30, BR-CN08-L2, L4, L5.
 - 25-12-2026 · DY-29: dòng "Mực thắng ván" thay bằng màn kết thúc ván (CN-28/AC-22).
+- 26-12-2026 · DY-33: thiếu tiền thuê của người chơi thì chưa phá sản ngay mà chờ năn nỉ, vay hay chịu thua (CN-35/BR-CN35-06); sửa AC-26.

@@ -175,7 +175,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-125 | "tăng giảm tiền đc cùng dòng đó mặc định là nguyên giá"; "logic nhượng quyền nhà đang là free" | Trong màn Giao dịch, mỗi ô có giá riêng, chỉnh ngay trên dòng của nó; chọn ô là điền sẵn nguyên giá (đất cộng tiền nhà); về 0 là tặng. Máy chủ bù trừ hai bên còn một khoản | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
 | YC-126 | "ok theo đề xuất, làm luôn đi" (duyệt plan ba đợt) | Người được rủ trả giá lại được, qua lại tối đa 3 lần | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
 | YC-127 | "chưa có chế độ vay nợ bạn bè" | Vay bạn bè: thoả thuận số tiền, lãi 0, 10, 20 hay 50%, hạn 3, 5 hay 8 vòng, một ô đất làm tin nếu muốn. Tới hạn tự trừ; không trả nổi thì ô làm tin về người cho vay | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
-| YC-128 | "vay nợ … ngân hàng" | Vay ngân hàng: tối đa nửa giá trị nhà đất, trần 500 CR, lãi 20%, hạn 5 vòng, mỗi người một khoản. Con số chốt sau khi mô phỏng | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
+| YC-128 | "vay nợ … ngân hàng" | Vay ngân hàng: tối đa nửa giá trị nhà đất, trần 500 CR, lãi 20%, hạn 5 vòng, mỗi người một khoản. Đã mô phỏng 2, 3, 4 người và giữ nguyên các số này (26-12-2026) | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
 | YC-129 | "ok theo đề xuất, làm luôn đi" (duyệt plan ba đợt) | Xin khất nợ một lần, thêm 2 vòng; năn nỉ tiền thuê khi không đủ trả: chủ nhà lấy đủ, giảm nửa hay cho ghi nợ | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
 | YC-130 | "ok theo đề xuất, làm luôn đi" (duyệt plan ba đợt) | Lì xì: tặng tiền cho nhau kèm một câu có sẵn | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
 | YC-131 | "ok theo đề xuất, làm luôn đi" (duyệt plan ba đợt) | Vài lá thẻ mới cho người rút chọn một người trong bàn | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
@@ -220,7 +220,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-32 | v2: rồng quanh đảo | YC-119, YC-120, YC-123 | CN-19, CN-28, CN-29 | G | chuc-nang/CN-32-v2-rong-quanh-dao/spec.md |
 | CN-33 | v2 thành mặc định, chọn hình cũ hay mới | YC-122, YC-123, YC-124 | CN-25, CN-30, CN-31, CN-32 | G | chuc-nang/CN-33-v2-thanh-mac-dinh-chon-hinh-cu-hay-moi/spec.md |
 | CN-34 | Giá từng ô khi giao dịch và trả giá | YC-125, YC-126 | CN-08, CN-09, CN-23 | H | chuc-nang/CN-34-gia-tung-o-khi-giao-dich-va-tra-gia/spec.md |
-| CN-35 | Vay bạn bè và ngân hàng | YC-127, YC-128, YC-129 | CN-08, CN-10, CN-13, CN-34 | H | |
+| CN-35 | Vay bạn bè và ngân hàng | YC-127, YC-128, YC-129 | CN-08, CN-10, CN-13, CN-34 | H | chuc-nang/CN-35-vay-ban-be-va-ngan-hang/spec.md |
 | CN-36 | Lì xì, lá chỉ mặt, danh hiệu đối xử | YC-130, YC-131, YC-132 | CN-07, CN-28, CN-35 | H | |
 
 ## 5. Quy tắc chung

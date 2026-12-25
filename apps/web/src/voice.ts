@@ -41,6 +41,8 @@ export function situation(s: GameSnapshot, me: string, news: LogEntry | null, to
   const next = s.order[(s.order.indexOf(me) + 1) % s.order.length]
   if (toss) return toss.open ? { kind: 'open', key: 'open', amount: toss.points, tile: toss.tile } : { kind: 'toss', key: 'toss', who: next }
   if (s.debt.debtor === me) return { kind: 'debt', key: `debt${s.round}`, who: s.debt.creditor }
+  // Lời hỏi vay, xin khất, năn nỉ: thẻ đề nghị đã nói đủ (CN-35).
+  if (s.trade.id && s.trade.kind) return null
   if (s.trade.id && s.trade.to === me) return { kind: 'tradeIn', key: s.trade.id, who: s.trade.from }
   if (s.trade.id && s.trade.from === me) return { kind: 'tradeOut', key: s.trade.id, who: s.trade.to }
   // Đang chọn mua, xây: thẻ đã nói đủ, nhân vật im cho dễ nghĩ.

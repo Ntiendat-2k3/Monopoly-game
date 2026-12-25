@@ -61,6 +61,18 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
       return `${to} bán ${tile}`
     case 'trade':
       return `${from} trả ${other(e.to)} khi giao dịch`
+    case 'loan':
+      return e.from ? `${from} cho ${other(e.to)} vay` : `${to} vay ngân hàng`
+    case 'repay':
+      return `${from} trả nợ ${e.to ? other(e.to) : 'ngân hàng'}`
+    case 'seize':
+      return `${from} không trả được nợ, ${tile} về ${e.to ? other(e.to) : 'ngân hàng'}`
+    case 'extend':
+      return `${to} cho ${other(e.from)} khất nợ`
+    case 'owe':
+      return `${to} cho ${other(e.from)} ghi nợ tiền thuê`
+    case 'mercy':
+      return `${to} bớt nửa tiền thuê cho ${other(e.from)}`
     case 'bankrupt':
       if (!e.from) return `${to} nhận tiền bán nhà của người phá sản`
       return e.to ? `${from} phá sản, tiền về ${other(e.to)}` : `${from} phá sản`

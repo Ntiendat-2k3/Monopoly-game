@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BOARD, checkTrade, investedIn, levelOf, lotsIn, priceOf, suggestTrades, tradeNet, type TradeOffer } from '@benden/rules'
+import { BOARD, checkTrade, freeHoldings, investedIn, levelOf, lotsIn, priceOf, suggestTrades, tradeNet, type TradeOffer } from '@benden/rules'
 import type { GameSnapshot, TradeSideCommand, TradeSnapshot } from '@benden/protocol'
 import { DISTRICT_NAME, tileColor, tileGroup } from './board/layout'
 import { characterStyle } from './characters'
@@ -66,8 +66,10 @@ export function Trade({
       </div>
     )
   }
+  // Ô đang làm tin không đổi được (BR-CN35-03).
+  const tradable = freeHoldings({ owners: snapshot.owners, levels: snapshot.levels }, snapshot.loans).owners
   // Đang nợ thì cần tiền, không gợi ý mua thêm lô (BR-CN23-03).
-  const suggestions = snapshot.turnStep === 'debt' ? [] : suggestTrades(me, snapshot.owners, others, snapshot.levels)
+  const suggestions = snapshot.turnStep === 'debt' ? [] : suggestTrades(me, tradable, others, snapshot.levels)
   const offer: TradeOffer = { from: me, to: target, give: toCommand(give), get: toCommand(get) }
   const net = tradeNet(offer)
   const full = (tile: number) => investedIn(tile, levelOf(snapshot.levels, tile))
@@ -94,7 +96,7 @@ export function Trade({
   const half = (owner: string, side: Side, set: (s: Side) => void, kind: 'give' | 'get') => {
     const p = snapshot.players[owner]!
     const style = characterStyle(p.character)
-    const tiles = Object.keys(snapshot.owners).filter((t) => snapshot.owners[t] === owner).map(Number).sort((x, y) => x - y)
+    const tiles = Object.keys(tradable).filter((t) => tradable[t] === owner).map(Number).sort((x, y) => x - y)
     const change = kind === 'give' ? -net : net
     const after = p.credits + change
     const setPrice = (tile: number, n: number) => set({ ...side, prices: { ...side.prices, [tile]: Math.min(MAX_PRICE, Math.max(0, Math.floor(n) || 0)) } })
