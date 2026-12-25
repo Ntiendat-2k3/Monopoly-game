@@ -10,7 +10,8 @@ function watchNewLook(page: Page) {
   return seen
 }
 
-test('CN-29/AC-01: link thường là v1, không tải gói của v2', async ({ page }) => {
+test('CN-29/AC-01: máy đã chọn hình cũ thì là v1, không tải gói của v2', async ({ page }) => {
+  await page.goto('/?v2=0')
   const seen = watchNewLook(page)
   await createRoom(page, 'Kinh')
   await expect(page.locator('[data-look="v1"] canvas')).toBeVisible({ timeout: 30_000 })
@@ -29,6 +30,7 @@ test('CN-29/AC-02: Kính thấy v2, Mực thấy v1, cùng chơi một ván', as
   await a.getByTestId('create-room').click()
   const invite = (await a.getByTestId('invite-link').textContent())!
   expect(invite).not.toContain('v2')
+  await b.goto('/?v2=0')
   await b.goto(`${invite}&name=Muc`)
   await expect(a.getByTestId('player')).toHaveCount(2)
   await expect(a.locator('[data-look="v2"] canvas')).toBeVisible({ timeout: 40_000 })
@@ -41,6 +43,30 @@ test('CN-29/AC-02: Kính thấy v2, Mực thấy v1, cùng chơi một ván', as
   await expect(a.getByTestId('board-notice')).toHaveCount(0, { timeout: 30_000 })
   // Chạm ô 39 (sát ô Lãnh Lương, cạnh phải của bàn) rồi xem thẻ của nó.
   await openTile39(a)
+  expect(errors).toEqual([])
+})
+
+test('CN-33/AC-02: máy mới vào thấy hình mới, đổi sang hình cũ giữa ván, tải lại vẫn nhớ', async ({ browser, baseURL }) => {
+  test.setTimeout(120_000)
+  const fresh = { storageState: { cookies: [], origins: [{ origin: baseURL!, localStorage: [{ name: 'benden.autoEnd', value: '0' }, { name: 'benden.tips', value: 'all' }] }] } }
+  const a = await (await browser.newContext(fresh)).newPage()
+  const b = await (await browser.newContext()).newPage()
+  const errors: string[] = []
+  a.on('pageerror', (err) => errors.push(err.message))
+  const invite = await createRoom(a, 'Kinh')
+  await b.goto(`${invite}&name=Muc`)
+  await expect(a.locator('[data-look="v2"] canvas')).toBeVisible({ timeout: 40_000 })
+  await readyBoth(a, b)
+  await rollOrder(a, b)
+  await a.getByTestId('tab-menu').click()
+  await expect(a.getByTestId('look')).toHaveText(/Hình mới/)
+  await a.getByTestId('look').click()
+  await expect(a.locator('[data-look="v1"] canvas')).toBeVisible({ timeout: 40_000 })
+  await expect(a.getByTestId('look')).toHaveText(/Hình cũ/)
+  await expect(a.getByTestId('phase')).toHaveText('Đang chơi')
+  await a.reload()
+  await expect(a.locator('[data-look="v1"] canvas')).toBeVisible({ timeout: 40_000 })
+  await expect(a.getByTestId('phase')).toHaveText('Đang chơi')
   expect(errors).toEqual([])
 })
 

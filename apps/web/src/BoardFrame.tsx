@@ -2,6 +2,7 @@ import { Component, memo, useCallback, useEffect, useRef, useState, type Compone
 import type { SceneProps } from './board/Frame'
 import { Waiting } from './Waiting'
 import { loadScene, type SceneComponent } from './load'
+import type { LookName } from './settings'
 import { countContextLoss, markBoardReady } from './perf'
 
 /** Trình duyệt không trả ngữ cảnh WebGL sau chừng này thì dựng khung vẽ mới (spec CN-17 mục 6). */
@@ -33,7 +34,7 @@ class Catch extends Component<{ onError: () => void; children: ReactNode }, { br
 }
 
 /** Chỗ của bàn 3D: tải ngầm, dựng lại khi mất ngữ cảnh WebGL; không bao giờ chặn bảng bên cạnh (CN-17). */
-export const BoardFrame = memo(function BoardFrame(props: SceneProps) {
+export const BoardFrame = memo(function BoardFrame({ look, ...props }: SceneProps & { look: LookName }) {
   const [Scene, setScene] = useState<ComponentType<Parameters<SceneComponent>[0]> | null>(null)
   const [status, setStatus] = useState<Status>('loading')
   /** Đổi số là gỡ khung vẽ cũ, dựng khung mới. */
@@ -44,7 +45,7 @@ export const BoardFrame = memo(function BoardFrame(props: SceneProps) {
   const fail = useCallback(() => setStatus('failed'), [])
   useEffect(() => {
     let alive = true
-    loadScene().then(
+    loadScene(look).then(
       (scene) => alive && setScene(() => scene),
       () => alive && fail(),
     )
@@ -52,7 +53,7 @@ export const BoardFrame = memo(function BoardFrame(props: SceneProps) {
       alive = false
       waiting.current()
     }
-  }, [fail])
+  }, [look, fail])
 
   const ready = useCallback(() => {
     markBoardReady()

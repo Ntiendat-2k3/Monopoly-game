@@ -26,7 +26,7 @@ import { useGame, type GameTarget } from './net/useGame'
 import { BotBanner, LeaveControls, PauseBanner, VotePanel } from './Pause'
 import { METER_ON, markInteractive } from './perf'
 import { AUTO_END_MS, useCall, useTurnClock } from './turnClock'
-import { useAutoEnd, useReduceMotion, useScreen, useSound, useVoice } from './settings'
+import { useAutoEnd, useLook, useReduceMotion, useScreen, useSound, useVoice } from './settings'
 import { play, silence } from './sound'
 import { hush, useTaunts } from './talk'
 import { PASS_NAME, bankruptText, cardText, cr, debtText, feeText, lastTradeText, myPosition, playerName, rentText, sideText, signalText, tileName } from './text'
@@ -334,6 +334,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   const [measuring, setMeasuring] = useState<Measuring | null>(null)
   const [reduced, setReduced] = useReduceMotion()
   const [sound, setSound] = useSound()
+  const [look, setLook] = useLook()
   const [chosenVoice, nextVoice] = useVoice()
   const voice = sound ? chosenVoice : 'off'
   const aloud = voice !== 'off'
@@ -575,6 +576,9 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
       <button aria-pressed={autoEnd} onClick={() => setAutoEnd(!autoEnd)} data-testid="auto-end">
         Tự kết thúc lượt <b>{autoEnd ? 'Bật' : 'Tắt'}</b>
       </button>
+      <button onClick={() => setLook(look === 'v2' ? 'v1' : 'v2')} data-testid="look">
+        Hình ảnh <b>{look === 'v2' ? 'Hình mới' : 'Hình cũ, nhẹ máy'}</b>
+      </button>
     </>
   )
 
@@ -590,7 +594,10 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   return (
     <div className={reduced ? 'app still' : 'app'}>
       <div className="board">
+        {/* Đổi bộ hình là dựng khung vẽ mới; ván vẫn chạy. */}
         <BoardFrame
+          key={look}
+          look={look}
           levels={levels}
           selected={selected ?? spot ?? (fairPick >= 0 ? fairPick : null)}
           choices={choices}

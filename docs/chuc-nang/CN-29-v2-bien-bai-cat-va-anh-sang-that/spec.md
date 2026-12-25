@@ -19,9 +19,9 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Máy chưa từng mở `?v2` | Mở link thường, vào phòng, bàn hiện | Khung bàn ghi `data-look="v1"`; không có yêu cầu mạng nào tới gói cảnh mới hay gói chất liệu | YC-121 | E2E | Pass (25-12-2026) |
-| AC-02 | Chính | Kính mở `?v2`, Mực mở link mời thường | Hai người vào ván, Kính chạm ô 39 | Máy Kính `data-look="v2"`, máy Mực `v1`; bảng thông tin ô 39 mở ở máy Kính; ván chạy bình thường | YC-121, YC-117 | E2E | Pass (25-12-2026) |
-| AC-03 | Chính | Đã mở `?v2` một lần | Mở lại link thường; rồi mở `?v2=0` | Lần đầu vẫn là v2; sau `?v2=0` là v1, và nhớ như vậy | YC-121 | Unit | Pass (25-12-2026) |
+| AC-01 | Chính | Máy đã chọn hình cũ (CN-33) | Mở link thường, vào phòng, bàn hiện | Khung bàn ghi `data-look="v1"`; không có yêu cầu mạng nào tới gói cảnh mới hay gói chất liệu | YC-121 | E2E | Pass (25-12-2026) |
+| AC-02 | Chính | Kính mở `?v2`, Mực đã chọn hình cũ, mở link mời thường | Hai người vào ván, Kính chạm ô 39 | Máy Kính `data-look="v2"`, máy Mực `v1`; bảng thông tin ô 39 mở ở máy Kính; ván chạy bình thường | YC-121, YC-117 | E2E | Pass (25-12-2026) |
+| AC-03 | Chính | Đã mở `?v2=0` một lần | Mở lại link thường; rồi mở `?v2` | Lần đầu vẫn là v1; sau `?v2` là v2, và nhớ như vậy | YC-121 | Unit | Pass (25-12-2026) |
 | AC-04 | Chính | Mọi điểm trên đường bờ, quanh cả đảo | So đường bờ dùng cho lưới với hàm bờ của v1 | Đảo lớn trùng đường bờ v1; ba đảo nhỏ có bờ riêng; mặt đất cao hơn mặt nước ở trong bờ, thấp hơn ở ngoài bờ | YC-117, YC-118 | Unit | Pass (25-12-2026) |
 | AC-05 | Ngoại lệ | Gói chất liệu hay gói cảnh mới tải lỗi | Vào phòng với `?v2` | Bàn hiện bằng v1, không báo lỗi, ván chơi được | BR-12 | Không (Demo) | |
 | AC-06 | Trạng thái | Cùng góc nhìn với góc "Trong ván" của bản mẫu, ngang 1440 × 900 và dọc 390 × 844 | Đặt hai ảnh cạnh nhau | Cát, bãi ướt, bọt sóng, màu nước nông tới sâu, cỏ, đường, hồ, nắng và bóng giống bản mẫu | YC-117 | Không (Demo) | |
@@ -98,3 +98,4 @@ Phạm vi ảnh hưởng
 ## 9. Lịch sử thay đổi
 - 25-12-2026: Tạo spec (DY-32).
 - 25-12-2026: Làm xong. `?v2` đọc ngay lúc mở trang, vì vào phòng là địa chỉ đổi. Đã xem trên máy tính: AC-05, 06, 07, 08, 11. Chưa đo trên Redmi Note 13 (AC-10).
+- 25-12-2026: CN-33 cho v2 thành mặc định; sửa AC-01, AC-02, AC-03 theo mặc định mới.
