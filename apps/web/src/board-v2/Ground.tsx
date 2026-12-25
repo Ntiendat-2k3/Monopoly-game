@@ -95,6 +95,7 @@ function groundMaterial(seabed: boolean): MeshStandardMaterial {
         uniform sampler2D tSand, tSandN, tGrass, tGrassN, tPaving, tAsphalt, tFoam, tContact;
         ${SHORE_GLSL}
         ${UNDERWATER_GLSL}
+        uniform vec3 uSwell;
         float wet, sandy, grassy, offshore;`,
       )
       .replace(
@@ -127,8 +128,15 @@ function groundMaterial(seabed: boolean): MeshStandardMaterial {
         land *= texture2D(tContact, vec2(0.5 + p.x / ${CONTACT_SPAN.toFixed(1)}, 0.5 - p.y / ${CONTACT_SPAN.toFixed(1)})).r;
         // Cát ướt theo nhịp sóng vỗ, cùng nhịp với mép bọt.
         float swash = 0.12 * sin(uTime * 0.55 + atan(p.y, p.x) * 3.0) + (fine - 0.5) * 0.16;
-        wet = smoothstep(-0.34, -0.14, offshore + swash) * sandy;
-        diffuseColor.rgb = land * mix(1.0, 0.52, wet);`,
+        // Sóng to thì nước tràn lên cát, mép có viền bọt.
+        float reach = offshore + swash + uSwell.z * (0.7 + 0.6 * wide);
+        wet = smoothstep(-0.34, -0.14, reach) * sandy;
+        diffuseColor.rgb = land * mix(1.0, 0.52, wet);
+        if (uSwell.z > 0.0) {
+          float lace = texture2D(tFoam, p * 0.34).r;
+          float froth = smoothstep(-0.26, -0.2, reach) * max(smoothstep(-0.08, -0.17, reach), smoothstep(0.45, 0.95, lace) * 0.45 * (0.4 + 0.6 * wide));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.9, 0.9), froth * uSwell.y * smoothstep(0.0, 0.15, uSwell.z) * sandy);
+        }`,
       )
       .replace(
         '#include <normal_fragment_maps>',

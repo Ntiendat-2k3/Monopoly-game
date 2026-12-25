@@ -31,6 +31,7 @@
 | AC-12 | E2E | P3.1 | apps/web/e2e/two-players.spec.ts |
 | AC-13 | Unit | P3.1 | apps/server/src/GameRoom.test.ts |
 | AC-16 | E2E | P4.1 | apps/web/e2e/motion.spec.ts |
+| AC-18 | Unit | P5.1 | apps/web/src/board/surf.test.ts |
 
 ## Phase 1 · Diễn lại lần tung
 
@@ -71,4 +72,20 @@
 - Tạo ra: `carAt(tile, t)`, `rideMs(tile)`, `placeRiding(...)`, `Move.ride`.
 
 - [x] **Bước 1:** Viết code, chụp bàn dọc và ngang lúc xe chạy.
+- [x] **Bước 2:** Viết test theo Then của spec, chạy cả bộ, commit.
+
+## Phase 5 · Sóng to vỗ bờ (DY-35)
+
+### Task P5.1: Tiếng sóng và bọt tràn bờ
+**Phủ:** AC-18
+
+**Files:**
+- Mới: `apps/web/src/board/surf.ts`
+- Sửa: `apps/web/src/sound.ts`, `board/motion.ts`, `Game.tsx`, `board-v2/Water.tsx`, `board-v2/Ground.tsx`, `board-v2/shared.ts`
+- Test: `apps/web/src/board/surf.test.ts`
+
+**Interfaces:**
+- Tạo ra: `surf.at`, `swell(t)`, `surfWait(first)`, tiếng `wave`.
+
+- [x] **Bước 1:** Viết code, đo độ to của tiếng, chụp bàn dọc và ngang lúc sóng vào.
 - [x] **Bước 2:** Viết test theo Then của spec, chạy cả bộ, commit.

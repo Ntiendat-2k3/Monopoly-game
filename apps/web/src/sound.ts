@@ -1,10 +1,13 @@
 import { COVER_MS, type Cue, type Sound } from './board/motion'
+import { CRASH_SECONDS, SURF_SECONDS } from './board/surf'
 
 /** Âm thanh tổng hợp bằng Web Audio (BR-CN19-02). Mọi lỗi đều bỏ qua: không có tiếng thì ván vẫn chơi (BR-12). */
 
 let context: AudioContext | null = null
 /** Đầu ra của tiếng dài đang phát (xóc cốc, còi xe), để lần sau hay nút tắt tiếng cắt phần còn lại. */
 let rolling: GainNode | null = null
+/** Tiếng sóng đang phát: không bị lần xóc cắt ngang, chỉ nút tắt tiếng cắt. */
+let waving: GainNode | null = null
 
 /** Trình duyệt chỉ cho phát tiếng sau khi người chơi chạm trang hay gõ phím. */
 function unlock() {
@@ -139,6 +142,33 @@ function roar(ctx: BaseAudioContext, out: AudioNode, at: number, seconds: number
   rush(ctx, out, at + 0.2, seconds - 0.2, 420, 1500, 0.12)
 }
 
+/** Sóng to vỗ bờ: ầm ì từ xa dâng tới, đổ ầm một tiếng lúc chạm bờ (`CRASH_SECONDS`), rồi rì rào rút trên cát. */
+function wave(ctx: BaseAudioContext, out: AudioNode, at: number) {
+  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * SURF_SECONDS), ctx.sampleRate)
+  const data = buffer.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+  const hit = at + CRASH_SECONDS
+  const end = at + SURF_SECONDS
+  /** Một lớp nhiễu: loại lọc, các mốc [giây, tần số], các mốc [giây, độ to]. */
+  const layer = (type: BiquadFilterType, tones: readonly (readonly [number, number])[], levels: readonly (readonly [number, number])[]) => {
+    const source = ctx.createBufferSource()
+    source.buffer = buffer
+    const filter = ctx.createBiquadFilter()
+    filter.type = type
+    filter.Q.value = 0.5
+    filter.frequency.setValueAtTime(tones[0]![1], at)
+    for (const [t, f] of tones.slice(1)) filter.frequency.exponentialRampToValueAtTime(f, t)
+    const gain = ctx.createGain()
+    gain.gain.setValueAtTime(0.0001, at)
+    for (const [t, v] of levels) gain.gain.exponentialRampToValueAtTime(v, t)
+    source.connect(filter).connect(gain).connect(out)
+    source.start(at)
+  }
+  layer('lowpass', [[at, 130], [hit, 520], [end, 110]], [[at + 0.7, 0.12], [hit - 0.5, 0.4], [hit + 0.08, 1.1], [hit + 1.2, 0.25], [end, 0.0001]])
+  layer('bandpass', [[at, 380], [hit, 1300], [end, 700]], [[at + 0.9, 0.03], [hit - 0.4, 0.12], [hit + 0.06, 0.75], [hit + 0.9, 0.24], [end, 0.0001]])
+  layer('highpass', [[at, 2600], [end, 4200]], [[hit - 0.1, 0.012], [hit + 0.35, 0.11], [hit + 2.2, 0.05], [end, 0.0001]])
+}
+
 /** Xếp lịch một tiếng vào lúc `at` (giây của `ctx`); `seconds` là độ dài của còi xe, của lúc xóc. */
 export function schedule(ctx: BaseAudioContext, out: AudioNode, sound: Sound, at: number, seconds = 3) {
   switch (sound) {
@@ -177,6 +207,9 @@ export function schedule(ctx: BaseAudioContext, out: AudioNode, sound: Sound, at
     case 'pearl':
       ;[1568, 2093, 2637, 3136].forEach((f, i) => tone(ctx, out, at + 1.45 + i * 0.07, f, f, 0.22, 'sine', 0.16))
       break
+    case 'wave':
+      wave(ctx, out, at)
+      break
     case 'win':
       ;[523, 659, 784, 1047].forEach((f, i) => tone(ctx, out, at + i * 0.13, f, f, i === 3 ? 0.7 : 0.2, 'triangle', 0.3))
       break
@@ -193,6 +226,7 @@ export function play(list: readonly Cue[], hidden = false) {
       rolling?.disconnect()
       rolling = out
     }
+    if (list.some((c) => c.sound === 'wave')) waving = out
     const now = context.currentTime + 0.02
     for (const cue of list) schedule(context, out, cue.sound, now + cue.at / 1000, cue.ms === undefined ? undefined : cue.ms / 1000)
   } catch {
@@ -204,4 +238,6 @@ export function play(list: readonly Cue[], hidden = false) {
 export function silence() {
   rolling?.disconnect()
   rolling = null
+  waving?.disconnect()
+  waving = null
 }

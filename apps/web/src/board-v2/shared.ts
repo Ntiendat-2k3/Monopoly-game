@@ -14,6 +14,8 @@ WHITE.needsUpdate = true
 /** Uniform dùng chung: đất, đáy biển, mặt nước cùng đọc nên luôn khớp nhau. */
 export const shared = {
   uTime: { value: 8 },
+  /** Con sóng to đang vào bờ (`board/surf.ts`): còn cách bờ bao xa, bọt dày bao nhiêu, tràn lên cát bao xa. */
+  uSwell: { value: new Vector3() },
   uDeep: { value: new Color(SEA_DEEP) },
   uShallow: { value: new Color(SEA_SHALLOW) },
   uSunFrom: { value: SUN.from },
