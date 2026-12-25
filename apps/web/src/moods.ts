@@ -28,7 +28,7 @@ export function restingMood(s: GameSnapshot, id: string): Mood {
   return s.phase === 'playing' && s.turn === id ? 'turn' : 'idle'
 }
 
-const PAYER_MOOD: Partial<Record<LogReason, Mood>> = { buy: 'buy', takeover: 'buy', rent: 'pay', fee: 'pay', card: 'pay', signal: 'pay', refuse: 'pay', spared: 'collect' }
+const PAYER_MOOD: Partial<Record<LogReason, Mood>> = { buy: 'buy', takeover: 'buy', rent: 'pay', fee: 'pay', card: 'pay', signal: 'pay', refuse: 'pay', spared: 'collect', gift: 'win' }
 
 /** Phản ứng cho một lần đổi trạng thái; null là không ai đổi nét. */
 export function reactions(prev: GameSnapshot, next: GameSnapshot, roll: Roll | null, reduced: boolean): Reaction | null {
@@ -48,7 +48,7 @@ export function reactions(prev: GameSnapshot, next: GameSnapshot, roll: Roll | n
       moods[e.to] = 'trouble'
       lead = e.to
     }
-    if (e.reason === 'rent' && next.players[e.to]) {
+    if ((e.reason === 'rent' || e.reason === 'gift') && next.players[e.to]) {
       moods[e.to] = 'collect'
       lead = e.to
       transfers.push({ from: e.from, to: e.to, amount: e.amount })

@@ -28,9 +28,9 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-01 | Chính | Kính 2.000 CR | Kính đứng ô 04 Phạt Nguội; lần khác đứng ô 38 Mùa Cưới | Trả 100: còn 1.900 CR; trả 50: còn 1.950 CR | YC-97 | Unit | Pass (24-12-2026) |
 | AC-02 | Chính | Kính 2.000 CR; lá trên cùng của bộ Hên Xui là "Trúng số giải khuyến khích" | Kính đứng ô 02, chọn lá thứ nhất | Nhận 200: 2.200 CR; lá về cuối bộ Hên Xui | YC-89 | Unit | Pass (24-12-2026) |
 | AC-03 | Chính | Kính 2.000 CR, có ô 01 cấp 2 và ô 03 cấp 5; lá trên cùng của bộ Trời Ơi là "Nhà dột đúng mùa mưa" | Kính đứng ô 07 | Trả 140 (40 + 100): còn 1.860 CR | YC-89 | Unit | Pass (24-12-2026) |
-| AC-04 | Chính | Lá trên cùng của bộ Hên Xui là Thẻ thông hành | Kính đứng ô 17, chọn lá thứ nhất | Kính giữ lá đó; CR không đổi; bộ Hên Xui còn 13 lá, bộ Trời Ơi vẫn 14 lá | YC-89 | Unit | Pass (24-12-2026) |
-| AC-05 | Chính | Kính Mất tín hiệu, giữ Thẻ thông hành của bộ Hên Xui, bước `roll` | Kính dùng thẻ | Hết Mất tín hiệu, số lần thử 0; lá về cuối bộ Hên Xui (đủ 14 lá); CR không đổi | YC-74, YC-89 | Unit | Pass (24-12-2026) |
-| AC-06 | Chính | Hai bộ mới | Rút ở một bộ tới khi còn dưới 4 lá chưa rút, rồi rút tiếp | Mỗi bộ có 14 lá khác mã, đúng bảng ở mục 4.2; tới lúc đó chưa lá nào lặp lại; lần kế tiếp vẫn đủ 4 lá để chọn, lấy thêm từ các lá đã dùng của chính bộ đó | YC-89, YC-100, Q-22 | Unit | Pass (24-12-2026) |
+| AC-04 | Chính | Lá trên cùng của bộ Hên Xui là Thẻ thông hành | Kính đứng ô 17, chọn lá thứ nhất | Kính giữ lá đó; CR không đổi; bộ Hên Xui còn 15 lá, bộ Trời Ơi vẫn 16 lá | YC-89 | Unit | Pass (24-12-2026) |
+| AC-05 | Chính | Kính Mất tín hiệu, giữ Thẻ thông hành của bộ Hên Xui, bước `roll` | Kính dùng thẻ | Hết Mất tín hiệu, số lần thử 0; lá về cuối bộ Hên Xui (đủ 16 lá); CR không đổi | YC-74, YC-89 | Unit | Pass (24-12-2026) |
+| AC-06 | Chính | Hai bộ mới | Rút ở một bộ tới khi còn dưới 4 lá chưa rút, rồi rút tiếp | Mỗi bộ có 16 lá khác mã, đúng bảng ở mục 4.2 và mục 4.1 của CN-36; tới lúc đó chưa lá nào lặp lại; lần kế tiếp vẫn đủ 4 lá để chọn, lấy thêm từ các lá đã dùng của chính bộ đó | YC-89, YC-100, Q-22 | Unit | Pass (24-12-2026) |
 | AC-07 | Chính | Hai trình duyệt | Chơi tới khi có người rút thẻ ở cả hai bộ, đứng ô 04 hoặc 38, giữ rồi dùng Thẻ thông hành | Cả hai tab thấy cùng tên lá, câu đùa và số CR; người giữ thẻ có dấu Thẻ thông hành; dùng xong thì mất dấu | YC-74, YC-89, YC-97 | Tay | Pass (24-12-2026) |
 | AC-08 | Ngoại lệ | Kính 60 CR | Kính đứng ô 15 | Trả 60, còn 0; `last-fee` "Kính trả 60 CR Phí hạ tầng · thiếu 40 CR" | YC-97, BR-03 | Không (bỏ, CN-08) | |
 | AC-09 | Ngoại lệ | Kính 30 CR, có ô 01 cấp 5; lá trên cùng là Bảo trì máy phát | Kính rút | Trả 30, còn 0; `last-card` kèm " · thiếu 20 CR" | YC-89, BR-03 | Không (bỏ, CN-08) | |
@@ -91,7 +91,7 @@ Bộ thẻ (mỗi lá một bản, mã `<bộ>-<số>`):
 
 ### 4.2 Chọn lá (DY-21)
 Thay BR-CN07-L1 và bảng thẻ ở mục 4.1. Mã của 12 lá cũ giữ nguyên, nên ván đã lưu đọc được: ván đó chơi tiếp với bộ 6 lá.
-- **BR-CN07-M1**: Mỗi bộ 14 lá, mỗi lá một bản. (nguồn: YC-89)
+- **BR-CN07-M1**: Mỗi bộ 16 lá, mỗi lá một bản; bốn lá chỉ mặt ở CN-36. (nguồn: YC-89)
 - **BR-CN07-M2**: Tới ô thẻ thì dừng ở bước `card`. Trang chỉ gửi chỗ đã chọn (1 đến 4); lá nào nằm ở đó do máy chủ biết từ trước. Chọn xong thì ba lá kia cũng lộ ra cho vui, rồi trộn lại vào phần chưa rút. Còn dưới 4 lá chưa rút thì trộn các lá đã dùng của bộ đó vào. (nguồn: YC-89, BR-07)
 - **BR-CN07-M3**: Lá đưa quân tới ô nào thì xử lý ô đó như vừa đi tới: mua, trả thuê, chọn hội chợ, chọn lá tiếp. Đi tới qua ô 00 thì có lương; lùi thì không. (nguồn: YC-89; [Suy luận] theo Cơ Hội, Khí Vận của cờ tỷ phú)
 - **BR-CN07-M4**: Lá mọi người góp hay khao mọi người: ai thiếu thì có bao nhiêu đưa bấy nhiêu, không thành nợ. Lá trả ngân hàng thì theo CN-08 như cũ. (quyết định của Claude: không ai cháy túi vì lá của người khác)
@@ -224,3 +224,4 @@ Phạm vi ảnh hưởng
 - 24-12-2026 · DY-21: thêm AC-22 đến AC-28; sửa AC-02, AC-04, AC-05, AC-06, AC-17, AC-20, AC-21. Thêm mục 4.2. Không tìm được bộ lá chính thức của Cơ Hội, Khí Vận bản Việt Nam; loại tác dụng lấy theo bộ cổ điển (regles-du-jeu.net/les-cartes-chance), lời tự viết.
 - 24-12-2026 · DY-26: tiền trong hai bộ thẻ gấp đôi, thuế 20%, Phạt Nguội 100, Mùa Cưới 50; sửa AC-01, 02, 03, 06, 20, 24, 26, BR-CN07-L2, bảng lá.
 - 26-12-2026: Chủ dự án báo rút lá mà tiền như không đổi. Chạy cả 28 lá với hai vai: máy chủ trừ và cộng đúng, chủ phòng và khách như nhau; lỗi ở phần hiển thị (số tiền đổi lúc lá còn che, người rút không có thẻ báo). Thêm AC-29, AC-30.
+- 26-12-2026 · DY-33: mỗi bộ thêm hai lá chỉ mặt (CN-36); sửa AC-04, AC-05, AC-06, BR-CN07-M1.

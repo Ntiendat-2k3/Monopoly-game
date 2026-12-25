@@ -43,7 +43,9 @@ import {
   checkBuild,
   isPass,
   payToLeave,
+  checkGift,
   pickCard,
+  pointCard,
   refuseFine,
   rollWhileLost,
   returnCard,
@@ -137,6 +139,8 @@ type BuyCommand = Extract<Command, { type: 'buy' }>
 type BuildCommand = Extract<Command, { type: 'build' }>
 type UseCardCommand = Extract<Command, { type: 'useCard' }>
 type PickCardCommand = Extract<Command, { type: 'pickCard' }>
+type PointAtCommand = Extract<Command, { type: 'pointAt' }>
+type GiveGiftCommand = Extract<Command, { type: 'giveGift' }>
 type PickFestivalCommand = Extract<Command, { type: 'pickFestival' }>
 type PayDebtCommand = Extract<Command, { type: 'payDebt' }>
 type ProposeTradeCommand = Extract<Command, { type: 'proposeTrade' }>
@@ -198,6 +202,15 @@ function isPickFestival(x: unknown): x is PickFestivalCommand {
 function isPickCard(x: unknown): x is PickCardCommand {
   const { index } = x as Partial<PickCardCommand>
   return hasBase(x, 'pickCard') && Number.isInteger(index) && index! >= 0 && index! < CARD_CHOICES
+}
+
+function isPointAt(x: unknown): x is PointAtCommand {
+  return hasBase(x, 'pointAt') && isSeat((x as Partial<PointAtCommand>).to)
+}
+
+function isGiveGift(x: unknown): x is GiveGiftCommand {
+  const c = x as Partial<GiveGiftCommand>
+  return hasBase(x, 'giveGift') && isSeat(c.to) && Number.isInteger(c.amount) && Number.isInteger(c.line)
 }
 
 function isPayDebt(x: unknown): x is PayDebtCommand {
@@ -272,9 +285,12 @@ function isLoanId(x: unknown, type: LoanIdCommand['type']): x is LoanIdCommand {
   return hasBase(x, type) && typeof id === 'string' && id.length > 0 && id.length <= 64
 }
 
+function isSeat(x: unknown): x is string {
+  return typeof x === 'string' && x.length > 0 && x.length <= 64
+}
+
 function isSeatCommand(x: unknown, type: SeatCommand['type']): x is SeatCommand {
-  const seat = (x as Partial<SeatCommand>).seat
-  return hasBase(x, type) && typeof seat === 'string' && seat.length > 0 && seat.length <= 64
+  return hasBase(x, type) && isSeat((x as Partial<SeatCommand>).seat)
 }
 
 function isAnswerVote(x: unknown): x is AnswerVoteCommand {
@@ -568,6 +584,10 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.handle(client, payload, isPickFestival(payload), (cmd) => this.pickFestival(client, cmd as PickFestivalCommand)),
     pickCard: (client: Client, payload: unknown) =>
       this.handle(client, payload, isPickCard(payload), (cmd) => this.pickCard(client, cmd as PickCardCommand)),
+    pointAt: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isPointAt(payload), (cmd) => this.pointAt(client, cmd as PointAtCommand)),
+    giveGift: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isGiveGift(payload), (cmd) => this.giveGift(client, cmd as GiveGiftCommand)),
     goJail: (client: Client, payload: unknown) =>
       this.handle(client, payload, hasBase(payload, 'goJail'), (cmd) => this.goJail(client, cmd)),
     refuseJail: (client: Client, payload: unknown) =>
@@ -832,6 +852,8 @@ export class GameRoom extends Room<{ state: GameState }> {
         return { ok: false, reason: 'must-pick-festival' }
       case 'card':
         return { ok: false, reason: 'must-pick-card' }
+      case 'point':
+        return { ok: false, reason: 'must-point' }
       case 'arrest':
         return { ok: false, reason: 'must-go-jail' }
       case 'debt':
@@ -1131,6 +1153,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     last.offer.push(...offer)
     last.index = cmd.index
     last.tile = -1
+    last.target = ''
     // Bot chờ các máy lật xong như chờ xóc xong.
     this.rolledAt = Date.now()
     this.rolls++
@@ -1162,6 +1185,16 @@ export class GameRoom extends Room<{ state: GameState }> {
         break
       case 'lost':
         return this.arrest('lost-card')
+      case 'pick': {
+        // Còn đúng một đối thủ thì khỏi hỏi (BR-CN36-02).
+        const others = this.state.order.filter((id) => id !== seat)
+        if (others.length > 1) {
+          this.state.turnStep = 'point' satisfies TurnStep
+          return
+        }
+        this.point(seat, others[0]!)
+        break
+      }
       case 'gain':
         player.credits += amount
         this.log('', seat, amount, 'card')
@@ -1199,6 +1232,56 @@ export class GameRoom extends Room<{ state: GameState }> {
         if (amount > 0 && !this.charge(seat, '', amount, 'card', 'finish')) return
     }
     this.finishLanding()
+  }
+
+  /** Chọn người cho lá chỉ mặt vừa rút (CN-36). */
+  private pointAt(client: Actor, cmd: PointAtCommand): Result {
+    const denied = this.checkStep(client, cmd, 'point', 'no-point')
+    if (denied) return denied
+    const seat = this.seatOf(client)
+    if (cmd.to === seat || !this.state.order.includes(cmd.to)) return { ok: false, reason: 'bad-target' }
+    this.point(seat, cmd.to)
+    this.state.stateVersion++
+    this.finishLanding()
+    return { ok: true }
+  }
+
+  private point(seat: string, target: string) {
+    const last = this.state.lastCard
+    const credits = Object.fromEntries([...this.state.players].map(([id, p]) => [id, p.credits]))
+    last.target = target
+    last.paid = 0
+    for (const { from, to, amount } of pointCard(last.card, seat, target, credits)) {
+      this.state.players.get(from)!.credits -= amount
+      if (to) this.state.players.get(to)!.credits += amount
+      last.paid += amount
+      this.log(from, to, amount, 'card')
+    }
+  }
+
+  // ---------- Lì xì (CN-36) ----------
+
+  /** Ai cũng lì xì được, không cần tới lượt; người đang thiếu nợ nhận đủ thì tự trả (BR-CN36-01). */
+  private giveGift(client: Client, cmd: GiveGiftCommand): Result {
+    if (this.state.phase !== 'playing') return { ok: false, reason: 'wrong-phase' }
+    const seat = this.seatOf(client)
+    const giver = this.state.players.get(seat)
+    if (!giver) return { ok: false, reason: 'no-seat' }
+    const { to, amount, line } = cmd
+    const check = checkGift({ from: seat, to, amount, line }, { active: [...this.state.order], credits: giver.credits, debtor: this.state.debt.debtor })
+    if (!check.ok) return check
+    giver.credits -= amount
+    this.state.players.get(to)!.credits += amount
+    this.log(seat, to, amount, 'gift')
+    this.state.stateVersion++
+    Object.assign(this.state.lastGift, { seq: this.state.stateVersion, from: seat, to, amount, line })
+    if (this.state.debt.debtor === to) {
+      this.trySettleDebt()
+      this.markBroke()
+      // Đủ tiền rồi thì thôi năn nỉ, thôi xin khất.
+      if (!this.state.debt.debtor && (this.state.trade.kind === 'rent' || this.state.trade.kind === 'extend')) this.closeTrade('cancelled')
+    }
+    return { ok: true }
   }
 
   /** Phạt Nguội, Mùa Cưới: trả ngân hàng; thiếu thì vào bảng trả nợ (BR-CN07-L2, BR-CN08-05). */
@@ -1538,7 +1621,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (!t.id || t.kind !== '' || t.id !== cmd.tradeId) return { ok: false, reason: 'no-trade' }
     if (this.seatOf(client) !== t.to) return { ok: false, reason: 'not-trade-target' }
     if (t.counters >= TRADE_COUNTERS) return { ok: false, reason: 'counter-limit' }
-    return this.openTrade({ from: t.to, to: t.from, give: cmd.give, get: cmd.get }, t.counters + 1)
+    return this.haggle(client, this.openTrade({ from: t.to, to: t.from, give: cmd.give, get: cmd.get }, t.counters + 1))
   }
 
   /** Kiểm rồi đặt đề nghị đang chờ, thay đề nghị cũ nếu đang trả giá. */
@@ -1754,7 +1837,13 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (!t.id || t.kind !== 'loan' || t.id !== cmd.tradeId) return { ok: false, reason: 'no-trade' }
     if (this.seatOf(client) !== t.to) return { ok: false, reason: 'not-trade-target' }
     if (t.counters >= TRADE_COUNTERS) return { ok: false, reason: 'counter-limit' }
-    return this.openLoan(t.to, t.from, t.borrower, cmd, t.counters + 1)
+    return this.haggle(client, this.openLoan(t.to, t.from, t.borrower, cmd, t.counters + 1))
+  }
+
+  /** Đếm lần trả giá cho danh hiệu cuối ván (CN-36). */
+  private haggle(client: Client, result: Result): Result {
+    if (result.ok) this.state.players.get(this.seatOf(client))!.haggled++
+    return result
   }
 
   private loanCheck(lender: string, borrower: string, { amount, rate, term, tile }: LoanTerms): Result {
@@ -1855,6 +1944,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.startTurn()
       }
     } else if (how === 'half') {
+      this.state.players.get(lender)!.kind += Math.floor(d.amount / 2)
       d.amount = Math.ceil(d.amount / 2)
       this.state.lastRent.rent = d.amount
       this.log(borrower, lender, 0, 'mercy')
@@ -1863,6 +1953,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     } else {
       this.addLoan({ lender, borrower, amount, due: this.state.round + OWED_RENT_TERM, tile: -1 })
       this.log(borrower, lender, 0, 'owe')
+      this.state.players.get(lender)!.lent += amount
+      this.state.players.get(borrower)!.borrowed += amount
       this.clearDebt()
       this.finishLanding()
     }
@@ -2135,10 +2227,15 @@ export class GameRoom extends Room<{ state: GameState }> {
         step: turnStep as TurnStep,
         shortfall: debt.debtor === seat ? debt.amount - p.credits : 0,
         holdings: this.botHoldings(),
+        rivals: this.rivals(seat),
       })
       if (move) return { seat, move: debt.broke ? { type: 'payDebt', sales: [] } : move }
     }
     return null
+  }
+
+  private rivals(seat: string) {
+    return this.state.order.filter((id) => id !== seat).map((id) => ({ id, credits: this.state.players.get(id)!.credits }))
   }
 
   /** Nhà đất bot được động tới: đang nợ thì trừ các ô làm tin. */
@@ -2184,6 +2281,8 @@ export class GameRoom extends Room<{ state: GameState }> {
           return this.declineTakeOver(actor, { ...base, type: 'declineTakeOver' })
         case 'pickCard':
           return this.pickCard(actor, { ...base, type: 'pickCard', index: move.index })
+        case 'pointAt':
+          return this.pointAt(actor, { ...base, type: 'pointAt', to: move.to })
         case 'goJail':
           return this.goJail(actor, { ...base, type: 'goJail' })
         case 'pickFestival':
@@ -2279,7 +2378,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     }
     const p = players.get(turn)!
     p.idle = true
-    const move = botMove({ seat: turn, turn, step: turnStep as TurnStep, shortfall: debt.debtor === turn ? debt.amount - p.credits : 0, holdings: this.botHoldings() })
+    const move = botMove({ seat: turn, turn, step: turnStep as TurnStep, shortfall: debt.debtor === turn ? debt.amount - p.credits : 0, holdings: this.botHoldings(), rivals: this.rivals(turn) })
     if (move) this.act(turn, debt.broke ? { type: 'payDebt', sales: [] } : move)
   }
 

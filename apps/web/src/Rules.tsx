@@ -21,6 +21,7 @@ import {
   BANK_RATE,
   BANK_TERM,
   EXTRA_ROUNDS,
+  GIFT_AMOUNTS,
   LOAN_RATES,
   LOAN_TERMS,
   OWED_RENT_TERM,
@@ -291,6 +292,7 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
           <Kind mark="police" title={BOARD[TRANSFER_TILE]!.name}>Bị cai ngục dẫn ra {BOARD[SIGNAL_LOST_TILE]!.name}.</Kind>
           <Kind mark="jail" title={BOARD[SIGNAL_LOST_TILE]!.name}>Chỉ ghé ngang thì không sao, bị bắt mới phải ở lại.</Kind>
         </ul>
+        <p>Vài lá bắt bạn chỉ mặt một người: đòi tiền, bắt nộp phạt hay rủ chia đôi hoá đơn. Người bị chỉ có bao nhiêu trả bấy nhiêu, không ai phá sản vì lá này.</p>
       </>
     ),
   },
@@ -424,6 +426,8 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
         <p>
           Vay tối đa nửa giá trị nhà đất, không quá {cr(BANK_CAP)}. Lãi {BANK_RATE}%, trả sau {BANK_TERM} vòng, mỗi lần một khoản.
         </p>
+        <h3>Lì xì</h3>
+        <p>Bấm nút lời thoại, chọn Lì xì để cho ai đó {GIFT_AMOUNTS[0]} đến {cr(GIFT_AMOUNTS.at(-1)!)}, lúc nào cũng được. Người đang thiếu tiền thuê nhận đủ là thoát.</p>
         <h3>Tới hạn</h3>
         <p>
           Đầu lượt, máy tự trừ cả gốc lẫn lãi. Chưa có tiền thì xin khất người cho vay được một lần, thêm {EXTRA_ROUNDS} vòng. Có ô làm tin mà không trả nổi thì ô đó về người cho vay, bạn chơi tiếp. Ô đang làm tin vẫn thu thuê, nhưng không bán và không đổi được.

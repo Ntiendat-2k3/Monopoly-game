@@ -9,7 +9,7 @@ import { LINES, QUOTES, shown, type Kind, type Line } from './lines'
 export type Say = { kind: Kind; /** Cùng một việc thì cùng khoá, lời không đổi */ key: string; who?: string; amount?: number; tile?: number; /** Ghế đang nói, khi không phải mình */ by?: string }
 
 const BIG_RENT = 300
-const DECIDING: ReadonlySet<TurnStep> = new Set(['buy', 'build', 'takeover', 'festival', 'card'])
+const DECIDING: ReadonlySet<TurnStep> = new Set(['buy', 'build', 'takeover', 'festival', 'card', 'point'])
 
 const FROM_ME: Partial<Record<LogReason, Kind>> = { buy: 'gotLot', takeover: 'took', festival: 'festival', rent: 'rentOut', fee: 'fee', card: 'cardBad', refuse: 'refuse', build: 'build', transfer: 'jail', 'triple-double': 'jail', 'lost-card': 'jail' }
 const TO_ME: Partial<Record<LogReason, Kind>> = { rent: 'rentIn', takeover: 'taken', salary: 'salary', card: 'cardGood' }
@@ -98,6 +98,10 @@ export function voiced(mode: VoiceMode, s: GameSnapshot, me: string, line: Utter
 
 /** Danh hiệu ở màn kết thúc ván (CN-28). */
 const TITLES: Record<TitleId, (n: string) => { title: string; why: string }> = {
+  lender: (n) => ({ title: 'Chủ nợ quốc dân', why: `cho vay ${n}` }),
+  borrower: (n) => ({ title: 'Chúa chổm', why: `đi vay ${n}` }),
+  saint: (n) => ({ title: 'Người tốt của năm', why: `cho không ${n}` }),
+  haggler: (n) => ({ title: 'Trùm ép giá', why: `trả giá ${n} lần` }),
   landlord: (n) => ({ title: 'Trùm đòi nợ', why: `thu ${n} tiền thuê` }),
   payer: (n) => ({ title: 'Cây ATM của cả bàn', why: `trả ${n} tiền thuê` }),
   prisoner: (n) => ({ title: 'Khách quen ra đảo', why: `đi tù ${n} lần` }),

@@ -221,7 +221,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-33 | v2 thành mặc định, chọn hình cũ hay mới | YC-122, YC-123, YC-124 | CN-25, CN-30, CN-31, CN-32 | G | chuc-nang/CN-33-v2-thanh-mac-dinh-chon-hinh-cu-hay-moi/spec.md |
 | CN-34 | Giá từng ô khi giao dịch và trả giá | YC-125, YC-126 | CN-08, CN-09, CN-23 | H | chuc-nang/CN-34-gia-tung-o-khi-giao-dich-va-tra-gia/spec.md |
 | CN-35 | Vay bạn bè và ngân hàng | YC-127, YC-128, YC-129 | CN-08, CN-10, CN-13, CN-34 | H | chuc-nang/CN-35-vay-ban-be-va-ngan-hang/spec.md |
-| CN-36 | Lì xì, lá chỉ mặt, danh hiệu đối xử | YC-130, YC-131, YC-132 | CN-07, CN-28, CN-35 | H | |
+| CN-36 | Lì xì, lá chỉ mặt, danh hiệu đối xử | YC-130, YC-131, YC-132 | CN-07, CN-28, CN-35 | H | chuc-nang/CN-36-li-xi-la-chi-mat-danh-hieu-doi-xu/spec.md |
 
 ## 5. Quy tắc chung
 Chỉ ghi quy tắc dùng cho nhiều chức năng. Quy tắc riêng của một chức năng nằm trong spec của chức năng đó.

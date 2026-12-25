@@ -5,17 +5,19 @@ import type { Holdings } from './debt'
 /**
  * Tác dụng của lá. `gain`, `pay`: CR với ngân hàng; `collect`, `share`: mỗi người khác đưa mình, hay mình đưa mỗi người khác;
  * `percent`: trả theo phần trăm CR đang có; `repair`: trả theo nhà đang có; `move`: tới ô; `station`: tới bến xe kế tiếp;
- * `back`: lùi; `raise`, `collapse`: thêm hay mất một cấp nhà; `lost`: bị cai ngục bắt; `keep`: giữ lại.
+ * `back`: lùi; `raise`, `collapse`: thêm hay mất một cấp nhà; `lost`: bị cai ngục bắt; `keep`: giữ lại;
+ * `pick`: chỉ mặt một người (CN-36), `take`: họ đưa mình, `fine`: họ trả ngân hàng, `give`: mình đưa họ, `split`: chia đôi hoá đơn.
  */
 export type CardEffect =
   | { kind: 'gain' | 'pay' | 'collect' | 'share' | 'percent'; amount: number }
   | { kind: 'repair'; perLot: number; perHotel: number }
+  | { kind: 'pick'; act: 'take' | 'fine' | 'give' | 'split'; amount: number }
   | { kind: 'move'; tile: number }
   | { kind: 'back'; steps: number }
   | { kind: 'station' | 'raise' | 'collapse' | 'lost' | 'keep' }
 export type Card = { name: string; text: string; effect: CardEffect }
 
-/** Hai bộ, mỗi bộ 14 lá, mã `<bộ>-<số>` (BR-CN07-M1). Số 1–6 là bộ cũ: bản lưu cũ còn giữ mã, không đổi nghĩa. */
+/** Hai bộ, mỗi bộ 16 lá, mã `<bộ>-<số>` (BR-CN07-M1). Số 1–6 là bộ cũ: bản lưu cũ còn giữ mã, không đổi nghĩa. */
 export const CARDS: Readonly<Record<string, Card>> = {
   'hen-xui-1': { name: 'Trúng số giải khuyến khích', text: 'Đủ tiền mua thêm hai mươi tờ nữa.', effect: { kind: 'gain', amount: 200 } },
   'hen-xui-2': { name: 'App hoàn tiền', text: 'Tiêu một triệu, hoàn một trăm.', effect: { kind: 'gain', amount: 100 } },
@@ -31,6 +33,8 @@ export const CARDS: Readonly<Record<string, Card>> = {
   'hen-xui-12': { name: 'Thanh lý đồ cũ', text: 'Dọn nhà ra được cả chỉ vàng.', effect: { kind: 'gain', amount: 240 } },
   'hen-xui-13': { name: 'Hụi tới lượt', text: 'May mà chủ hụi chưa chạy.', effect: { kind: 'gain', amount: 400 } },
   'hen-xui-14': { name: 'Gây quỹ gì đó', text: 'Quỹ gì thì chưa nghĩ ra.', effect: { kind: 'collect', amount: 100 } },
+  'hen-xui-15': { name: 'Đòi nợ giùm', text: 'Nợ từ thời mẫu giáo cũng đòi.', effect: { kind: 'pick', act: 'take', amount: 150 } },
+  'hen-xui-16': { name: 'Mách tổ dân phố', text: 'Khai một người, cả xóm được nhờ.', effect: { kind: 'pick', act: 'fine', amount: 150 } },
   'troi-oi-1': { name: 'Vượt đèn đỏ', text: 'Camera chụp đẹp hơn ảnh thẻ.', effect: { kind: 'pay', amount: 200 } },
   'troi-oi-2': { name: 'Đám cưới người yêu cũ', text: 'Đi thì đau ví, không đi thì đau lòng.', effect: { kind: 'pay', amount: 160 } },
   'troi-oi-3': { name: 'Rớt điện thoại xuống hồ', text: 'Máy chống nước, chủ thì không.', effect: { kind: 'pay', amount: 100 } },
@@ -45,6 +49,8 @@ export const CARDS: Readonly<Record<string, Card>> = {
   'troi-oi-12': { name: 'Đau răng', text: 'Răng sâu một, ví sâu mười.', effect: { kind: 'pay', amount: 140 } },
   'troi-oi-13': { name: 'Chốt đơn lúc 2 giờ sáng', text: 'Sáng dậy không nhớ đã mua gì.', effect: { kind: 'pay', amount: 240 } },
   'troi-oi-14': { name: 'Bạn bè hỏi vay', text: 'Ai cũng hứa mai trả.', effect: { kind: 'share', amount: 50 } },
+  'troi-oi-15': { name: 'Rủ đi nhậu', text: 'Rủ một người, chia đôi hoá đơn.', effect: { kind: 'pick', act: 'split', amount: 200 } },
+  'troi-oi-16': { name: 'Thua kèo', text: 'Cá cho vui thôi, trả tiền thật.', effect: { kind: 'pick', act: 'give', amount: 150 } },
 }
 
 export const DECK_NAMES: Record<DeckId, string> = { 'hen-xui': 'Hên Xui', 'troi-oi': 'Trời Ơi' }
@@ -109,6 +115,24 @@ export function cardAmount(card: string, ownedLevels: readonly number[], credits
   if (e?.kind === 'repair') return ownedLevels.reduce((sum, l) => sum + (l >= 5 ? e.perHotel : l > 0 ? e.perLot : 0), 0)
   if (e?.kind === 'percent') return Math.floor((credits * e.amount) / 100)
   return e && 'amount' in e ? e.amount : 0
+}
+
+/**
+ * Tiền đổi tay khi lá chỉ mặt trúng `target` (BR-CN36-02); `to` rỗng là ngân hàng. Có bao nhiêu trả bấy nhiêu, không ai
+ * mang nợ vì lá này.
+ */
+export function pointCard(card: string, seat: string, target: string, credits: Record<string, number>): { from: string; to: string; amount: number }[] {
+  const e = CARDS[card]?.effect
+  if (e?.kind !== 'pick') return []
+  const pay = (from: string, to: string, amount: number) => ({ from, to, amount: Math.min(credits[from] ?? 0, amount) })
+  const half = Math.ceil(e.amount / 2)
+  const moves = {
+    take: () => [pay(target, seat, e.amount)],
+    fine: () => [pay(target, '', e.amount)],
+    give: () => [pay(seat, target, e.amount)],
+    split: () => [pay(seat, '', half), pay(target, '', half)],
+  }[e.act]()
+  return moves.filter((m) => m.amount > 0)
 }
 
 /** Lá đưa quân từ `position` tới đâu; null là lá không đưa đi. Đi tới thì qua ô 00 có lương, lùi thì không (BR-CN07-M3). */

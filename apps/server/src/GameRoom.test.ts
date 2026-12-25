@@ -1047,3 +1047,75 @@ it('CN-35/AC-20: trả sớm đủ cả lãi thì hết nợ', async () => {
   await t.send('K', 'repayLoan', { loanId: 'l0' })
   expect([t.K.credits, t.M.credits, t.state.loans.length]).toEqual([1760, 2240, 0])
 })
+
+// ---------- CN-36 chơi với nhau ----------
+
+/** Thêm Song vào bàn: còn hai đối thủ thì lá chỉ mặt mới phải chọn. */
+const withSong = <T extends ReturnType<typeof table>>(t: T, credits = 2000) => {
+  t.state.players.set('S', newPlayer({ name: 'Song', character: '', connected: true }))
+  t.state.order.push('S')
+  const S = t.state.players.get('S')!
+  S.credits = credits
+  return Object.assign(t, { S })
+}
+
+it('CN-36/AC-04: rút Đòi nợ giùm thì phải chỉ một người; người đó đưa 150, rồi đi tiếp', async () => {
+  const t = withSong(drawing('hen-xui-15', 2))
+  await t.send('K', 'pickCard', { index: 0 })
+  expect([t.state.turnStep, t.K.credits, t.state.lastCard.target]).toEqual(['point', 2000, ''])
+  expect(await t.send('K', 'endTurn')).toEqual(refused('must-point'))
+  expect(await t.send('K', 'pointAt', { to: 'K' })).toEqual(refused('bad-target'))
+  expect(await t.send('K', 'pointAt', { to: 'X' })).toEqual(refused('bad-target'))
+  expect(await t.send('M', 'pointAt', { to: 'S' })).toEqual(refused('not-your-turn'))
+  expect(await t.send('K', 'pointAt', { to: 'S' })).toEqual(ok)
+  expect([t.K.credits, t.M.credits, t.S.credits, t.state.turnStep]).toEqual([2150, 2000, 1850, 'end'])
+  expect(t.state.lastCard).toMatchObject({ card: 'hen-xui-15', target: 'S', paid: 150 })
+  expect(await t.send('K', 'pointAt', { to: 'S' })).toEqual(refused('no-point'))
+})
+
+it('CN-36/AC-05: bàn hai người thì khỏi chọn; hoá đơn chia đôi, mỗi người trả ngân hàng 100', async () => {
+  const t = drawing('troi-oi-15', 7, { M: { credits: 30 } })
+  await t.send('K', 'pickCard', { index: 0 })
+  expect([t.K.credits, t.M.credits, t.state.turnStep, t.state.lastCard.target, t.state.lastCard.paid]).toEqual([1900, 0, 'end', 'M', 130])
+  expect(t.state.log.slice(-2).map((e) => [e.from, e.to, e.amount, e.reason])).toEqual([['K', '', 100, 'card'], ['M', '', 30, 'card']])
+})
+
+it('CN-36/AC-06: để hết giờ lúc chỉ mặt thì máy chỉ người nhiều tiền nhất', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'performance'] })
+  const t = withSong(drawing('hen-xui-16', 2, { M: { credits: 900 } }), 1500)
+  await t.send('K', 'pickCard', { index: 0 })
+  vi.advanceTimersByTime(300_000)
+  t.room.clock.tick()
+  await t.room.queue
+  expect([t.M.credits, t.S.credits, t.K.credits, t.state.lastCard.target]).toEqual([900, 1350, 2000, 'S'])
+})
+
+it('CN-36/AC-07: lì xì được cả khi chưa tới lượt, sai mức hay thiếu tiền thì không', async () => {
+  const t = table({ M: { credits: 60 } })
+  expect(await t.send('M', 'giveGift', { to: 'K', amount: 50, line: 2 })).toEqual(ok)
+  expect([t.K.credits, t.M.credits, t.state.turn, t.state.turnStep]).toEqual([2050, 10, 'K', 'roll'])
+  expect(t.state.lastGift).toMatchObject({ from: 'M', to: 'K', amount: 50, line: 2 })
+  expect(t.state.log.at(-1)).toMatchObject({ from: 'M', to: 'K', amount: 50, reason: 'gift' })
+  expect(await t.send('M', 'giveGift', { to: 'K', amount: 20, line: 0 })).toEqual(refused('not-enough-credits'))
+  expect(await t.send('K', 'giveGift', { to: 'M', amount: 1, line: 0 })).toEqual(refused('bad-gift'))
+  expect(await t.send('K', 'giveGift', { to: 'M', amount: '50', line: 0 })).toEqual(refused('bad-command'))
+})
+
+it('CN-36/AC-08: lì xì cứu người đang thiếu tiền thuê: đủ thì tự trả và thôi năn nỉ; người đang thiếu không lì xì được', async () => {
+  const t = await brokeOnRent()
+  await t.send('K', 'begRent')
+  expect(await t.send('K', 'giveGift', { to: 'M', amount: 50, line: 0 })).toEqual(refused('in-debt'))
+  await t.send('M', 'giveGift', { to: 'K', amount: 50, line: 0 })
+  expect([t.K.credits, t.M.credits, t.state.turnStep, t.state.trade.id, t.K.bankrupt]).toEqual([10, 2050, 'end', '', false])
+})
+
+it('CN-36/AC-09: cho vay, bớt tiền thuê, lì xì và trả giá đều cộng vào số liệu cuối ván', async () => {
+  const t = await brokeOnRent()
+  await t.send('K', 'begRent')
+  await t.send('M', 'acceptTrade', { tradeId: t.state.trade.id, how: 'half' })
+  await t.send('M', 'giveGift', { to: 'K', amount: 20, line: 0 })
+  await t.send('K', 'askLoan', { to: 'M', amount: 200, rate: 0, term: 5, tile: -1 })
+  await t.send('M', 'counterLoan', { tradeId: t.state.trade.id, amount: 100, rate: 50, term: 3, tile: -1 })
+  await t.send('K', 'acceptTrade', { tradeId: t.state.trade.id })
+  expect([t.M.lent, t.M.kind, t.M.haggled, t.K.borrowed]).toEqual([100, 70, 1, 100])
+})

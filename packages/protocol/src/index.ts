@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 24
+export const PROTOCOL_VERSION = 25
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -28,6 +28,8 @@ export type Command =
   | (CommandBase & { type: 'declineTakeOver' })
   | (CommandBase & { type: 'pickFestival'; tile: number })
   | (CommandBase & { type: 'pickCard'; index: number })
+  | (CommandBase & { type: 'pointAt'; to: string })
+  | (CommandBase & { type: 'giveGift'; to: string; amount: number; line: number })
   | (CommandBase & { type: 'goJail' })
   | (CommandBase & { type: 'refuseJail' })
   | (CommandBase & { type: 'payDebt'; sales: SaleCommand[] })
@@ -122,7 +124,7 @@ export type GamePhase = 'lobby' | 'order' | 'playing' | 'ended'
  * Bước trong lượt: chờ tung, mua ô vô chủ, xây ở ô của mình (CN-05), mua lại ô vừa trả thuê (CN-27),
  * chọn chỗ mở hội chợ (CN-26), chọn một trong 4 lá úp (CN-07), cai ngục chờ đưa ra ô 10 (CN-06), chờ Kết thúc lượt, đang trả nợ (CN-08).
  */
-export type TurnStep = 'roll' | 'buy' | 'build' | 'takeover' | 'festival' | 'card' | 'arrest' | 'end' | 'debt'
+export type TurnStep = 'roll' | 'buy' | 'build' | 'takeover' | 'festival' | 'card' | 'point' | 'arrest' | 'end' | 'debt'
 
 /** Lần thu thuê gần nhất (CN-04); `tile` -1 là chưa có. `rent - paid` là phần thiếu bỏ qua (BR-CN04-04). */
 export type RentSnapshot = {
@@ -164,7 +166,9 @@ export type SignalSnapshot = {
  * Lá vừa rút (CN-07); `player` rỗng là chưa có. `amount` là CR lá trả hay đòi, `paid` là CR đã trả.
  * `seq` là phiên bản ván lúc rút; `offer` là các lá đã úp, `index` là chỗ của lá được chọn; `tile` là ô được tới, thêm hay mất nhà, -1 là không có.
  */
-export type CardSnapshot = { seq: number; player: string; card: string; amount: number; paid: number; offer: string[]; index: number; tile: number }
+export type CardSnapshot = { seq: number; player: string; card: string; amount: number; paid: number; offer: string[]; index: number; tile: number; target: string }
+/** Lần lì xì gần nhất (CN-36); `from` rỗng là chưa có, `line` là số thứ tự câu gửi kèm. */
+export type GiftSnapshot = { seq: number; from: string; to: string; amount: number; line: number }
 
 /** Phạt Nguội hay Mùa Cưới vừa trả (CN-07); `player` rỗng là chưa có. `fee − paid` là phần thiếu. */
 export type FeeSnapshot = { player: string; fee: number; paid: number }
@@ -225,6 +229,7 @@ export type LogReason =
   | 'extend'
   | 'owe'
   | 'mercy'
+  | 'gift'
 
 /**
  * Một khoản tiền từ `from` sang `to` (CN-15, BR-08); rỗng là ngân hàng. `tile` -1 là không gắn ô.
@@ -311,6 +316,11 @@ export type PlayerSnapshot = {
   jailed: number
   built: number
   taken: number
+  /** Cách đối xử với nhau, cho danh hiệu (CN-36) */
+  lent: number
+  borrowed: number
+  kind: number
+  haggled: number
   /** Thứ hạng, vòng và lý do lúc ra khỏi ván; 0 và rỗng là còn trong ván. */
   place: number
   outRound: number
@@ -341,6 +351,7 @@ export type GameSnapshot = {
   arrest: '' | ArrestReason
   lastSignal: SignalSnapshot
   lastCard: CardSnapshot
+  lastGift: GiftSnapshot
   lastFee: FeeSnapshot
   debt: DebtSnapshot
   lastBankrupt: BankruptSnapshot
