@@ -5,7 +5,7 @@ import { rentAt } from './Decide'
 import { signed, type LogLine } from './LogPanel'
 import { restingMood, type Mood, type Reaction } from './moods'
 import { Portrait } from './Portrait'
-import { PASS_NAME, levelText, orderNote, ownedBy, playerName, tileName } from './text'
+import { PASS_NAME, cardOutcome, levelText, orderNote, ownedBy, playerName, tileName } from './text'
 import { SAID_MS, SAYS } from './says'
 import { sayOnce } from './talk'
 import type { VoiceMode } from './settings'
@@ -224,7 +224,11 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
       return { title: e.from === me ? `${tile} là của bạn` : `${name(e.from)} mua lại ${tile}`, sub: `${level > 0 ? `Có ${levelText(level)}` : 'Đất trống'}, ${rent()}`, who: e.from, mood: 'buy' }
     case 'card': {
       const card = CARDS[s.lastCard.card]
-      return card ? { title: `${name(s.lastCard.player)} rút ${card.name}`, sub: card.text, who: s.lastCard.player, mood: CARD_MOOD[card.effect.kind] ?? 'turn' } : null
+      if (!card) return null
+      // Người rút vừa đọc câu đùa trên lá rồi, giờ cần biết lá đó làm gì; lá không đổi tiền thì ai cũng cần biết.
+      const outcome = cardOutcome(s)
+      const sub = s.lastCard.player === me || e.amount === 0 ? outcome.charAt(0).toUpperCase() + outcome.slice(1) : card.text
+      return { title: `${name(s.lastCard.player)} rút ${card.name}`, sub, who: s.lastCard.player, mood: CARD_MOOD[card.effect.kind] ?? 'turn' }
     }
     case 'fee':
       return { title: `${name(e.from)} vào ${tile}`, sub: 'Trả tiền cho ngân hàng', who: e.from, mood: 'pay' }
@@ -274,6 +278,8 @@ export function ToldCard({ snapshot, me, news }: { snapshot: GameSnapshot; me: s
   const told = tell(snapshot, me, news)
   if (!told) return null
   const { text, tone } = signed(news, me)
+  // Lá của người khác: tiền của họ, ghi dấu cho biết được hay mất.
+  const sign = news.reason === 'card' && text && !tone ? (news.from ? '−' : '+') : ''
   return (
     <div className="told" role="status" data-testid={news.reason === 'rent' ? 'rent-card' : 'told'}>
       <Portrait character={snapshot.players[told.who]?.character ?? ''} mood={told.mood} size={44} />
@@ -281,7 +287,12 @@ export function ToldCard({ snapshot, me, news }: { snapshot: GameSnapshot; me: s
         <b data-testid={news.reason === 'festival' ? 'festival-now' : undefined}>{told.title}</b>
         <span>{told.sub}</span>
       </p>
-      {text && <strong className={tone}>{text}</strong>}
+      {text && (
+        <strong className={tone}>
+          {sign}
+          {text}
+        </strong>
+      )}
     </div>
   )
 }

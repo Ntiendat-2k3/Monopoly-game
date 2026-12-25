@@ -53,6 +53,8 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-26 | Chính | Kính 1.255 CR | Lật Thuế thu nhập | Trả 251, còn 1.004 CR | YC-89 | Unit | |
 | AC-27 | Chính | Hai trang, Kính vừa tới ô 02 | Kính chọn một lá | Trang Kính có 4 lá úp; chọn xong lá đó lật ra tên, câu đùa, tác dụng, ba lá kia lật mờ; rồi màn chọn đóng lại. Trang Mực ghi Kính đang chọn lá. Hai trang cùng một dòng `last-card` | YC-89 | E2E | |
 | AC-28 | Ngoại lệ | Kính đang chọn lá; lần khác không ở bước này | Tung, kết thúc lượt; chọn lá thứ năm; lần khác chọn lá | `must-pick-card`; `bad-command`; `no-card-offer`; ván không đổi | YC-89, BR-05 | Unit | |
+| AC-29 | Chính | Hai trang, mỗi người 2.000 CR; lần lượt Kính (chủ phòng) rồi Mực (khách) tới lượt chọn lá | Rút Vượt đèn đỏ; rút Trúng số giải khuyến khích | Lá còn lật thì số tiền trên hai trang vẫn 2.000. Lá đóng lại: tiền người rút thành 1.800 (hoặc 2.200), cả hai trang hiện thẻ báo tên lá kèm "−200 CR" (hoặc "+200 CR"); người rút là ai cũng như nhau | YC-89, YC-106, BR-08 | E2E | |
+| AC-30 | Chính | Kính ở ô 07; ván khác Mực ở ô 07, chưa có nhà | Kính rút Quên đồ ở nhà; Mực rút Nhà dột đúng mùa mưa | Kính lùi tới Phạt Nguội: thẻ báo hai trang ghi "−100 CR". Mực không mất tiền: thẻ báo ghi "Chưa có nhà nên khỏi trả" | YC-89, YC-106, BR-08 | E2E | |
 
 **Kiểm tay AC-07** (rút thẻ phụ thuộc xúc xắc và thứ tự xáo): chạy `pnpm dev:server`, `pnpm dev:web`, mở hai tab `?name=Kinh` và `?name=Muc`, chơi tới khi gặp ba lá và ô 15 (mỗi lượt khoảng 1/4 khả năng đứng ô sự kiện). Trên cả hai tab: chữ `last-card` và `last-fee` đúng; người giữ Thẻ thông hành có "· giữ Thẻ thông hành". Khi người đó Mất tín hiệu và tới lượt: có nút "Dùng Thẻ thông hành"; bấm thì hai tab cùng thấy hết Mất tín hiệu.
 
@@ -221,3 +223,4 @@ Phạm vi ảnh hưởng
 - 24-12-2026 · DY-17, DY-19: thêm AC-20, AC-21; sửa AC-01, AC-02, AC-03, AC-04, AC-05, AC-06, AC-07, AC-10, AC-13, AC-15, AC-17, AC-18, AC-19. Thêm mục 4.1.
 - 24-12-2026 · DY-21: thêm AC-22 đến AC-28; sửa AC-02, AC-04, AC-05, AC-06, AC-17, AC-20, AC-21. Thêm mục 4.2. Không tìm được bộ lá chính thức của Cơ Hội, Khí Vận bản Việt Nam; loại tác dụng lấy theo bộ cổ điển (regles-du-jeu.net/les-cartes-chance), lời tự viết.
 - 24-12-2026 · DY-26: tiền trong hai bộ thẻ gấp đôi, thuế 20%, Phạt Nguội 100, Mùa Cưới 50; sửa AC-01, 02, 03, 06, 20, 24, 26, BR-CN07-L2, bảng lá.
+- 26-12-2026: Chủ dự án báo rút lá mà tiền như không đổi. Chạy cả 28 lá với hai vai: máy chủ trừ và cộng đúng, chủ phòng và khách như nhau; lỗi ở phần hiển thị (số tiền đổi lúc lá còn che, người rút không có thẻ báo). Thêm AC-29, AC-30.

@@ -128,34 +128,40 @@ export function effectText(e: CardEffect): string {
   }
 }
 
-/** Dòng lá vừa rút (CN-07): "Kính rút Sếp thưởng nóng: nhận 150 CR". */
-export function cardText(snapshot: GameSnapshot) {
+/** Lá vừa rút làm gì thật, kể cả khi không mất gì (CN-07/AC-30). */
+export function cardOutcome(snapshot: GameSnapshot) {
   const c = snapshot.lastCard
   const card = CARDS[c.card]
   if (!card) return ''
-  const head = `${playerName(snapshot, c.player)} rút ${card.name}: `
   switch (card.effect.kind) {
     case 'gain':
-      return `${head}nhận ${cr(c.amount)}`
+      return `nhận ${cr(c.amount)}`
     case 'collect':
-      return `${head}mọi người đưa ${cr(c.paid)}`
+      return `mọi người đưa ${cr(c.paid)}`
     case 'share':
-      return `${head}đưa mọi người ${cr(c.paid)}`
+      return `đưa mọi người ${cr(c.paid)}`
     case 'move':
     case 'station':
     case 'back':
-      return `${head}tới ${tileName(c.tile)}`
+      return `tới ${tileName(c.tile)}`
     case 'raise':
-      return c.tile < 0 ? `${head}chưa có ô nào để xây` : `${head}thêm nhà ở ${tileName(c.tile)}`
+      return c.tile < 0 ? 'chưa có ô nào để xây' : `thêm nhà ở ${tileName(c.tile)}`
     case 'collapse':
-      return c.tile < 0 ? `${head}không có nhà để mất` : `${head}mất nhà ở ${tileName(c.tile)}`
+      return c.tile < 0 ? 'không có nhà để mất' : `mất nhà ở ${tileName(c.tile)}`
     case 'lost':
-      return `${head}ra Đảo Mất Sóng`
+      return 'ra Đảo Mất Sóng'
     case 'keep':
-      return `${head}giữ để rời Đảo Mất Sóng`
+      return 'giữ để rời Đảo Mất Sóng'
     default:
-      return c.paid < c.amount ? `${head}nợ ${cr(c.amount)}` : `${head}trả ${cr(c.paid)}`
+      if (card.effect.kind === 'repair' && c.amount === 0) return 'chưa có nhà nên khỏi trả'
+      return c.paid < c.amount ? `nợ ${cr(c.amount)}` : `trả ${cr(c.paid)}`
   }
+}
+
+/** Dòng lá vừa rút (CN-07): "Kính rút Sếp thưởng nóng: nhận 150 CR". */
+export function cardText(snapshot: GameSnapshot) {
+  const card = CARDS[snapshot.lastCard.card]
+  return card ? `${playerName(snapshot, snapshot.lastCard.player)} rút ${card.name}: ${cardOutcome(snapshot)}` : ''
 }
 
 /** Dòng Phạt Nguội, Mùa Cưới vừa trả (CN-07): "Mực trả 100 CR". */
