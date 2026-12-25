@@ -1,18 +1,18 @@
 import { Box3, Ray, Vector3, type Camera, type Material } from 'three'
 
-/** Vật liệu có phần đục lưới điểm: từ cao độ `from` của mẫu trở lên chỉ còn một nửa điểm ảnh, xen kẽ như bàn cờ. */
-export function fadingMaterial(source: Material, from: number): Material {
+/** Vật liệu có phần đục lưới điểm: từ cao độ `from` của mẫu trở lên chỉ còn một nửa điểm ảnh, xen kẽ như bàn cờ. `each`: vật vẽ gộp, chỉ đục chiếc có `aFade` bằng 1. */
+export function fadingMaterial(source: Material, from: number, each = false): Material {
   const material = source.clone()
   material.onBeforeCompile = (shader, gl) => {
     source.onBeforeCompile(shader, gl)
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vLevel;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLevel = position.y;')
+      .replace('#include <common>', `#include <common>\nvarying float vLevel;${each ? '\nattribute float aFade;' : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvLevel = ${each ? 'aFade > 0.5 ? position.y : -1.0' : 'position.y'};`)
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vLevel;')
       .replace('void main() {', `void main() {\nif (vLevel > ${from.toFixed(2)} && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;`)
   }
-  material.customProgramCacheKey = () => `${source.customProgramCacheKey()}-fade-${from}`
+  material.customProgramCacheKey = () => `${source.customProgramCacheKey()}-fade-${from}-${each}`
   return material
 }
 

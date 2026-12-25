@@ -1,9 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { HOTEL_LEVEL, awardTitles, netWorth, ranking } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { characterStyle } from './characters'
+import { QUOTES } from './lines'
 import { Figure, Portrait } from './Portrait'
+import type { VoiceMode } from './settings'
 import { shareEnd } from './shareEnd'
+import { say } from './talk'
 import { titleText } from './voice'
 
 export type EndRow = { id: string; name: string; character: string; mine: boolean; worth: number; lands: number; hotels: number; round: number; out: string; title: string; why: string }
@@ -34,13 +37,19 @@ export function endRows(s: GameSnapshot, me: string | null): EndRow[] {
 export const money = (n: number) => n.toLocaleString('vi-VN')
 
 /** Màn kết thúc ván (YC-113): ai thắng, thứ hạng, tổng tài sản, danh hiệu. `rows` xếp sẵn từ nhất tới bét. */
-export function EndScreen({ rows, round, online, onAgain, onHome }: { rows: EndRow[]; round: number; online: boolean; onAgain: () => void; onHome: () => void }) {
+export function EndScreen({ rows, round, voice, online, onAgain, onHome }: { rows: EndRow[]; round: number; voice: VoiceMode; online: boolean; onAgain: () => void; onHome: () => void }) {
   const [first] = rows
   const [saving, setSaving] = useState<'' | 'busy' | 'failed'>('')
   const share = () => {
     setSaving('busy')
     void shareEnd(rows, round).then(() => setSaving(''), () => setSaving('failed'))
   }
+  // Người thắng nói câu cửa miệng đang hiện trên màn hình; ngồi cạnh nhau thì chỉ máy của người đó phát.
+  const aloud = voice === 'far' || (voice === 'near' && !!first?.mine)
+  const winner = first && characterStyle(first.character).id
+  useEffect(() => {
+    if (aloud && winner) void say([{ who: winner, id: 'quote' }])
+  }, [aloud, winner])
   if (!first) return null
   const style = characterStyle(first.character)
   return (
@@ -49,7 +58,7 @@ export function EndScreen({ rows, round, online, onAgain, onHome }: { rows: EndR
       <header>
         <p>Hết ván sau {round} vòng</p>
         <h1 data-testid="winner">{first.mine ? 'Bạn thắng!' : `${first.name} thắng!`}</h1>
-        <p className="quote">{style.quote}</p>
+        <p className="quote">{QUOTES[style.id]}</p>
       </header>
       <div className="star">
         <Figure character={first.character} mood="win" />

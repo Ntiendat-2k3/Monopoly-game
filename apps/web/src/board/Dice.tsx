@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { RoundedBox } from '@react-three/drei'
-import { Color, Matrix4, Quaternion, Vector3, type Group, type InstancedMesh } from 'three'
+import { CircleGeometry, Matrix4, Quaternion, Vector3, type BufferGeometry, type Group } from 'three'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { Cup, Plate } from './Cup'
+import { GLAZE, painted } from './parts'
 import { moved } from './rest'
 import { COVER_MS, DICE_MS, OPEN_MS, SHAKE_END_MS, type Roll } from './motion'
 import { FACES, restingFace } from './pose'
@@ -30,7 +31,6 @@ const PIPS: Record<number, [number, number][]> = {
   5: [[-S, -S], [S, -S], [0, 0], [-S, S], [S, S]],
   6: [[-S, -S], [S, -S], [-S, 0], [S, 0], [-S, S], [S, S]],
 }
-const PIP_COUNT = 21
 const FORWARD = new Vector3(0, 0, 1)
 
 function pipMatrices(): Matrix4[] {
@@ -43,39 +43,15 @@ function pipMatrices(): Matrix4[] {
     })
   })
 }
-const PIP_MATRICES = pipMatrices()
-const ONE_PIP = new Color('#E8356D')
-const PIP = new Color('#2B2350')
 
-function Pips() {
-  const mesh = useRef<InstancedMesh>(null)
-  useLayoutEffect(() => {
-    PIP_MATRICES.forEach((m, i) => mesh.current?.setMatrixAt(i, m))
-    if (!mesh.current) return
-    // Chấm của mặt 1 đứng đầu danh sách: to và đỏ.
-    PIP_MATRICES.forEach((_, i) => mesh.current!.setColorAt(i, i === 0 ? ONE_PIP : PIP))
-    mesh.current.instanceMatrix.needsUpdate = true
-    mesh.current.instanceColor!.needsUpdate = true
-  }, [])
-  return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, PIP_COUNT]} frustumCulled={false}>
-      <circleGeometry args={[SIZE * 0.094, 20]} />
-      <meshStandardMaterial roughness={0.5} />
-    </instancedMesh>
-  )
-}
+/** Chấm của mặt 1 đứng đầu danh sách: to và đỏ. */
+const DIE = painted([
+  [new RoundedBoxGeometry(SIZE, SIZE, SIZE, 4, 0.11), '#FFFBF2'],
+  ...pipMatrices().map((at, i): [BufferGeometry, string] => [new CircleGeometry(SIZE * 0.094, 20).applyMatrix4(at), i === 0 ? '#E8356D' : '#2B2350']),
+])
 
 /** Một viên xúc xắc, mặt 1 hướng +Z. */
-export function Die() {
-  return (
-    <>
-      <RoundedBox args={[SIZE, SIZE, SIZE]} radius={0.11} smoothness={4} castShadow>
-        <meshStandardMaterial color="#FFFBF2" roughness={0.28} />
-      </RoundedBox>
-      <Pips />
-    </>
-  )
-}
+export const Die = () => <mesh geometry={DIE} material={GLAZE} castShadow dispose={null} />
 
 const clamp = (t: number) => Math.min(1, Math.max(0, t))
 

@@ -22,7 +22,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 │   │   ├── src/TilePanel.tsx      thông tin ô đang chọn, danh sách chọn ô
 │   │   ├── src/LogPanel.tsx       nhật ký tiền
 │   │   ├── src/settings.ts        tùy chọn trên máy này (giảm chuyển động, âm thanh)
-│   │   ├── src/Hud.tsx            thẻ đối thủ, thẻ của mình, nhân vật nói, thẻ báo việc vừa xảy ra; Decide.tsx (thẻ mua, xây, mua lại), Overlays.tsx (cai ngục, bốn lá úp), Land.tsx (Đất của tôi, chọn chỗ hội chợ, bán để trả nợ), Trade.tsx (màn giao dịch), text.ts (câu ghi thẳng việc), voice.ts (lời hài hước)
+│   │   ├── src/Hud.tsx            thẻ đối thủ, thẻ của mình, nhân vật nói, thẻ báo việc vừa xảy ra; Decide.tsx (thẻ mua, xây, mua lại), Overlays.tsx (cai ngục, bốn lá úp), Land.tsx (Đất của tôi, chọn chỗ hội chợ, bán để trả nợ), Trade.tsx (màn giao dịch), text.ts (câu ghi thẳng việc), voice.ts (chọn lời hài hước), lines.ts (mọi lời thoại kèm câu đọc), talk.ts (phát giọng nói)
 │   │   ├── src/Portrait.tsx       chân dung, hình lớn, hình tách lớp từ `assets/nhan-vat`; moods.ts (việc trong ván → nét mặt, tiền bay)
 │   │   ├── src/sound.ts           tiếng hiệu ứng tổng hợp bằng Web Audio, không có file âm thanh
 │   │   ├── src/Pause.tsx          dải tạm dừng, phiếu, Lưu và tạm dừng, Bỏ cuộc
@@ -103,7 +103,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `apps/server/src/save.ts`, `store.ts`, `schema.sql` | CN-10 | Bản lưu cả ván, kho PostgreSQL, bảng `games`, `commands` |
 | `apps/web/src/App.tsx`, `load.ts`, `index.html` | CN-11, CN-17 | Chọn màn và thứ tự tải các gói. `App.tsx`, `Home.tsx`, `net/auth.ts` nằm trong gói đầu: không import `Game.tsx`, SDK Colyseus hay three từ đây |
 | `apps/web/src/Game.tsx`, `Hud.tsx`, `index.css` | CN-01, CN-02, CN-03, CN-04, CN-11, CN-25 | px trong `index.css` là px của bản mẫu (dọc 390 × 844, ngang 1440 × 900), cả khung phóng theo `--k` do `useScreen` đặt |
-| `apps/web/src/voice.ts`, `text.ts`, `Trade.tsx` | CN-25, CN-09, CN-23 | Lời đùa chỉ ở `voice.ts`; nút, số tiền, lý do ghi thẳng ở `text.ts` (BR-CN25-01) |
+| `apps/web/src/voice.ts`, `text.ts`, `Trade.tsx` | CN-25, CN-09, CN-23 | Lời đùa chỉ ở `lines.ts`, sửa lời thì chạy lại `pnpm thu-giong` (cần `uv`, đọc bằng VieNeu-TTS ngay trên máy, lần đầu tải chừng 1 GB; giọng từng người ở `scripts/giong-noi/giong.ts`; thêm `--kiem` để chỉ kể câu thiếu); nút, số tiền, lý do ghi thẳng ở `text.ts` (BR-CN25-01) |
 | `apps/server/src/env.ts`, `railway.json`, `vercel.json` | CN-21 | Kiểm biến bản thật, cấu hình triển khai |
 | `apps/web/src/BoardFrame.tsx`, `perf.ts`, `MeterPanel.tsx`, `board/Scene.tsx`, `board/Meter.tsx`, `apps/server/src/economy.ts` | CN-17 | File ngoài `board/` không import three, kể cả gián tiếp, để màn đầu nhẹ |
 | `apps/web/src/sound.ts` | CN-19 | Thêm tiếng mới: thêm vào `Sound` ở `motion.ts`, rồi vào `schedule` |
@@ -338,12 +338,12 @@ Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`
 ### Mô hình 3D
 - Gốc giữa đáy, Y lên, mặt tiền +Z (−Y trong Blender). Nhà con rộng tối đa 2,04, thu theo 0,1; khách sạn rộng 2,4–2,45, thu theo 0,24 (`placement.ts`).
 - Ba vật liệu chung `Palette` (màu đỉnh), `Signal` (xanh, phát sáng), `Pulse` (hồng, phát sáng). Không texture ngoài.
-- Ngân sách: nhà con ≤ 200 tam giác, khách sạn ≤ 1.600; mỗi ô có nhà là một lệnh vẽ. Thị trấn ≤ 13.000 tam giác, 4 lệnh vẽ (đang 11.999), dựng bằng code ở `townShape.ts`. Mô hình của 18 ô không phải đất gộp thành một lệnh vẽ, dựng ở `propsShape.ts` (YC-87). Đảo ≤ 16.000 tam giác, một lệnh vẽ; vật chuyển động quanh đảo chạy ở nhịp nền 24 khung mỗi giây, đánh dấu bằng `idle.tick` (`rest.ts`) để không dựng lại bóng và không bị `Watchdog` coi là máy chậm.
+- Ngân sách: nhà con ≤ 200 tam giác, khách sạn ≤ 1.600; nhà con mỗi khu một lệnh vẽ, mỗi khách sạn một lệnh vẽ. Thị trấn ≤ 13.000 tam giác, 4 lệnh vẽ (đang 11.999), dựng bằng code ở `townShape.ts`. Mô hình của 18 ô không phải đất gộp thành một lệnh vẽ, dựng ở `propsShape.ts` (YC-87). Đảo ≤ 16.000 tam giác, một lệnh vẽ; vật chuyển động quanh đảo chạy ở nhịp nền 30 khung mỗi giây, đánh dấu bằng `idle.tick` (`rest.ts`) để không dựng lại bóng và không bị `Watchdog` coi là máy chậm.
 - Sửa nhà: `art/source/buildings/nha_viet.py` (8 kiểu nhà con, 22 khách sạn). Chạy `blender -b --factory-startup -P art/source/buildings/nha_viet.py`, rồi chép `art/export/nha-viet/*.glb` sang `apps/web/src/assets/models/nha/`. Script ghi đè `nha-viet.blend`, nên đừng sửa tay file đó. `nha.py`, `nha_con.py`, `scenery/` là bộ của bàn 24 ô, bàn không còn dùng. Sửa `modelkit.py` thì chạy lại script với `-- --out <thư mục tạm>` rồi so GLB.
 - Không ghi đè file trong `art/source/cypherpunk` (bộ mẫu gốc, bàn không còn dùng).
 - Vật liệu `Palette` để kim loại 0: cảnh không có môi trường phản chiếu nên kim loại sẽ gần như đen.
 - Khách sạn che quân hay tên ô thì phần trên sảnh (`UPPER.from`) bị đục xen kẽ trong shader (`fade.ts`); thêm mẫu mới thì giữ sảnh cao khoảng 1,0.
-- Mô hình GLB vẽ qua `useModel` và `SOLID` (`board/parts.ts`): mỗi mẫu một lệnh vẽ. Vật chuyển động trên bàn gọi `moved()` (`board/rest.ts`) ở mỗi khung để bóng đi theo.
+- Mô hình GLB vẽ qua `useModel` và `SOLID` (`board/parts.ts`): mỗi mẫu một lệnh vẽ. `InstancedMesh` dùng `SOLID_ROW` và `customDepthMaterial={ROW_SHADOW}`, không dùng chung vật liệu với `Mesh` thường: dùng chung thì three chọn lại chương trình vẽ ở mỗi lần đổi kiểu (CN-17/AC-20). Vật chuyển động trên bàn gọi `moved()` (`board/rest.ts`) ở mỗi khung để bóng đi theo.
 
 ### Công cụ AI
 | Loại | Tên | Ghi chú |

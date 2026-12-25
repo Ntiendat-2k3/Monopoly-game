@@ -29,8 +29,13 @@ Game mang tên Cháy Túi, có bốn cô gái kiểu anime nói năng hài hư�
 | AC-14 | Chính | 390 × 844, tới lượt mình | Đo vị trí và cỡ các khối | Lệch bản mẫu không quá 4 px: hàng đối thủ cách trên 10, cao 46; nút góc phải 46 × 46 ở 66; hàng ba nút cao 44, khe 8; hàng dưới cao 60, cách đáy 28, thẻ tiền rộng 128; lề hai bên 10 | YC-85 | E2E | Pass (24-12-2026) |
 | AC-15 | Chính | 1440 × 900, tới lượt mình | Đo vị trí và cỡ các khối | Lệch bản mẫu không quá 4 px: đối thủ cách trái và trên 28, mỗi thẻ rộng 136; cột phải rộng 400, cách phải 28, cách đáy 32 | YC-85 | E2E | Pass (24-12-2026) |
 | AC-16 | Trạng thái | Cùng thế cờ như từng mẫu: tới lượt, mua, xây, mua lại, bị mua lại, thu thuê, Đất của tôi, Thiếu tiền, Giao dịch, xóc cốc, mở cốc, toàn bàn; điện thoại và máy tính | Chụp game thật, đặt cạnh bản mẫu | Cùng bố cục, màu, cỡ chữ, câu chữ, góc nhìn, ánh sáng, cỡ nhà và thị trấn. Chỗ nào buộc phải khác thì ghi ở mục 9 kèm lý do, báo chủ dự án | YC-85 | Không (Demo) | |
+| AC-17 | Chính | Bốn nhân vật và cai ngục | Kể mọi câu cần thu | Mỗi câu hiện trên màn hình có đúng một câu đọc; câu đọc không có chỗ điền, chữ số hay "CR"; câu nhân vật đang nói chỉ đúng tới câu đọc của nó | YC-92 | E2E | |
+| AC-18 | Chính | Tới lượt mình, đã chạm trang, giọng nói đang bật | Nhân vật nói câu mới; chuyển "Giọng nói" sang Tắt rồi sang câu khác | Câu đầu phát đúng tệp tiếng của nhân vật đó, một lần; tắt rồi thì không phát nữa. Tắt "Âm thanh" thì giọng nói cũng tắt | YC-92 | E2E | |
+| AC-19 | Ngoại lệ | Câu chưa có tệp tiếng, hoặc tải chậm, lỗi | Nhân vật nói | Im lặng, chữ vẫn hiện, không báo lỗi, ván chơi bình thường | YC-92, BR-12 | Không (Demo) | |
 | AC-20 | Chính | An vừa ra đôi, vào ô của Bình | An và Bình nhìn màn hình | Bình nói một trong năm câu hài hước có tên An, hai máy cùng một câu; máy An thấy chân dung Bình cạnh lời nói, dưới có dòng ghi thẳng "ra đôi, khỏi trả thuê" và tên ô | YC-93 | E2E | |
 | AC-21 | Chính | Màn tạo phòng, rồi phòng chờ, 390 × 844 | Bấm Luật chơi, bấm mục Bảng giá, bấm Đóng | Màn luật phủ kín màn hình, không tràn ngang; sơ đồ đủ 40 ô, bảng đủ 22 ô đất; vốn, lương, mốc thuê, giá đúng số của `packages/rules`; bấm mục thì cuộn tới mục đó; đóng thì về đúng màn cũ | YC-101 | E2E | |
+| AC-22 | Chính | Ván hai người, cả hai máy đang để Ngồi cạnh nhau | Một người bấm một câu trêu; người kia chuyển sang Chơi từ xa rồi câu trêu tới lần nữa | Lần đầu chỉ máy người trêu phát tiếng, máy kia chỉ hiện chữ; lần sau máy kia cũng phát bằng giọng nhân vật của người trêu | YC-109, YC-115 | E2E | |
+| AC-23 | Chính | Để Ngồi cạnh nhau, là mặc định | Lần lượt: tới lượt, trả thuê, mua lại đất, ra đôi vào nhà người khác, thuê tăng, hết lượt, đang xóc, chọn người đi trước, tạm dừng | Mỗi việc nhiều nhất một máy nói: máy của người đang tới lượt, riêng ra đôi là máy chủ nhà; hết lượt, đang xóc, chọn người đi trước, tạm dừng thì không máy nào nói. Chơi từ xa thì mỗi máy vẫn nói câu của mình | YC-115 | E2E | |
 
 ## 4. Quy tắc riêng
 - **BR-CN25-01**: Lời hài hước chỉ ở lời nhân vật, giới thiệu và câu dẫn. Nút bấm, số tiền, lý do, nhật ký và cảnh báo ghi thẳng nghĩa. (nguồn: YC-53)
@@ -45,6 +50,8 @@ Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng
 - **BR-CN25-L2**: Mỗi phase có giao diện phải chụp và so với mẫu ở 390 × 844 và 1440 × 900 trước khi xong phase. (nguồn: YC-85)
 - **BR-CN25-L3**: Màn chưa có mẫu (chọn chỗ mở hội chợ, thẻ vừa rút) dùng lại khối của mẫu gần nhất: thẻ mua, "Đất của tôi". (quyết định của Claude)
 - **BR-CN25-L4**: Ba nút: Giao dịch, Đất của tôi, Nhật ký. Bỏ khung đấu giá khỏi mọi màn. (nguồn: YC-68, YC-84)
+- **BR-CN25-L5**: Tiếng thu sẵn trên máy phát triển, đưa vào web như ảnh. Phần mềm đọc chạy ngay trên máy đó, không gửi lời thoại, tên hay dữ liệu người chơi đi đâu. (nguồn: YC-92, BR-14)
+- **BR-CN25-L6**: Giọng nói có ba mức: Ngồi cạnh nhau (mặc định), Chơi từ xa, Tắt. Ngồi cạnh nhau: mỗi máy chỉ phát giọng nhân vật của mình, và chỉ khi tới lượt mình, khi mình trêu, khi khách ra đôi vào nhà mình, khi mình thắng, khi cai ngục bắt mình. Chơi từ xa: máy nào cũng phát đủ câu hiện trên màn hình máy đó, kể cả câu trêu của người khác. Câu lặp mỗi lượt (chờ, tung, mở cốc, hết lượt) không cắt ngang câu đang nói; câu về tiền, nhà, thắng thua thì cắt. (quyết định của Claude)
 
 ## 5. Màn hình
 | Màn | Điện thoại dọc | Máy tính |
@@ -71,8 +78,11 @@ Bảng Xây nhà, Nhật ký, Tuỳ chọn mở trên hàng nút của lượt, 
 | Ảnh nhân vật làm nặng màn đầu | Vừa | Tải theo màn; chân dung nhỏ tách tệp |
 
 ## 9. Lịch sử thay đổi
+- 25-12-2026 · DY-30: thêm AC-23, sửa AC-22, BR-CN25-L6 (ngồi cạnh nhau thì mỗi lúc một máy nói).
+- 25-12-2026: thêm AC-22, giọng cho câu trêu, câu ra đôi và màn kết thúc; thu bằng VieNeu-TTS thay cho Gemini ("TTS hay hơn gemini"), sửa BR-CN25-L5, L6.
 - 24-12-2026 · DY-26: thêm AC-21 (màn Luật chơi). Mức phạt khi không chịu đi theo cai ngục không ghi trong luật, vì chủ dự án muốn giữ bất ngờ (YC-88).
 - 24-12-2026 · DY-25: thêm AC-20 (chủ nhà nói khi khách ra đôi). AC-17 đến AC-19 dành cho phần giọng nói đang gác lại.
+- 24-12-2026 · DY-24: thêm AC-17, AC-18, AC-19, BR-CN25-L5, BR-CN25-L6 (giọng nói).
 - 24-12-2026: sửa AC-14: hàng đối thủ sát mép trên hơn (10 thay 44) theo góp ý khi chơi trên điện thoại; trình duyệt đã có thanh riêng nên không cần chừa chỗ thanh trạng thái
 - 24-12-2026: làm xong giao diện của bàn 40 ô; bỏ quầng sáng, bàn giữ màu phẳng như bản mẫu
 - 24-12-2026 · DY-17, DY-19: thêm AC-14, AC-15, AC-16; sửa AC-03, AC-05, AC-07, AC-10, AC-11, AC-13. Thêm mục 4.1.

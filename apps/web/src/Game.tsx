@@ -25,8 +25,9 @@ import { useGame, type GameTarget } from './net/useGame'
 import { BotBanner, LeaveControls, PauseBanner, VotePanel } from './Pause'
 import { METER_ON, markInteractive } from './perf'
 import { AUTO_END_MS, useCall, useTurnClock } from './turnClock'
-import { useAutoEnd, useReduceMotion, useScreen, useSound } from './settings'
+import { useAutoEnd, useReduceMotion, useScreen, useSound, useVoice } from './settings'
 import { play, silence } from './sound'
+import { hush, useTaunts } from './talk'
 import { PASS_NAME, bankruptText, cardText, cr, debtText, feeText, lastTradeText, myPosition, playerName, rentText, sideText, signalText, tileName } from './text'
 import { TileInfoCard, TileSelect } from './TilePanel'
 import { Trade } from './Trade'
@@ -295,6 +296,11 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   const [measuring, setMeasuring] = useState<Measuring | null>(null)
   const [reduced, setReduced] = useReduceMotion()
   const [sound, setSound] = useSound()
+  const [chosenVoice, nextVoice] = useVoice()
+  const voice = sound ? chosenVoice : 'off'
+  const aloud = voice !== 'off'
+  // Tắt tiếng hay rời ván thì ngừng nói ngay.
+  useEffect(() => (aloud ? hush : undefined), [aloud])
   const [autoEnd, setAutoEnd] = useAutoEnd()
   const [copied, setCopied] = useState(false)
   const portrait = useScreen()
@@ -321,6 +327,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   const onZoom = useCallback((zoom: number) => setCompact(zoom < COMPACT_ZOOM), [])
   const { status, snapshot: live, sessionId, lastResult, joinError, moved, pending, said, say, roomId, leave, pickCharacter, setReady, startGame, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, build, skipBuild, takeOver, declineTakeOver, pickFestival, pickCard, goJail, refuseJail, payDebt, payJail, playCard, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
     useGame(target, name)
+  useTaunts(said, live, sessionId, voice)
   const { playing: playing3d, reaction, moving, flipping, news, telling, landing, held, watching, riding } = usePlayback(live, sessionId, reduced, sound)
   const snapshot = held ?? live
   const connected = status === 'online'
@@ -520,6 +527,9 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
       <button aria-pressed={sound} onClick={() => { if (sound) silence(); setSound(!sound) }} data-testid="sound">
         Âm thanh <b>{sound ? 'Bật' : 'Tắt'}</b>
       </button>
+      <button aria-pressed={aloud} disabled={!sound} onClick={nextVoice} data-testid="voice">
+        Giọng nói <b>{{ near: 'Ngồi cạnh nhau', far: 'Chơi từ xa', off: 'Tắt' }[voice]}</b>
+      </button>
       <button aria-pressed={reduced} onClick={() => setReduced(!reduced)} data-testid="reduce-motion">
         Giảm chuyển động <b>{reduced ? 'Bật' : 'Tắt'}</b>
       </button>
@@ -614,7 +624,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
       )}
 
       {snapshot && finished && (
-        <EndScreen rows={endRows(snapshot, sessionId)} round={snapshot.round} online={online && !!mine} onAgain={newGame} onHome={() => void goHome(leave)} />
+        <EndScreen rows={endRows(snapshot, sessionId)} round={snapshot.round} voice={voice} online={online && !!mine} onAgain={newGame} onHome={() => void goHome(leave)} />
       )}
 
       {snapshot && !lobby && !finished && (
@@ -647,7 +657,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
               </p>
             )}
             {sessionId && mine && (
-              <Speaker snapshot={snapshot} me={sessionId} news={news} toss={!myTurn || !playing || !spinning ? null : !opened ? { open: false } : landing === null ? null : { open: true, points, tile: landing }} quiet={sheet || mustAct || !!flipped || showTold} />
+              <Speaker snapshot={snapshot} me={sessionId} news={news} toss={!myTurn || !playing || !spinning ? null : !opened ? { open: false } : landing === null ? null : { open: true, points, tile: landing }} quiet={sheet || mustAct || !!flipped || showTold} voice={voice} />
             )}
 
             {/* Mọi thứ đang chờ người chơi trả lời, thấy ở mọi bảng (BR-CN25-03). */}
@@ -799,7 +809,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
               </button>
             </div>
           </aside>
-          {connected && sessionId && arrested && <Arrest snapshot={snapshot} me={sessionId} busy={pending !== null} onGo={goJail} onRefuse={refuseJail} />}
+          {connected && sessionId && arrested && <Arrest snapshot={snapshot} me={sessionId} busy={pending !== null} aloud={aloud} onGo={goJail} onRefuse={refuseJail} />}
           {connected && (deck || flipped) && <PickCard deck={deck ?? 'hen-xui'} flipped={flipped} busy={pending !== null} onPick={pickCard} />}
           {reaction && !reduced && <FlyingMoney reaction={reaction} area={hud} />}
         </div>

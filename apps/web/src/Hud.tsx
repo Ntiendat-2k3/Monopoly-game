@@ -7,7 +7,9 @@ import { restingMood, type Mood, type Reaction } from './moods'
 import { Portrait } from './Portrait'
 import { PASS_NAME, levelText, orderNote, ownedBy, playerName, tileName } from './text'
 import { SAID_MS, SAYS } from './says'
-import { situation, speech, type Toss } from './voice'
+import { sayOnce } from './talk'
+import type { VoiceMode } from './settings'
+import { situation, utterance, voiced, type Toss } from './voice'
 
 const ICONS = {
   trade: 'M4 8h13l-4-4M20 16H7l4 4',
@@ -139,8 +141,14 @@ export function Mine({ snapshot, me, credits, tossing, reaction, said }: { said:
 }
 
 /** Bong bóng lời nói của nhân vật mình (YC-53). Đang có thẻ hay bảng thì `quiet`: chỉ còn cho trình đọc màn hình. */
-export function Speaker({ snapshot, me, news, toss, quiet }: { snapshot: GameSnapshot; me: string; news: LogLine | null; toss: Toss; quiet: boolean }) {
-  const words = speech(snapshot, me, news, toss)
+export function Speaker({ snapshot, me, news, toss, quiet, voice }: { snapshot: GameSnapshot; me: string; news: LogLine | null; toss: Toss; quiet: boolean; voice: VoiceMode }) {
+  const line = utterance(snapshot, me, news, toss)
+  const words = line?.text
+  // Màn cai ngục tự nói cả hai vai.
+  const arrested = snapshot.turnStep === 'arrest' && snapshot.turn === me
+  useEffect(() => {
+    if (line) sayOnce(line, !arrested && voiced(voice, snapshot, me, line))
+  })
   const about = situation(snapshot, me, news, toss)
   const by = about?.by ?? me
   // Lời đùa không nói rõ luật, nên ghi thẳng thêm một dòng.

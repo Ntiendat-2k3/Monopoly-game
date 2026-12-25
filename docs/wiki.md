@@ -138,6 +138,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-89 | "hên xui và trời ơi nó không khác gì cơ hội và ... Trong cờ tỷ phú việt nam bạn tìm hiểu để đa dạng lá hơn, và có tương tác hiện 4 lá trên màn hình cho ng chơi chọn thì hay hơn" | 3 ô Hên Xui, 3 ô Trời Ơi: màn hình úp 4 lá, người chơi chọn một rồi lá lật ra. Lá đa dạng như Cơ Hội, Khí Vận: được tiền, mất tiền, đưa quân đi, mọi người góp, khao mọi người, thêm hay mất nhà, bị bắt, Thẻ thông hành. Lời đời thường, hài hước; mỗi lá có mã riêng, tiền chỉ đổi một lần | Chức năng | Rõ | DY-21 · 24-12-2026 | Hiệu lực |
 | YC-90 | "chủ phòng tạo room khi tất cả thành viên khác sẵn sáng thì chủ phòng sẽ click vào game để vào" | Người tạo phòng là chủ phòng. Mọi người khác Sẵn sàng thì chủ phòng bấm "Vào game", ván mới bắt đầu; không tự bắt đầu nữa | Chức năng | Rõ | DY-22 · 24-12-2026 | Hiệu lực |
 | YC-91 | "có làm được đường đi nối đến nhà tù không tôi muốn kiểu có ô tô chuyển động chở đến nhà tù"; "Nếu có tiếng còi xe cảnh sát càng tốt" | Trên bàn có đường nhựa chạy sát mép trong các ô, nối vào cổng tù ở ô 10. Bấm "Đi" thì xe cảnh sát đón quân ở ô bị bắt, chạy theo đường tới tù, hú còi suốt quãng đó | Giao diện | Rõ | DY-23 · 24-12-2026 | Hiệu lực |
+| YC-92 | "Thoại game tôi muốn có tiếng nói để tăng độ đặc sắc của game … giọng nghe tự nhiên giống ng thật nhất có thể"; "Thế triển khai đi" (duyệt cách thu sẵn) | Nhân vật và cai ngục nói thành tiếng. Tiếng thu sẵn bằng phần mềm đọc tiếng Việt, mỗi người một giọng; câu đọc không có tên người chơi và số tiền, chữ trên màn hình giữ nguyên. Có nút tắt riêng | Giao diện | Rõ | DY-24 · 24-12-2026 | Hiệu lực |
 | YC-93 | "sửa lần xóc ra đôi mà đi vào nhà của ng khác thì thoại opp hài hước và k bị mất tiền vì trường hợp xóc ra đôi đặc biệt vì nó đc xóc tiếp thì chưa tính là hết lượt" | Vừa ra đôi và còn được tung tiếp thì vào ô của người khác không phải trả thuê; chủ ô nói một câu hài hước. Lần tung không ra đôi thì trả như thường | Chức năng | Rõ | DY-25 · 24-12-2026 | Hiệu lực |
 | YC-94 | "chủ phòng cũng phải đc chọn nhân vật" | Nhân vật gán sẵn lúc vào phòng chưa phải là đã chọn: người khác, kể cả chủ phòng, lấy được và hai bên đổi cho nhau. Chỉ nhân vật đã tự chọn hay đã sẵn sàng mới bị giữ | Chức năng | Rõ | DY-25 · 24-12-2026 | Hiệu lực |
 | YC-95 | "phân phối dòng tiền … đảm bảo k thua quá nhanh dễ bị nản và bán thì đc khoảng 2/3 giá gốc chứ k còn 1 nửa" | Thiếu tiền thì lượt dừng để bán nhà (2/3 tiền xây mỗi cấp), bán đất, bến xe, công ty (2/3 giá mua, về vô chủ) hoặc giao dịch; làm tròn tới 5 CR. Không có thế chấp và chuộc | Chức năng | Rõ | DY-26 · 24-12-2026 | Hiệu lực |
@@ -160,6 +161,9 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-112 | "ok triển cả 3 nhóm" (duyệt 12 việc cải thiện UI/UX trình ngày 25-12-2026) | Điện thoại xoay ngang: nút từ 44 px, chữ đủ đọc | Phi chức năng | Rõ | DY-28 · 25-12-2026 | Hiệu lực |
 | YC-113 | "tôi duyệt bản mẫu" (màn kết thúc ván và màu chủ ô, 25-12-2026) | Hết ván hiện màn kết quả: người thắng, thứ hạng, tổng tài sản, danh hiệu hài hước; khoe được bằng ảnh | Chức năng | Rõ | DY-29 · 25-12-2026 | Hiệu lực |
 | YC-114 | "tôi duyệt bản mẫu" (màn kết thúc ván và màu chủ ô, 25-12-2026) | Ô có chủ được viền và phủ nhẹ màu của chủ; quân của mình có vòng vàng, nhìn cả bàn là nhận ra | Phi chức năng | Rõ | DY-29 · 25-12-2026 | Hiệu lực |
+| YC-115 | "tránh trường hợp giọng ng khác khi chs ngồi cạnh nhau gây khó chịu, hoặc bạn đưa những giải pháp giúp đỡ khó chịu cho ng chơi" | Giọng nói có ba mức: Ngồi cạnh nhau (mặc định, mỗi lúc chỉ một máy nói), Chơi từ xa, Tắt | Giao diện | Rõ (cách làm do Claude chọn) | DY-30 · 25-12-2026 | Hiệu lực |
+| DY-31 | 25-12-2026 | "tối ưu hiệu suất của game … để game chơi mượt mà trơn chu" | thêm YC-116 | CN-17, CN-26 · đã merge | CN-17: thêm AC-20, AC-21, AC-22, sửa AC-17, AC-18; CN-26: sửa AC-26 | Plan CN-17 phase 4 |
+| YC-116 | "tối ưu hiệu suất của game, nghiên cứu và đưa ra giải pháp để game chơi mượt mà trơn chu" | Bàn chuyển động đều nhịp: bớt việc mỗi khung, cảnh nền đúng 30 khung mỗi giây, máy vẽ không kịp thì bớt điểm ảnh sớm hơn | Phi chức năng | Rõ | DY-31 · 25-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -182,7 +186,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-14 | Chọn nhân vật và chân dung 2D | YC-28, YC-29, YC-44, YC-45, YC-64 | CN-03, CN-04, CN-08, CN-15, CN-19, CN-20 | C | chuc-nang/CN-14-chon-nhan-vat-va-chan-dung-2d/spec.md |
 | CN-15 | Thông tin ô, nhật ký tiền, bố cục điện thoại và PC | YC-30, YC-31, YC-32 | CN-04, CN-05, CN-08, CN-10, CN-20 | C | chuc-nang/CN-15-thong-tin-o-nhat-ky-tien-bo-cuc-dien-thoai-va-pc/spec.md |
 | CN-16 | Công trình 3D theo khu | YC-63, YC-33 | CN-01, CN-05, CN-15 | C | chuc-nang/CN-16-cong-trinh-3d-theo-khu/spec.md |
-| CN-17 | Hiệu năng, tải dần và chỉ số trên thiết bị thật | YC-34, YC-35, YC-41, YC-42, YC-43, YC-56, YC-59, YC-60, YC-65 | CN-10, CN-14, CN-15, CN-16, CN-18, CN-19, CN-21 | D | chuc-nang/CN-17-hieu-nang-tai-dan-va-chi-so-tren-thiet-bi-that/spec.md |
+| CN-17 | Hiệu năng, tải dần và chỉ số trên thiết bị thật | YC-34, YC-35, YC-41, YC-42, YC-43, YC-56, YC-59, YC-60, YC-65, YC-116 | CN-10, CN-14, CN-15, CN-16, CN-18, CN-19, CN-21 | D | chuc-nang/CN-17-hieu-nang-tai-dan-va-chi-so-tren-thiet-bi-that/spec.md |
 | CN-18 | Mô hình phà, ô sự kiện, ô đặc biệt và bến cảng | YC-87 | CN-15, CN-16 | C | chuc-nang/CN-18-mo-hinh-pha-o-su-kien-o-dac-biet-va-ben-cang/spec.md |
 | CN-19 | Xúc xắc, quân đi từng ô và âm thanh | YC-37, YC-38, YC-58, YC-91 | CN-02, CN-06, CN-15 | C | chuc-nang/CN-19-xuc-xac-quan-di-tung-o-va-am-thanh/spec.md |
 | CN-20 | Phòng chờ: tạo phòng, ghế, bắt đầu ván | YC-39, YC-90, YC-94 | CN-11, CN-08, CN-10 | B | chuc-nang/CN-20-phong-cho-tao-phong-ghe-bat-dau-van/spec.md |
@@ -190,7 +194,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-22 | Mô phỏng cân bằng kinh tế | YC-49 | CN-02, CN-03, CN-04, CN-05, CN-06, CN-07, CN-08, CN-09, CN-13 | D | chuc-nang/CN-22-mo-phong-can-bang-kinh-te/spec.md |
 | CN-23 | Gợi ý giao dịch | YC-50 | CN-09, CN-05 | D | chuc-nang/CN-23-goi-y-giao-dich/spec.md |
 | CN-24 | Thuê tăng theo vòng | YC-98 | CN-04, CN-05, CN-10, CN-15, CN-17, CN-22 | D | chuc-nang/CN-24-thue-gap-doi-tu-vong-30/spec.md |
-| CN-25 | Giao diện Cháy Túi | YC-53, YC-54, YC-55, YC-61, YC-85, YC-93, YC-101 | CN-11, CN-14, CN-15, CN-16, CN-17, CN-18, CN-19, CN-20, CN-23, CN-24 | D | chuc-nang/CN-25-giao-dien-chay-tui/spec.md |
+| CN-25 | Giao diện Cháy Túi | YC-53, YC-54, YC-55, YC-61, YC-85, YC-92, YC-93, YC-101, YC-115 | CN-11, CN-14, CN-15, CN-16, CN-17, CN-18, CN-19, CN-20, CN-23, CN-24 | D | chuc-nang/CN-25-giao-dien-chay-tui/spec.md |
 | CN-26 | Bàn 40 ô, địa danh Cháy Túi, công ty và Hội Chợ Quẩy | YC-67, YC-72, YC-76, YC-83, YC-99, YC-102 | CN-02, CN-04, CN-07, CN-10, CN-15, CN-16, CN-18, CN-25 | E | chuc-nang/CN-26-ban-40-o-dia-danh-chay-tui-cong-ty-va-hoi-cho-quay/spec.md |
 | CN-27 | Mua lại đất của người khác | YC-70 | CN-03, CN-04, CN-05, CN-08, CN-10 | E | chuc-nang/CN-27-mua-lai-dat-cua-nguoi-khac/spec.md |
 | CN-28 | Nhịp chơi: đồng hồ, báo lượt, trêu nhau, mẹo ván đầu | YC-103, YC-104, YC-105, YC-106, YC-107, YC-108, YC-109, YC-110, YC-111, YC-112, YC-113, YC-114 | CN-02, CN-08, CN-09, CN-11, CN-12, CN-13, CN-19, CN-25 | F | chuc-nang/CN-28-nhip-choi/spec.md |
@@ -320,10 +324,14 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 24-12-2026: DY-21 thay YC-86 bằng YC-87 (mô hình ở ô không phải đất), YC-75 bằng YC-89 (28 lá, chọn 1 trong 4), thêm YC-88 (cai ngục). Sửa spec CN-06, CN-07, CN-13, CN-18, CN-19.
 - 24-12-2026: DY-22 thêm YC-90 (chủ phòng bấm Vào game), đổi câu trả lời Q-16. Sửa spec CN-20.
 - 24-12-2026: DY-23 thêm YC-91 (đường và xe chở ra tù). Sửa spec CN-19.
+- 24-12-2026: DY-24 thêm YC-92 (giọng nói). Q-18 giữ nguyên cho nhạc nền: vẫn không có. Sửa spec CN-25.
 - 24-12-2026: DY-25 thêm YC-93 (ra đôi khỏi trả thuê), YC-94 (nhân vật gán sẵn nhường được). Sửa spec CN-04, CN-08, CN-20, CN-25, CN-27. Mã YC-92, DY-24 dành cho phần giọng nói đang gác lại ở nhánh riêng.
 - 24-12-2026: DY-26 chỉnh dòng tiền theo số liệu mô phỏng: thay YC-73, 77, 79, 81 bằng YC-97, 95, 98, 96; thêm YC-99, YC-100, YC-101. Sửa bảng giá thuê ở mục 6 và spec các CN liên quan.
 - 25-12-2026: DY-27 thêm YC-102 (hòn đảo giữa biển, cảnh chuyển động liên tục) vào CN-26.
 - 25-12-2026: DY-28 thêm YC-103 → YC-112, CN-28, đợt F. Sửa spec CN-11, CN-19.
+- 25-12-2026: DY-30 thêm YC-115 (ngồi cạnh nhau thì một máy nói). Sửa spec CN-25.
+- 25-12-2026: DY-31 thêm YC-116 (chơi mượt). Sửa spec CN-17, CN-26.
+- 25-12-2026: YC-92 (giọng nói, DY-24) làm tiếp: chủ dự án nghe so và chọn VieNeu-TTS thay cho Gemini.
 - 25-12-2026: DY-29 thêm YC-113, YC-114 vào CN-28. Sửa spec CN-08, CN-12, CN-14.
 
 ## 10. Thay đổi yêu cầu
@@ -354,8 +362,10 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-21 | 24-12-2026 | "nên thêm mô hình vào ô đó"; "Bấm không đi mất 50 CR đến khi nào bấm đi thì thôi"; "có tương tác hiện 4 lá trên màn hình cho ng chơi chọn thì hay hơn" | sửa YC-86 → YC-87, YC-75 → YC-89; thêm YC-88 | CN-06, CN-07, CN-13, CN-18, CN-19 · đã merge | CN-06: thêm AC-19 → 23. CN-07: sửa AC-02, 04, 05, 06, 17, 20, 21; thêm AC-22 → 28. CN-13: AC-01. CN-18: bỏ AC-10, thêm AC-11. CN-19: AC-02, AC-15 | Làm chung một nhánh, plan ở CN-07 phase 4, 5 |
 | DY-22 | 24-12-2026 | "khi tất cả thành viên khác sẵn sáng thì chủ phòng sẽ click vào game để vào" | thêm YC-90 | CN-20 · đã merge | CN-20: sửa AC-01, 03, 06, 10; thêm AC-16, 17 | Plan CN-20 phase 4 |
 | DY-23 | 24-12-2026 | "đường đi nối đến nhà tù … có ô tô chuyển động chở đến nhà tù" | thêm YC-91 | CN-19 · đã merge | CN-19: sửa AC-02, thêm AC-16, AC-17 | Plan CN-19 phase 4 |
+| DY-24 | 24-12-2026 | "Thoại game tôi muốn có tiếng nói" | thêm YC-92 | CN-25 · đã merge | CN-25: thêm AC-17, AC-18, AC-19, AC-22 | Plan CN-25 phase 5 |
 | DY-25 | 24-12-2026 | "chủ phòng cũng phải đc chọn nhân vật … xóc ra đôi mà đi vào nhà của ng khác thì thoại opp hài hước và k bị mất tiền" | thêm YC-93, YC-94 | CN-04, CN-08, CN-20, CN-25, CN-27 · đã merge | CN-04: sửa AC-10, thêm AC-13; CN-08: sửa AC-24; CN-20: sửa AC-02, thêm AC-18, AC-19; CN-25: thêm AC-20; CN-27: sửa AC-02 | Plan CN-04 phase cuối |
 | DY-26 | 24-12-2026 | "phân phối dòng tiền của toàn dự án … bán thì đc khoảng 2/3 giá gốc"; "Tiền thưởng và phạt đều tăng lên ở 2 ô bốc, và … thêm btn luật chơi" | sửa YC-73 → 97, YC-77 → 95, YC-79 → 98, YC-81 → 96; thêm YC-99, YC-100, YC-101 | CN-02, 04, 05, 07, 08, 13, 15, 20, 22, 24, 25, 26, 27 · đã merge | Con số trong AC của các CN này; thêm CN-25/AC-21 | Plan CN-24 phase 2 |
 | DY-27 | 25-12-2026 | "hiện tại nó đang là 1 cái bàn chơi"; "hướng 1 để game trong có hồn hơn"; "cho cảnh chuyển động liên tục" | thêm YC-102 | CN-26, CN-17 · đã merge | CN-26: thêm AC-25, AC-26; CN-17: sửa AC-17 | Plan CN-26 phase 7 |
 | DY-28 | 25-12-2026 | "game cần cải thiện gì để tối ưu về mặt UI/UX"; "ok triển cả 3 nhóm" | thêm YC-103 → YC-112 | CN-28 · chưa spec; CN-11, CN-19 · đã merge | CN-11: sửa AC-19; CN-19: sửa AC-06 | Spec, plan CN-28 trong cùng nhánh. Màn kết thúc và màu chủ ô: vẽ mẫu, duyệt rồi mới thêm YC |
 | DY-29 | 25-12-2026 | "tôi duyệt bản mẫu" | thêm YC-113, YC-114 | CN-28, CN-08, CN-12, CN-14 · đã merge | CN-28: thêm AC-19 → AC-24; CN-12: sửa AC-06 | Plan CN-28 phase 3 |
+| DY-30 | 25-12-2026 | "tránh trường hợp giọng ng khác khi chs ngồi cạnh nhau gây khó chịu" | thêm YC-115 | CN-25 · đã merge | CN-25: thêm AC-23, sửa AC-22 | Plan CN-25 phase 5 |

@@ -8,8 +8,12 @@ import { idle } from './rest'
 import { onLoop } from './ride'
 import { WHEEL, buildWheel } from './townShape'
 
-/** Cảnh nền chỉ cần chừng này khung mỗi giây: đủ mượt cho sóng và mây, đỡ nóng máy. */
-const AMBIENT_MS = 1000 / 24
+/**
+ * Cảnh nền vẽ đều 30 khung mỗi giây ở mọi màn hình. Hẹn giờ thẳng 33 ms thì trễ vài mili giây là lỡ một nhịp màn hình, chỉ còn 20 khung:
+ * ngủ một quãng rồi canh theo nhịp màn hình (CN-17/AC-21).
+ */
+const NAP_MS = 8
+const AMBIENT_MS = 29
 
 /** Mặt nước: nông thì xanh ngọc, xa thì xanh đậm; bọt sóng vỗ vào bờ. */
 function makeSea() {
@@ -63,12 +67,15 @@ const CARS = [['#F0495A', 3], ['#FFC93C', 14], ['#4FC3E8', 25]] as const
 const CABINS = ['#FFC93C', '#4FC3E8', '#7BD389', '#FF8A5C']
 
 const spot = new Object3D()
+const GULLS = 3
 
 /** Mọi thứ cử động quanh bàn. `alive` tắt thì đứng yên nhưng vẫn có mặt. */
 function Life({ alive, playing }: { alive: boolean; playing: RefObject<Playing | null> }) {
   const invalidate = useThree((s) => s.invalidate)
   const [things] = useState(() => ({
     sea: makeSea(),
+    /** Hải âu vẽ gộp nên có vật liệu riêng (xem `SOLID_ROW`). */
+    feather: new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: 2 }),
     paint: new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: 2 }),
     cloud: new MeshStandardMaterial({ vertexColors: true, roughness: 1, emissive: '#FFFFFF', emissiveIntensity: 0.06 }),
     boats: BOATS.map((b) => b.shape()),
@@ -79,18 +86,21 @@ function Life({ alive, playing }: { alive: boolean; playing: RefObject<Playing |
     wheel: buildWheel(),
   }))
   const boats = useRef<(Group | null)[]>([])
-  const clouds = useRef<(Group | null)[]>([])
-  const gulls = useRef<(Group | null)[]>([])
+  const clouds = useRef<InstancedMesh>(null)
+  const gulls = useRef<InstancedMesh>(null)
   const cars = useRef<(Group | null)[]>([])
   const whale = useRef<Group>(null)
   const wheel = useRef<Group>(null)
   const cabins = useRef<InstancedMesh>(null)
-  const clock = useRef({ t: 8, last: 0, timer: 0 })
+  const clock = useRef({ t: 8, last: 0, timer: 0, beat: 0, step: 0 })
 
   useEffect(() => {
     invalidate()
     const c = clock.current
-    return () => clearTimeout(c.timer)
+    return () => {
+      clearTimeout(c.timer)
+      cancelAnimationFrame(c.beat)
+    }
   }, [alive, invalidate])
 
   useFrame(() => {
@@ -105,13 +115,26 @@ function Life({ alive, playing }: { alive: boolean; playing: RefObject<Playing |
       g?.position.set(b.x, WATER_Y + 0.03 + Math.sin(t * 1.3 + b.sway) * 0.03, b.z)
       g?.rotation.set(Math.sin(t * 1.1 + b.sway) * 0.07, b.turn + Math.sin(t * 0.3 + b.sway) * 0.12, Math.sin(t * 1.4 + b.sway) * 0.05)
     })
-    CLOUDS.forEach(([x, y, z], i) => clouds.current[i]?.position.set(x + Math.sin(t * 0.05 + i * 2) * 1.6, y, z))
-    gulls.current.forEach((g, i) => {
+    const place = (mesh: InstancedMesh | null, i: number, size: number) => {
+      spot.scale.setScalar(size)
+      spot.updateMatrix()
+      mesh?.setMatrixAt(i, spot.matrix)
+      if (mesh) mesh.instanceMatrix.needsUpdate = true
+    }
+    spot.rotation.set(0, 0, 0)
+    CLOUDS.forEach(([x, y, z, size], i) => {
+      spot.position.set(x + Math.sin(t * 0.05 + i * 2) * 1.6, y, z)
+      place(clouds.current, i, size)
+    })
+    for (let i = 0; i < GULLS; i++) {
       const a = t * 0.22 + i * 2.1
       const r = 10.4 + i * 0.8
-      g?.position.set(Math.cos(a) * r, 1.9 + i * 0.25 + Math.sin(t * 1.5 + i) * 0.12, Math.sin(a) * r)
-      g?.rotation.set(-0.35, -a - Math.PI / 2, 0)
-    })
+      spot.position.set(Math.cos(a) * r, 1.9 + i * 0.25 + Math.sin(t * 1.5 + i) * 0.12, Math.sin(a) * r)
+      spot.rotation.set(-0.35, -a - Math.PI / 2, 0)
+      place(gulls.current, i, 1.5)
+    }
+    spot.rotation.set(0, 0, 0)
+    spot.scale.setScalar(1)
     // Cá voi lượn ngoài khơi phía sau, lúc nổi lúc chìm.
     const w = Math.sin(t * 0.35)
     whale.current?.position.set(9.6 + Math.sin(t * 0.12) * 0.8, WATER_Y - 0.05 + w * 0.32, 7.6)
@@ -141,15 +164,27 @@ function Life({ alive, playing }: { alive: boolean; playing: RefObject<Playing |
     }
     if (!alive) return
     clearTimeout(c.timer)
+    cancelAnimationFrame(c.beat)
+    // `invalidate` vẽ ở nhịp kế tiếp, nên xin sớm một nhịp; `step` là độ dài một nhịp của màn hình này.
+    let before = 0
+    const wait = (beat: number) => {
+      if (before) c.step = c.step ? Math.min(c.step, beat - before) : beat - before
+      before = beat
+      if (c.step === 0 || beat + c.step - now < AMBIENT_MS) c.beat = requestAnimationFrame(wait)
+      else {
+        idle.tick = true
+        invalidate()
+      }
+    }
     c.timer = window.setTimeout(() => {
-      idle.tick = true
-      invalidate()
-    }, AMBIENT_MS)
+      c.beat = requestAnimationFrame(wait)
+    }, NAP_MS)
   }, -1)
 
   return (
     <>
-      <mesh material={things.sea} rotation={[-Math.PI / 2, 0, 0]} position={[0, WATER_Y, 0]} raycast={() => null}>
+      {/* Đất rồi biển vẽ sau cùng: chỗ bị nhà, phố che thì khỏi tô (three xếp theo vật liệu, không theo gần xa). */}
+      <mesh renderOrder={3} material={things.sea} rotation={[-Math.PI / 2, 0, 0]} position={[0, WATER_Y, 0]} raycast={() => null}>
         <planeGeometry args={[140, 140]} />
       </mesh>
       {things.boats.map((shape, i) => (
@@ -160,16 +195,8 @@ function Life({ alive, playing }: { alive: boolean; playing: RefObject<Playing |
       <group ref={whale}>
         <mesh geometry={things.whale} material={things.paint} />
       </group>
-      {CLOUDS.map(([, , , size], i) => (
-        <group key={i} ref={(g) => void (clouds.current[i] = g)} scale={size}>
-          <mesh geometry={things.clouds} material={things.cloud} />
-        </group>
-      ))}
-      {[0, 1, 2].map((i) => (
-        <group key={i} ref={(g) => void (gulls.current[i] = g)} scale={1.5}>
-          <mesh geometry={things.gull} material={things.paint} />
-        </group>
-      ))}
+      <instancedMesh ref={clouds} args={[things.clouds, things.cloud, CLOUDS.length]} frustumCulled={false} raycast={() => null} />
+      <instancedMesh ref={gulls} args={[things.gull, things.feather, GULLS]} frustumCulled={false} raycast={() => null} />
       {things.cars.map((shape, i) => (
         <group key={i} ref={(g) => void (cars.current[i] = g)} scale={1.15}>
           <mesh geometry={shape} material={things.paint} />
@@ -200,7 +227,7 @@ export const Island = memo(function Island({ alive, playing }: { alive: boolean;
   const land = useMemo(buildIsland, [])
   return (
     <>
-      <mesh geometry={land} castShadow receiveShadow>
+      <mesh renderOrder={2} geometry={land} castShadow receiveShadow>
         <meshStandardMaterial vertexColors roughness={0.88} side={2} />
       </mesh>
       <Life alive={alive} playing={playing} />

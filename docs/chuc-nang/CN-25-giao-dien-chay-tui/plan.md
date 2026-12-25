@@ -30,6 +30,10 @@
 | AC-11 | E2E | P4.1 | apps/web/e2e/mobile.spec.ts |
 | AC-12 | E2E | P4.1 | apps/web/e2e/mobile.spec.ts |
 | AC-13 | E2E | P4.1 | apps/web/e2e/mobile.spec.ts |
+| AC-17 | E2E | P5.1 | apps/web/e2e/voice.spec.ts |
+| AC-18 | E2E | P5.1 | apps/web/e2e/voice.spec.ts |
+| AC-22 | E2E | P5.2 | apps/web/e2e/voice.spec.ts |
+| AC-23 | E2E | P5.3 | apps/web/e2e/voice.spec.ts |
 | AC-20 | E2E | P4.1 | apps/web/e2e/voice.spec.ts |
 | AC-21 | E2E | P4.1 | apps/web/e2e/lobby.spec.ts |
 
@@ -67,3 +71,31 @@
 - [x] **Bước 1:** `board/View.tsx`: toàn bàn màn dọc nhìn thẳng, bớt lệch lên.
 - [x] **Bước 2:** `Hud.tsx`, `Game.tsx`, `index.css`: thẻ một hàng, nút đóng bảng; so ảnh với bản mẫu; màn máy tính không đổi.
 - [x] **Bước 3:** e2e ở `mobile.spec.ts`.
+
+## Phase 5 · Giọng nói (DY-24)
+
+### Task P5.1: Lời đọc, công cụ thu, phần phát
+**Phủ:** AC-17, AC-18
+
+**Files:**
+- Mới: `apps/web/src/lines.ts`, `talk.ts`, `scripts/giong-noi/`
+- Sửa: `voice.ts`, `Hud.tsx`, `Overlays.tsx`, `Game.tsx`, `settings.ts`, `sound.ts`, `characters.tsx`
+- Test: `apps/web/e2e/voice.spec.ts`
+
+- [x] **Bước 1:** Tách lời và câu đọc, viết công cụ thu, phần phát, nút Giọng nói.
+- [x] **Bước 2:** Viết test theo Then của spec, chạy cả bộ.
+
+### Task P5.2: Thu đủ 273 câu bằng VieNeu-TTS
+**Phủ:** AC-17, AC-22
+- [x] **Bước 1:** Chủ dự án nghe so, chọn VieNeu-TTS; thay công cụ thu, thêm câu trêu và câu ra đôi.
+- [x] **Bước 2:** `pnpm thu-giong` tới khi `pnpm thu-giong --kiem` báo đủ.
+
+### Task P5.3: Ngồi cạnh nhau thì một máy nói (DY-30)
+**Phủ:** AC-22, AC-23
+
+**Files:**
+- Sửa: `settings.ts`, `voice.ts`, `talk.ts`, `Hud.tsx`, `EndScreen.tsx`, `Game.tsx`
+- Test: `apps/web/e2e/voice.spec.ts`
+
+- [x] **Bước 1:** Ba mức giọng nói, hàm `voiced` chọn máy được nói.
+- [x] **Bước 2:** Viết test theo Then của spec, chạy cả bộ.

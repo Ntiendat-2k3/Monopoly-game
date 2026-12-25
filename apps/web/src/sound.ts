@@ -20,6 +20,9 @@ if (typeof window !== 'undefined') {
   window.addEventListener('keydown', unlock)
 }
 
+/** Đầu phát đã được phép kêu, dùng chung với tiếng nói; chưa được thì null. */
+export const audio = () => (context?.state === 'running' ? context : null)
+
 function tone(ctx: BaseAudioContext, out: AudioNode, at: number, from: number, to: number, seconds: number, type: OscillatorType, volume: number) {
   const osc = ctx.createOscillator()
   const gain = ctx.createGain()

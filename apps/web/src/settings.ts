@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 const MOTION_KEY = 'benden.reduceMotion'
 const AUTO_END_KEY = 'benden.autoEnd'
 const SOUND_KEY = 'benden.sound'
+const VOICE_KEY = 'benden.voice'
 const QUERY = '(prefers-reduced-motion: reduce)'
 
 /** Lựa chọn đã nhớ trên máy này; chưa chọn (hay trình duyệt chặn lưu) là null. */
@@ -45,6 +46,32 @@ export function useReduceMotion(): [boolean, (value: boolean) => void] {
 export function useSound(): [boolean, (value: boolean) => void] {
   const [chosen, choose] = useSaved(SOUND_KEY)
   return [chosen ?? true, choose]
+}
+
+/** Giọng nói (YC-92, YC-115): `near` là ngồi cạnh nhau, `far` là chơi từ xa. */
+export type VoiceMode = 'near' | 'far' | 'off'
+const NEXT_VOICE = { near: 'far', far: 'off', off: 'near' } as const
+
+/** Mặc định ngồi cạnh nhau, để cả bàn không cùng lên tiếng. Gọi hàm thứ hai thì sang chế độ kế. */
+export function useVoice(): [VoiceMode, () => void] {
+  const [mode, setMode] = useState<VoiceMode>(() => {
+    try {
+      const v = localStorage.getItem(VOICE_KEY)
+      return v === 'far' || v === 'off' ? v : 'near'
+    } catch {
+      return 'near'
+    }
+  })
+  const next = () => {
+    const value = NEXT_VOICE[mode]
+    setMode(value)
+    try {
+      localStorage.setItem(VOICE_KEY, value)
+    } catch {
+      // Không lưu được thì chỉ giữ trong lần mở trang này.
+    }
+  }
+  return [mode, next]
 }
 
 /** Tự kết thúc lượt khi không còn việc gì (YC-105): mặc định bật. */

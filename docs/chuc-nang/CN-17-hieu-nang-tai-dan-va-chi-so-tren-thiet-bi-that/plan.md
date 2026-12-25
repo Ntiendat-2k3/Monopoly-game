@@ -31,7 +31,8 @@
 | AC-14 | E2E | P2.2 | apps/web/e2e/performance.spec.ts |
 | AC-16 | E2E | P2.3 | apps/web/e2e/performance.spec.ts |
 | AC-17 | E2E | P3.1 | apps/web/e2e/performance.spec.ts |
-| AC-18 | Unit | P3.2 | apps/web/src/board/pace.test.ts |
+| AC-18 | Unit | P3.2, P4.2 | apps/web/src/board/pace.test.ts |
+| AC-22 | Unit | P4.2 | apps/web/src/board/pace.test.ts |
 
 ## Phase 1 · Tải dần, phục hồi, số đo
 
@@ -98,3 +99,15 @@
 ### Task P3.2: Hạ mức hình đúng lúc
 **Phủ:** AC-18
 - [x] `pace.ts`, mức 1,5; máy rất chậm cũng được hạ mức.
+
+## Phase 4 · Chuyển động đều nhịp (DY-31)
+
+### Task P4.1: Bớt việc mỗi khung
+**Phủ:** AC-17, AC-20
+- [x] Vật liệu riêng cho vật vẽ gộp; nhà con gộp theo khu; xúc xắc, cốc, đĩa, mây, hải âu gộp hình.
+- [x] Bóng dựng cách khung; viên lát ô thôi đổ bóng; đất và biển vẽ sau cùng.
+- [x] So ảnh và đo trước, sau.
+
+### Task P4.2: Đều nhịp, hạ mức đúng lúc
+**Phủ:** AC-18, AC-21, AC-22
+- [x] Cảnh nền canh theo nhịp màn hình; ngưỡng 45 khung ở mức cao nhất; `sharpness`.

@@ -12,4 +12,5 @@ Mọi tranh, mô hình, âm thanh đưa vào game đều ghi ở đây (YC-45, B
 | Phà, ô sự kiện, ô đặc biệt, bến cảng (7 GLB) | `apps/web/src/assets/models/scenery`, nguồn `art/source/scenery` | Dựng bằng script Blender của dự án (CN-18) | Của dự án |
 | Xúc xắc, quân cờ, vạch và huy hiệu chủ lô | `apps/web/src/board` | Hình khối dựng bằng code | Của dự án |
 | Tiếng hiệu ứng | `apps/web/src/sound.ts` | Tổng hợp bằng Web Audio (CN-19), không có file âm thanh | Của dự án |
+| Giọng nói của nhân vật và cai ngục | `apps/web/src/assets/giong`, lời ở `apps/web/src/lines.ts` | Tạo bằng [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS) v3 Turbo qua `scripts/giong-noi` (CN-25), dùng giọng dựng sẵn của phần mềm, không bắt chước ai; tệp tiếng có dấu chìm nhận biết giọng máy | Apache 2.0 (phần mềm và mô hình, xem 25-12-2026) |
 | Hai mẫu Cypherpunk ban đầu (Nhà phố, Khách sạn) | `art/source/cypherpunk`, `art/export/cypherpunk` | Đi kèm gói thiết kế `BenDen-Cypherpunk-3D.zip` | Chưa có ghi chú về quyền trong gói; bản web không dùng |
