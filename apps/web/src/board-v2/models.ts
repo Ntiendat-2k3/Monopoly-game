@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Matrix4, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, Color, Matrix4, Vector3 } from 'three'
 
 /** Một mảnh của mẫu, theo vật liệu. */
 export type Part = {
@@ -52,8 +52,8 @@ export function toGeometry(part: Omit<Part, 'material'>): BufferGeometry {
   return shape
 }
 
-/** Gộp nhiều mảnh cùng vật liệu, mỗi mảnh một chỗ đứng, thành một hình: một lệnh vẽ. */
-export function merge(items: readonly (readonly [Part, Matrix4])[]): BufferGeometry {
+/** Gộp nhiều mảnh cùng vật liệu, mỗi mảnh một chỗ đứng và một màu nhuộm nếu có, thành một hình: một lệnh vẽ. */
+export function merge(items: readonly (readonly [Part, Matrix4, Color?])[]): BufferGeometry {
   const count = items.reduce((sum, [p]) => sum + p.position.length / 3, 0)
   const whole = {
     position: new Float32Array(count * 3),
@@ -65,7 +65,7 @@ export function merge(items: readonly (readonly [Part, Matrix4])[]): BufferGeome
   const v = new Vector3()
   let at = 0
   let next = 0
-  for (const [part, place] of items) {
+  for (const [part, place, paint] of items) {
     const n = part.position.length / 3
     for (let i = 0; i < n; i++) {
       v.fromArray(part.position, i * 3).applyMatrix4(place).toArray(whole.position, (at + i) * 3)
@@ -73,6 +73,7 @@ export function merge(items: readonly (readonly [Part, Matrix4])[]): BufferGeome
     }
     whole.uv.set(part.uv, at * 2)
     whole.color.set(part.color, at * 3)
+    if (paint) for (let i = 0; i < n; i++) paint.toArray().forEach((c, e) => (whole.color[(at + i) * 3 + e]! *= c))
     for (let i = 0; i < part.index.length; i++) whole.index[next + i] = part.index[i]! + at
     at += n
     next += part.index.length

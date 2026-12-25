@@ -208,7 +208,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-28 | Nhịp chơi: đồng hồ, báo lượt, trêu nhau, mẹo ván đầu | YC-103, YC-104, YC-105, YC-106, YC-107, YC-108, YC-109, YC-110, YC-111, YC-112, YC-113, YC-114 | CN-02, CN-08, CN-09, CN-11, CN-12, CN-13, CN-19, CN-25 | F | chuc-nang/CN-28-nhip-choi/spec.md |
 | CN-29 | v2: biển, bãi cát và ánh sáng thật | YC-117, YC-118, YC-121, YC-123 | CN-17, CN-26 | G | chuc-nang/CN-29-v2-bien-bai-cat-va-anh-sang-that/spec.md |
 | CN-30 | v2: thị trấn, cây, thuyền, hải đăng | YC-117, YC-123 | CN-29 | G | chuc-nang/CN-30-v2-thi-tran-cay-thuyen-hai-dang/spec.md |
-| CN-31 | v2: nhà, khách sạn và mô hình ở ô | YC-117, YC-123 | CN-16, CN-18, CN-29 | G |  |
+| CN-31 | v2: nhà, khách sạn và mô hình ở ô | YC-117, YC-123 | CN-16, CN-18, CN-29 | G | chuc-nang/CN-31-v2-nha-khach-san-va-mo-hinh-o-o/spec.md |
 | CN-32 | v2: rồng quanh đảo | YC-119, YC-120, YC-123 | CN-19, CN-28, CN-29 | G |  |
 | CN-33 | v2 thành mặc định, chọn hình cũ hay mới | YC-122, YC-123, YC-124 | CN-25, CN-30, CN-31, CN-32 | G |  |
 

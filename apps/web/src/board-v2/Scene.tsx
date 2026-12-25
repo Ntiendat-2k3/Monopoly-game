@@ -1,5 +1,7 @@
 import { Frame, type BackdropProps, type Events, type Look, type SceneProps } from '../board/Frame'
+import { Buildings } from './Buildings'
 import { Ground } from './Ground'
+import { PoliceCar } from './PoliceCar'
 import { SEA_DEEP, loadGround } from './shared'
 import { Stage } from './Stage'
 import { Town } from './Town'
@@ -22,6 +24,8 @@ const LOOK: Look = {
   sea: SEA_DEEP,
   faces: { color: '#E9E6E0', roughness: 0.48, envMapIntensity: 0.55 },
   slab: { color: '#D8D2C6', roughness: 0.7 },
+  Homes: Buildings,
+  Police: PoliceCar,
   Backdrop,
 }
 

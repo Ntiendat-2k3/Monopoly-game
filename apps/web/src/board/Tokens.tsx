@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, type RefObject } from 'react'
+import { Suspense, useEffect, useRef, type RefObject, type ComponentType } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
 import { MathUtils, SRGBColorSpace, type Group, type Mesh, type Vector3 } from 'three'
@@ -50,12 +50,15 @@ export function Tokens({
   me,
   playing,
   points,
+  Police = PoliceCar,
 }: {
   snapshot: GameSnapshot
   me: string | null
   playing: RefObject<Playing | null>
   /** Chỗ quân đang đứng, theo thứ tự ghế; cập nhật tại đây mỗi khung vẽ để công trình biết mà mờ đi */
   points: readonly Vector3[]
+  /** Xe cảnh sát của bộ hình */
+  Police?: ComponentType
 }) {
   const ids = Object.keys(snapshot.players)
   const groups = useRef<(Group | null)[]>([])
@@ -109,7 +112,7 @@ export function Tokens({
   return (
     <group>
       <group ref={car} visible={false}>
-        <PoliceCar />
+        <Police />
       </group>
       {ids.map((id, i) => {
         const player = snapshot.players[id]!

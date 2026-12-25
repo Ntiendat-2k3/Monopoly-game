@@ -5,6 +5,7 @@ import { Vector3, WebGLRenderer } from 'three'
 import type { GameSnapshot } from '@benden/protocol'
 import type { Measuring } from '../MeterPanel'
 import { Board } from './Board'
+import type { BuildingsProps } from './Buildings'
 import { Dice, type Playing } from './Dice'
 import { LabelTracker } from './LabelTracker'
 import { Watchdog } from './Watchdog'
@@ -72,6 +73,9 @@ export type Look = {
   sea: string
   faces?: Finish
   slab?: Finish
+  /** Nhà, khách sạn và xe cảnh sát; bỏ trống thì dùng của v1 */
+  Homes?: ComponentType<BuildingsProps>
+  Police?: ComponentType
   Backdrop: ComponentType<BackdropProps>
 }
 
@@ -219,6 +223,9 @@ export function Frame({
     onRestored()
   }, [onRestored])
   const { Backdrop } = look
+  // Đổi độ nét là xoá trắng khung vẽ. Đang dừng vẽ để biên dịch thì giữ khung cũ trên màn hình, biên dịch xong mới đổi.
+  const [drawn, setDrawn] = useState<Quality>(quality)
+  if (warm && drawn !== quality) setDrawn(quality)
   return (
     <Canvas
       data-look={look.name}
@@ -226,7 +233,7 @@ export function Frame({
       flat={!look.film}
       frameloop={warm ? 'demand' : 'never'}
       shadows="percentage"
-      dpr={ON_CPU ? 0.6 : sharpness(quality, window.innerWidth < window.innerHeight, window.devicePixelRatio)}
+      dpr={ON_CPU ? 0.6 : sharpness(drawn, window.innerWidth < window.innerHeight, window.devicePixelRatio)}
       onCreated={({ gl }) => {
         // Đọc nhật ký biên dịch buộc trang đứng chờ GPU: chỉ cần khi phát triển.
         gl.debug.checkShaderErrors = import.meta.env.DEV
@@ -244,11 +251,11 @@ export function Frame({
       <color attach="background" args={[look.sea]} />
       <OrthographicCamera makeDefault position={[...EYE]} zoom={60} near={0.1} far={100} />
       <Backdrop quality={quality} alive={quality > 0 && !board.reduced} playing={playing} restores={restores} onLit={onLit} />
-      <Board {...board} tokens={tokens} slab={look.slab} />
+      <Board {...board} tokens={tokens} slab={look.slab} Homes={look.Homes} />
       <TileFaces numbers={compact} finish={look.faces} />
       {snapshot && <Owners snapshot={snapshot} />}
       {snapshot && snapshot.festival >= 0 && <Festival tile={snapshot.festival} />}
-      {snapshot && <Tokens snapshot={snapshot} me={me} playing={playing} points={tokens} />}
+      {snapshot && <Tokens snapshot={snapshot} me={me} playing={playing} points={tokens} Police={look.Police} />}
       {snapshot && <Dice values={snapshot.lastRoll} playing={playing} tossing={tossing} />}
       <Spares />
       <Invalidate deps={snapshot} />

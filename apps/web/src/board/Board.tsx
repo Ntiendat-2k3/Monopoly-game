@@ -1,9 +1,9 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ComponentType } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Matrix4, Path, Shape, type InstancedMesh, type MeshBasicMaterial, type Vector3 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { BOARD } from '@benden/rules'
-import { Buildings } from './Buildings'
+import { Buildings, type BuildingsProps } from './Buildings'
 import { TILE_DEPTH, isCorner, tilePlacement } from './layout'
 import type { Levels } from './placement'
 import type { Finish } from './TileFaces'
@@ -98,6 +98,7 @@ export const Board = memo(function Board({
   live = false,
   tokens = NO_TOKENS,
   slab = CREAM,
+  Homes = Buildings,
   onSelect,
 }: {
   levels: Levels
@@ -110,6 +111,8 @@ export const Board = memo(function Board({
   /** Chỗ đứng của các quân, để khách sạn che thì mờ đi */
   tokens?: readonly Vector3[]
   slab?: Finish
+  /** Nhà và khách sạn của bộ hình */
+  Homes?: ComponentType<BuildingsProps>
   onSelect?: (tile: number) => void
 }) {
   const pick = useCallback(
@@ -122,7 +125,7 @@ export const Board = memo(function Board({
   )
   return (
     <group>
-      <Buildings levels={levels} next={selected} live={live} reduced={reduced} tokens={tokens} onPick={pick} />
+      <Homes levels={levels} next={selected} live={live} reduced={reduced} tokens={tokens} onPick={pick} />
       {BASES.map((base) => (
         <Slabs key={base.tiles[0]} base={base} finish={slab} onPick={pick} />
       ))}
