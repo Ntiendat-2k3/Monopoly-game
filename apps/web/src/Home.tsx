@@ -66,6 +66,12 @@ export async function logout(leave?: () => Promise<void>) {
   location.assign(AUTH_DEV ? '/' : pageUrl({}))
 }
 
+/** Rời phòng về màn đầu, vẫn đăng nhập (YC-108). */
+export async function goHome(leave: () => Promise<void>) {
+  await leave()
+  location.assign(pageUrl({}))
+}
+
 function Night() {
   return (
     <picture>

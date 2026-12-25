@@ -4,7 +4,7 @@ import type { GameSnapshot, LogEntry } from '@benden/protocol'
 import { cr } from './text'
 
 /** Dòng nhật ký để hiện: mua rồi xây ngay trong một lần ghé thì gộp làm một. */
-export type LogLine = LogEntry & { built?: boolean }
+export type LogLine = LogEntry & { built?: boolean; /** Đổi gì lấy gì, cho thẻ báo giao dịch */ note?: string }
 
 export function mergeLog(log: readonly LogEntry[]): LogLine[] {
   const lines: LogLine[] = []

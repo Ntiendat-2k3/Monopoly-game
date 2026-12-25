@@ -21,6 +21,7 @@ export function newPlayer(p: { name: string; character: string; connected: boole
     bankrupt: false,
     absent: false,
     bot: false,
+    idle: false,
   })
 }
 

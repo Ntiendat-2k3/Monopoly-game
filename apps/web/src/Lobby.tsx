@@ -175,8 +175,8 @@ export function Lobby({
                   ? 'Đủ người rồi, bạn bấm Vào game'
                   : `Chờ ${snapshot.players[host]?.name} vào game`}
           </p>
-          <button className="plain" data-testid="logout" onClick={onLeave}>
-            Đăng xuất
+          <button className="plain" data-testid="go-home" onClick={onLeave}>
+            Về màn đầu
           </button>
         </div>
         {!portrait && roomCode}

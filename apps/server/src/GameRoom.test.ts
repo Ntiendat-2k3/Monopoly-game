@@ -692,3 +692,105 @@ it('CN-19/AC-13: bot tung xong thì chờ các máy xóc và đi hết rồi m�
   await later(600)
   expect(t.state.turn).toBe('K')
 })
+
+// ---------- CN-28 đồng hồ lượt ----------
+
+/** Cho đồng hồ của phòng chạy thêm `ms`, rồi chờ việc vừa tới giờ làm xong. */
+function clockOf(room: Inner) {
+  return async (ms: number) => {
+    room.clock.tick()
+    vi.advanceTimersByTime(ms)
+    room.clock.tick()
+    await room.queue
+  }
+}
+
+it('CN-28/AC-02: hết 45 giây thì tự bỏ qua, tự kết thúc lượt; lượt sau người đó còn 15 giây', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'performance'] })
+  const t = table({ step: 'end', M: { position: 0 } })
+  const later = clockOf(t.room)
+  expect(await t.send('K', 'endTurn')).toEqual(ok)
+  expect([t.state.turnMs, t.state.turnDeadline - Date.now()]).toEqual([45_000, 45_000])
+  dice(1, 2)
+  await later(44_000)
+  expect([t.M.position, t.M.idle]).toEqual([0, false])
+  await later(1_100)
+  // Tự tung tới ô 03 chưa ai mua, rồi tự bỏ qua, rồi tự hết lượt theo nhịp bot.
+  expect([t.M.position, t.M.idle, t.state.turnStep]).toEqual([3, true, 'buy'])
+  await later(6_600)
+  expect([t.state.turnStep, t.state.owners.size]).toEqual(['end', 0])
+  await later(2_100)
+  expect(t.state.turn).toBe('K')
+  t.state.turnStep = 'end'
+  expect(await t.send('K', 'endTurn')).toEqual(ok)
+  expect(t.state.turnMs).toBe(15_000)
+})
+
+it('CN-28/AC-03: bấm gì đó là hết ngủ quên, đồng hồ đủ giờ trở lại', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'performance'] })
+  const t = table({ step: 'end' })
+  t.M.idle = true
+  await t.send('K', 'endTurn')
+  expect(t.state.turnMs).toBe(15_000)
+  expect(await t.send('M', 'endTurn')).toEqual(refused('must-roll'))
+  expect([t.M.idle, t.state.turnMs]).toEqual([false, 45_000])
+})
+
+it('CN-28/AC-04: hết giờ khi đang nợ thì tự bán vừa đủ rồi trả', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'performance'] })
+  const t = table({ step: 'debt', owners: { 1: 'K', 39: 'K' }, levels: { 1: 2 }, K: { credits: 0 } })
+  Object.assign(t.state.debt, { debtor: 'K', creditor: 'M', amount: 30, reason: 'rent' })
+  t.room.afterDebt = 'finish'
+  const later = clockOf(t.room)
+  // Lệnh của Mực không đổi việc đang chờ; dùng để ván phát state và đồng hồ bắt đầu chạy.
+  await t.send('M', 'requestPause')
+  await t.send('M', 'answerVote', { voteId: t.state.vote.id, agree: false })
+  await later(45_100)
+  expect([t.state.debt.debtor, t.M.credits, t.state.owners.has('39'), t.state.turnStep]).toEqual(['', 2030, true, 'end'])
+})
+
+it('CN-28/AC-05: chờ trả lời giao dịch, rớt mạng hay tạm dừng thì đồng hồ đứng', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'performance'] })
+  const t = table({ step: 'end' })
+  const later = clockOf(t.room)
+  await t.send('K', 'endTurn')
+  await later(40_000)
+  t.state.owners.set('1', 'M')
+  expect(await t.send('M', 'proposeTrade', { to: 'K', give: side([1]), get: side([], 50) })).toEqual(ok)
+  expect(t.state.turnDeadline).toBe(0)
+  await later(20_000)
+  expect(t.state.turn).toBe('M')
+  await t.send('K', 'declineTrade', { tradeId: t.state.trade.id })
+  // Còn 5 giây lúc gửi, nhưng ít nhất phải có 15 giây để xem lại.
+  expect(t.state.turnDeadline - Date.now()).toBe(15_000)
+  t.room.seats.set('M', 'M')
+  await (t.game as unknown as { applyChange(tag: string, job: () => void): Promise<void> }).applyChange('drop', () => (t.M.connected = false))
+  expect(t.state.turnDeadline).toBe(0)
+  await later(60_000)
+  expect([t.state.turn, t.M.position]).toEqual(['M', 0])
+})
+
+it('CN-28/AC-06: chọn người đi trước cũng có giờ, ai chưa tung thì được tung giùm', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'performance'] })
+  const { room, state } = open('order')
+  state.order.clear()
+  state.turn = ''
+  const later = clockOf(room)
+  dice(6, 6)
+  expect(await sender(room)('K', 'orderRoll')).toEqual(ok)
+  dice(1, 2)
+  await later(49_600)
+  expect([state.phase, state.turn, state.players.get('M')!.idle]).toEqual(['playing', 'K', true])
+})
+
+it('CN-28/AC-16: câu trêu phát cho cả phòng, không đổi ván; nói dồn hay câu lạ thì bỏ', async () => {
+  const t = table()
+  const sent: unknown[] = []
+  t.game.broadcast = ((type: string, m: unknown) => sent.push([type, m])) as never
+  const say = (line: unknown) => t.room.messages.say!({ sessionId: 'M' }, { type: 'say', commandId: 'x', stateVersion: 0, line })
+  const before = t.state.stateVersion
+  for (const line of [3, 4, 99, 'a']) say(line)
+  await t.room.queue
+  expect(sent).toEqual([['said', { seat: 'M', line: 3 }]])
+  expect([t.state.stateVersion, saved.length]).toEqual([before, 0])
+})

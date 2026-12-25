@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 20
+export const PROTOCOL_VERSION = 21
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -44,6 +44,7 @@ export type Command =
   | (CommandBase & { type: 'answerVote'; voteId: string; agree: boolean })
   | (CommandBase & { type: 'resume' })
   | (CommandBase & { type: 'surrender' })
+  | (CommandBase & { type: 'say'; line: number })
 
 /** Bán ở một ô để trả nợ (CN-08): số cấp nhà, và cả đất hay không. */
 export type SaleCommand = { tile: number; levels: number; land: boolean }
@@ -68,6 +69,14 @@ export const COMMAND_RESULT = 'commandResult'
  */
 export const SEAT = 'seat'
 export type SeatMessage = { seat: string }
+
+/**
+ * Câu trêu nhau có sẵn (CN-28). Lệnh `say` gửi số thứ tự câu; máy chủ phát cho cả phòng, không lưu, không đổi ván,
+ * không trả `commandResult`. Chữ của câu nằm ở trang web.
+ */
+export const SAID = 'said'
+export const SAY_LINES = 8
+export type SaidMessage = { seat: string; line: number }
 
 /**
  * Tuỳ chọn khi tạo hay vào phòng (CN-11). Token Supabase đi riêng qua `client.auth.token`;
@@ -251,6 +260,8 @@ export type PlayerSnapshot = {
   absent: boolean
   /** Bot đang đánh thay người vắng này; vào lại là tắt (CN-13). */
   bot: boolean
+  /** Vừa để hết giờ, máy chủ đánh giùm; bấm gì đó là hết (CN-28). */
+  idle: boolean
 }
 export type GameSnapshot = {
   protocolVersion: number
@@ -258,6 +269,9 @@ export type GameSnapshot = {
   phase: GamePhase
   turn: string
   turnStep: TurnStep
+  /** Hết giờ cho việc đang chờ, mốc ms của máy chủ; 0 là không tính giờ (CN-28). `turnMs` là cả khoảng được cho. */
+  turnDeadline: number
+  turnMs: number
   /** Vòng đang chơi, từ 1; 0 là chưa vào ván (CN-24). */
   round: number
   /** sessionId theo thứ tự lượt, có khi phase là 'playing'. */

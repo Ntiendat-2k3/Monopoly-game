@@ -108,9 +108,9 @@ export function applySnapshot(target: GameState, s: GameSnapshot, seatOrder: rea
   const ids = [...seatOrder.filter((id) => id in s.players), ...Object.keys(s.players).filter((id) => !seatOrder.includes(id))]
   for (const id of ids) {
     const p = s.players[id]!
-    // Bản lưu trước giao thức 20 chưa có `picked`: nhân vật đã chơi cả ván thì coi như đã chọn.
+    // Bản lưu trước giao thức 20 chưa có `picked`, trước 21 chưa có `idle`: nhân vật đã chơi cả ván thì coi như đã chọn.
     const { cards, ...rest } = p
-    const player = new PlayerState({ ...rest, picked: rest.picked ?? true, cards: new ArraySchema<string>(...cards) })
+    const player = new PlayerState({ ...rest, picked: rest.picked ?? true, idle: rest.idle ?? false, cards: new ArraySchema<string>(...cards) })
     target.players.set(id, player)
   }
 }

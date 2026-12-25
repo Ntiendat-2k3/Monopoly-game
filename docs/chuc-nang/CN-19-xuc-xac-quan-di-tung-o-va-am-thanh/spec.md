@@ -28,7 +28,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-03 | Chính | Máy chủ gửi một mặt từ 1 tới 6 | Xúc xắc dừng | Đúng mặt đó ngửa lên; hai mặt đối nhau cộng lại bằng 7 | YC-37, BR-13 | E2E | Pass (22-12-2026) |
 | AC-04 | Chính | Lần tung trước là 1 + 2 | Tung lại ra đúng 1 + 2: khi đi, khi thử thoát Mất tín hiệu, khi chọn người đi trước | Vẫn nhận ra là một lần tung mới. Vào lại ván, sang ván mới hay nối lại sau khi lỡ nhiều lệnh thì không diễn lại | YC-37 | E2E | Pass (22-12-2026) |
 | AC-05 | Chính | Đang trong ván | Tung và đi; mua, mua lại; thu thuê; phá sản hoặc rời ván; có người thắng; đi theo cai ngục | Có đúng các tiếng `roll`, `step` mỗi ô, `siren` suốt quãng xe chạy (tắt chuyển động thì không), `buy`, `rent`, `bankrupt`, `win`; tiếng thu thuê phát sau khi quân tới nơi | YC-38, Q-18 | E2E | Pass (24-12-2026) |
-| AC-06 | Trạng thái | Đang nhìn bàn | Tung ra 12 | Cốc úp xuống đĩa ngay trên mặt hồ, xóc tới giây thứ 3, mở ra trong 0,5 giây, giây 3,9 quân bắt đầu đi, 0,16 giây mỗi ô; quân dừng đúng ô máy chủ gửi; điện thoại dọc phóng vào hồ lúc xóc; xong thì bàn ngừng vẽ | YC-37, YC-58, YC-83 | Không (Demo) | |
+| AC-06 | Trạng thái | Đang nhìn bàn, lượt của mình (người khác tung thì ngắn hơn, CN-28/AC-09) | Tung ra 12 | Cốc úp xuống đĩa ngay trên mặt hồ, xóc tới giây thứ 3, mở ra trong 0,5 giây, giây 3,9 quân bắt đầu đi, 0,16 giây mỗi ô; quân dừng đúng ô máy chủ gửi; điện thoại dọc phóng vào hồ lúc xóc; xong thì bàn ngừng vẽ | YC-37, YC-58, YC-83 | Không (Demo) | |
 | AC-07 | Trạng thái | Cốc đã mở, quân đang đi | Bấm Mua hay Kết thúc lượt; người kia tung tiếp | Lệnh gửi được ngay; lần tung mới thì quân trước về đích ngay, cốc úp xuống lần mới | BR-12 | Không (Demo) | |
 | AC-08 | Trạng thái | Bật giảm chuyển động | Tung | Xúc xắc hiện mặt, quân ở ô đích ngay; vẫn có tiếng tung, không có tiếng từng ô | BR-10 | Không (Demo) | Pass (22-12-2026) |
 | AC-09 | Trạng thái | Nút Âm thanh đang bật (mặc định) | Bấm tắt, tải lại trang, tung | Không có tiếng; nút vẫn ở trạng thái tắt | YC-38, Q-18 | Không (Demo) | Pass (22-12-2026) |
@@ -117,3 +117,4 @@ Phạm vi ảnh hưởng
 - 24-12-2026 · DY-17, DY-19: thêm AC-14, AC-15; sửa AC-01, AC-02, AC-05, AC-06, AC-07. Thêm mục 4.1.
 - 24-12-2026 · DY-21: sửa AC-02, AC-15.
 - 24-12-2026 · DY-23: sửa AC-02, AC-05 (tiếng còi); thêm AC-16, AC-17, BR-CN19-L2 (đường và xe chở ra tù).
+- 25-12-2026 · DY-28: sửa AC-06 (lần của người khác xóc ngắn hơn).
