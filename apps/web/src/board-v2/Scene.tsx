@@ -1,0 +1,32 @@
+import { Frame, type BackdropProps, type Events, type Look, type SceneProps } from '../board/Frame'
+import { Ground } from './Ground'
+import { SEA_DEEP, loadGround } from './shared'
+import { Stage } from './Stage'
+import { Water } from './Water'
+
+function Backdrop({ quality, alive, restores, onLit }: BackdropProps) {
+  return (
+    <>
+      <Stage key={restores} quality={quality} onLit={onLit} />
+      <Ground />
+      <Water alive={alive} lite={quality === 0} />
+    </>
+  )
+}
+
+const LOOK: Look = {
+  name: 'v2',
+  film: true,
+  sea: SEA_DEEP,
+  faces: { color: '#E9E6E0', roughness: 0.48, envMapIntensity: 0.55 },
+  slab: { color: '#D8D2C6', roughness: 0.7 },
+  Backdrop,
+}
+
+/** Tải chất liệu trước khi dựng cảnh; lỗi thì `load.ts` dùng hình cũ. */
+export const prepare = loadGround
+
+/** Bộ hình mới, giống bản mẫu "Đảo thật và rồng" (CN-29 → CN-33). */
+export default function Scene(props: SceneProps & Events) {
+  return <Frame look={LOOK} {...props} />
+}

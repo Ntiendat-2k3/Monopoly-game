@@ -46,9 +46,9 @@ Như mục 8 của spec.
 **Interfaces:**
 - Tạo ra: `newLook(search: string, store: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>): boolean`; `Frame(props: SceneProps & Events & { look: Look })` với `Look = { name: 'v1' | 'v2'; tone: boolean; sea: string; Backdrop: ComponentType<{ quality; alive; playing; onLit }>; Tiles: ComponentType<{ numbers }> }`; `useAmbient(alive: boolean, draw: (t: number) => void)`.
 
-- [ ] Tách `Frame.tsx`, `ambient.ts`; v1 chạy như cũ.
-- [ ] `newLook`, chọn gói trong `loadScene`, lỗi thì về v1; `data-look` trên khung bàn.
-- [ ] Test AC-01, AC-03.
+- [x] Tách `Frame.tsx`, `ambient.ts`; v1 chạy như cũ.
+- [x] `newLook`, chọn gói trong `loadScene`, lỗi thì về v1; `data-look` trên khung bàn.
+- [x] Test AC-01, AC-03.
 
 ### Task P1.2: Đường bờ, mặt đất, gói chất liệu
 **Phủ:** AC-04
@@ -60,8 +60,8 @@ Như mục 8 của spec.
 **Interfaces:**
 - Tạo ra: `shore(x, z)`, `landHeight(d)`, `rayTo(angle, d)`, `waveHeight(x, z, t)`, `SHORE_GLSL`; `loadPack(url): Promise<Record<string, Blob>>`; `shared` là các uniform dùng chung; `UNDERWATER_GLSL`.
 
-- [ ] Chuyển mã, đóng gói chất liệu, viết README nguồn.
-- [ ] Test AC-04.
+- [x] Chuyển mã, đóng gói chất liệu, viết README nguồn.
+- [x] Test AC-04.
 
 ## Phase 2 · Biển, nắng, so với bản mẫu
 
@@ -71,7 +71,7 @@ Như mục 8 của spec.
 **Files:**
 - Mới: `apps/web/src/board-v2/{Water,Stage,Tiles}.tsx`
 
-- [ ] Chuyển mã; mức 0 dùng bản nhẹ bằng `#define LITE`.
+- [x] Chuyển mã; mức 0 dùng bản nhẹ bằng `#define LITE`.
 - [ ] Chụp cùng góc với bản mẫu, chỉnh tới khi giống (AC-06), xem AC-07, AC-08, AC-11.
 
 ### Task P2.2: Chơi thử hai người, đo, tài liệu

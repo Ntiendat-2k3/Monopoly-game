@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useThree } from '@react-three/fiber'
-import { BufferGeometry, Float32BufferAttribute } from 'three'
+import { BufferGeometry, Float32BufferAttribute, type MeshStandardMaterialParameters } from 'three'
 import { BOARD, priceOf, type Tile } from '@benden/rules'
 import { DISTRICT_COLOR, STRIP_DEPTH, TILE_DEPTH, isCorner, isTurned, onTile, tilePlacement } from './layout'
 import { paint } from './look'
@@ -129,8 +129,12 @@ function faceGeometry() {
   return geometry
 }
 
+/** Chất của mặt ô, đế ô ở mỗi bộ hình. */
+export type Finish = Pick<MeshStandardMaterialParameters, 'color' | 'roughness' | 'envMapIntensity'>
+const PLAIN: Finish = { roughness: 0.8 }
+
 /** Mặt in của ô: dải màu khu, tên, giá; bàn nhỏ thì chỉ còn số ô (CN-15/AC-15). */
-export function TileFaces({ numbers }: { numbers: boolean }) {
+export function TileFaces({ numbers, finish = PLAIN }: { numbers: boolean; finish?: Finish }) {
   const gl = useThree((s) => s.gl)
   const invalidate = useThree((s) => s.invalidate)
   const geometry = useMemo(faceGeometry, [])
@@ -162,7 +166,7 @@ export function TileFaces({ numbers }: { numbers: boolean }) {
   useEffect(() => invalidate(), [numbers, invalidate])
   return (
     <mesh geometry={geometry} frustumCulled={false} receiveShadow>
-      <meshStandardMaterial map={textures?.[numbers ? 1 : 0] ?? blank} roughness={0.8} />
+      <meshStandardMaterial map={textures?.[numbers ? 1 : 0] ?? blank} {...finish} />
     </mesh>
   )
 }
