@@ -56,7 +56,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-16 | Trạng thái | Kính có ghế ở hai ván chưa kết thúc | Mở màn đầu | Một nút `continue`, dẫn tới ván có lệnh gần nhất | [Suy luận] | Không (Demo) | Pass (23-12-2026) |
 | AC-17 | Quyền | — | Gọi `GET /games/mine` không có token hoặc token sai | HTTP 401, thân `{ "error": "auth-failed" }`; token đúng thì `{ "games": [{ "gameId", "phase" }] }` chỉ gồm ván của tài khoản đó | [Suy luận] | Không (Demo) | Pass (22-12-2026) |
 | AC-18 | Quyền | Hai người trong một ván | Đọc state công khai và tin `seat` | Không có mã tài khoản Supabase hay email trong `GameSnapshot`; tài khoản chỉ nằm ở máy chủ và `SaveData` | BR-07 | Không (Demo) | Pass (22-12-2026) |
-| AC-19 | Trạng thái | Đã đăng nhập | Bấm "Đăng xuất" (`data-testid="logout"`) | Trang rời phòng, về màn đăng nhập; tải lại trang không tự vào phòng cũ | [Suy luận] | Không (Demo) | Pass (23-12-2026) |
+| AC-19 | Trạng thái | Đã đăng nhập, ở màn đầu (trong phòng là "Về màn đầu", CN-28/AC-13) | Bấm "Đăng xuất" (`data-testid="logout"`) | Trang rời phòng, về màn đăng nhập; tải lại trang không tự vào phòng cũ | [Suy luận] | Không (Demo) | Pass (23-12-2026) |
 | AC-20 | Chính | Đã xin link đăng nhập qua email, đang ở `/?room=<mã>` | Bấm nút "Vào chơi" trong thư, ở bất kỳ trình duyệt nào | Trang game tự đăng nhập, vào đúng phòng, không hiện lại màn đăng nhập; link đã dùng hay hết hạn thì báo rõ và cho xin link mới; không gửi được thư thì nói vì sao | YC-26 | Unit | Pass (24-12-2026) |
 | AC-21 | Phụ | Chưa đăng nhập, ở màn đăng nhập | Bấm "Quyền riêng tư" | Mở `/quyen-rieng-tu.html`, đọc được khi chưa đăng nhập: game nhận gì, dùng làm gì, ai thấy, cách yêu cầu xoá; có link về game | YC-26 | Tay | Pass (24-12-2026) |
 | AC-22 | Chính | Có phòng đang mở và ván đã lưu, kể cả ván đã kết thúc | Tạo phòng mới | Mã phòng có đúng 5 chữ số, số đầu khác 0, không trùng phòng đang mở hay ván đã lưu | YC-62 | Unit | Pass (24-12-2026) |
@@ -81,7 +81,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | Màn đăng nhập (`data-testid="login"`) | Chưa đăng nhập, máy chủ có Supabase | Tên game, nút "Đăng nhập bằng Google", ô email, nút "Gửi link đăng nhập", dòng "Đã gửi link tới <email>" sau khi gửi | Đăng nhập | AC-06, AC-07 |
 | Màn đầu (`data-testid="home"`) | Đã đăng nhập, địa chỉ không có `?room=` | Nút "Chơi tiếp" (`continue`) trên cùng nếu có ván; ô tên hiển thị (`display-name`); nút "Tạo phòng mới" (`create-room`); "Đăng xuất" (`logout`) | Chơi tiếp, Tạo phòng | AC-04, AC-05, AC-15, AC-16, AC-19 |
 | Báo lỗi vào phòng (`join-error`) | Bị từ chối | Một dòng chữ theo mã lỗi (mục 7.2), nút "Tạo phòng mới" | Tạo phòng mới | AC-08 → AC-12 |
-| Bảng bên cạnh bàn | Người trong phòng | Thêm dòng "Link mời" (`invite-link`) kèm nút "Chép link mời" (`copy-invite`), "Đăng xuất" | Chép link | AC-04 |
+| Bảng bên cạnh bàn | Người trong phòng | Thêm dòng "Link mời" (`invite-link`) kèm nút "Chép link mời" (`copy-invite`), "Về màn đầu" (`go-home`, CN-28) | Chép link | AC-04 |
 
 ## 6. Chốt chỗ còn mơ hồ
 | Mã (Q-xx / [Giả định] / BR) | Mơ hồ ở đâu | Chốt |
@@ -206,3 +206,4 @@ Phạm vi ảnh hưởng
 - 22-12-2026: CN-20 thêm phòng chờ: AC-02 sửa Given, phòng nhận người mới là phòng ở `lobby` (trước là `order`).
 - 22-12-2026: CN-12 cho chuyển thiết bị: AC-02, AC-03 sửa Then, ghế đang kết nối cũng trả về cho đúng tài khoản; bỏ `seat-taken`.
 - 23-12-2026: Kiểm nốt case còn trống. AC-07, AC-12 bằng Unit (`apps/server/src/GameRoom.test.ts`). AC-16, AC-19 trên trang thật với máy chủ thật.
+- 25-12-2026 · DY-28: sửa AC-19 (trong phòng thay Đăng xuất bằng Về màn đầu).

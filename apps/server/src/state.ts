@@ -24,6 +24,8 @@ export const PlayerState = schema(
     bankrupt: t.boolean(),
     absent: t.boolean(),
     bot: t.boolean(),
+    /** Vừa để hết giờ (CN-28). */
+    idle: t.boolean(),
   },
   'PlayerState',
 )
@@ -133,6 +135,9 @@ export const GameState = schema(
     phase: t.string(),
     turn: t.string(),
     turnStep: t.string(),
+    /** Đồng hồ của việc đang chờ (CN-28); 0 là không tính giờ. */
+    turnDeadline: t.float64(),
+    turnMs: t.uint32(),
     round: t.uint16(),
     order: t.array('string'),
     lastRoll: t.array('uint8'),
@@ -172,6 +177,8 @@ export function newGameState(): GameState {
     phase: 'lobby' satisfies GamePhase,
     turn: '',
     turnStep: 'roll' satisfies TurnStep,
+    turnDeadline: 0,
+    turnMs: 0,
     round: 0,
     order: new ArraySchema<string>(),
     players: new MapSchema<PlayerState>(),

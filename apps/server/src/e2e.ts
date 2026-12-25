@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { matchMaker } from 'colyseus'
-import type { GameRoom } from './GameRoom'
+import { GameRoom as Room, type GameRoom } from './GameRoom'
 import { LogState, type GameState } from './state'
 
 /**
@@ -8,6 +8,9 @@ import { LogState, type GameState } from './state'
  * Chỉ chạy bằng `pnpm --filter @benden/server e2e`; bản thật chạy `index.ts`, không có cổng này.
  */
 await import('./index')
+// Bài thử đứng lâu ở một bước: đồng hồ lượt không được chen vào (CN-28 kiểm bằng Vitest).
+Room.turnMs = 600_000
+Room.idleTurnMs = 600_000
 
 /** Tên người chơi thay cho mã ghế; `players`, `owners`, `levels` ghi đè đúng các mục có ghi. */
 export type Stage = {

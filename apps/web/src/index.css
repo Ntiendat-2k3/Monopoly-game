@@ -284,18 +284,43 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 
 /* Hàng đối thủ và nút góc */
 .players { position: absolute; display: flex; }
-.players li { flex: 1; min-width: 0; height: 46px; padding: 4px 8px 4px 4px; border-radius: 15px; background: var(--cream); box-shadow: 0 3px 0 var(--edge); display: grid; grid-template-columns: 38px minmax(0, 1fr); align-content: center; column-gap: 6px; transition: box-shadow .2s; }
+.players li { flex: 1; min-width: 0; height: 46px; padding: 4px 4px 4px 5px; border-radius: 15px; background: var(--cream); box-shadow: 0 3px 0 var(--edge); display: grid; grid-template-columns: 34px minmax(0, 1fr); align-content: center; column-gap: 5px; transition: box-shadow .2s; }
 .players .turn { box-shadow: 0 3px 0 var(--gold), 0 0 0 3px var(--gold); }
 .players li.out { opacity: .6; color: inherit; }
 .players .portrait { grid-row: 1 / span 2; align-self: center; border-radius: 11px; }
 .hud .portrait img { border-radius: inherit; }
-.players .name { font-size: 13px; line-height: 1.05; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.players .name { font-size: 12.5px; letter-spacing: -.01em; line-height: 1.05; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hud .name.note { color: #A8123F; font-weight: 500; }
 .players .cash { font-size: 17px; }
+.players .rolled { font-size: 14px; color: #A8123F; white-space: nowrap; }
 .tool { position: absolute; width: 46px; height: 46px; min-height: 0; padding: 0; border-radius: 15px; background: var(--night); color: var(--cream); box-shadow: 0 3px 0 var(--night-edge); display: grid; place-items: center; }
 .tool[aria-pressed='true'] { background: var(--gold); color: var(--ink); box-shadow: 0 3px 0 var(--gold-edge); }
-.round { position: absolute; padding: 7px 12px; border-radius: 999px; background: rgb(27 44 99 / .88); color: var(--cream); font-size: 14px; line-height: 1; font-weight: 500; }
+.status { position: absolute; display: flex; gap: 6px; }
+.round, .clock { padding: 7px 12px; border-radius: 999px; background: rgb(27 44 99 / .88); color: var(--cream); font-size: 14px; line-height: 1; font-weight: 500; }
 .round span { color: #FFD26B; }
+.players { z-index: 1; }
+/* Cai ngục hay bốn lá đang phủ kín: đồng hồ vẫn phải thấy. */
+.hud:has(> .over) .status { z-index: 5; }
+.clock { max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--gold); color: var(--ink); font-variant-numeric: tabular-nums; }
+.clock.hurry { background: #FFE0D6; color: #A8123F; }
+.flash { position: absolute; z-index: 4; left: 0; right: 0; top: 24%; width: max-content; margin: 0 auto; padding: 14px 28px; border-radius: 22px; background: var(--gold); box-shadow: 0 6px 0 var(--gold-edge), 0 16px 30px rgb(4 16 48 / .4); color: var(--ink); font-size: 30px; font-weight: 700; line-height: 1.1; animation: flash 1.6s ease-out both; }
+.still .flash { animation: none; }
+@keyframes flash { 0% { transform: scale(.7); opacity: 0; } 14%, 78% { transform: none; opacity: 1; } 100% { transform: translateY(-16px); opacity: 0; } }
+.moves .primary.ending { position: relative; overflow: hidden; }
+.moves .primary.ending::after { content: ''; position: absolute; inset: auto 0 0; height: 6px; background: var(--ink); opacity: .75; transform-origin: 0 50%; animation: drain 5s linear both; }
+@keyframes drain { to { transform: scaleX(0); } }
+
+.players li, .mine { position: relative; }
+.hud .said { pointer-events: none; }
+.said { position: absolute; z-index: 5; left: 0; top: calc(100% + 8px); width: max-content; max-width: 210px; padding: 9px 14px; border-radius: 4px 16px 16px 16px; background: #fff; box-shadow: 0 3px 0 rgb(6 20 58 / .35), 0 8px 18px rgb(4 16 48 / .3); font-size: 16px; font-weight: 600; line-height: 1.2; animation: pop .22s ease-out; }
+.players li:last-child:not(:first-child) .said { left: auto; right: 0; border-radius: 16px 4px 16px 16px; }
+.mine .said { top: auto; bottom: calc(100% + 10px); border-radius: 16px 16px 16px 4px; }
+.still .said { animation: none; }
+.says { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.says button { display: flex; align-items: center; gap: 8px; min-height: 58px; padding: 6px 8px; border-radius: 16px; background: #fff; text-align: left; font-size: 15px; font-weight: 500; line-height: 1.2; }
+.tip { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 18px; background: #FFE3A0; box-shadow: 0 4px 0 #D9A33F; font-size: 15px; line-height: 1.3; }
+.tip p { flex: 1; }
+.tip button { flex: none; min-height: 44px; padding: 0 14px; background: #fff; box-shadow: none; font-size: 15px; }
 
 /* Chồng thẻ ở đáy (điện thoại) hay góc phải dưới (máy tính) */
 .deck { position: absolute; display: flex; flex-direction: column; justify-content: flex-end; }
@@ -418,8 +443,9 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 
 @media (orientation: portrait) {
   .players { left: 10px; right: 62px; top: max(10px, 4px + env(safe-area-inset-top)); gap: 6px; }
-  .round { left: 10px; top: max(66px, 60px + env(safe-area-inset-top)); }
+  .status { left: 10px; top: max(66px, 60px + env(safe-area-inset-top)); }
   .menu-button { right: 10px; top: max(10px, 4px + env(safe-area-inset-top)); }
+  .say-button { right: 10px; top: max(122px, 116px + env(safe-area-inset-top)); }
   .zoom-button { right: 10px; top: max(66px, 60px + env(safe-area-inset-top)); }
   .deck { left: 10px; right: 10px; bottom: max(28px, 10px + env(safe-area-inset-bottom)); max-height: calc(100% - 146px); gap: 10px; }
   .deck > .sheet { max-height: 466px; }
@@ -427,21 +453,38 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 @media (orientation: landscape) {
   .players { left: 28px; top: 28px; gap: 10px; }
   .players li { flex: none; width: 136px; }
-  .round { left: 28px; top: 90px; }
+  .status { left: 28px; top: 90px; }
   .menu-button { right: 28px; top: 28px; }
+  .say-button { right: 84px; top: 28px; }
   .deck { right: 28px; bottom: 32px; width: 400px; max-height: calc(100% - 120px); gap: 12px; }
   .deck > .sheet { max-height: 690px; }
 }
 /* Điện thoại nằm ngang: thấp. */
 @media (orientation: landscape) and (max-height: 480px) {
-  .hud .deck { right: 14px; bottom: 14px; }
+  .hud .deck { right: 14px; bottom: 14px; max-height: calc(100% - 88px); }
+  .tool { width: 57px; height: 57px; }
+  .menu-button { right: 14px; top: 14px; }
+  .say-button { right: 80px; top: 14px; }
+  .players { left: 14px; top: 14px; gap: 8px; }
+  .players li { width: 138px; height: 52px; }
+  .players .name { font-size: 15.5px; }
+  .mine .name, .choices small, .land-row .pays small { font-size: 15.5px; }
+  .status { left: 14px; top: 76px; }
+  .round, .clock { font-size: 16px; }
+  .tools { gap: 6px; }
+  .tools button { height: 57px; font-size: 16px; }
+  .tip button, .hud .close { min-height: 57px; }
+  .hud .close { width: 57px; }
+  .land-row, .sales li { min-height: 60px; }
+  .menu > button, .tile-select select { min-height: 58px; }
+  .sales button, :is(.pause, .notice) button { height: 57px; }
   .gate-main { gap: 14px; }
   .lobby .column .living, .lobby .column[aria-pressed='true'] .living { width: 270px; height: 374px; margin-left: -135px; }
   .lobby .column .title { top: 14px; left: 20px; gap: 3px; font-size: 16px; line-height: 1.2; }
   .lobby .column .title strong, .lobby .column[aria-pressed='true'] .title strong { font-size: 34px; }
   .lobby:not(.tall) .dock { padding: 12px 24px 16px; }
-  .gate .logo { font-size: 64px; }
-  .gate .slogan { margin-top: 8px; font-size: 18px; }
+  .gate .logo { font-size: 52px; }
+  .gate .slogan { margin-top: 6px; font-size: 18px; }
   .gate .card { padding: 18px; gap: 10px; }
 }
 
@@ -519,7 +562,7 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
   .trade .deal > :first-child { flex: 1; }
   .trade .deal > .primary { width: 340px; height: 78px; font-size: 26px; }
 }
-@media (orientation: landscape) and (max-height: 480px) { .trade { padding-block: 16px; gap: 12px; } .trade .deal > .primary { height: 62px; } }
+@media (orientation: landscape) and (max-height: 480px) { .trade { padding-block: 12px; gap: 10px; } .trade h1 { font-size: 28px; } .trade .deal > .primary { height: 60px; } .trade .things { max-height: 66%; margin: 12px; } .trade .half .figure { display: none; } .trade :is(.partners .portrait) { zoom: 1.1; } .trade header .pill { min-height: 57px; } }
 
 /* Bảng đo (CN-17) */
 .meter { position: absolute; left: 8px; top: 8px; z-index: 3; max-width: calc(100% - 16px); max-height: 60%; overflow: auto; padding: 10px; border-radius: 16px; background: var(--cream); font-size: 14px; }

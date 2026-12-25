@@ -9,6 +9,8 @@ export const SHAKE_END_MS = 3000
 export const OPEN_MS = 500
 /** Mở cốc xong còn để nhìn mặt xúc xắc một nhịp, rồi quân mới đi. */
 export const DICE_MS = 3900
+/** Lần xóc của người khác thì bỏ bớt chừng này cho cả bàn khỏi chờ; lượt mình vẫn xóc đủ (CN-28/AC-09). */
+export const QUICK_MS = 1600
 export const STEP_MS = 160
 export const JUMP_MS = 400
 /** Lá vừa chọn lật ra và nằm đó chừng này cho đọc xong, rồi việc trên lá mới diễn (CN-19/AC-15). */
@@ -20,7 +22,7 @@ const WIN_DELAY_MS = 900
 /** Quân đi `walk` lần lượt từng ô, rồi chuyển thẳng tới `jump` nếu bị đưa tới ô khác; `ride` là xe cảnh sát chở tới đó. */
 export type Move = { player: string; from: number; walk: number[]; jump: number | null; ride?: true }
 /** `dice` null là quân đổi chỗ mà không xóc: vừa lật thẻ (chờ `wait` cho đọc lá), hay đi theo cai ngục. */
-export type Roll = { dice: [number, number] | null; wait?: number; move: Move | null }
+export type Roll = { dice: [number, number] | null; wait?: number; move: Move | null; /** Bỏ bớt bao nhiêu mili giây lúc xóc */ skip?: number }
 
 type Compared = 'same' | 'missed' | { roll: Roll | null }
 
@@ -71,11 +73,11 @@ export function compare(prev: GameSnapshot | null, next: GameSnapshot): Compared
 export function arrivalMs(roll: Roll | null, reduced: boolean): number {
   if (!roll) return 0
   if (reduced) return roll.dice ? REDUCED_ARRIVAL_MS : (roll.wait ?? 0)
-  return (roll.dice ? DICE_MS : (roll.wait ?? 0)) + (roll.move ? roll.move.walk.length * STEP_MS + (roll.move.jump === null ? 0 : roll.move.ride ? rideMs(roll.move.from) : JUMP_MS) : 0)
+  return (roll.dice ? DICE_MS - (roll.skip ?? 0) : (roll.wait ?? 0)) + (roll.move ? roll.move.walk.length * STEP_MS + (roll.move.jump === null ? 0 : roll.move.ride ? rideMs(roll.move.from) : JUMP_MS) : 0)
 }
 
-export type Sound = 'roll' | 'step' | 'siren' | 'buy' | 'rent' | 'bankrupt' | 'win'
-/** `at`: mili giây kể từ lúc nhận trạng thái; `ms`: kéo dài bao lâu, chỉ còi xe cần. */
+export type Sound = 'turn' | 'roll' | 'step' | 'siren' | 'buy' | 'rent' | 'bankrupt' | 'win'
+/** `at`: mili giây kể từ lúc nhận trạng thái; `ms`: kéo dài bao lâu, còi xe và tiếng xóc cần. */
 export type Cue = { sound: Sound; at: number; ms?: number }
 
 const LOG_SOUND: Partial<Record<LogReason, Sound>> = {
@@ -92,8 +94,9 @@ const LOG_SOUND: Partial<Record<LogReason, Sound>> = {
 export function cues(prev: GameSnapshot, next: GameSnapshot, roll: Roll | null, reduced: boolean): Cue[] {
   const list: Cue[] = []
   if (roll?.dice) {
-    list.push({ sound: 'roll', at: 0 })
-    if (!reduced) roll.move?.walk.forEach((_, i) => list.push({ sound: 'step', at: DICE_MS + (i + 1) * STEP_MS }))
+    const skip = roll.skip ?? 0
+    list.push({ sound: 'roll', at: 0, ms: SHAKE_END_MS - skip })
+    if (!reduced) roll.move?.walk.forEach((_, i) => list.push({ sound: 'step', at: DICE_MS - skip + (i + 1) * STEP_MS }))
   }
   if (roll?.move?.ride && !reduced) list.push({ sound: 'siren', at: 0, ms: rideMs(roll.move.from) })
   const arrival = arrivalMs(roll, reduced)

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { BOARD, CARDS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, buildCostOf, levelOf, rentFactor, type CardEffect } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { rentAt } from './Decide'
@@ -6,6 +6,7 @@ import { signed, type LogLine } from './LogPanel'
 import { restingMood, type Mood, type Reaction } from './moods'
 import { Portrait } from './Portrait'
 import { PASS_NAME, levelText, orderNote, ownedBy, playerName, tileName } from './text'
+import { SAID_MS, SAYS } from './says'
 import { situation, speech, type Toss } from './voice'
 
 const ICONS = {
@@ -14,6 +15,7 @@ const ICONS = {
   zoomIn: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5M8 11h6M11 8v6',
   menu: 'M5 7h14M5 12h14M5 17h14',
   close: 'M6 6l12 12M18 6 6 18',
+  say: 'M5 5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 10.5h.01M12 10.5h.01M16 10.5h.01',
 }
 
 export function Icon({ name, size = 24 }: { name: keyof typeof ICONS; size?: number }) {
@@ -47,14 +49,49 @@ function note(snapshot: GameSnapshot, id: string) {
   if (p.bankrupt) return 'phá sản'
   if (p.bot) return 'bot đánh thay'
   if (!p.connected) return p.absent ? 'vắng' : 'mất kết nối'
+  if (p.idle) return 'ngủ quên'
   if (p.signalLost) return p.signalTries > 0 ? `mất sóng ${p.signalTries}/${MAX_SIGNAL_TRIES}` : 'mất sóng'
   return ''
 }
 
+export type SaidLines = Record<string, { line: number; at: number }>
+
+/** Câu trêu hiện cạnh người vừa nói, một lúc thì tan. */
+function Said({ said }: { said: SaidLines[string] | undefined }) {
+  const [gone, setGone] = useState(0)
+  const at = said?.at ?? 0
+  useEffect(() => {
+    if (!at) return
+    const timer = setTimeout(() => setGone(at), SAID_MS)
+    return () => clearTimeout(timer)
+  }, [at])
+  const line = said && gone !== at ? SAYS[said.line] : undefined
+  return line ? (
+    <span className="said" role="status" key={at} data-testid="said">
+      {line.text}
+    </span>
+  ) : null
+}
+
+/** Bảng chọn câu để trêu cả bàn (YC-109). */
+export function SayPanel({ character, onSay }: { character: string; onSay: (line: number) => void }) {
+  return (
+    <div className="says">
+      {SAYS.map((s, i) => (
+        <button key={s.text} onClick={() => onSay(i)} data-testid={`say-${i}`}>
+          <Portrait character={character} mood={s.mood} size={36} />
+          {s.text}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /** Các đối thủ, theo thứ tự lượt; người phá sản xuống cuối (CN-08). */
-export function Rivals({ snapshot, me, reaction, reduced }: { snapshot: GameSnapshot; me: string | null; reaction: Reaction | null; reduced: boolean }) {
+export function Rivals({ snapshot, me, reaction, reduced, said }: { said: SaidLines; snapshot: GameSnapshot; me: string | null; reaction: Reaction | null; reduced: boolean }) {
   const seats = Object.keys(snapshot.players)
-  const order = snapshot.phase === 'order' ? seats : [...snapshot.order, ...seats.filter((id) => !snapshot.order.includes(id))]
+  const ordering = snapshot.phase === 'order'
+  const order = ordering ? seats : [...snapshot.order, ...seats.filter((id) => !snapshot.order.includes(id))]
   // Bắt đầu từ người ngay sau mình, như ngồi quanh bàn.
   const at = me ? order.indexOf(me) : -1
   const ids = [...order.slice(at + 1), ...order.slice(0, Math.max(0, at))]
@@ -66,11 +103,13 @@ export function Rivals({ snapshot, me, reaction, reduced }: { snapshot: GameSnap
         const text = note(snapshot, id)
         return (
           <li key={id} className={`${id === snapshot.turn && snapshot.phase === 'playing' ? 'turn' : ''}${p.bankrupt ? ' out' : ''}`} data-testid="player" data-seat={id}>
-            <Portrait character={p.character} mood={mood} size={38} hop={!reduced && reaction?.lead === id} />
-            <span className={text ? 'sr' : 'name'}>{p.name}</span>
-            {text && <span className="name note">{text}</span>}
-            <Cash snapshot={snapshot} id={id} />
+            <Portrait character={p.character} mood={mood} size={34} hop={!reduced && reaction?.lead === id} />
+            {/* Đang chọn người đi trước thì tiền ai cũng như nhau: chỗ đó ghi kết quả tung. */}
+            <span className={text && !ordering ? 'sr' : 'name'}>{p.name}</span>
+            {text && <span className={ordering ? 'cash rolled' : 'name note'}>{text}</span>}
+            {ordering ? <span className="sr"><Cash snapshot={snapshot} id={id} /></span> : <Cash snapshot={snapshot} id={id} />}
             {p.cards.length > 0 && <span className="sr">{p.cards.map(() => PASS_NAME).join(', ')}</span>}
+            <Said said={said[id]} />
           </li>
         )
       })}
@@ -79,7 +118,7 @@ export function Rivals({ snapshot, me, reaction, reduced }: { snapshot: GameSnap
 }
 
 /** Thẻ tiền của mình; `credits` là số sẽ có khi đang chọn bán để trả nợ. */
-export function Mine({ snapshot, me, credits, tossing, reaction }: { snapshot: GameSnapshot; me: string; credits: number; tossing: boolean; reaction: Reaction | null }) {
+export function Mine({ snapshot, me, credits, tossing, reaction, said }: { said: SaidLines; snapshot: GameSnapshot; me: string; credits: number; tossing: boolean; reaction: Reaction | null }) {
   const p = snapshot.players[me]!
   const text = note(snapshot, me)
   return (
@@ -94,6 +133,7 @@ export function Mine({ snapshot, me, credits, tossing, reaction }: { snapshot: G
           Tung được {snapshot.lastRoll.join(' + ')}
         </span>
       )}
+      <Said said={said[me]} />
     </div>
   )
 }
@@ -188,9 +228,34 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
     case 'triple-double':
     case 'lost-card':
       return { title: `${name(e.from)} ra Đảo Mất Sóng`, sub: { transfer: 'Đi trúng ô Bị Tóm', 'triple-double': 'Ra đôi ba lần liền', 'lost-card': 'Quên đóng cước' }[e.reason], who: e.from, mood: 'trouble' }
+    case 'bankrupt':
+    case 'surrender':
+    case 'removed': {
+      const what = { bankrupt: 'cháy túi rồi', surrender: 'bỏ cuộc', removed: 'rời ván' }[e.reason]
+      return { title: `${name(e.from)} ${what}`, sub: `Tài sản về ${e.to === me ? 'bạn' : e.to ? name(e.to) : 'ngân hàng'}`, who: e.from, mood: 'trouble' }
+    }
+    case 'trade': {
+      const { result } = s.lastTrade
+      const to = e.to === me ? 'bạn' : name(e.to)
+      const from = e.from === me ? 'bạn' : name(e.from)
+      if (result === 'accepted') return { title: `${name(e.from)} và ${to} đã đổi xong`, sub: e.note ?? '', who: e.to, mood: 'collect' }
+      if (result === 'declined') return { title: `${name(e.to)} từ chối đổi với ${from}`, sub: 'Thử ra giá khác xem', who: e.to, mood: 'pay' }
+      if (result === 'expired') return { title: `${name(e.to)} không trả lời`, sub: `Đề nghị của ${from} hết giờ`, who: e.to, mood: 'idle' }
+      if (result === 'cancelled') return e.from === me ? null : { title: `${name(e.from)} rút lại đề nghị`, sub: 'Chưa đổi gì cả', who: e.from, mood: 'idle' }
+      return { title: 'Đề nghị không còn hợp lệ', sub: 'Chưa đổi gì cả', who: e.from, mood: 'idle' }
+    }
     default:
       return null
   }
+}
+
+/** Đồng hồ của việc cả bàn đang chờ, chỉ hiện khi sắp hết giờ (CN-28). */
+export function Clock({ seconds, who }: { seconds: number; who: string }) {
+  return (
+    <div className={seconds <= 10 ? 'clock hurry' : 'clock'} role="timer" data-testid="turn-clock">
+      {who} còn <b>{seconds}</b> giây
+    </div>
+  )
 }
 
 /** Có gì để báo về việc này không. */

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 const MOTION_KEY = 'benden.reduceMotion'
+const AUTO_END_KEY = 'benden.autoEnd'
 const SOUND_KEY = 'benden.sound'
 const QUERY = '(prefers-reduced-motion: reduce)'
 
@@ -46,6 +47,12 @@ export function useSound(): [boolean, (value: boolean) => void] {
   return [chosen ?? true, choose]
 }
 
+/** Tự kết thúc lượt khi không còn việc gì (YC-105): mặc định bật. */
+export function useAutoEnd(): [boolean, (value: boolean) => void] {
+  const [chosen, choose] = useSaved(AUTO_END_KEY)
+  return [chosen ?? true, choose]
+}
+
 const PORTRAIT = '(orientation: portrait)'
 const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n))
 
@@ -59,8 +66,8 @@ export function useScreen(): boolean {
     const update = () => {
       const tall = matchMedia(PORTRAIT).matches
       const { innerWidth: w, innerHeight: h } = window
-      // Điện thoại nằm ngang: thà chật còn hơn chữ quá nhỏ.
-      const k = tall ? clamp(Math.min(w / 390, h / 740), 0.8, 1.5) : clamp(Math.min(w / 1440, h / 900), h < 480 ? 0.62 : 0.68, 1.4)
+      // Điện thoại nằm ngang: đủ lớn để ngón tay bấm trúng (CN-28/AC-15).
+      const k = tall ? clamp(Math.min(w / 390, h / 740), 0.8, 1.5) : clamp(Math.min(w / 1440, h / 900), h < 480 ? 0.78 : 0.68, 1.4)
       document.documentElement.style.setProperty('--k', k.toFixed(3))
       setPortrait(tall)
     }
