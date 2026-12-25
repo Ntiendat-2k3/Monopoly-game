@@ -1,4 +1,4 @@
-import { Color, Vector3, type Texture } from 'three'
+import { Color, DataTexture, Vector3, type Texture } from 'three'
 import groundPack from '../assets/v2/dat.bin?url'
 import { loadPack, toTexture } from './pack'
 import { WATER_Y } from './shore'
@@ -7,6 +7,9 @@ import { WATER_Y } from './shore'
 export const SUN = { from: new Vector3(-4.6, 9.2, 6.6).normalize(), color: '#FFF0D6', power: 3.3 }
 export const SEA_DEEP = '#05406A'
 const SEA_SHALLOW = '#1FB5B0'
+
+export const WHITE = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1)
+WHITE.needsUpdate = true
 
 /** Uniform dùng chung: đất, đáy biển, mặt nước cùng đọc nên luôn khớp nhau. */
 export const shared = {
@@ -22,29 +25,37 @@ export const shared = {
   tSky: { value: null as Texture | null },
   /** Xoay ảnh trời cho mặt trời trong ảnh trùng hướng nắng. */
   uSkyTurn: { value: 0.5947 - (Math.atan2(SUN.from.z, SUN.from.x) / (Math.PI * 2) + 0.5) },
+  /** Bóng tiếp đất của phố, nhìn từ trên xuống (`contact.ts`); trắng là chưa có. */
+  tContact: { value: WHITE as Texture },
   uHorizon: { value: new Color().setRGB(0.46, 0.68, 0.92) },
 }
 
 const loaded: Record<string, Texture> = {}
-let loading: Promise<void> | null = null
 
-/** Tải và giải mã chất liệu; lỗi thì lần sau tải lại. */
-export function loadGround(): Promise<void> {
-  loading ??= loadPack(groundPack)
-    .then((files) => Promise.all(Object.entries(files).map(async ([name, data]) => void (loaded[name] = await toTexture(name, data)))))
-    .then(() => {
-      shared.tRipple.value = texture('song')
-      shared.tFoam.value = texture('bot')
-      shared.tSky.value = texture('troi')
-    })
-    .catch((err: unknown) => {
+/** Một gói tải được: gọi nhiều lần chỉ tải một lần, lỗi thì lần sau tải lại. Ảnh vào kho chung, phần còn lại trả về. */
+export function pack(url: string): () => Promise<Record<string, ArrayBuffer>> {
+  let loading: Promise<Record<string, ArrayBuffer>> | null = null
+  const load = async (): Promise<Record<string, ArrayBuffer>> => {
+    const { mau, ...images } = await loadPack(url)
+    await Promise.all(Object.entries(images).map(async ([name, data]) => void (loaded[name] = await toTexture(name, data))))
+    return mau ? { mau } : {}
+  }
+  return () =>
+    (loading ??= load().catch((err: unknown) => {
       loading = null
       throw err
-    })
-  return loading
+    }))
 }
 
-/** Ảnh đã tải. Cảnh chỉ dựng sau khi `loadGround` xong. */
+const loadGroundPack = pack(groundPack)
+export async function loadGround(): Promise<void> {
+  await loadGroundPack()
+  shared.tRipple.value = texture('song')
+  shared.tFoam.value = texture('bot')
+  shared.tSky.value = texture('troi')
+}
+
+/** Ảnh đã tải. Cảnh chỉ dựng sau khi gói của nó tải xong. */
 export function texture(name: string): Texture {
   const found = loaded[name]
   if (!found) throw new Error(`Chưa có chất liệu ${name}`)
