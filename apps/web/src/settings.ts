@@ -42,6 +42,24 @@ export function useReduceMotion(): [boolean, (value: boolean) => void] {
   return [chosen ?? system, choose]
 }
 
+const LOOK_KEY = 'chaytui.v2'
+
+/**
+ * Bộ hình mới (YC-121): mở `?v2` một lần là máy này nhớ, `?v2=0` thì thôi. Đăng nhập xong quay về mất `?v2` cũng không sao.
+ * `store` là null khi trình duyệt chặn lưu.
+ */
+export function newLook(search: string, store: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null): boolean {
+  const asked = new URLSearchParams(search).get('v2')
+  try {
+    if (asked === null) return store?.getItem(LOOK_KEY) === '1'
+    if (asked === '0') store?.removeItem(LOOK_KEY)
+    else store?.setItem(LOOK_KEY, '1')
+  } catch {
+    // Không lưu được thì chỉ theo link đang mở.
+  }
+  return asked !== null && asked !== '0'
+}
+
 /** Âm thanh (YC-38): mặc định bật. */
 export function useSound(): [boolean, (value: boolean) => void] {
   const [chosen, choose] = useSaved(SOUND_KEY)

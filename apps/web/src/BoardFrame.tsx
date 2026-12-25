@@ -1,5 +1,5 @@
 import { Component, memo, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
-import type { SceneProps } from './board/Scene'
+import type { SceneProps } from './board/Frame'
 import { Waiting } from './Waiting'
 import { loadScene, type SceneComponent } from './load'
 import { countContextLoss, markBoardReady } from './perf'

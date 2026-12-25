@@ -1,19 +1,11 @@
-import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { memo, useMemo, useRef, useState, type RefObject } from 'react'
 import { Color, InstancedMesh, MeshStandardMaterial, Object3D, ShaderMaterial, type BufferGeometry, type Group } from 'three'
+import { useAmbient } from './ambient'
 import type { Playing } from './Dice'
 import { COAST_GLSL, WATER_Y, buildBasket, buildCar, buildCloud, buildFisher, buildGull, buildIsland, buildSail, buildWhale } from './islandShape'
 import { SEA } from './look'
-import { idle } from './rest'
 import { onLoop } from './ride'
 import { WHEEL, buildWheel } from './townShape'
-
-/**
- * Cảnh nền vẽ đều 30 khung mỗi giây ở mọi màn hình. Hẹn giờ thẳng 33 ms thì trễ vài mili giây là lỡ một nhịp màn hình, chỉ còn 20 khung:
- * ngủ một quãng rồi canh theo nhịp màn hình (CN-17/AC-21).
- */
-const NAP_MS = 8
-const AMBIENT_MS = 29
 
 /** Mặt nước: nông thì xanh ngọc, xa thì xanh đậm; bọt sóng vỗ vào bờ. */
 function makeSea() {
@@ -71,7 +63,6 @@ const GULLS = 3
 
 /** Mọi thứ cử động quanh bàn. `alive` tắt thì đứng yên nhưng vẫn có mặt. */
 function Life({ alive, playing }: { alive: boolean; playing: RefObject<Playing | null> }) {
-  const invalidate = useThree((s) => s.invalidate)
   const [things] = useState(() => ({
     sea: makeSea(),
     /** Hải âu vẽ gộp nên có vật liệu riêng (xem `SOLID_ROW`). */
@@ -92,23 +83,7 @@ function Life({ alive, playing }: { alive: boolean; playing: RefObject<Playing |
   const whale = useRef<Group>(null)
   const wheel = useRef<Group>(null)
   const cabins = useRef<InstancedMesh>(null)
-  const clock = useRef({ t: 8, last: 0, timer: 0, beat: 0, step: 0 })
-
-  useEffect(() => {
-    invalidate()
-    const c = clock.current
-    return () => {
-      clearTimeout(c.timer)
-      cancelAnimationFrame(c.beat)
-    }
-  }, [alive, invalidate])
-
-  useFrame(() => {
-    const c = clock.current
-    const now = performance.now()
-    if (alive) c.t += Math.min(0.1, (now - c.last) / 1000)
-    c.last = now
-    const t = c.t
+  useAmbient(alive, (t) => {
     things.sea.uniforms.time!.value = t
     BOATS.forEach((b, i) => {
       const g = boats.current[i]
@@ -162,24 +137,7 @@ function Life({ alive, playing }: { alive: boolean; playing: RefObject<Playing |
       }
       cabins.current.instanceMatrix.needsUpdate = true
     }
-    if (!alive) return
-    clearTimeout(c.timer)
-    cancelAnimationFrame(c.beat)
-    // `invalidate` vẽ ở nhịp kế tiếp, nên xin sớm một nhịp; `step` là độ dài một nhịp của màn hình này.
-    let before = 0
-    const wait = (beat: number) => {
-      if (before) c.step = c.step ? Math.min(c.step, beat - before) : beat - before
-      before = beat
-      if (c.step === 0 || beat + c.step - now < AMBIENT_MS) c.beat = requestAnimationFrame(wait)
-      else {
-        idle.tick = true
-        invalidate()
-      }
-    }
-    c.timer = window.setTimeout(() => {
-      c.beat = requestAnimationFrame(wait)
-    }, NAP_MS)
-  }, -1)
+  })
 
   return (
     <>

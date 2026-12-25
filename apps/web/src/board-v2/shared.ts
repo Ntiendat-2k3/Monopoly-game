@@ -1,0 +1,81 @@
+import { Color, Vector3, type Texture } from 'three'
+import groundPack from '../assets/v2/dat.bin?url'
+import { loadPack, toTexture } from './pack'
+import { WATER_Y } from './shore'
+
+/** Nắng ban ngày của bản mẫu: hướng chiếu, màu, độ mạnh. */
+export const SUN = { from: new Vector3(-4.6, 9.2, 6.6).normalize(), color: '#FFF0D6', power: 3.3 }
+export const SEA_DEEP = '#05406A'
+const SEA_SHALLOW = '#1FB5B0'
+
+/** Uniform dùng chung: đất, đáy biển, mặt nước cùng đọc nên luôn khớp nhau. */
+export const shared = {
+  uTime: { value: 8 },
+  uDeep: { value: new Color(SEA_DEEP) },
+  uShallow: { value: new Color(SEA_SHALLOW) },
+  uSunFrom: { value: SUN.from },
+  uSunLight: { value: new Color(SUN.color).multiplyScalar(SUN.power) },
+  /** Vân nước: hai kênh đầu là độ nghiêng, kênh ba là vệt nắng dưới đáy. */
+  tRipple: { value: null as Texture | null },
+  /** Bọt và nhiễu loang. */
+  tFoam: { value: null as Texture | null },
+  tSky: { value: null as Texture | null },
+  /** Xoay ảnh trời cho mặt trời trong ảnh trùng hướng nắng. */
+  uSkyTurn: { value: 0.5947 - (Math.atan2(SUN.from.z, SUN.from.x) / (Math.PI * 2) + 0.5) },
+  uHorizon: { value: new Color().setRGB(0.46, 0.68, 0.92) },
+}
+
+const loaded: Record<string, Texture> = {}
+let loading: Promise<void> | null = null
+
+/** Tải và giải mã chất liệu; lỗi thì lần sau tải lại. */
+export function loadGround(): Promise<void> {
+  loading ??= loadPack(groundPack)
+    .then((files) => Promise.all(Object.entries(files).map(async ([name, data]) => void (loaded[name] = await toTexture(name, data)))))
+    .then(() => {
+      shared.tRipple.value = texture('song')
+      shared.tFoam.value = texture('bot')
+      shared.tSky.value = texture('troi')
+    })
+    .catch((err: unknown) => {
+      loading = null
+      throw err
+    })
+  return loading
+}
+
+/** Ảnh đã tải. Cảnh chỉ dựng sau khi `loadGround` xong. */
+export function texture(name: string): Texture {
+  const found = loaded[name]
+  if (!found) throw new Error(`Chưa có chất liệu ${name}`)
+  return found
+}
+
+/**
+ * Màu của vật nằm dưới nước: vệt nắng lay động, nước hút màu đỏ trước, càng sâu càng ngả màu biển.
+ * Cần `uTime` khai báo trước.
+ */
+export const UNDERWATER_GLSL = /* glsl */ `
+uniform sampler2D tRipple;
+uniform vec3 uDeep, uShallow;
+vec3 underwater(vec3 color, vec3 at) {
+  float depth = ${WATER_Y.toFixed(2)} - at.y;
+  if (depth <= 0.0) return color;
+  float web = min(texture2D(tRipple, at.xz * 0.115 + uTime * vec2(0.008, 0.005)).b, texture2D(tRipple, at.zx * 0.14 - uTime * vec2(0.006, 0.009)).b);
+  color *= 0.82 + 3.4 * web * exp(-depth * 0.9) * smoothstep(0.0, 0.12, depth);
+  color *= 1.0 - smoothstep(0.8, 3.1, depth + web * 0.5);
+  vec3 left = exp(-depth * vec3(2.3, 0.62, 0.5));
+  return color * left + mix(uShallow * 0.55, uDeep, smoothstep(0.1, 2.9, depth)) * (1.0 - exp(-depth * 1.15));
+}`
+
+/** Ảnh trời nén bằng x / (1 + x) rồi căn bậc hai: mở ngược lại để có đủ độ chói. Đường chân trời pha hơi nước. */
+export const SKY_GLSL = /* glsl */ `
+uniform sampler2D tSky;
+uniform float uSkyTurn;
+uniform vec3 uHorizon;
+vec3 sky(vec3 d, float blur) {
+  vec2 at = vec2(fract(atan(d.z, d.x) / 6.2831853 + 0.5 + uSkyTurn), asin(clamp(d.y, -1.0, 1.0)) / 3.14159265 + 0.5);
+  vec3 t = textureLod(tSky, at, blur).rgb;
+  t = min(t * t, 0.985);
+  return mix(t / (1.0 - t), uHorizon, 0.85 * exp(-abs(d.y) * 7.0));
+}`

@@ -1,0 +1,165 @@
+import { memo, useMemo, useState } from 'react'
+import { AddEquation, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial } from 'three'
+import { useAmbient } from '../board/ambient'
+import { along, circle, ringMesh, type Ring } from './rings'
+import { SKY_GLSL, shared } from './shared'
+import { SHORE_GLSL, WATER_Y } from './shore'
+
+/**
+ * Mặt nước trong suốt đè lên đất và đáy biển: phản chiếu trời, nắng loé, bọt. Màu nước nông sâu do vật nằm dưới tự pha
+ * (`underwater`), nên chỗ nông nhìn thấy đáy. `lite`: bản cho máy vẽ bằng CPU, bớt lần đọc ảnh.
+ */
+function waterMaterial(lake: boolean, lite: boolean) {
+  return new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: CustomBlending,
+    blendEquation: AddEquation,
+    blendSrc: OneFactor,
+    blendDst: OneMinusSrcAlphaFactor,
+    defines: { ...(lake && { LAKE: 1 }), ...(lite && { LITE: 1 }) },
+    uniforms: shared,
+    vertexShader: /* glsl */ `
+      varying vec3 vWorld;
+      varying float vHigh;
+      ${SHORE_GLSL}
+      void main() {
+        vec4 world = modelMatrix * vec4(position, 1.0);
+        vHigh = 0.0;
+        #ifndef LAKE
+          vHigh = wave(world.xz).z * smoothstep(0.1, 3.0, shore(world.xz));
+        #endif
+        world.y += vHigh;
+        vWorld = world.xyz;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }`,
+    fragmentShader: /* glsl */ `
+      varying vec3 vWorld;
+      varying float vHigh;
+      uniform sampler2D tRipple, tFoam;
+      uniform vec3 uSunFrom, uSunLight, uShallow;
+      ${SHORE_GLSL}
+      ${SKY_GLSL}
+      void main() {
+        vec2 p = vWorld.xz;
+        float t = uTime;
+        #ifdef LAKE
+          float d = 2.0, open = 0.0;
+          vec2 slope = vec2(0.0);
+        #else
+          float d = shore(p), open = smoothstep(0.1, 3.0, d);
+          vec2 slope = wave(p).xy * open;
+        #endif
+
+        // Gợn nhỏ: vài lớp vân trôi ngược nhau.
+        vec2 ripple = (texture2D(tRipple, p * 0.085 + t * vec2(-0.010, -0.007)).xy - 0.5) * 0.6;
+        ripple += (texture2D(tRipple, p.yx * 0.19 + t * vec2(0.013, -0.011)).xy - 0.5) * 0.44;
+        #ifndef LITE
+          ripple += (texture2D(tRipple, p * 0.43 + t * vec2(-0.02, 0.017)).xy - 0.5) * 0.34;
+        #endif
+        #ifdef LAKE
+          slope -= ripple * 0.4 * 0.32;
+        #else
+          // Có vùng lặng, có vùng gió.
+          slope -= ripple * mix(0.4, 0.95, open) * (0.55 + 0.9 * texture2D(tFoam, p * 0.018 + t * 0.002).g);
+        #endif
+
+        vec3 view = isOrthographic ? normalize(vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])) : normalize(cameraPosition - vWorld);
+        slope *= mix(0.22, 1.0, smoothstep(0.0, 0.32, view.y));
+        vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
+        float shine = 0.022 + 0.978 * pow(1.0 - max(dot(n, view), 0.0), 5.0);
+        vec3 back = reflect(-view, n);
+        back.y = abs(back.y) + 0.02;
+        back = normalize(back);
+        float glint = max(dot(back, uSunFrom), 0.0);
+        vec3 light = sky(back, 2.0) * 0.9 * shine * 1.15;
+        light += uSunLight * (pow(glint, 900.0) * 26.0 + pow(glint, 90.0) * 0.5) * min(1.0, shine * 14.0);
+        // Nắng xuyên qua ngọn sóng.
+        vec3 through = uShallow * (0.10 * smoothstep(0.0, 0.09, vHigh) + 0.05 * max(0.0, dot(n.xz, -uSunFrom.xz))) * open;
+
+        float foam = 0.0;
+        vec3 lace = texture2D(tFoam, p * 0.34 + slope * 0.05 + t * vec2(0.006, -0.004)).rgb;
+        #ifdef LAKE
+          foam = smoothstep(0.06, 0.0, 2.25 - length(p)) * 0.4;
+        #else
+          float patches = texture2D(tFoam, p * 0.11).g;
+          if (d < 1.9) {
+            // Mép nước, rồi hai đợt sóng vỗ vào bờ.
+            float at = d + 0.12 * sin(t * 0.55 + atan(p.y, p.x) * 3.0) + (texture2D(tFoam, p * 0.31).g - 0.5) * 0.16;
+            foam = smoothstep(0.17, 0.0, at) * (0.65 + 0.5 * lace.r);
+            #ifdef LITE
+            for (int i = 0; i < 1; i++) {
+            #else
+            for (int i = 0; i < 2; i++) {
+            #endif
+              float k = fract(t * 0.06 + float(i) / 2.0 + patches * 0.35);
+              float q = at - mix(1.25, 0.02, k);
+              float force = sin(k * 3.1416) * smoothstep(0.15, 0.6, texture2D(tFoam, p * 0.05 + float(i) * 0.37).g + k * 0.35);
+              foam = max(foam, smoothstep(-0.05, 0.0, q) * smoothstep(0.42 * k + 0.08, 0.0, q) * force * smoothstep(0.2, 0.85, lace.r + 0.3 * smoothstep(0.08, 0.0, q)) * 0.85);
+            }
+          }
+          // Đầu sóng bạc ngoài khơi.
+          foam = max(foam, smoothstep(0.075, 0.12, vHigh + (patches - 0.5) * 0.07) * smoothstep(0.4, 0.95, lace.r) * 0.6 * open);
+        #endif
+        foam = clamp(foam, 0.0, 1.0);
+        vec3 white = (mix(uSunLight, vec3(dot(uSunLight, vec3(0.33))), 0.55) * uSunFrom.y * 0.30 + 0.16) * 0.95;
+        gl_FragColor = vec4(light * (1.0 - foam) + through + white * foam * 0.92, clamp(shine * 1.15 + foam * 0.92, 0.0, 1.0));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  })
+}
+
+/** Đáy hồ: xanh rêu ở giữa, sáng dần ra bờ. */
+const lakebed = () =>
+  new ShaderMaterial({
+    uniforms: shared,
+    vertexShader: 'varying vec2 at; void main() { at = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: /* glsl */ `
+      varying vec2 at;
+      uniform sampler2D tRipple;
+      uniform float uTime;
+      void main() {
+        float web = min(texture2D(tRipple, at * 0.2 + uTime * 0.006).b, texture2D(tRipple, at.yx * 0.24 - uTime * 0.007).b);
+        vec3 c = mix(vec3(0.006, 0.075, 0.085), vec3(0.05, 0.2, 0.15), smoothstep(0.25, 1.0, length(at) / 2.3)) * 1.25;
+        gl_FragColor = vec4(c * (1.0 + web * 0.7), 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  })
+
+/** Lưới biển: dày ở gần bờ cho sóng cong mềm, thưa dần ra khơi. */
+function seaShape() {
+  const near = [-0.45, -0.25, -0.1, 0.05, 0.2, 0.4, 0.65, 0.95, 1.3, 1.65, 2, 2.4, 2.8, 3.2, 3.6, 4, 4.4, 4.8, 5.3, 5.8, 6.4, 7, 7.7, 8.5]
+  const rings: Ring[] = near.map(along)
+  const last = along(8.5)
+  for (let r = 17; r < 72; r *= r < 26 ? 1.035 : 1.2) {
+    const least = r
+    rings.push((a) => Math.max(least, last(a) + 0.1))
+  }
+  return ringMesh([...rings, circle(78)], () => 0)
+}
+
+const FLAT = [-Math.PI / 2, 0, 0] as const
+
+/** Biển và hồ. */
+export const Water = memo(function Water({ alive, lite }: { alive: boolean; lite: boolean }) {
+  const [shape] = useState(seaShape)
+  const sea = useMemo(() => waterMaterial(false, lite), [lite])
+  const lake = useMemo(() => waterMaterial(true, lite), [lite])
+  const [bed] = useState(lakebed)
+  useAmbient(alive, (t) => {
+    shared.uTime.value = t
+  })
+  return (
+    <>
+      <mesh geometry={shape} material={sea} position={[0, WATER_Y, 0]} renderOrder={5} frustumCulled={false} raycast={() => null} />
+      <mesh rotation={[...FLAT]} position={[0, -0.09, 0]} material={bed}>
+        <circleGeometry args={[2.3, 48]} />
+      </mesh>
+      <mesh rotation={[...FLAT]} position={[0, -0.055, 0]} material={lake} renderOrder={5}>
+        <circleGeometry args={[2.26, 64]} />
+      </mesh>
+    </>
+  )
+})

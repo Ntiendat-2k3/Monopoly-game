@@ -6,6 +6,7 @@ import { BOARD } from '@benden/rules'
 import { Buildings } from './Buildings'
 import { TILE_DEPTH, isCorner, tilePlacement } from './layout'
 import type { Levels } from './placement'
+import type { Finish } from './TileFaces'
 
 /** Một nhịp sáng khi chọn ô (YC-32), giây. */
 const PULSE_SECONDS = 0.4
@@ -40,7 +41,7 @@ export function Outline({ color, width, pulse }: { color: string; width: number;
   return (
     <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       <shapeGeometry args={[shape]} />
-      <meshBasicMaterial ref={material} color={color} transparent opacity={pulse ? 0.15 : 1} />
+      <meshBasicMaterial ref={material} color={color} toneMapped={false} transparent opacity={pulse ? 0.15 : 1} />
     </mesh>
   )
 }
@@ -60,7 +61,9 @@ const BASES = [false, true].map((corner) => {
 
 type Pick = (e: ThreeEvent<MouseEvent>, tile: number) => void
 
-const Slabs = memo(function Slabs({ base, onPick }: { base: (typeof BASES)[number]; onPick: Pick }) {
+const CREAM: Finish = { color: '#FFF6E6', roughness: 0.7 }
+
+const Slabs = memo(function Slabs({ base, finish, onPick }: { base: (typeof BASES)[number]; finish: Finish; onPick: Pick }) {
   const mesh = useRef<InstancedMesh>(null)
   useLayoutEffect(() => {
     base.matrices.forEach((m, i) => mesh.current!.setMatrixAt(i, m))
@@ -79,7 +82,7 @@ const Slabs = memo(function Slabs({ base, onPick }: { base: (typeof BASES)[numbe
         if (tile !== undefined) onPick(e, tile)
       }}
     >
-      <meshStandardMaterial color="#FFF6E6" roughness={0.7} />
+      <meshStandardMaterial {...finish} />
     </instancedMesh>
   )
 })
@@ -94,6 +97,7 @@ export const Board = memo(function Board({
   reduced = false,
   live = false,
   tokens = NO_TOKENS,
+  slab = CREAM,
   onSelect,
 }: {
   levels: Levels
@@ -105,6 +109,7 @@ export const Board = memo(function Board({
   live?: boolean
   /** Chỗ đứng của các quân, để khách sạn che thì mờ đi */
   tokens?: readonly Vector3[]
+  slab?: Finish
   onSelect?: (tile: number) => void
 }) {
   const pick = useCallback(
@@ -119,7 +124,7 @@ export const Board = memo(function Board({
     <group>
       <Buildings levels={levels} next={selected} live={live} reduced={reduced} tokens={tokens} onPick={pick} />
       {BASES.map((base) => (
-        <Slabs key={base.tiles[0]} base={base} onPick={pick} />
+        <Slabs key={base.tiles[0]} base={base} finish={slab} onPick={pick} />
       ))}
       {BOARD.filter((t) => selected === t.id || choices.includes(t.id)).map((t) => {
         const p = tilePlacement(t.id)

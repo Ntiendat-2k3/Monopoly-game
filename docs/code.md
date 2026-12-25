@@ -15,9 +15,10 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 │   ├── web/                       @benden/web: Vite, React 19, R3F 9, three r187
 │   │   ├── src/App.tsx            chọn màn (đăng nhập, màn đầu, phòng); load.ts (gói nào tải lúc nào)
 │   │   ├── src/Game.tsx           mọi thứ trong phòng: ghép màn trong ván, diễn lại lần tung (`usePlayback`), khi nào camera phóng vào ô, nút của từng bước
-│   │   ├── src/BoardFrame.tsx     nạp gói 3D (`board/Scene.tsx`), thông báo ở chỗ bàn, dựng lại khi mất ngữ cảnh WebGL
+│   │   ├── src/BoardFrame.tsx     nạp gói 3D (`load.ts` chọn `board/Scene.tsx` hay `board-v2/Scene.tsx`), thông báo ở chỗ bàn, dựng lại khi mất ngữ cảnh WebGL
 │   │   ├── src/perf.ts            số đo tải và khung hình; MeterPanel.tsx là bảng đo, hiện khi mở `?do=1`
-│   │   ├── src/board/             cảnh 3D: Scene.tsx (Canvas, gốc của gói 3D), Meter.tsx (đếm khung), pose.ts (chỗ đứng khi đi, hướng xúc xắc), layout.ts (toạ độ ô, nhãn, quân, màu khu, huy hiệu chủ ô), placement.ts (cấp lô → chỗ đứng công trình), Buildings.tsx (dãy nhà con, khách sạn, hiệu ứng), Scenery.tsx (mô hình ô, bến cảng), fade.ts (làm mờ khi che quân), Fallback.tsx (khối thay khi tải lỗi), Board.tsx (ô, dải màu, viền chọn), Labels.tsx (nhãn ô HTML), LabelTracker.tsx (đặt nhãn theo góc nhìn), View.tsx (góc nhìn, vừa khung), Tokens.tsx (quân cờ, đi từng ô), Dice.tsx (cốc xóc và xúc xắc), Cup.tsx (hình cốc, đĩa), motion.ts (so hai trạng thái ra lần tung, đường đi, tiếng cần phát), Owners.tsx (vạch và huy hiệu chủ lô)
+│   │   ├── src/board/             cảnh 3D: Frame.tsx (Canvas, camera, quân, cốc, chủ ô; dùng chung cho v1 và v2), Scene.tsx (phần nhìn v1), ambient.ts (nhịp nền 30 khung), Meter.tsx (đếm khung), pose.ts (chỗ đứng khi đi, hướng xúc xắc), layout.ts (toạ độ ô, nhãn, quân, màu khu, huy hiệu chủ ô), placement.ts (cấp lô → chỗ đứng công trình), Buildings.tsx (dãy nhà con, khách sạn, hiệu ứng), Scenery.tsx (mô hình ô, bến cảng), fade.ts (làm mờ khi che quân), Fallback.tsx (khối thay khi tải lỗi), Board.tsx (ô, dải màu, viền chọn), Labels.tsx (nhãn ô HTML), LabelTracker.tsx (đặt nhãn theo góc nhìn), View.tsx (góc nhìn, vừa khung), Tokens.tsx (quân cờ, đi từng ô), Dice.tsx (cốc xóc và xúc xắc), Cup.tsx (hình cốc, đĩa), motion.ts (so hai trạng thái ra lần tung, đường đi, tiếng cần phát), Owners.tsx (vạch và huy hiệu chủ lô)
+│   │   ├── src/board-v2/          phần nhìn v2, ẩn sau `?v2` (CN-29): Scene.tsx (`prepare` tải chất liệu), shore.ts (bờ, cao độ, sóng: TypeScript và GLSL), rings.ts (lưới vòng), Ground.tsx, Water.tsx, Stage.tsx (nắng, phản chiếu), shared.ts (uniform chung), pack.ts (đọc gói `.bin`)
 │   │   ├── src/Home.tsx           màn đăng nhập, màn đầu (Chơi tiếp, Tạo phòng mới), chữ lỗi vào phòng
 │   │   ├── src/TilePanel.tsx      thông tin ô đang chọn, danh sách chọn ô
 │   │   ├── src/LogPanel.tsx       nhật ký tiền
@@ -31,6 +32,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 │   │   ├── src/net/auth.ts        phiên Supabase, chế độ thử theo `?name=`
 │   │   ├── src/net/useGame.ts     kết nối Colyseus, tạo / vào phòng theo mã, nối lại, gửi lệnh
 │   │   ├── src/assets/models/     GLB dùng trong game, nạp bằng `?url` (nha/con-<khu>.glb, nha/<số ô>-5.glb)
+│   │   ├── src/assets/v2/         gói ảnh của v2, sinh bằng `node art/source/v2/goi.mjs`
 │   │   ├── e2e/                   Playwright, 2 người chơi
 │   │   └── playwright.config.ts   tự bật server và web, dùng Edge
 │   └── server/                    @benden/server: Colyseus 0.18
@@ -105,10 +107,11 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `apps/web/src/Game.tsx`, `Hud.tsx`, `index.css` | CN-01, CN-02, CN-03, CN-04, CN-11, CN-25 | px trong `index.css` là px của bản mẫu (dọc 390 × 844, ngang 1440 × 900), cả khung phóng theo `--k` do `useScreen` đặt |
 | `apps/web/src/voice.ts`, `text.ts`, `Trade.tsx` | CN-25, CN-09, CN-23 | Lời đùa chỉ ở `lines.ts`, sửa lời thì chạy lại `pnpm thu-giong` (cần `uv`, đọc bằng VieNeu-TTS ngay trên máy, lần đầu tải chừng 1 GB; giọng từng người ở `scripts/giong-noi/giong.ts`; thêm `--kiem` để chỉ kể câu thiếu); nút, số tiền, lý do ghi thẳng ở `text.ts` (BR-CN25-01) |
 | `apps/server/src/env.ts`, `railway.json`, `vercel.json` | CN-21 | Kiểm biến bản thật, cấu hình triển khai |
-| `apps/web/src/BoardFrame.tsx`, `perf.ts`, `MeterPanel.tsx`, `board/Scene.tsx`, `board/Meter.tsx`, `apps/server/src/economy.ts` | CN-17 | File ngoài `board/` không import three, kể cả gián tiếp, để màn đầu nhẹ |
+| `apps/web/src/BoardFrame.tsx`, `perf.ts`, `MeterPanel.tsx`, `board/Frame.tsx`, `board/Meter.tsx`, `apps/server/src/economy.ts` | CN-17 | File ngoài `board/` không import three, kể cả gián tiếp, để màn đầu nhẹ |
 | `apps/web/src/sound.ts` | CN-19 | Thêm tiếng mới: thêm vào `Sound` ở `motion.ts`, rồi vào `schedule` |
 | `apps/web/src/Portrait.tsx`, `moods.ts`, `art/source/nhan-vat/`, `art/source/cai-nguc/` | CN-06, CN-14, CN-25 | Việc mới cần nét mặt: thêm vào `PAYER_MOOD` ở `moods.ts`. Tài nguyên mới: ghi vào `docs/tai-nguyen.md` |
 | `apps/web/src/board/` | CN-26, CN-14, CN-16, CN-19, CN-25 | `look.ts` (mức hình, màu chung), `Stage.tsx` (ánh sáng), `Board.tsx` và `TileFaces.tsx` (bàn, chữ in trên ô), `Island.tsx` cùng `islandShape.ts` (hòn đảo, biển, cảnh chuyển động; đường bờ là một hàm dùng chung cho lưới và shader, sửa thì sửa cả hai), `Town.tsx` cùng `townShape.ts` (thị trấn quanh hồ) và `propsShape.ts` (mô hình ở 18 ô không phải đất), `ride.ts` cùng `PoliceCar.tsx` (đường nhựa, xe chở ra tù; `ride.ts` không được import three vì `motion.ts` dùng), `Festival.tsx` (dấu hội chợ), `Cup.tsx` và `Dice.tsx`, `Watchdog.tsx` cùng `pace.ts` (tự hạ mức hình), `View.tsx` (camera). Chỗ đứng và GLB công trình thuộc CN-16; `Owners.tsx` thuộc CN-03 và CN-14 |
+| `apps/web/src/board-v2/`, `apps/web/src/assets/v2/`, `art/source/v2/` | CN-29 → CN-33 | Import từ `board/`, không có chiều ngược lại. v2 vẽ qua phim ACES: vật liệu tự sáng dùng chung phải đặt `toneMapped={false}`. Sóng và đường bờ có bản TypeScript lẫn GLSL sinh từ cùng bảng số ở `shore.ts`; đảo lớn vẫn theo `board/islandShape.ts` |
 | `apps/web/e2e/` | nhiều CN | `helpers.ts` (mở hai trang, chọn thứ tự, `openGame` dựng sẵn tình huống); `buy.spec.ts` (thẻ mua, xây, mua lại), `land.spec.ts` (Đất của tôi, trả nợ, giao dịch), `festival.spec.ts`, `mobile.spec.ts` (bố cục), `performance.spec.ts`; `buildings.spec.ts`, `motion.spec.ts`, `voice.spec.ts` và phần lớn `portraits.spec.ts` không mở trình duyệt |
 | `art/`, `apps/web/src/assets/models/` | CN-16 | |
 | `scripts/quy-trinh/`, `.claude/quy-trinh/`, `.claude/skills/qt-*` | (chưa có CN) | Công cụ quy trình, không phải tính năng game |
@@ -338,6 +341,7 @@ Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`
 ### Mô hình 3D
 - Gốc giữa đáy, Y lên, mặt tiền +Z (−Y trong Blender). Nhà con rộng tối đa 2,04, thu theo 0,1; khách sạn rộng 2,4–2,45, thu theo 0,24 (`placement.ts`).
 - Ba vật liệu chung `Palette` (màu đỉnh), `Signal` (xanh, phát sáng), `Pulse` (hồng, phát sáng). Không texture ngoài.
+- v2: ảnh nguồn CC0 ghi ở `art/source/v2/README.md`; thêm ảnh thì thêm tên vào `PACKS` của `goi.mjs` rồi chạy lại. Xem v2: mở `?v2` (máy nhớ), về hình cũ: `?v2=0`.
 - Ngân sách: nhà con ≤ 200 tam giác, khách sạn ≤ 1.600; nhà con mỗi khu một lệnh vẽ, mỗi khách sạn một lệnh vẽ. Thị trấn ≤ 13.000 tam giác, 4 lệnh vẽ (đang 11.999), dựng bằng code ở `townShape.ts`. Mô hình của 18 ô không phải đất gộp thành một lệnh vẽ, dựng ở `propsShape.ts` (YC-87). Đảo ≤ 16.000 tam giác, một lệnh vẽ; vật chuyển động quanh đảo chạy ở nhịp nền 30 khung mỗi giây, đánh dấu bằng `idle.tick` (`rest.ts`) để không dựng lại bóng và không bị `Watchdog` coi là máy chậm.
 - Sửa nhà: `art/source/buildings/nha_viet.py` (8 kiểu nhà con, 22 khách sạn). Chạy `blender -b --factory-startup -P art/source/buildings/nha_viet.py`, rồi chép `art/export/nha-viet/*.glb` sang `apps/web/src/assets/models/nha/`. Script ghi đè `nha-viet.blend`, nên đừng sửa tay file đó. `nha.py`, `nha_con.py`, `scenery/` là bộ của bàn 24 ô, bàn không còn dùng. Sửa `modelkit.py` thì chạy lại script với `-- --out <thư mục tạm>` rồi so GLB.
 - Không ghi đè file trong `art/source/cypherpunk` (bộ mẫu gốc, bàn không còn dùng).
