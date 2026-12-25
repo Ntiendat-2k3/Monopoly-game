@@ -19,19 +19,19 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Kính 500, Mực 80, Song 500 | Bốn lá chỉ mặt trúng từng người | Đòi nợ giùm: Song đưa Kính 150, Mực chỉ đưa 80; Mách tổ dân phố: Song nộp 150; Rủ đi nhậu: mỗi người 100, Mực 80; Thua kèo: Kính đưa 150 | YC-131 | Unit | |
-| AC-02 | Chính | Số liệu cả ván của bốn người | Trao danh hiệu | Cho vay, đi vay, cho không, trả giá nhiều nhất được gọi tên trước thu thuê; dưới 100, 100, 50 CR và 2 lần thì thôi | YC-132 | Unit | |
-| AC-03 | Ngoại lệ | Kính 100 CR | Lì xì 55, âm, 200, cho chính mình, cho người ngoài ván, lúc đang thiếu nợ | `bad-gift`, `not-enough-credits`, `in-debt` | YC-130 | Unit | |
-| AC-04 | Chính | Ba người, lá trên cùng là Đòi nợ giùm | Kính chọn lá rồi chỉ Song | Bước `point`, chưa đổi tiền; chỉ mình hay người lạ là `bad-target`; Song −150, Kính +150, bước `end` | YC-131 | Unit | |
-| AC-05 | Chính | Hai người, Mực 30 CR, lá Rủ đi nhậu | Kính chọn lá | Không hỏi; Kính trả 100, Mực trả 30, không ai mang nợ | YC-131 | Unit | |
-| AC-06 | Trạng thái | Kính đang phải chỉ mặt | Hết giờ | Máy chỉ người nhiều tiền nhất | YC-131 | Unit | |
-| AC-07 | Chính | Tới lượt Kính, Mực 60 CR | Mực lì xì Kính 50; rồi 20; Kính lì xì 1 CR | Kính +50, lượt giữ nguyên, nhật ký `gift`; `not-enough-credits`; `bad-gift` | YC-130 | Unit | |
-| AC-08 | Chính | Kính 60 CR thiếu thuê 100, đang năn nỉ Mực | Mực lì xì 50 | Kính tự trả đủ, còn 10, lời năn nỉ đóng, không phá sản | YC-130 | Unit | |
-| AC-09 | Chính | Mực bớt nửa tiền thuê 100, lì xì 20, ra điều kiện rồi cho vay 100 | Xem số liệu | Mực: cho vay 100, cho không 70, trả giá 1 lần; Kính: vay 100 | YC-132 | Unit | |
-| AC-10 | Trạng thái | Bản lưu từ trước CN-36 | Mở lại | Mở được, số liệu mới là 0 | YC-130, YC-132, BR-07 | Unit | |
-| AC-11 | Chính | Ba trang, Kính rút Đòi nợ giùm | Kính chỉ Song | Trang Kính 1.150, trang Song 850 và "Kinh chỉ mặt bạn", trang Mực "Kinh chỉ mặt Song" | YC-131 | E2E | |
-| AC-12 | Chính | Hai trang, tới lượt Kính | Mực lì xì 100 kèm một câu | Trang Kính thấy "Muc lì xì bạn" và câu đó, có dòng nhật ký; mức quá số tiền đang có thì khoá | YC-130 | E2E | |
-| AC-13 | Chính | Ván kết thúc, Kính cho vay 400, Mực vay 700 | Nhìn màn kết thúc | "Chủ nợ quốc dân", "cho vay 400", "Chúa chổm" | YC-132 | E2E | |
+| AC-01 | Chính | Kính 500, Mực 80, Song 500 | Bốn lá chỉ mặt trúng từng người | Đòi nợ giùm: Song đưa Kính 150, Mực chỉ đưa 80; Mách tổ dân phố: Song nộp 150; Rủ đi nhậu: mỗi người 100, Mực 80; Thua kèo: Kính đưa 150 | YC-131 | Unit | Pass (26-12-2026) |
+| AC-02 | Chính | Số liệu cả ván của bốn người | Trao danh hiệu | Cho vay, đi vay, cho không, trả giá nhiều nhất được gọi tên trước thu thuê; dưới 100, 100, 50 CR và 2 lần thì thôi | YC-132 | Unit | Pass (26-12-2026) |
+| AC-03 | Ngoại lệ | Kính 100 CR | Lì xì 55, âm, 200, cho chính mình, cho người ngoài ván, lúc đang thiếu nợ | `bad-gift`, `not-enough-credits`, `in-debt` | YC-130 | Unit | Pass (26-12-2026) |
+| AC-04 | Chính | Ba người, lá trên cùng là Đòi nợ giùm | Kính chọn lá rồi chỉ Song | Bước `point`, chưa đổi tiền; chỉ mình hay người lạ là `bad-target`; Song −150, Kính +150, bước `end` | YC-131 | Unit | Pass (26-12-2026) |
+| AC-05 | Chính | Hai người, Mực 30 CR, lá Rủ đi nhậu | Kính chọn lá | Không hỏi; Kính trả 100, Mực trả 30, không ai mang nợ | YC-131 | Unit | Pass (26-12-2026) |
+| AC-06 | Trạng thái | Kính đang phải chỉ mặt | Hết giờ | Máy chỉ người nhiều tiền nhất | YC-131 | Unit | Pass (26-12-2026) |
+| AC-07 | Chính | Tới lượt Kính, Mực 60 CR | Mực lì xì Kính 50; rồi 20; Kính lì xì 1 CR | Kính +50, lượt giữ nguyên, nhật ký `gift`; `not-enough-credits`; `bad-gift` | YC-130 | Unit | Pass (26-12-2026) |
+| AC-08 | Chính | Kính 60 CR thiếu thuê 100, đang năn nỉ Mực | Mực lì xì 50 | Kính tự trả đủ, còn 10, lời năn nỉ đóng, không phá sản | YC-130 | Unit | Pass (26-12-2026) |
+| AC-09 | Chính | Mực bớt nửa tiền thuê 100, lì xì 20, ra điều kiện rồi cho vay 100 | Xem số liệu | Mực: cho vay 100, cho không 70, trả giá 1 lần; Kính: vay 100 | YC-132 | Unit | Pass (26-12-2026) |
+| AC-10 | Trạng thái | Bản lưu từ trước CN-36 | Mở lại | Mở được, số liệu mới là 0 | YC-130, YC-132, BR-07 | Unit | Pass (26-12-2026) |
+| AC-11 | Chính | Ba trang, Kính rút Đòi nợ giùm | Kính chỉ Song | Trang Kính 1.150, trang Song 850 và "Kinh chỉ mặt bạn", trang Mực "Kinh chỉ mặt Song" | YC-131 | E2E | Pass (26-12-2026) |
+| AC-12 | Chính | Hai trang, tới lượt Kính | Mực lì xì 100 kèm một câu | Trang Kính thấy "Muc lì xì bạn" và câu đó, có dòng nhật ký; mức quá số tiền đang có thì khoá | YC-130 | E2E | Pass (26-12-2026) |
+| AC-13 | Chính | Ván kết thúc, Kính cho vay 400, Mực vay 700 | Nhìn màn kết thúc | "Chủ nợ quốc dân", "cho vay 400", "Chúa chổm" | YC-132 | E2E | Pass (26-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN36-01**: Lì xì 20, 50, 100 hay 200 CR kèm một trong bốn câu, lúc nào trong ván cũng được, cho người còn trong ván. Đang thiếu nợ thì không lì xì được. Người đang thiếu nợ nhận đủ thì tự trả. (nguồn: YC-130)
