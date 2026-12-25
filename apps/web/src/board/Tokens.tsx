@@ -47,10 +47,12 @@ function Card({ url, dim }: { url: string; dim: boolean }) {
 
 export function Tokens({
   snapshot,
+  me,
   playing,
   points,
 }: {
   snapshot: GameSnapshot
+  me: string | null
   playing: RefObject<Playing | null>
   /** Chỗ quân đang đứng, theo thứ tự ghế; cập nhật tại đây mỗi khung vẽ để công trình biết mà mờ đi */
   points: readonly Vector3[]
@@ -121,6 +123,12 @@ export function Tokens({
           >
             <Fallback fallback={null}>
               <Suspense fallback={null}>
+                {id === me && (
+                  <mesh position={[0, 0, -0.02]}>
+                    <circleGeometry args={[0.43, 40]} />
+                    <meshBasicMaterial color="#FFB829" />
+                  </mesh>
+                )}
                 <Card url={ART[`../assets/nhan-vat/quan/${character}.webp`]!} dim={!player.connected} />
               </Suspense>
             </Fallback>

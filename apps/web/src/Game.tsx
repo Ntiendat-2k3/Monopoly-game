@@ -546,6 +546,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
           reduced={reduced}
           onSelect={selectOnBoard}
           snapshot={live}
+          me={sessionId}
           playing={playing3d}
           tossing={sent && !reduced}
           labels={labels}

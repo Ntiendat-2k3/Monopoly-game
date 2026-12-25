@@ -33,6 +33,7 @@ export type SceneProps = {
   reduced: boolean
   onSelect: (tile: number) => void
   snapshot: GameSnapshot | null
+  me: string | null
   playing: RefObject<Playing | null>
   /** Đã bấm tung, chờ máy chủ */
   tossing: boolean
@@ -158,6 +159,7 @@ function ContextWatch({ onReady, onLost, onRestored }: Omit<Events, 'onFail'>) {
 /** Toàn bộ phần 3D, nằm trong gói tải riêng (YC-41); `BoardFrame` nạp và dựng lại. */
 export default function Scene({
   snapshot,
+  me,
   playing,
   tossing,
   labels,
@@ -225,7 +227,7 @@ export default function Scene({
       <Town />
       {snapshot && <Owners snapshot={snapshot} />}
       {snapshot && snapshot.festival >= 0 && <Festival tile={snapshot.festival} />}
-      {snapshot && <Tokens snapshot={snapshot} playing={playing} points={tokens} />}
+      {snapshot && <Tokens snapshot={snapshot} me={me} playing={playing} points={tokens} />}
       {snapshot && <Dice values={snapshot.lastRoll} playing={playing} tossing={tossing} />}
       <Spares />
       <Invalidate deps={snapshot} />
