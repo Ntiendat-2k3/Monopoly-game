@@ -1,7 +1,7 @@
 # Wiki: Cháy Túi (tên cũ: Bến Đèn 3D · Cypherpunk)
 
 > Chế độ: Demo
-> Nguồn: `ThietKe-CoTyPhu-3D-Cypherpunk.md` (20-12-2026), `ChuanBi-CongNghe.md` (20-12-2026, mục 7 chốt 21-12-2026), quyết định trong `CLAUDE.md` (21-12-2026) · Cập nhật: 24-12-2026
+> Nguồn: `ThietKe-CoTyPhu-3D-Cypherpunk.md` (20-12-2026), `ChuanBi-CongNghe.md` (20-12-2026, mục 7 chốt 21-12-2026), quyết định trong `CLAUDE.md` (21-12-2026) · Cập nhật: 25-12-2026
 
 <!--
 Dòng "Chế độ" áp cho cả dự án: `Thật` hoặc `Demo`. Demo: làm nhanh, chỉ test luồng chính. Đổi sang Thật theo /qt-spec mục 6.
@@ -20,6 +20,7 @@ Cờ tỷ phú 3D chạy trên trình duyệt PC và điện thoại, chủ đ�
 - Đồng hồ kết thúc ván, thắng theo tổng tài sản (YC-01).
 - Bàn 2D tối giản cho thiết bị yếu (thiết kế mục 6): để sau đợt D, chỉ làm nếu CN-17 đo thấy điện thoại tầm trung không đạt.
 - Phòng trên 4 người: thiết kế đề xuất thử 2–4 người trước.
+- Nhân vật và quân cờ kiểu mới cho v2: để sau khi cảnh xong (DY-32).
 
 ## 2. Vai trò
 | Hành động | Người tới lượt | Người chơi khác (có ghế) | Người chưa có ghế | Chủ phòng [Giả định] |
@@ -162,8 +163,15 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-113 | "tôi duyệt bản mẫu" (màn kết thúc ván và màu chủ ô, 25-12-2026) | Hết ván hiện màn kết quả: người thắng, thứ hạng, tổng tài sản, danh hiệu hài hước; khoe được bằng ảnh | Chức năng | Rõ | DY-29 · 25-12-2026 | Hiệu lực |
 | YC-114 | "tôi duyệt bản mẫu" (màn kết thúc ván và màu chủ ô, 25-12-2026) | Ô có chủ được viền và phủ nhẹ màu của chủ; quân của mình có vòng vàng, nhìn cả bàn là nhận ra | Phi chức năng | Rõ | DY-29 · 25-12-2026 | Hiệu lực |
 | YC-115 | "tránh trường hợp giọng ng khác khi chs ngồi cạnh nhau gây khó chịu, hoặc bạn đưa những giải pháp giúp đỡ khó chịu cho ng chơi" | Giọng nói có ba mức: Ngồi cạnh nhau (mặc định, mỗi lúc chỉ một máy nói), Chơi từ xa, Tắt | Giao diện | Rõ (cách làm do Claude chọn) | DY-30 · 25-12-2026 | Hiệu lực |
-| DY-31 | 25-12-2026 | "tối ưu hiệu suất của game … để game chơi mượt mà trơn chu" | thêm YC-116 | CN-17, CN-26 · đã merge | CN-17: thêm AC-20, AC-21, AC-22, sửa AC-17, AC-18; CN-26: sửa AC-26 | Plan CN-17 phase 4 |
 | YC-116 | "tối ưu hiệu suất của game, nghiên cứu và đưa ra giải pháp để game chơi mượt mà trơn chu" | Bàn chuyển động đều nhịp: bớt việc mỗi khung, cảnh nền đúng 30 khung mỗi giây, máy vẽ không kịp thì bớt điểm ảnh sớm hơn | Phi chức năng | Rõ | DY-31 · 25-12-2026 | Hiệu lực |
+| YC-117 | "các mô hình đang hơi xấu do ghép là các khối hình … tôi muốn nó kiểu 3D thật như ngoài đời hơn"; "Giống thật như bản mẫu này" | Bộ hình mới (v2) giống bản mẫu "Đảo thật và rồng" (artifact 25-12-2026): cát, cỏ, gỗ, đá, nhà, cây có chất liệu thật, nắng và bóng đổ thật | Giao diện | Rõ | DY-32 · 25-12-2026 | Hiệu lực |
+| YC-118 | "tôi cũng muốn biển chuyển động" | Biển có sóng thật: nhìn thấy đáy ở chỗ nông, sóng vỗ và bọt ở bờ, xa thì sẫm lại | Giao diện | Rõ | DY-32 · 25-12-2026 | Hiệu lực |
+| YC-119 | "có con rồng bên dưới bao quanh đảo lúc ẩn lúc hiện"; "tôi muốn màu kiểu ma mị long vương"; "Lâu lâu lượn qua" | Rồng dài hơn nửa vòng đảo, thỉnh thoảng lượn qua, thân lúc chìm lúc nổi. Vảy đen ánh tím và ngọc, mắt sáng, bờm khói, sương tím, ngọc tím | Giao diện | Rõ (màu do Claude pha theo lời, chờ xem) | DY-32 · 25-12-2026 | Hiệu lực |
+| YC-120 | "có sự kiện thì trồi lên gầm" | Có chuyện lớn trong ván thì rồng trồi lên gầm. Chuyện nào, rồng làm gì: theo đề xuất trong bản mẫu | Giao diện | Rõ | DY-32 · 25-12-2026 | Hiệu lực |
+| YC-121 | "tôi muốn lần nâng cấp UI này khá mạnh nên muốn nó là v2 của game, còn bản hiện tại là v1"; "ok chốt theo phương án bạn khuyên" | v2 làm song song trong cùng repo, cùng máy chủ, ẩn sau link `?v2` tới khi xong. Người không có link vẫn chơi v1 và không tải thêm gì | Ràng buộc | Rõ | DY-32 · 25-12-2026 | Hiệu lực |
+| YC-122 | "ok chốt theo phương án bạn khuyên cho đến khi hoàn thiện v2" | Xong cả bộ thì v2 thành mặc định, Tuỳ chọn có "Hình mới" và "Hình cũ" cho máy yếu, gắn nhãn `v2.0.0` | Giao diện | Rõ | DY-32 · 25-12-2026 | Hiệu lực |
+| YC-123 | "Điện thoại để đo: redme note 13" | Chơi mượt trên Redmi Note 13: từ 30 khung mỗi giây | Phi chức năng | Rõ | DY-32 · 25-12-2026 | Hiệu lực |
+| YC-124 | "ok chốt theo phương án bạn khuyên" (chỉ đổi cảnh 3D, cuối cùng chỉnh màu nút cho hợp) | Giao diện giữ bố cục, chỉ chỉnh màu và nút cho hợp cảnh mới | Giao diện | Rõ | DY-32 · 25-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -198,6 +206,11 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-26 | Bàn 40 ô, địa danh Cháy Túi, công ty và Hội Chợ Quẩy | YC-67, YC-72, YC-76, YC-83, YC-99, YC-102 | CN-02, CN-04, CN-07, CN-10, CN-15, CN-16, CN-18, CN-25 | E | chuc-nang/CN-26-ban-40-o-dia-danh-chay-tui-cong-ty-va-hoi-cho-quay/spec.md |
 | CN-27 | Mua lại đất của người khác | YC-70 | CN-03, CN-04, CN-05, CN-08, CN-10 | E | chuc-nang/CN-27-mua-lai-dat-cua-nguoi-khac/spec.md |
 | CN-28 | Nhịp chơi: đồng hồ, báo lượt, trêu nhau, mẹo ván đầu | YC-103, YC-104, YC-105, YC-106, YC-107, YC-108, YC-109, YC-110, YC-111, YC-112, YC-113, YC-114 | CN-02, CN-08, CN-09, CN-11, CN-12, CN-13, CN-19, CN-25 | F | chuc-nang/CN-28-nhip-choi/spec.md |
+| CN-29 | v2: biển, bãi cát và ánh sáng thật | YC-117, YC-118, YC-121, YC-123 | CN-17, CN-26 | G | chuc-nang/CN-29-v2-bien-bai-cat-va-anh-sang-that/spec.md |
+| CN-30 | v2: thị trấn, cây, thuyền, hải đăng | YC-117, YC-123 | CN-29 | G |  |
+| CN-31 | v2: nhà, khách sạn và mô hình ở ô | YC-117, YC-123 | CN-16, CN-18, CN-29 | G |  |
+| CN-32 | v2: rồng quanh đảo | YC-119, YC-120, YC-123 | CN-19, CN-28, CN-29 | G |  |
+| CN-33 | v2 thành mặc định, chọn hình cũ hay mới | YC-122, YC-123, YC-124 | CN-25, CN-30, CN-31, CN-32 | G |  |
 
 ## 5. Quy tắc chung
 Chỉ ghi quy tắc dùng cho nhiều chức năng. Quy tắc riêng của một chức năng nằm trong spec của chức năng đó.
@@ -282,6 +295,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 | D. Tinh chỉnh | CN-17, CN-13, CN-22, CN-23, CN-24 | Phòng 4 người trên thiết bị thật, đo tải và khung hình; bot đánh thay người vắng |
 | E. Luật mới | CN-26 trước, cùng phần sửa của CN-02, CN-04, CN-06, CN-07, CN-15, CN-16, CN-18, CN-19; rồi CN-03, CN-05, CN-08, CN-09, CN-24; rồi CN-27; cuối cùng CN-13, CN-22, CN-23 | Theo DY-17. Bản đang chạy giữ luật cũ tới khi xong cả đợt, vì nửa cũ nửa mới không chơi được |
 | F. Dễ chơi hơn | CN-28 | Theo DY-28, DY-29 |
+| G. Hình mới (v2) | CN-29 → CN-30 → CN-31 → CN-32 → CN-33 | Theo DY-32. Ẩn sau `?v2` tới hết CN-32; mỗi CN xong thì lên bản thật mà vẫn ẩn. CN-30, CN-31, CN-32 làm song song được. Nhân vật và quân cờ để sau đợt này |
 
 ## 9. Lịch sử thay đổi
 - 21-12-2026: Bản đầu theo khuôn quy trình `qt-*`, lập từ thiết kế 20-12-2026. Chế độ Demo. Phần kỹ thuật của wiki cũ (cách chạy, kiến trúc, giao thức, máy chủ, web, mô hình 3D, công cụ AI, kiểm thử, xử lý sự cố, quy ước) chuyển sang `docs/code.md`.
@@ -333,6 +347,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 25-12-2026: DY-31 thêm YC-116 (chơi mượt). Sửa spec CN-17, CN-26.
 - 25-12-2026: YC-92 (giọng nói, DY-24) làm tiếp: chủ dự án nghe so và chọn VieNeu-TTS thay cho Gemini.
 - 25-12-2026: DY-29 thêm YC-113, YC-114 vào CN-28. Sửa spec CN-08, CN-12, CN-14.
+- 25-12-2026: DY-32 thêm YC-117 → YC-124, CN-29 → CN-33, đợt G (v2, bộ hình giống thật). Chuyển dòng DY-31 đang nằm nhầm trong bảng YC về mục 10.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -369,3 +384,5 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-28 | 25-12-2026 | "game cần cải thiện gì để tối ưu về mặt UI/UX"; "ok triển cả 3 nhóm" | thêm YC-103 → YC-112 | CN-28 · chưa spec; CN-11, CN-19 · đã merge | CN-11: sửa AC-19; CN-19: sửa AC-06 | Spec, plan CN-28 trong cùng nhánh. Màn kết thúc và màu chủ ô: vẽ mẫu, duyệt rồi mới thêm YC |
 | DY-29 | 25-12-2026 | "tôi duyệt bản mẫu" | thêm YC-113, YC-114 | CN-28, CN-08, CN-12, CN-14 · đã merge | CN-28: thêm AC-19 → AC-24; CN-12: sửa AC-06 | Plan CN-28 phase 3 |
 | DY-30 | 25-12-2026 | "tránh trường hợp giọng ng khác khi chs ngồi cạnh nhau gây khó chịu" | thêm YC-115 | CN-25 · đã merge | CN-25: thêm AC-23, sửa AC-22 | Plan CN-25 phase 5 |
+| DY-31 | 25-12-2026 | "tối ưu hiệu suất của game … để game chơi mượt mà trơn chu" | thêm YC-116 | CN-17, CN-26 · đã merge | CN-17: thêm AC-20, AC-21, AC-22, sửa AC-17, AC-18; CN-26: sửa AC-26 | Plan CN-17 phase 4 |
+| DY-32 | 25-12-2026 | "tôi muốn nó kiểu 3D thật như ngoài đời"; "biển chuyển động và có con rồng"; "nó là v2 của game"; "ok chốt theo phương án bạn khuyên cho đến khi hoàn thiện v2" | thêm YC-117 → YC-124 | CN-29 → CN-33 · chưa spec | — | Lập spec, plan CN-29 rồi làm lần lượt. v1 giữ nguyên nên AC của các CN cũ không đổi |
