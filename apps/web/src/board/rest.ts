@@ -16,6 +16,8 @@ export const lastMove = () => movedAt
 export const idle = { tick: false }
 /** Ở nhịp nền thì bóng chỉ dựng lại thưa: đủ bắt kịp thứ vừa đổi mà không tốn thêm. */
 const IDLE_SHADOW_MS = 600
+/** Có vật đang chuyển động thì bóng dựng cách khung: mắt không nhận ra, mà nửa số khung khỏi vẽ cả bàn lần thứ hai. */
+const MOVING_SHADOW_MS = 30
 
 /**
  * Bóng đổ là ảnh nhìn từ phía đèn: chỉ camera bay hay xoay thì ảnh đó không đổi, nên giữ lại khung trước. Mặc định vẫn dựng lại,
@@ -42,8 +44,8 @@ export function ShadowCache() {
     const now = performance.now()
     const quiet = idle.tick && !flying && now - movedAt >= REST_MS
     if (quiet && now - drawn.current < IDLE_SHADOW_MS) return
-    drawn.current = now
-    if (!flying || now - movedAt < REST_MS) {
+    if ((!flying || now - movedAt < REST_MS) && now - drawn.current >= MOVING_SHADOW_MS) {
+      drawn.current = now
       gl.shadowMap.needsUpdate = true
       return
     }

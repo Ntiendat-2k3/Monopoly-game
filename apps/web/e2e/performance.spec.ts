@@ -189,7 +189,7 @@ test('CN-17/AC-17: bàn đủ nhà vẫn vẽ ít lệnh, đứng yên thì khô
     }, { timeout: 20_000 })
     .toBe(0)
   const last = (await frames()).at(-1)!
-  // 22 nhà, mỗi ô một lệnh; bàn, thị trấn, chữ, quân thêm chừng 20.
-  expect(last).toBeGreaterThan(30)
-  expect(last).toBeLessThan(80)
+  // Nhà con 8 khu, mỗi khu một lệnh, mỗi khách sạn một lệnh; bàn, đảo, thị trấn, chữ, quân thêm chừng 25.
+  expect(last).toBeGreaterThan(20)
+  expect(last).toBeLessThan(60)
 })

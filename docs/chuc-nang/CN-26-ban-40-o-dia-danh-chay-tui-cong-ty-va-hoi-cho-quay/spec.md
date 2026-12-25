@@ -49,7 +49,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-23 | Ngoại lệ | Thị trấn chưa dựng xong hoặc lỗi | Mở bàn | Bàn, quân, nút vẫn dùng được; giữa bàn là nền cỏ và mặt hồ phẳng | YC-83, BR-12 | Không (Demo) | |
 | AC-24 | Ngoại lệ | Bản lưu 8 trở về trước (bàn 24 ô) | Máy chủ mới khởi động | Không dựng lại ván đó, không hiện ở "Chơi tiếp"; dòng lưu vẫn còn trong PostgreSQL | YC-67 | Không (Demo) | |
 | AC-25 | Trạng thái | Đã tải đủ bàn | Nhìn quanh bàn | Không còn khung gỗ: cả 40 ô nằm trên đảo, cách mép nước ít nhất 1 đơn vị; cây và đồ trên bãi không lấn lên ô; đảo tối đa 16.000 tam giác | YC-102 | Unit | Pass (25-12-2026) |
-| AC-26 | Trạng thái | Đã tải đủ bàn, không ai làm gì | Nhìn bàn | Sóng, thuyền, mây, vòng quay, xe con chuyển động liên tục, chừng 24 khung mỗi giây, và nhịp này không làm hạ mức hình. Giảm chuyển động hoặc mức hình thấp nhất thì cảnh đứng yên. Xe cảnh sát đang chở người thì xe con ẩn đi | YC-102 | Không (Demo) | |
+| AC-26 | Trạng thái | Đã tải đủ bàn, không ai làm gì | Nhìn bàn | Sóng, thuyền, mây, vòng quay, xe con chuyển động liên tục, chừng 30 khung mỗi giây, và nhịp này không làm hạ mức hình. Giảm chuyển động hoặc mức hình thấp nhất thì cảnh đứng yên. Xe cảnh sát đang chở người thì xe con ẩn đi | YC-102 | Không (Demo) | |
 
 ## 4. Quy tắc riêng
 - **BR-CN26-01**: Bảng "Bàn 40 ô" của wiki là nguồn của tên, giá, thuê, phí xây. Đổi giá thì chạy `pnpm mo-phong` trước. (nguồn: YC-67)
@@ -154,4 +154,5 @@ Phạm vi ảnh hưởng
 - 24-12-2026: làm xong cả đợt E. Đo thị trấn: 11.755 tam giác
 - 24-12-2026 · DY-17, DY-18: Tạo spec.
 - 24-12-2026 · DY-26: bảng thuê ở mục 6 của wiki giảm 25% từ 3 nhà trở lên; AC-01 so theo bảng mới.
+- 25-12-2026 · DY-31: AC-26 lên 30 khung mỗi giây, đều nhịp (CN-17/AC-21).
 - 25-12-2026 · DY-27: thêm AC-25, AC-26. Đo trên Intel HD 530, khung 390 × 844 nét gấp đôi, một khung tính cả chờ GPU lúc xoay bàn: không có đảo 16,6 ms, đảo đứng yên 21,6 ms, đảo chuyển động 21,6 ms; lệnh vẽ 19 → 32; để yên thì CPU khoảng 4%. Chưa đo trên điện thoại thật. Chủ dự án chọn chuyển động liên tục, không tự dừng khi vắng người chơi.

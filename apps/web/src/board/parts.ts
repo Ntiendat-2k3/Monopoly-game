@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
-import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, MeshStandardMaterial, type Mesh, type MeshStandardMaterial as Standard, type Object3D } from 'three'
+import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, MeshDepthMaterial, MeshStandardMaterial, type Mesh, type MeshStandardMaterial as Standard, type Object3D } from 'three'
 import { fadingMaterial } from './fade'
 
 /**
@@ -25,6 +25,42 @@ function modelMaterial() {
 export const SOLID = modelMaterial()
 /** Bản đục lưới từ cao độ `from`, dùng khi mô hình che quân. */
 export const FADED = fadingMaterial(SOLID, 1.05)
+/**
+ * Bản riêng cho vật vẽ gộp nhiều chiếc một lệnh. Dùng chung một vật liệu cho cả hai kiểu thì three phải chọn lại chương trình vẽ
+ * mỗi lần đổi kiểu, hàng chục lần một khung (CN-17/AC-20).
+ */
+export const SOLID_ROW = modelMaterial()
+/** Nhà nào che quân thì mang `aFade` bằng 1. */
+export const FADED_ROW = fadingMaterial(SOLID_ROW, 1.05, true)
+/** Như trên, cho lượt vẽ bóng đổ. */
+export const ROW_SHADOW = new MeshDepthMaterial()
+
+/** Sơn mỗi hình một màu rồi gộp thành một hình: mọi phần vẽ trong một lệnh (CN-17/AC-20). Các hình đưa vào bị huỷ. */
+export function painted(parts: readonly (readonly [BufferGeometry, string])[]): BufferGeometry {
+  const position: number[] = []
+  const normal: number[] = []
+  const color: number[] = []
+  const tint = new Color()
+  for (const [shape, hex] of parts) {
+    const flat = shape.index ? shape.toNonIndexed() : shape
+    tint.set(hex)
+    const { position: p, normal: n } = flat.attributes
+    for (let i = 0; i < p!.count; i++) {
+      position.push(p!.getX(i), p!.getY(i), p!.getZ(i))
+      normal.push(n!.getX(i), n!.getY(i), n!.getZ(i))
+      color.push(tint.r, tint.g, tint.b)
+    }
+    shape.dispose()
+  }
+  const whole = new BufferGeometry()
+  whole.setAttribute('position', new Float32BufferAttribute(position, 3))
+  whole.setAttribute('normal', new Float32BufferAttribute(normal, 3))
+  whole.setAttribute('color', new Float32BufferAttribute(color, 3))
+  return whole
+}
+
+/** Men bóng của xúc xắc, cốc và đĩa. */
+export const GLAZE = new MeshStandardMaterial({ vertexColors: true, roughness: 0.32 })
 
 /** Gộp các phần của một mẫu; mẫu xuất từ Blender không có phép biến đổi riêng ở từng phần. */
 export function mergeModel(root: Object3D): BufferGeometry {

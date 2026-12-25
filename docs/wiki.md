@@ -162,6 +162,8 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-113 | "tôi duyệt bản mẫu" (màn kết thúc ván và màu chủ ô, 25-12-2026) | Hết ván hiện màn kết quả: người thắng, thứ hạng, tổng tài sản, danh hiệu hài hước; khoe được bằng ảnh | Chức năng | Rõ | DY-29 · 25-12-2026 | Hiệu lực |
 | YC-114 | "tôi duyệt bản mẫu" (màn kết thúc ván và màu chủ ô, 25-12-2026) | Ô có chủ được viền và phủ nhẹ màu của chủ; quân của mình có vòng vàng, nhìn cả bàn là nhận ra | Phi chức năng | Rõ | DY-29 · 25-12-2026 | Hiệu lực |
 | YC-115 | "tránh trường hợp giọng ng khác khi chs ngồi cạnh nhau gây khó chịu, hoặc bạn đưa những giải pháp giúp đỡ khó chịu cho ng chơi" | Giọng nói có ba mức: Ngồi cạnh nhau (mặc định, mỗi lúc chỉ một máy nói), Chơi từ xa, Tắt | Giao diện | Rõ (cách làm do Claude chọn) | DY-30 · 25-12-2026 | Hiệu lực |
+| DY-31 | 25-12-2026 | "tối ưu hiệu suất của game … để game chơi mượt mà trơn chu" | thêm YC-116 | CN-17, CN-26 · đã merge | CN-17: thêm AC-20, AC-21, AC-22, sửa AC-17, AC-18; CN-26: sửa AC-26 | Plan CN-17 phase 4 |
+| YC-116 | "tối ưu hiệu suất của game, nghiên cứu và đưa ra giải pháp để game chơi mượt mà trơn chu" | Bàn chuyển động đều nhịp: bớt việc mỗi khung, cảnh nền đúng 30 khung mỗi giây, máy vẽ không kịp thì bớt điểm ảnh sớm hơn | Phi chức năng | Rõ | DY-31 · 25-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -184,7 +186,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-14 | Chọn nhân vật và chân dung 2D | YC-28, YC-29, YC-44, YC-45, YC-64 | CN-03, CN-04, CN-08, CN-15, CN-19, CN-20 | C | chuc-nang/CN-14-chon-nhan-vat-va-chan-dung-2d/spec.md |
 | CN-15 | Thông tin ô, nhật ký tiền, bố cục điện thoại và PC | YC-30, YC-31, YC-32 | CN-04, CN-05, CN-08, CN-10, CN-20 | C | chuc-nang/CN-15-thong-tin-o-nhat-ky-tien-bo-cuc-dien-thoai-va-pc/spec.md |
 | CN-16 | Công trình 3D theo khu | YC-63, YC-33 | CN-01, CN-05, CN-15 | C | chuc-nang/CN-16-cong-trinh-3d-theo-khu/spec.md |
-| CN-17 | Hiệu năng, tải dần và chỉ số trên thiết bị thật | YC-34, YC-35, YC-41, YC-42, YC-43, YC-56, YC-59, YC-60, YC-65 | CN-10, CN-14, CN-15, CN-16, CN-18, CN-19, CN-21 | D | chuc-nang/CN-17-hieu-nang-tai-dan-va-chi-so-tren-thiet-bi-that/spec.md |
+| CN-17 | Hiệu năng, tải dần và chỉ số trên thiết bị thật | YC-34, YC-35, YC-41, YC-42, YC-43, YC-56, YC-59, YC-60, YC-65, YC-116 | CN-10, CN-14, CN-15, CN-16, CN-18, CN-19, CN-21 | D | chuc-nang/CN-17-hieu-nang-tai-dan-va-chi-so-tren-thiet-bi-that/spec.md |
 | CN-18 | Mô hình phà, ô sự kiện, ô đặc biệt và bến cảng | YC-87 | CN-15, CN-16 | C | chuc-nang/CN-18-mo-hinh-pha-o-su-kien-o-dac-biet-va-ben-cang/spec.md |
 | CN-19 | Xúc xắc, quân đi từng ô và âm thanh | YC-37, YC-38, YC-58, YC-91 | CN-02, CN-06, CN-15 | C | chuc-nang/CN-19-xuc-xac-quan-di-tung-o-va-am-thanh/spec.md |
 | CN-20 | Phòng chờ: tạo phòng, ghế, bắt đầu ván | YC-39, YC-90, YC-94 | CN-11, CN-08, CN-10 | B | chuc-nang/CN-20-phong-cho-tao-phong-ghe-bat-dau-van/spec.md |
@@ -328,6 +330,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 25-12-2026: DY-27 thêm YC-102 (hòn đảo giữa biển, cảnh chuyển động liên tục) vào CN-26.
 - 25-12-2026: DY-28 thêm YC-103 → YC-112, CN-28, đợt F. Sửa spec CN-11, CN-19.
 - 25-12-2026: DY-30 thêm YC-115 (ngồi cạnh nhau thì một máy nói). Sửa spec CN-25.
+- 25-12-2026: DY-31 thêm YC-116 (chơi mượt). Sửa spec CN-17, CN-26.
 - 25-12-2026: YC-92 (giọng nói, DY-24) làm tiếp: chủ dự án nghe so và chọn VieNeu-TTS thay cho Gemini.
 - 25-12-2026: DY-29 thêm YC-113, YC-114 vào CN-28. Sửa spec CN-08, CN-12, CN-14.
 

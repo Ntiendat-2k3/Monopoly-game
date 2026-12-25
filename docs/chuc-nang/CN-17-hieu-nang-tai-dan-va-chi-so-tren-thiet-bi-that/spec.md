@@ -39,9 +39,12 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-14 | Chính | Tới lượt mình, máy chủ trả lời chậm | Bấm Tung xúc xắc | Nút đổi ngay thành "Đang xóc…" và tắt, cốc úp xuống đĩa và xóc ngay (giảm chuyển động thì không); có kết quả thì xóc tiếp rồi mở ra (CN-19/AC-06); chỉ một lệnh được gửi | YC-56 | E2E | Pass (23-12-2026) |
 | AC-15 | Trạng thái | Đang trong ván | Viền chọn ô, dấu chủ đất, nhà đầu tiên hiện ra; máy chậm phải hạ mức hình | Không biên dịch chương trình vẽ nào trong lúc vẽ quá 20 ms; mức đã hạ được nhớ 7 ngày trên máy đó | YC-56 | Không (Demo) | Pass (23-12-2026) |
 | AC-16 | Chính | Vào phòng khi máy chủ chưa trả lời và bàn 3D chưa tải xong | Nhìn màn hình | Chỉ có một vòng xoay, không có dòng chữ chồng nhau; chữ chỉ dành cho trình đọc màn hình | YC-59 | E2E | Pass (23-12-2026) |
-| AC-17 | Chính | Bàn đủ nhà ở cả 22 ô đất | Vẽ một khung; rồi để yên | Mỗi nhà là một lệnh vẽ (cả bàn dưới 80 khi không có bóng); để yên mà đang giảm chuyển động hoặc ở mức hình thấp nhất thì không vẽ khung nào (còn lại: cảnh nền chạy, CN-26/AC-26) | YC-60, YC-34 | E2E | Pass (23-12-2026) |
-| AC-18 | Trạng thái | Bàn đang có vật chuyển động | Máy vẽ dưới 30 khung mỗi giây, kể cả rất chậm (mỗi khung nửa giây) | Hạ một mức hình; bàn nghỉ, tab bị ẩn hay vài khung khựng lẻ thì không hạ | YC-60 | Unit | Pass (23-12-2026) |
+| AC-17 | Chính | Bàn đủ nhà ở cả 22 ô đất | Vẽ một khung; rồi để yên | Nhà con vẽ gộp theo khu, mỗi khách sạn một lệnh vẽ (cả bàn dưới 60 khi không có bóng); để yên mà đang giảm chuyển động hoặc ở mức hình thấp nhất thì không vẽ khung nào (còn lại: cảnh nền chạy, CN-26/AC-26) | YC-60, YC-34 | E2E | Pass (23-12-2026) |
+| AC-18 | Trạng thái | Bàn đang có vật chuyển động | Máy vẽ dưới 45 khung mỗi giây khi đang ở mức cao nhất, dưới 30 khi đã hạ một mức, kể cả rất chậm (mỗi khung nửa giây) | Hạ một mức hình; bàn nghỉ, tab bị ẩn hay vài khung khựng lẻ thì không hạ | YC-60 | Unit | Pass (23-12-2026) |
 | AC-19 | Chính | Điện thoại dọc, mức hình 2 | Máy vẽ không kịp | Giảm độ nét trước, còn ít nhất 1,5; vẫn chậm thì bỏ bóng đổ, rồi đứng lại ở mức đó | YC-65 | Unit | Pass (24-12-2026) |
+| AC-20 | Trạng thái | Bàn đủ nhà, có cả nhà con lẫn khách sạn | Quân đang đi, xem một khung | Vật vẽ gộp và vật vẽ lẻ không dùng chung vật liệu, three không phải chọn lại chương trình vẽ; bóng đổ dựng nhiều nhất cách khung một lần, quân dừng thì bóng nằm đúng chỗ | YC-116 | Không (Demo) | Pass (25-12-2026) |
+| AC-21 | Trạng thái | Không ai làm gì, mức hình 1 hoặc 2 | Đo khoảng cách giữa các khung | Cảnh nền đều 30 khung mỗi giây trên màn hình 60 và 120 Hz, không lúc nhanh lúc chậm | YC-116 | Không (Demo) | Pass ở 120 Hz (25-12-2026); 60 Hz chưa đo |
+| AC-22 | Trạng thái | Máy tính có màn hình một điểm ảnh mỗi điểm | Máy vẽ không kịp | Mỗi mức hình vẽ ít điểm ảnh hơn mức trên, không nhảy thẳng tới mức bỏ bóng | YC-116 | Unit | Pass (25-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN17-01**: Một lượt tính xong khi quyền đi chuyển sang người khác hoặc ván kết thúc. Một vòng tính xong khi quyền đi quay lại người đứng trước hay chính người vừa đi trong thứ tự lượt. Vòng đầu là 1. (quyết định của Claude)
@@ -79,6 +82,7 @@ Không có quyết định thiết kế để mở.
 - `apps/web/src/net/auth.ts` dùng `@supabase/auth-js`, giữ khoá lưu phiên của `supabase-js`.
 - `board/parts.ts` (mới, DY-12): gộp ba phần của một mẫu GLB thành một hình, một vật liệu chung (`SOLID`, bản đục lưới `FADED`), phần tự sáng nằm ở thuộc tính đỉnh `aGlow`.
 - `board/rest.ts` (mới, DY-12): `moved()` báo có vật đang chuyển động; `ShadowCache` giữ bóng khi chỉ camera chuyển động; `useSettled` đặt nhãn khi camera đã dừng.
+- DY-31: `SOLID_ROW`, `FADED_ROW`, `ROW_SHADOW` cho vật vẽ gộp; `painted` gộp nhiều hình khác màu thành một; `Rows` trong `Buildings.tsx` vẽ nhà con của cả khu, nhà che quân đánh dấu bằng `aFade`; `sharpness` tính độ nét theo mức hình và màn hình.
 - `board/pace.ts` (mới, DY-12), thuần: xét nhịp vẽ để hạ mức hình. Mức 1,5 là bước đệm: bỏ quầng sáng, giữ độ nét (DY-15; trước đó thì ngược lại). Dưới mức 2 thì viền làm mịn bằng FXAA thay cho khử răng cưa 4 mẫu.
 - `board/Effects.tsx`: cảnh, quầng sáng và chỉnh màu gộp ít lượt vẽ hơn chuỗi của three; đèn cột là vệt sáng vẽ sẵn thay cho 8 đèn điểm.
 - `useSame.ts` (mới, DY-12): giữ đối tượng cũ khi trạng thái mới có cùng nội dung, để `Board` khỏi dựng lại.
@@ -130,6 +134,13 @@ Phạm vi ảnh hưởng
 | Vẽ gộp nền ô | `Board.tsx`, bấm chọn ô (CN-15) | Vừa | Thử bấm ô; so ảnh trước và sau |
 
 ## 9. Lịch sử thay đổi
+- 25-12-2026 (DY-31): thêm AC-20, AC-21, AC-22, sửa AC-17, AC-18. Đo trên Intel HD 530, trình duyệt chạy 120 Hz, bàn đủ 22 nhà, trước → sau:
+  - Máy tính 1920 × 953: lúc tung và quân đi 40 → 54 FPS, kéo bàn 53 → 67, lệnh vẽ lúc tung 89 → 50.
+  - Khung điện thoại 390 × 844, CPU chậm 4 lần: lúc tung 36 → 42 FPS, kéo bàn 50 → 56, lệnh vẽ 76 → 42.
+  - Để yên: 20 khung mỗi giây → 30, đều nhịp; CPU khung điện thoại 48% → 64% vì vẽ nhiều khung hơn, máy tính 6% → 8%.
+  - Số "sau" ở mức hình 1 (máy tự hạ khi đo). Giữ mức 2 thì lúc tung là 48 FPS (máy tính) và 40 FPS (khung điện thoại).
+  - Đã thử và bỏ: đổi sang vật liệu Lambert (nhanh hơn chừng 1 ms, đổi ánh sáng). Khử răng cưa 4 mẫu tốn chừng 5 ms mỗi khung, vẫn giữ vì bỏ thì viền răng cưa.
+  - Còn lại: lúc mở bàn có một nhịp dài 0,8 giây ở CPU chậm 4 lần (dựng hình của đảo và bàn), nằm sau màn chờ. Chưa đo trên điện thoại thật (AC-07).
 - 25-12-2026 (DY-27): AC-17 chỉ còn đòi "để yên không vẽ" khi giảm chuyển động hoặc ở mức thấp nhất, vì cảnh quanh đảo chuyển động liên tục.
 - 24-12-2026 (DY-17): AC-17, 18, 19 theo bàn 40 ô. Bàn mới không có quầng sáng nên bỏ mức 1,5: ba mức là đủ nét, bớt điểm ảnh, bỏ bóng
 - 24-12-2026 (DY-15): thêm AC-19, sửa AC-18: bỏ quầng sáng trước, giảm độ nét sau. Đo trên Intel HD 530, 390 × 844, bàn đủ 15 nhà, một khung tính cả chờ GPU (lấy giữa): đủ hình 32 ms; mức 1,5 mới (nét gấp đôi, không quầng sáng) 21 ms, cũ 15 ms; mức 1 mới (nét 1,6) 15 ms, cũ (nét 1,25) 11 ms. Mức đã nhớ theo cách chia cũ bị bỏ qua. Chưa đo trên điện thoại thật.

@@ -1,7 +1,7 @@
 import { Outline } from './Board'
 import { Cup, Plate } from './Cup'
 import { Die } from './Dice'
-import { FADED, SOLID } from './parts'
+import { FADED, FADED_ROW, ROW_SHADOW, SOLID, SOLID_ROW } from './parts'
 
 /**
  * Một bản ẩn của những thứ tới giữa ván mới hiện (xúc xắc, nhà, cốc, đĩa, viền chọn ô). Có chúng trong cảnh từ đầu thì
@@ -20,8 +20,8 @@ export function Spares() {
         </mesh>
       ))}
       {/* Dãy nhà con vẽ gộp là một chương trình khác. */}
-      {[SOLID, FADED].map((material, i) => (
-        <instancedMesh key={i} args={[undefined, material, 1]} castShadow receiveShadow dispose={null}>
+      {[SOLID_ROW, FADED_ROW].map((material, i) => (
+        <instancedMesh key={i} args={[undefined, material, 1]} customDepthMaterial={ROW_SHADOW} castShadow receiveShadow dispose={null}>
           <boxGeometry args={[0.1, 0.1, 0.1]} />
         </instancedMesh>
       ))}

@@ -72,7 +72,6 @@ const Slabs = memo(function Slabs({ base, onPick }: { base: (typeof BASES)[numbe
       ref={mesh}
       args={[base.shape, undefined, base.tiles.length]}
       frustumCulled={false}
-      castShadow
       receiveShadow
       dispose={null}
       onClick={(e) => {

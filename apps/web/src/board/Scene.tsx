@@ -20,7 +20,7 @@ import { TileFaces } from './TileFaces'
 import { Tokens } from './Tokens'
 import { Town } from './Town'
 import { View } from './View'
-import { lowerQuality, maxDpr } from './pace'
+import { lowerQuality, sharpness } from './pace'
 import { ShadowCache } from './rest'
 import { compileAhead, level } from './warm'
 
@@ -204,7 +204,7 @@ export default function Scene({
       flat
       frameloop={warm ? 'demand' : 'never'}
       shadows="percentage"
-      dpr={ON_CPU ? 0.6 : [1, maxDpr(quality, window.innerWidth < window.innerHeight)]}
+      dpr={ON_CPU ? 0.6 : sharpness(quality, window.innerWidth < window.innerHeight, window.devicePixelRatio)}
       onCreated={({ gl }) => {
         // Đọc nhật ký biên dịch buộc trang đứng chờ GPU: chỉ cần khi phát triển.
         gl.debug.checkShaderErrors = import.meta.env.DEV

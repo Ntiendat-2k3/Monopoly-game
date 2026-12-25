@@ -338,12 +338,12 @@ Gửi lại cùng `commandId` thì nhận kết quả cũ kèm `duplicate: true`
 ### Mô hình 3D
 - Gốc giữa đáy, Y lên, mặt tiền +Z (−Y trong Blender). Nhà con rộng tối đa 2,04, thu theo 0,1; khách sạn rộng 2,4–2,45, thu theo 0,24 (`placement.ts`).
 - Ba vật liệu chung `Palette` (màu đỉnh), `Signal` (xanh, phát sáng), `Pulse` (hồng, phát sáng). Không texture ngoài.
-- Ngân sách: nhà con ≤ 200 tam giác, khách sạn ≤ 1.600; mỗi ô có nhà là một lệnh vẽ. Thị trấn ≤ 13.000 tam giác, 4 lệnh vẽ (đang 11.999), dựng bằng code ở `townShape.ts`. Mô hình của 18 ô không phải đất gộp thành một lệnh vẽ, dựng ở `propsShape.ts` (YC-87). Đảo ≤ 16.000 tam giác, một lệnh vẽ; vật chuyển động quanh đảo chạy ở nhịp nền 24 khung mỗi giây, đánh dấu bằng `idle.tick` (`rest.ts`) để không dựng lại bóng và không bị `Watchdog` coi là máy chậm.
+- Ngân sách: nhà con ≤ 200 tam giác, khách sạn ≤ 1.600; nhà con mỗi khu một lệnh vẽ, mỗi khách sạn một lệnh vẽ. Thị trấn ≤ 13.000 tam giác, 4 lệnh vẽ (đang 11.999), dựng bằng code ở `townShape.ts`. Mô hình của 18 ô không phải đất gộp thành một lệnh vẽ, dựng ở `propsShape.ts` (YC-87). Đảo ≤ 16.000 tam giác, một lệnh vẽ; vật chuyển động quanh đảo chạy ở nhịp nền 30 khung mỗi giây, đánh dấu bằng `idle.tick` (`rest.ts`) để không dựng lại bóng và không bị `Watchdog` coi là máy chậm.
 - Sửa nhà: `art/source/buildings/nha_viet.py` (8 kiểu nhà con, 22 khách sạn). Chạy `blender -b --factory-startup -P art/source/buildings/nha_viet.py`, rồi chép `art/export/nha-viet/*.glb` sang `apps/web/src/assets/models/nha/`. Script ghi đè `nha-viet.blend`, nên đừng sửa tay file đó. `nha.py`, `nha_con.py`, `scenery/` là bộ của bàn 24 ô, bàn không còn dùng. Sửa `modelkit.py` thì chạy lại script với `-- --out <thư mục tạm>` rồi so GLB.
 - Không ghi đè file trong `art/source/cypherpunk` (bộ mẫu gốc, bàn không còn dùng).
 - Vật liệu `Palette` để kim loại 0: cảnh không có môi trường phản chiếu nên kim loại sẽ gần như đen.
 - Khách sạn che quân hay tên ô thì phần trên sảnh (`UPPER.from`) bị đục xen kẽ trong shader (`fade.ts`); thêm mẫu mới thì giữ sảnh cao khoảng 1,0.
-- Mô hình GLB vẽ qua `useModel` và `SOLID` (`board/parts.ts`): mỗi mẫu một lệnh vẽ. Vật chuyển động trên bàn gọi `moved()` (`board/rest.ts`) ở mỗi khung để bóng đi theo.
+- Mô hình GLB vẽ qua `useModel` và `SOLID` (`board/parts.ts`): mỗi mẫu một lệnh vẽ. `InstancedMesh` dùng `SOLID_ROW` và `customDepthMaterial={ROW_SHADOW}`, không dùng chung vật liệu với `Mesh` thường: dùng chung thì three chọn lại chương trình vẽ ở mỗi lần đổi kiểu (CN-17/AC-20). Vật chuyển động trên bàn gọi `moved()` (`board/rest.ts`) ở mỗi khung để bóng đi theo.
 
 ### Công cụ AI
 | Loại | Tên | Ghi chú |
