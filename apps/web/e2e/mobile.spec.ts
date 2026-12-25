@@ -102,19 +102,21 @@ test('CN-25/AC-10, CN-25/AC-11, CN-25/AC-12: phần giữa màn hình để nhì
 })
 
 test('CN-25/AC-07: giao dịch hai nửa, đề nghị gửi đi thì người kia thấy', async ({ browser }) => {
-  const { a, b } = await openTwoPlayers(browser, ['M7', 'M8'], PHONE)
-  const { mover, other } = await chooseOrder(a, b)
+  const { a: mover, b: other } = await openGame(browser, { owners: { 14: 'Kinh', 27: 'Muc' } })
   await mover.getByTestId('tab-trade').click()
   const trade = mover.getByTestId('trade-panel')
-  await expect(trade.getByRole('heading', { name: /^M[78] đưa$/ })).toBeVisible()
+  await expect(trade.getByRole('heading', { name: 'Muc đưa' })).toBeVisible()
   await expect(trade.getByRole('heading', { name: 'Bạn đưa' })).toBeVisible()
   await expect(trade.locator('.figure')).toHaveCount(2)
   await expect(mover.getByTestId('propose-trade')).toBeDisabled()
-  await mover.getByTestId('trade-give-credits').fill('200')
-  await expect(trade).toContainText(/còn lại 2\.3[06]0\sCR/)
+  // Không còn dòng tiền mặt (CN-37/AC-07).
+  await expect(trade).not.toContainText('Tiền mặt')
+  await trade.locator('label.thing', { hasText: 'Phố Bóc Phốt' }).locator('input').check()
+  await mover.getByTestId('price-27').fill('200')
+  await expect(trade).toContainText(/còn lại [\d.]+\sCR/)
   expect(await fitsWidth(mover)).toBe(true)
   await mover.getByTestId('propose-trade').click()
-  await expect(other.getByTestId('trade-offer')).toContainText(/đưa 200\sCR/)
+  await expect(other.getByTestId('trade-offer')).toContainText(/Phố Bóc Phốt \(200\sCR\)/)
 })
 
 /** Khung của một phần tử, tính từ bốn mép màn hình. */

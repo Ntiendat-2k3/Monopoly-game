@@ -61,6 +61,10 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
       return `${to} bán ${tile}`
     case 'trade':
       return `${from} trả ${other(e.to)} khi giao dịch`
+    case 'spray':
+      return 'Rồng phun nước, mỗi nhà một phần'
+    case 'snatch':
+      return `Rồng quắp tiền của ${other(e.from)}`
     case 'gift':
       return `${from} lì xì ${other(e.to)}`
     case 'loan':
@@ -95,6 +99,7 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
 export function signed(e: LogEntry, me: string | null): { text: string; tone: string } {
   if (e.amount === 0) return { text: '', tone: '' }
   if (e.from === me) return { text: `−${cr(e.amount)}`, tone: 'out' }
+  if (e.reason === 'spray') return { text: `+${cr(e.amount)}`, tone: 'in' }
   if (e.to === me) return { text: `+${cr(e.amount)}`, tone: 'in' }
   return { text: cr(e.amount), tone: '' }
 }

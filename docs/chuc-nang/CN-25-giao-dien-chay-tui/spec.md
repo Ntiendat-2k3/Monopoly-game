@@ -19,7 +19,7 @@ Game mang tên Cháy Túi, có bốn cô gái kiểu anime nói năng hài hư�
 | AC-04 | Chính | Đang chơi, 390 × 844, bàn đang ở toàn cảnh | Bấm nút góc phải hai lần | Lần đầu phóng vào ô mình đứng, lần sau về toàn bàn | YC-55 | E2E | Pass (24-12-2026) |
 | AC-05 | Chính | Mực trả thuê ô của mình; trả lại; mua ô; mua lại ô; bị mua lại; lên khách sạn; tới vòng thuê tăng; mở hội chợ; tới lượt; đang nợ | Nhân vật nói | Mỗi việc có lời riêng, đúng tên và số tiền; cùng một việc thì lời không đổi giữa hai lần vẽ | YC-53 | E2E | Pass (24-12-2026) |
 | AC-06 | Trạng thái | Vừa có khoản thuê | Quân tới nơi | Thẻ thu tiền ghi rõ số CR, lô, số nhà, người trả, người nhận | YC-54, BR-08 | Không (Demo) | Pass (23-12-2026) |
-| AC-07 | Chính | Tới lượt, bước tung | Mở Giao dịch | Màn hai nửa, mỗi nửa có nhân vật, ô và tiền đưa ra; có câu cho biết đổi xong thì được gì | YC-54 | E2E | Pass (24-12-2026) |
+| AC-07 | Chính | Tới lượt, bước tung | Mở Giao dịch | Màn hai nửa, mỗi nửa có nhân vật, ô đưa ra kèm giá, không có dòng tiền mặt; có câu cho biết đổi xong thì được gì | YC-54 | E2E | Pass (26-12-2026) |
 | AC-08 | Trạng thái | Chọn giảm chuyển động | Chơi | Camera chuyển ngay, nhân vật không thở, không chớp mắt | YC-31 | Không (Demo) | Pass (23-12-2026) |
 | AC-09 | Trạng thái | Thế cờ như bản mẫu, 390 × 844 và 1440 × 900 | Chụp game thật, đặt cạnh bản mẫu | Cùng góc nhìn, màu, ánh sáng, bố cục | YC-54 | Không (Demo) | Pass (23-12-2026) |
 | AC-10 | Chính | Tới lượt mình, bước tung, 390 × 844 | Không mở bảng nào | Từ dưới hàng đối thủ tới trên hàng Giao dịch, Đất của tôi, Nhật ký còn ít nhất 70% chiều cao màn hình; không có hình nhân vật lớn | YC-61, YC-85 | E2E | Pass (24-12-2026) |
@@ -90,3 +90,4 @@ Bảng Xây nhà, Nhật ký, Tuỳ chọn mở trên hàng nút của lượt, 
 - 23-12-2026: AC-07 đổi sang E2E. Đo bằng `?do=1` trên Intel HD 530, 1280 × 720, bàn đầy 45 công trình, mức hình cao nhất: 43,6 FPS, p95 34,6 ms. Khác bản mẫu có chủ đích: khách sạn che tên ô thì phần trên mờ đi (YC-33); máy tính gộp nút âm thanh và tạm dừng vào Tuỳ chọn.
 - 23-12-2026: Tạo spec (DY-09). Bản mẫu đã duyệt nên không còn quyết định thiết kế để mở. Spec, plan và code đi chung một nhánh.
 - 26-12-2026 · DY-33: hàng nút thêm Vay nợ, thành bốn nút (CN-35); sửa AC-14, cỡ và khe giữ nguyên.
+- 26-12-2026 · DY-34: bỏ dòng tiền mặt ở màn Giao dịch (CN-37); sửa AC-07.

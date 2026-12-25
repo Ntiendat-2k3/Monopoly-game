@@ -3,7 +3,7 @@ import { parseTweak, withTweaks, type Tweak } from './board'
 import { simulate, type FromRound } from './game'
 import { report } from './report'
 
-const USAGE = `Cách dùng: pnpm mo-phong [--nguoi 2|3|4] [--van 2000] [--hat 1] [--khong-giao-dich] [--khong-vay] [--sua <khu>.<gia|thue|xay>=<hệ số>]…
+const USAGE = `Cách dùng: pnpm mo-phong [--nguoi 2|3|4] [--van 2000] [--hat 1] [--khong-giao-dich] [--khong-vay] [--khong-rong] [--sua <khu>.<gia|thue|xay>=<hệ số>]…
                  [--tien-dau <CR theo thứ tự đi>] [--luong-dau <CR lần lương đầu, theo thứ tự đi>]
                  [--luong-tu <vòng>=<CR>]… [--thue-tu <vòng>=<hệ số>]…
 Ví dụ: pnpm mo-phong --nguoi 4 --sua dinh-xa-hoi.thue=1.2 --sua dinh-xa-hoi.xay=0.8
@@ -43,6 +43,7 @@ function read() {
       hat: { type: 'string', default: '1' },
       'khong-giao-dich': { type: 'boolean', default: false },
       'khong-vay': { type: 'boolean', default: false },
+      'khong-rong': { type: 'boolean', default: false },
       sua: { type: 'string', multiple: true, default: [] },
       'tien-dau': { type: 'string' },
       'luong-dau': { type: 'string' },
@@ -61,6 +62,7 @@ function read() {
     seed: whole('hat', values.hat, 0, 1_000_000_000),
     trade: !values['khong-giao-dich'],
     loans: values['khong-vay'] ? { bank: false, friends: false, beg: false } : undefined,
+    dragon: !values['khong-rong'],
     tweaks: values.sua.map(parseTweak) as Tweak[],
   }
 }
@@ -73,13 +75,14 @@ try {
   process.exit(1)
 }
 
-const { players, games, seed, trade, loans, tweaks, startCredits, firstSalary, salaryFrom, rentFrom } = options
+const { players, games, seed, trade, loans, dragon, tweaks, startCredits, firstSalary, salaryFrom, rentFrom } = options
 const results = withTweaks(tweaks, () =>
-  Array.from({ length: games }, (_, i) => simulate({ seed: seed + i, players, trade, loans, startCredits, firstSalary, salaryFrom, rentFrom })),
+  Array.from({ length: games }, (_, i) => simulate({ seed: seed + i, players, trade, loans, dragon, startCredits, firstSalary, salaryFrom, rentFrom })),
 )
 const notes = [
   trade ? '' : 'không giao dịch',
   loans ? 'không cho vay' : '',
+  dragon ? '' : 'không có rồng',
   startCredits ? `tiền đầu ván ${startCredits.join(' / ')}` : '',
   firstSalary ? `lương lần đầu ${firstSalary.join(' / ')}` : '',
   ...salaryFrom.map((x) => `lương ${x.value} từ vòng ${x.round}`),

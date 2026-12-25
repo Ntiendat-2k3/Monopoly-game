@@ -242,6 +242,13 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
     case 'triple-double':
     case 'lost-card':
       return { title: `${name(e.from)} ra Đảo Mất Sóng`, sub: { transfer: 'Đi trúng ô Bị Tóm', 'triple-double': 'Ra đôi ba lần liền', 'lost-card': 'Quên đóng cước' }[e.reason], who: e.from, mood: 'trouble' }
+    case 'spray': {
+      // Vòng chia hết cho cả 3 lẫn 5: tặng xong quắp luôn, một thẻ nói cả hai.
+      const prey = s.log.find((x) => x.seq === e.seq + 1 && x.reason === 'snatch')
+      return { title: 'Rồng phun nước tặng cả bàn', sub: prey ? `Rồi quắp ${cr(prey.amount)} của ${prey.from === me ? 'bạn' : name(prey.from)}` : `Vòng ${s.round}, mỗi nhà ${cr(e.amount)}`, who: me ?? s.turn, mood: prey?.from === me ? 'trouble' : 'collect' }
+    }
+    case 'snatch':
+      return { title: `Rồng quắp tiền của ${e.from === me ? 'bạn' : name(e.from)}`, sub: e.amount > 0 ? `Vòng ${s.round}, rồng đói` : 'Mà túi chẳng còn đồng nào', who: e.from, mood: 'trouble' }
     case 'gift':
       return { title: `${name(e.from)} lì xì ${e.to === me ? 'bạn' : name(e.to)}`, sub: GIFT_SAYS[s.lastGift.line] ?? '', who: e.from, mood: 'collect' }
     case 'loan': {

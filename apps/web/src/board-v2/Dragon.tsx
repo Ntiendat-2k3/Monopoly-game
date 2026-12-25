@@ -86,7 +86,8 @@ function Life({ built }: { built: Built }) {
         } else if (omen.kind === 'coil') {
           skin.uCrown.value.set(characterStyle(omen.winner).color)
           swim.coil()
-        } else swim.calm()
+        } else if (omen.kind === 'spray' || omen.kind === 'snatch') swim.fountain(omen.kind)
+        else swim.calm()
         return true
       }),
     [swim, built, get],

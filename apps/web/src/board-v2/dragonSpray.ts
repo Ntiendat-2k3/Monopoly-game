@@ -13,9 +13,10 @@ const { sin, cos, min, max, hypot, random } = Math
 /** Nhiều nhất chừng này chỗ thân xuyên mặt nước; mỗi chỗ bấy nhiêu giọt. */
 const SLOTS = 14
 const DROPS = 34
-const JET = 420
+const JET = 760
 const MIST = 80
 const COINS = 46
+const RAIN = 760
 
 const own = {
   /** Chỗ thân xuyên mặt nước: x, z, hướng đi x, z; và mạnh tới đâu. */
@@ -26,6 +27,9 @@ const own = {
   uMouth: { value: new Vector3() },
   uAim: { value: new Vector3(1, 0, 0) },
   uJet: { value: 0 },
+  uRain: { value: 0 },
+  /** 1: phun thẳng lên rồi xoè ra như đài phun, lúc rồng ở giữa hồ. */
+  uGush: { value: 0 },
   uTile: { value: new Vector3() },
   /** Tiền văng ra được bao lâu, giây; âm là chưa. */
   uBurst: { value: -1 },
@@ -50,11 +54,12 @@ function particles(count: number, vertexShader: string, fragmentShader: string, 
 const WATER_DROP = /* glsl */ `
 varying float vFade;
 uniform vec3 uSunLight;
+uniform float uGush;
 void main() {
   vec2 c = gl_PointCoord - 0.5;
   float r = dot(c, c) * 4.0;
   if (r > 1.0) discard;
-  gl_FragColor = vec4(uSunLight * 0.3 + 0.2, vFade * (1.0 - r));
+  gl_FragColor = vec4((uSunLight * 0.3 + 0.2) * mix(vec3(1.0), vec3(0.5, 0.86, 1.05), uGush), vFade * (1.0 - r));
   ${OUTPUT}
 }`
 
@@ -91,18 +96,54 @@ const jet = () =>
     JET,
     /* glsl */ `
     attribute vec4 aRandom;
-    uniform float uTime, uPixels, uJet;
+    uniform float uTime, uPixels, uJet, uGush;
     uniform vec3 uMouth, uAim;
     varying float vFade;
     void main() {
       float k = fract(uTime * 0.8 + aRandom.x);
       vec3 l = (aRandom.yzw - 0.5) * vec3(0.55, 0.4, 0.55);
       vec3 p = uMouth + (uAim * 4.6 + l * 1.6) * k + l * 0.12 - vec3(0.0, 3.1 * k * k, 0.0);
-      vFade = uJet * 0.5 * (1.0 - k * 0.8) * step(${SURFACE}, p.y);
+      float a = aRandom.y * 6.283, late = max(0.0, k - 0.45);
+      vec3 high = uMouth + uAim * 3.2 * sin(k * 1.9) + vec3(cos(a), 0.0, sin(a)) * (0.2 + 0.8 * aRandom.z) * (0.35 * k + 3.4 * k * k) - vec3(0.0, 11.0 * late * late, 0.0);
+      p = mix(p, high, uGush);
+      vFade = uJet * mix(0.5 * (1.0 - k * 0.8), 0.62 * smoothstep(1.0, 0.7, k), uGush) * step(${SURFACE}, p.y);
       gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
-      gl_PointSize = uPixels * (0.07 + 0.2 * k) * step(0.01, uJet);
+      gl_PointSize = uPixels * mix(0.07 + 0.2 * k, 0.16 + 0.3 * k * aRandom.w, uGush) * step(0.01, uJet);
     }`,
     WATER_DROP,
+  )
+
+/** Nước rồng phun rơi xuống cả đảo, lẫn vài giọt vàng là tiền (CN-37). */
+const rain = () =>
+  particles(
+    RAIN,
+    /* glsl */ `
+    attribute vec4 aRandom;
+    uniform float uTime, uPixels, uRain;
+    varying float vFade, vGold;
+    void main() {
+      float k = fract(uTime * (0.55 + 0.25 * aRandom.w) + aRandom.x);
+      float r = 9.4 * sqrt(aRandom.y), a = aRandom.z * 6.283;
+      // Từ trên đầu rồng toả ra rồi rơi.
+      vec2 p = vec2(cos(a), sin(a)) * r * mix(0.45, 1.0, k);
+      float y = mix(4.6, 5.4, aRandom.w) * (1.0 - k * k);
+      vGold = step(0.8, aRandom.w);
+      vFade = uRain * smoothstep(0.0, 0.12, k) * mix(0.75, 1.0, vGold);
+      gl_Position = projectionMatrix * viewMatrix * vec4(p.x, y, p.y, 1.0);
+      gl_PointSize = uPixels * mix(0.24, 0.18, vGold) * step(0.01, uRain);
+    }`,
+    /* glsl */ `
+    varying float vFade, vGold;
+    uniform vec3 uSunLight;
+    void main() {
+      vec2 c = (gl_PointCoord - 0.5) * 2.0;
+      // Giọt nước dài theo chiều rơi, tiền thì tròn.
+      c.x *= mix(3.2, 1.0, vGold);
+      float r = dot(c, c);
+      if (r > 1.0) discard;
+      gl_FragColor = vec4(mix(uSunLight * 0.35 + 0.35, vec3(1.0, 0.68, 0.12), vGold), vFade * mix(1.0 - r, 1.0, vGold));
+      ${OUTPUT}
+    }`,
   )
 
 /** Sương tím bám quanh chỗ thân nổi. `position.xyz` là chỗ, `aRandom.w` ở đây là độ đậm. */
@@ -243,7 +284,8 @@ export function createSpray() {
   const halo = new Sprite(new SpriteMaterial({ map: glow(), color: new Color('#8f6bff'), blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.5 }))
   halo.scale.setScalar(1.4)
   pearl.add(ball, halo)
-  around.add(foam(), drops(), jet(), haze)
+  const shower = rain()
+  around.add(foam(), drops(), jet(), haze, shower)
   group.add(around, pearl, gold)
 
   const [a, b, neck, start] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()]
@@ -290,8 +332,11 @@ export function createSpray() {
         place(-0.6, a)
         place(1.4, neck)
         const aim = own.uAim.value.subVectors(a, neck).normalize()
-        own.uMouth.value.copy(a).addScaledVector(aim, 0.75)
+        own.uMouth.value.copy(a).addScaledVector(aim, mode === 'lake' ? 0.2 : 0.75)
         own.uJet.value = spray
+        own.uRain.value = swim.state.rain
+        own.uGush.value = mode === 'lake' ? 1 : 0
+        shower.visible = swim.state.rain > 0.01
         if (thrown >= FLY + HOVER) {
           size = min(1, size + dt * 0.8)
           pearl.position.copy(a).addScaledVector(aim, 2)
@@ -321,7 +366,7 @@ export function createSpray() {
         size = min(1, 0.4 + thrown * 2) * (1 + 0.35 * smooth(FLY, FLY + HOVER, thrown))
         if (thrown + dt >= FLY + HOVER) size = 0
       }
-      pearl.visible = flying || (visible && mode !== 'coil' && size > 0.02)
+      pearl.visible = flying || (visible && mode !== 'coil' && mode !== 'lake' && size > 0.02)
       pearl.scale.setScalar(max(0.001, size))
       const burst = thrown - FLY - HOVER
       gold.visible = burst >= 0 && burst < FALL

@@ -81,7 +81,7 @@ const COMMAND_ERROR_TEXT: Record<string, string> = {
 }
 
 /** Việc đáng nói nhất trong các dòng nhật ký vừa có, xếp từ quan trọng nhất. */
-const NEWS: LogReason[] = ['bankrupt', 'surrender', 'removed', 'trade', 'takeover', 'seize', 'loan', 'mercy', 'owe', 'extend', 'rent', 'repay', 'gift', 'spared', 'card', 'triple-double', 'transfer', 'lost-card', 'refuse', 'fee', 'buy', 'build', 'festival', 'salary']
+const NEWS: LogReason[] = ['bankrupt', 'surrender', 'removed', 'trade', 'takeover', 'seize', 'spray', 'snatch', 'loan', 'mercy', 'owe', 'extend', 'rent', 'repay', 'gift', 'spared', 'card', 'triple-double', 'transfer', 'lost-card', 'refuse', 'fee', 'buy', 'build', 'festival', 'salary']
 /** Việc gắn với một ô: bàn còn phóng vào ô đó trong lúc thẻ báo hiện. */
 const AT_TILE: ReadonlySet<LogReason> = new Set(['takeover', 'rent', 'spared', 'buy', 'build', 'seize'])
 /** Thẻ báo hiện chừng này rồi nhường chỗ cho lời nhân vật. */
@@ -121,6 +121,8 @@ const OMEN_CUE: Record<Exclude<Omen['kind'], 'calm'>, Cue> = {
   dive: { sound: 'dive', at: 0 },
   pearl: { sound: 'pearl', at: 0 },
   coil: { sound: 'roar', at: 3000 },
+  spray: { sound: 'dive', at: 1200 },
+  snatch: { sound: 'roar', at: 900 },
 }
 
 /** Diễn lại việc máy chủ vừa chốt (CN-19, CN-14, CN-25): lần tung trên bàn, nét mặt, tiếng, và việc vừa xảy ra khi quân tới nơi. */
@@ -456,7 +458,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     if (moving || event !== null) setShot(null)
   }, [event, moving])
   // Đang xóc thì điện thoại phóng vào đĩa, mở cốc xong lùi ra xem quân đi.
-  const focus = portrait && (sent || watching) && !reduced && !lobby ? DICE_SPOT : show === 'coil' ? LIGHTHOUSE_SPOT : riding || show === 'roar' || show === 'dive' || shot === 'far' ? null : shot === 'near' ? (mine?.position ?? 0) : event
+  const focus = portrait && (sent || watching) && !reduced && !lobby ? DICE_SPOT : show === 'coil' ? LIGHTHOUSE_SPOT : riding || show === 'roar' || show === 'dive' || show === 'spray' || show === 'snatch' || shot === 'far' ? null : shot === 'near' ? (mine?.position ?? 0) : event
   const switchView = () => {
     if (portrait) setShot(focus === null ? 'near' : 'far')
     setFitKey((n) => n + 1)

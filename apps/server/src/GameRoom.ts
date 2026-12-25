@@ -85,6 +85,8 @@ import {
   takeRoll,
   rentFactor,
   startCredits,
+  snatchAt,
+  sprayAt,
   startsNewRound,
   turnOrder,
   thinkingMs,
@@ -821,6 +823,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.state.turnStep = 'roll' satisfies TurnStep
     this.state.phase = 'playing' satisfies GamePhase
     this.decks = newDecks(Math.random)
+    this.dragon()
     // Mọi người rời thì ván vẫn còn để vào lại (CN-12, AC-11); ghế đang rớt thì bắt đầu tính giờ vắng.
     this.autoDispose = false
     this.reconcile()
@@ -1465,9 +1468,26 @@ export class GameRoom extends Room<{ state: GameState }> {
   private passTurn(order: readonly string[], countRound = true) {
     const from = this.state.turn
     const to = order[(order.indexOf(from) + 1) % order.length] ?? ''
-    if (countRound && startsNewRound(order, from, to)) this.state.round++
     this.state.turn = to
     this.state.turnStep = 'roll' satisfies TurnStep
+    if (!countRound || !startsNewRound(order, from, to)) return
+    this.state.round++
+    this.dragon()
+  }
+
+  /** Sang vòng mới: rồng phun nước tặng cả bàn, rồi quắp tiền một người, nếu tới vòng (CN-37). Trước khi thu nợ tới hạn. */
+  private dragon() {
+    const { round, players } = this.state
+    const left = [...players].filter(([, p]) => !p.bankrupt)
+    const gift = sprayAt(round)
+    if (gift > 0) {
+      for (const [, p] of left) p.credits += gift
+      this.log('', '', gift, 'spray')
+    }
+    const prey = snatchAt(round, Object.fromEntries(left.map(([id, p]) => [id, p.credits])), Math.random)
+    if (!prey) return
+    players.get(prey.from)!.credits -= prey.amount
+    this.log(prey.from, '', prey.amount, 'snatch')
   }
 
   // ---------- Xây nhà và khách sạn (CN-05) ----------

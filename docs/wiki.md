@@ -180,6 +180,9 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-130 | "ok theo đề xuất, làm luôn đi" (duyệt plan ba đợt) | Lì xì: tặng tiền cho nhau kèm một câu có sẵn | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
 | YC-131 | "ok theo đề xuất, làm luôn đi" (duyệt plan ba đợt) | Vài lá thẻ mới cho người rút chọn một người trong bàn | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
 | YC-132 | "ok theo đề xuất, làm luôn đi" (duyệt plan ba đợt) | Danh hiệu cuối ván theo cách đối xử với nhau: chủ nợ, chúa chổm, ép giá, người tốt | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
+| YC-133 | "đã có vay nợ rồi thì ở tab giao dịch xóa mục giao dịch tiền đi đang bị trùng" | Màn Giao dịch không còn dòng tiền mặt; mỗi ô, mỗi thẻ có giá trên dòng của nó | Chức năng | Rõ | DY-34 · 26-12-2026 | Hiệu lực |
+| YC-134 | "cứ 3 vòng sẽ có con rồng ở giữa phun nước lên và mỗi nhà sẽ đc số CR tương ứng vòng đó … vòng 1 mặc định rồng phun ... CR mỗi nhà(con số tùy bạn)" | Vòng 1 mỗi người 50 CR; cứ 3 vòng mỗi người được số vòng × 10, tối đa 100 CR; rồng trồi lên giữa hồ phun nước | Chức năng | Rõ | DY-34 · 26-12-2026 | Hiệu lực |
+| YC-135 | "5 vòng là lấy tiền ngãu nhiên của 1 nhà cố định 100CR" | Cứ 5 vòng rồng lấy 100 CR của một người bất kỳ | Chức năng | Rõ | DY-34 · 26-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -222,6 +225,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-34 | Giá từng ô khi giao dịch và trả giá | YC-125, YC-126 | CN-08, CN-09, CN-23 | H | chuc-nang/CN-34-gia-tung-o-khi-giao-dich-va-tra-gia/spec.md |
 | CN-35 | Vay bạn bè và ngân hàng | YC-127, YC-128, YC-129 | CN-08, CN-10, CN-13, CN-34 | H | chuc-nang/CN-35-vay-ban-be-va-ngan-hang/spec.md |
 | CN-36 | Lì xì, lá chỉ mặt, danh hiệu đối xử | YC-130, YC-131, YC-132 | CN-07, CN-28, CN-35 | H | chuc-nang/CN-36-li-xi-la-chi-mat-danh-hieu-doi-xu/spec.md |
+| CN-37 | Rồng giữa hồ phun nước, quắp tiền | YC-133, YC-134, YC-135 | CN-24, CN-32, CN-34, CN-35, CN-36 | H | chuc-nang/CN-37-rong-giua-ho-phun-nuoc-quap-tien/spec.md |
 
 ## 5. Quy tắc chung
 Chỉ ghi quy tắc dùng cho nhiều chức năng. Quy tắc riêng của một chức năng nằm trong spec của chức năng đó.
@@ -307,7 +311,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 | E. Luật mới | CN-26 trước, cùng phần sửa của CN-02, CN-04, CN-06, CN-07, CN-15, CN-16, CN-18, CN-19; rồi CN-03, CN-05, CN-08, CN-09, CN-24; rồi CN-27; cuối cùng CN-13, CN-22, CN-23 | Theo DY-17. Bản đang chạy giữ luật cũ tới khi xong cả đợt, vì nửa cũ nửa mới không chơi được |
 | F. Dễ chơi hơn | CN-28 | Theo DY-28, DY-29 |
 | G. Hình mới (v2) | CN-29 → CN-30 → CN-31 → CN-32 → CN-33 | Theo DY-32. Ẩn sau `?v2` tới hết CN-32; mỗi CN xong thì lên bản thật mà vẫn ẩn. CN-30, CN-31, CN-32 làm song song được. Nhân vật và quân cờ để sau đợt này |
-| H. Chơi với nhau | CN-34 → CN-35 → CN-36 | Theo DY-33. Xong CN nào lên bản thật CN đó. CN-35 phải chạy mô phỏng 2, 3, 4 người trước khi chốt lãi và trần vay |
+| H. Chơi với nhau | CN-34 → CN-35 → CN-36 → CN-37 | Theo DY-33, DY-34. Xong CN nào lên bản thật CN đó. CN-35 phải chạy mô phỏng 2, 3, 4 người trước khi chốt lãi và trần vay |
 
 ## 9. Lịch sử thay đổi
 - 21-12-2026: Bản đầu theo khuôn quy trình `qt-*`, lập từ thiết kế 20-12-2026. Chế độ Demo. Phần kỹ thuật của wiki cũ (cách chạy, kiến trúc, giao thức, máy chủ, web, mô hình 3D, công cụ AI, kiểm thử, xử lý sự cố, quy ước) chuyển sang `docs/code.md`.
@@ -361,6 +365,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 25-12-2026: DY-29 thêm YC-113, YC-114 vào CN-28. Sửa spec CN-08, CN-12, CN-14.
 - 25-12-2026: DY-32 thêm YC-117 → YC-124, CN-29 → CN-33, đợt G (v2, bộ hình giống thật). Chuyển dòng DY-31 đang nằm nhầm trong bảng YC về mục 10.
 - 26-12-2026: DY-33 thêm YC-125 → YC-132, CN-34 → CN-36, đợt H (giá từng ô, vay nợ, tương tác giữa người chơi). Sửa trả lời của Q-14.
+- 26-12-2026: DY-34 thêm YC-133 → YC-135, CN-37 (rồng tặng và quắp tiền; bỏ tiền mặt ở màn Giao dịch).
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -400,3 +405,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-31 | 25-12-2026 | "tối ưu hiệu suất của game … để game chơi mượt mà trơn chu" | thêm YC-116 | CN-17, CN-26 · đã merge | CN-17: thêm AC-20, AC-21, AC-22, sửa AC-17, AC-18; CN-26: sửa AC-26 | Plan CN-17 phase 4 |
 | DY-32 | 25-12-2026 | "tôi muốn nó kiểu 3D thật như ngoài đời"; "biển chuyển động và có con rồng"; "nó là v2 của game"; "ok chốt theo phương án bạn khuyên cho đến khi hoàn thiện v2" | thêm YC-117 → YC-124 | CN-29 → CN-33 · chưa spec | — | Lập spec, plan CN-29 rồi làm lần lượt. v1 giữ nguyên nên AC của các CN cũ không đổi |
 | DY-33 | 26-12-2026 | "game hiện tại chưa có nhiều tương tác vs ng chơi đang thuần mua và bán, và logic nhượng quyền nhà đang là free"; "ok theo đề xuất, làm luôn đi" | thêm YC-125 → YC-132 | CN-34 → CN-36 · chưa spec; CN-09 · đã merge | — (AC của CN-09 giữ nguyên: đề nghị không kèm giá chạy như cũ) | Spec, plan CN-34 trong cùng nhánh; rồi CN-35, CN-36 |
+| DY-34 | 26-12-2026 | "ở tab giao dịch xóa mục giao dịch tiền đi"; "cứ 3 vòng sẽ có con rồng ở giữa phun nước … 5 vòng là lấy tiền ngãu nhiên của 1 nhà" | thêm YC-133, YC-134, YC-135 | CN-37 · chưa spec; CN-02, CN-25, CN-34 · đã merge | CN-02: sửa AC-18; CN-25: sửa AC-07; CN-34: sửa AC-14 | Spec, plan CN-37 trong cùng nhánh |
