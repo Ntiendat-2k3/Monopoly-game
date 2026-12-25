@@ -134,7 +134,7 @@ export function plainGround(): BufferGeometry {
   return k.merge()
 }
 
-function tree(k: Kit, x: number, z: number, size: number, color: string) {
+export function tree(k: Kit, x: number, z: number, size: number, color: string) {
   k.at(x, z, x * 7, size * 1.12, () => {
     k.pole(0.035, 0.05, 0.2, '#8A5A3C', 0, 0, 0, 6)
     k.put(new IcosahedronGeometry(0.2, 1), color, 0, 0.34, 0)
@@ -142,7 +142,7 @@ function tree(k: Kit, x: number, z: number, size: number, color: string) {
   })
 }
 
-function palm(k: Kit, x: number, z: number, size: number) {
+export function palm(k: Kit, x: number, z: number, size: number) {
   k.at(x, z, x * 5, size, () => {
     for (let i = 0; i < 4; i++) k.pole(0.028, 0.034, 0.17, '#A87B50', i * i * 0.012, i * 0.155, 0, 6)
     for (let i = 0; i < 7; i++) {
@@ -200,22 +200,25 @@ function street(k: Kit) {
   k.flat(pavement, '#F0DDB8', 0.007)
 }
 
-/** Hội chợ: vòng quay và hai rạp. */
+/** Vòng quay: chỗ đứng, hướng, tâm trục, bán kính. */
+export const WHEEL = { x: -2.95, z: -2.95, turn: Math.PI * 0.19, hub: 0.82, r: 0.6 }
+
+/** Phần quay được của vòng quay, tâm ở trục; tám cabin vẽ riêng để luôn đứng thẳng. */
+export function buildWheel(): BufferGeometry {
+  const k = new Kit()
+  for (const z of [-0.07, 0.07]) {
+    k.put(new TorusGeometry(WHEEL.r, 0.022, 4, 22), '#FF6B8B', 0, 0, z)
+    for (let i = 0; i < 4; i++) k.put(new BoxGeometry(WHEEL.r * 2, 0.018, 0.018), '#FFF6E6', 0, 0, z, 0, 0, (i * Math.PI) / 4)
+  }
+  k.put(new CylinderGeometry(0.07, 0.07, 0.32, 10), '#FFC93C', 0, 0, 0, Math.PI / 2)
+  return k.merge()
+}
+
+/** Hội chợ: chân vòng quay và hai rạp. */
 function fair(k: Kit) {
-  const hub = 0.82
-  const r = 0.6
-  k.at(-2.95, -2.95, Math.PI * 0.19, 1, () => {
+  k.at(WHEEL.x, WHEEL.z, WHEEL.turn, 1, () => {
     for (const z of [-0.07, 0.07]) {
-      k.put(new TorusGeometry(r, 0.022, 4, 22), '#FF6B8B', 0, hub, z)
-      for (let i = 0; i < 4; i++) k.put(new BoxGeometry(r * 2, 0.018, 0.018), '#FFF6E6', 0, hub, z, 0, 0, (i * Math.PI) / 4)
-      for (const s of [-1, 1]) k.put(new BoxGeometry(0.04, 0.92, 0.03), '#5B6FD6', s * 0.2, hub / 2, z * 1.9, 0, 0, s * 0.46)
-    }
-    k.put(new CylinderGeometry(0.07, 0.07, 0.32, 10), '#FFC93C', 0, hub, 0, Math.PI / 2)
-    const cabins = ['#FFC93C', '#4FC3E8', '#7BD389', '#FF8A5C']
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4 + 0.2
-      k.box(0.13, 0.1, 0.13, cabins[i % 4]!, Math.cos(a) * r, hub + Math.sin(a) * r - 0.12, 0)
-      k.box(0.15, 0.02, 0.15, '#FFF6E6', Math.cos(a) * r, hub + Math.sin(a) * r - 0.02, 0)
+      for (const s of [-1, 1]) k.put(new BoxGeometry(0.04, 0.92, 0.03), '#5B6FD6', s * 0.2, WHEEL.hub / 2, z * 1.9, 0, 0, s * 0.46)
     }
     k.box(0.9, 0.06, 0.5, '#E7DDF3', 0, 0, 0)
   })

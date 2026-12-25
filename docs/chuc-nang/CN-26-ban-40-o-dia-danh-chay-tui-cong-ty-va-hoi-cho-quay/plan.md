@@ -37,6 +37,7 @@ Chỉ case tự động của CN-26 được soát theo bảng này; case của 
 | AC-05 | Unit | P2.2 | apps/server/src/GameRoom.test.ts |
 | AC-07 | Unit | P4.1 | apps/web/src/board/layout.test.ts |
 | AC-08 | E2E | P5.2 | apps/web/e2e/festival.spec.ts |
+| AC-25 | Unit | P7.1 | apps/web/src/board/island.test.ts |
 
 ## Phase 1 · Luật
 
@@ -175,6 +176,15 @@ CN khác: mọi case `Chờ (E2E)` còn lại của đợt E.
 **Phủ:** —
 
 - [x] Bước 1: điền "Kiểm bằng", "Kết quả" cho mọi spec; `docs/code.md`. Bước 2: soát AC, typecheck, test, build. Bước 3: PR, merge khi CI xanh.
+
+## Phase 7 · Hòn đảo giữa biển (DY-27)
+
+### Task P7.1: Đảo, biển, cảnh chuyển động
+**Phủ:** AC-25
+
+**Files:** mới `apps/web/src/board/Island.tsx`, `islandShape.ts`, `island.test.ts`; sửa `Stage.tsx` (bỏ khung gỗ), `townShape.ts` (tách phần quay của vòng quay), `rest.ts` và `Watchdog.tsx` (nhịp nền không dựng lại bóng, không tính là máy chậm), `ride.ts`, `look.ts`, `Scene.tsx`.
+
+- [x] Bước 1: dựng bản mẫu trong game, chủ dự án duyệt 25-12-2026. Bước 2: đo tốc độ. Bước 3: test, chụp lại hai cỡ màn.
 
 ## Phạm vi ảnh hưởng
 ```

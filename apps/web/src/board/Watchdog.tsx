@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { createPace } from './pace'
-import { lastMove } from './rest'
+import { idle, lastMove } from './rest'
 
 /** Bàn đang chuyển động mà vẽ chậm thì hạ mức hình (CN-17/AC-18). */
 export function Watchdog({ onSlow }: { onSlow: () => void }) {
@@ -9,7 +9,10 @@ export function Watchdog({ onSlow }: { onSlow: () => void }) {
   useFrame(() => {
     const r = run.current
     const now = performance.now()
-    const pace = r.pace(now - r.last, r.moving)
+    // Khung của nhịp nền tới thưa là do hẹn giờ, không phải máy chậm.
+    const pace = idle.tick && !r.moving ? 'ok' : r.pace(now - r.last, r.moving)
+    // Chạy sau `ShadowCache`: người đọc cuối cùng thì xoá cờ.
+    idle.tick = false
     r.moving = lastMove() > r.last
     r.last = now
     if (pace !== 'ok') onSlow()

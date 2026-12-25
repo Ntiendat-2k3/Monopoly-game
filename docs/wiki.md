@@ -147,6 +147,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-99 | "phân phối dòng tiền … đảm bảo k thua quá nhanh dễ bị nản và bán thì đc khoảng 2/3 giá gốc chứ k còn 1 nửa" (đề xuất giá thuê) | Thuê ô có 3, 4 nhà và khách sạn giảm 25%, làm tròn tới 5 CR; đất trống, 1 và 2 nhà giữ nguyên | Chức năng | Rõ | DY-26 · 24-12-2026 | Hiệu lực |
 | YC-100 | "Tiền thưởng và phạt đều tăng lên ở 2 ô bốc" | Mọi khoản tiền trong 28 lá Hên Xui, Trời Ơi gấp đôi; Thuế thu nhập từ 10% lên 20% | Chức năng | Suy luận (mức gấp đôi) | DY-26 · 24-12-2026 | Hiệu lực |
 | YC-101 | "trong màn tạo phòng nên thêm btn luật chơi click popup hiện full màn hình đt để đọc luật chơi, chi tiết có vẽ các thứ như sơ đồ" | Nút Luật chơi ở màn tạo phòng và phòng chờ mở màn đọc luật phủ kín màn hình, có sơ đồ bàn, hình cấp nhà, biểu đồ thuê, bảng giá | Giao diện | Rõ | DY-26 · 24-12-2026 | Hiệu lực |
+| YC-102 | "tôi nghiêng về hướng 1 để game trong có hồn hơn"; "tôi duyệt hòn đảo này, và cho cảnh chuyển động liên tục" (bản mẫu 25-12-2026) | Bỏ khung gỗ: 40 ô nằm trên một hòn đảo giữa biển, có bãi cát, cây, hải đăng, cầu tàu, đảo nhỏ. Sóng, thuyền, mây, hải âu, cá voi, vòng quay, xe con chuyển động liên tục | Giao diện | Rõ | DY-27 · 25-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -178,7 +179,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-23 | Gợi ý giao dịch | YC-50 | CN-09, CN-05 | D | chuc-nang/CN-23-goi-y-giao-dich/spec.md |
 | CN-24 | Thuê tăng theo vòng | YC-98 | CN-04, CN-05, CN-10, CN-15, CN-17, CN-22 | D | chuc-nang/CN-24-thue-gap-doi-tu-vong-30/spec.md |
 | CN-25 | Giao diện Cháy Túi | YC-53, YC-54, YC-55, YC-61, YC-85, YC-93, YC-101 | CN-11, CN-14, CN-15, CN-16, CN-17, CN-18, CN-19, CN-20, CN-23, CN-24 | D | chuc-nang/CN-25-giao-dien-chay-tui/spec.md |
-| CN-26 | Bàn 40 ô, địa danh Cháy Túi, công ty và Hội Chợ Quẩy | YC-67, YC-72, YC-76, YC-83, YC-99 | CN-02, CN-04, CN-07, CN-10, CN-15, CN-16, CN-18, CN-25 | E | chuc-nang/CN-26-ban-40-o-dia-danh-chay-tui-cong-ty-va-hoi-cho-quay/spec.md |
+| CN-26 | Bàn 40 ô, địa danh Cháy Túi, công ty và Hội Chợ Quẩy | YC-67, YC-72, YC-76, YC-83, YC-99, YC-102 | CN-02, CN-04, CN-07, CN-10, CN-15, CN-16, CN-18, CN-25 | E | chuc-nang/CN-26-ban-40-o-dia-danh-chay-tui-cong-ty-va-hoi-cho-quay/spec.md |
 | CN-27 | Mua lại đất của người khác | YC-70 | CN-03, CN-04, CN-05, CN-08, CN-10 | E | chuc-nang/CN-27-mua-lai-dat-cua-nguoi-khac/spec.md |
 
 ## 5. Quy tắc chung
@@ -307,6 +308,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 24-12-2026: DY-23 thêm YC-91 (đường và xe chở ra tù). Sửa spec CN-19.
 - 24-12-2026: DY-25 thêm YC-93 (ra đôi khỏi trả thuê), YC-94 (nhân vật gán sẵn nhường được). Sửa spec CN-04, CN-08, CN-20, CN-25, CN-27. Mã YC-92, DY-24 dành cho phần giọng nói đang gác lại ở nhánh riêng.
 - 24-12-2026: DY-26 chỉnh dòng tiền theo số liệu mô phỏng: thay YC-73, 77, 79, 81 bằng YC-97, 95, 98, 96; thêm YC-99, YC-100, YC-101. Sửa bảng giá thuê ở mục 6 và spec các CN liên quan.
+- 25-12-2026: DY-27 thêm YC-102 (hòn đảo giữa biển, cảnh chuyển động liên tục) vào CN-26.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -338,3 +340,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-23 | 24-12-2026 | "đường đi nối đến nhà tù … có ô tô chuyển động chở đến nhà tù" | thêm YC-91 | CN-19 · đã merge | CN-19: sửa AC-02, thêm AC-16, AC-17 | Plan CN-19 phase 4 |
 | DY-25 | 24-12-2026 | "chủ phòng cũng phải đc chọn nhân vật … xóc ra đôi mà đi vào nhà của ng khác thì thoại opp hài hước và k bị mất tiền" | thêm YC-93, YC-94 | CN-04, CN-08, CN-20, CN-25, CN-27 · đã merge | CN-04: sửa AC-10, thêm AC-13; CN-08: sửa AC-24; CN-20: sửa AC-02, thêm AC-18, AC-19; CN-25: thêm AC-20; CN-27: sửa AC-02 | Plan CN-04 phase cuối |
 | DY-26 | 24-12-2026 | "phân phối dòng tiền của toàn dự án … bán thì đc khoảng 2/3 giá gốc"; "Tiền thưởng và phạt đều tăng lên ở 2 ô bốc, và … thêm btn luật chơi" | sửa YC-73 → 97, YC-77 → 95, YC-79 → 98, YC-81 → 96; thêm YC-99, YC-100, YC-101 | CN-02, 04, 05, 07, 08, 13, 15, 20, 22, 24, 25, 26, 27 · đã merge | Con số trong AC của các CN này; thêm CN-25/AC-21 | Plan CN-24 phase 2 |
+| DY-27 | 25-12-2026 | "hiện tại nó đang là 1 cái bàn chơi"; "hướng 1 để game trong có hồn hơn"; "cho cảnh chuyển động liên tục" | thêm YC-102 | CN-26, CN-17 · đã merge | CN-26: thêm AC-25, AC-26; CN-17: sửa AC-17 | Plan CN-26 phase 7 |
