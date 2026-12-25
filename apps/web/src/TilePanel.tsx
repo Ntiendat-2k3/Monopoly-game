@@ -2,7 +2,7 @@ import { BOARD, DECK_NAMES, SALARY, STATION_RENT, UTILITY_RENT, rentFactor, tile
 import type { GameSnapshot } from '@benden/protocol'
 import { RentSteps, TileHead } from './Decide'
 import { Icon } from './Hud'
-import { cr, levelText } from './text'
+import { cr, levelText, playerName } from './text'
 
 const DEAL_TEXT = { buy: 'Mua xong bạn', build: 'Xây thêm một cấp thì bạn', rent: 'Ghé ô này, trả thuê xong bạn' } as const
 
@@ -56,6 +56,7 @@ export function TileInfoCard({ snapshot, me, id, onClose }: { snapshot: GameSnap
     round: snapshot.round,
     festival: snapshot.festival,
   })
+  const pledge = snapshot.loans.find((l) => l.tile === id)
   const owner = info?.owner ? snapshot.players[info.owner] : undefined
   const built = info && info.level > 0 ? `, ${levelText(info.level)}` : ''
   const factor = rentFactor(snapshot.round)
@@ -90,6 +91,7 @@ export function TileInfoCard({ snapshot, me, id, onClose }: { snapshot: GameSnap
             Khách trả {n(UTILITY_RENT[1] * factor)} lần điểm tung, {n(UTILITY_RENT[2] * factor)} lần nếu có cả hai công ty.
           </p>
         )}
+        {pledge && <p className="hint" data-testid="tile-pledged">Đang làm tin cho {pledge.lender ? playerName(snapshot, pledge.lender) : 'ngân hàng'}, tới vòng {pledge.due}.</p>}
         {info?.takeOver != null && <p className="hint">Muốn mua lại phải trả chủ {cr(info.takeOver)}. Lên khách sạn thì không ai mua lại được.</p>}
         {viewer && !viewer.bankrupt && info?.deal && (
           <p className={info.deal.after < 0 ? 'hint warn' : 'hint'}>

@@ -124,7 +124,7 @@ test('CN-17/AC-14: bấm tung thì nút đổi ngay, không chờ máy chủ; ch
   const contexts = await Promise.all([browser.newContext({ reducedMotion: 'reduce' }), browser.newContext({ reducedMotion: 'reduce' })])
   const [a, b] = await Promise.all(contexts.map((c) => c.newPage()))
   for (const page of [a!, b!])
-    await page.routeWebSocket(/:2567/, (ws) => {
+    await page.routeWebSocket(/:2\d{3}\b/, (ws) => {
       const server = ws.connectToServer()
       server.onMessage((m) => (holding ? waiting.push(() => ws.send(m)) : ws.send(m)))
     })
@@ -147,7 +147,7 @@ test('CN-17/AC-14: bấm tung thì nút đổi ngay, không chờ máy chủ; ch
 
 test('CN-17/AC-16: vừa chờ máy chủ vừa chờ bàn 3D thì chỉ có một vòng xoay', async ({ page }) => {
   await page.route(/\/board\/Scene\.tsx/, () => {})
-  await page.routeWebSocket(/:2567/, () => {})
+  await page.routeWebSocket(/:2\d{3}\b/, () => {})
   await page.goto('/?name=Kinh')
   await page.getByTestId('create-room').click()
   await expect(page.locator('.app .spinner').filter({ visible: true })).toHaveCount(1)

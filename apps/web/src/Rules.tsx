@@ -17,6 +17,13 @@ import {
   START_CREDITS,
   STATION_RENT,
   TRANSFER_TILE,
+  BANK_CAP,
+  BANK_RATE,
+  BANK_TERM,
+  EXTRA_ROUNDS,
+  LOAN_RATES,
+  LOAN_TERMS,
+  OWED_RENT_TERM,
   TRADE_COUNTERS,
   UTILITY_RENT,
   buildCostOf,
@@ -404,6 +411,27 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
     ),
   },
   {
+    id: 'vay-no',
+    nav: 'Vay nợ',
+    title: 'Kẹt tiền thì vay',
+    body: () => (
+      <>
+        <h3>Vay bạn bè</h3>
+        <p>
+          Tới lượt mình, bấm Vay nợ rồi hỏi một người. Hai bên tự chốt số tiền, lãi {LOAN_RATES.join(', ')}% và hạn {LOAN_TERMS.join(', ')} vòng. Người kia gật thì tiền sang tay ngay, hoặc ra điều kiện khác.
+        </p>
+        <h3>Vay ngân hàng</h3>
+        <p>
+          Vay tối đa nửa giá trị nhà đất, không quá {cr(BANK_CAP)}. Lãi {BANK_RATE}%, trả sau {BANK_TERM} vòng, mỗi lần một khoản.
+        </p>
+        <h3>Tới hạn</h3>
+        <p>
+          Đầu lượt, máy tự trừ cả gốc lẫn lãi. Chưa có tiền thì xin khất người cho vay được một lần, thêm {EXTRA_ROUNDS} vòng. Có ô làm tin mà không trả nổi thì ô đó về người cho vay, bạn chơi tiếp. Ô đang làm tin vẫn thu thuê, nhưng không bán và không đổi được.
+        </p>
+      </>
+    ),
+  },
+  {
     id: 'het-tien',
     nav: 'Hết tiền',
     title: 'Thiếu tiền thì sao?',
@@ -416,7 +444,7 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
         </ol>
         <div className="broke">
           <h3>Bán hết vẫn thiếu là phá sản</h3>
-          <p>Bạn rời ván. Nợ người chơi thì đất về tay họ, nợ ngân hàng thì đất thành vô chủ.</p>
+          <p>Thiếu tiền thuê thì còn năn nỉ được chủ nhà một lần: họ lấy đủ, lấy nửa hay cho ghi nợ {OWED_RENT_TERM} vòng. Không xong thì bạn rời ván. Nợ người chơi thì đất về tay họ, nợ ngân hàng thì đất thành vô chủ.</p>
         </div>
         <p className="example">
           Ví dụ {SAMPLE.name}: đất mua {cr(SAMPLE.price)} bán được <b>{cr(landSaleValue(SAMPLE.id))}</b>, nhà xây {cr(buildCostOf(SAMPLE.id))} bán được <b>{cr(houseSaleValue(SAMPLE.id))}</b>.

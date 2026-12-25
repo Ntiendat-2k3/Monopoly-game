@@ -2,7 +2,7 @@ import { ArraySchema, MapSchema } from '@colyseus/schema'
 import type { Decks } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import type { EconomyLog } from './economy'
-import { LogState, NO_TALLY, PlayerState, newGameState, type AfterDebt, type GameState } from './state'
+import { LoanState, LogState, NO_TALLY, PlayerState, newGameState, type AfterDebt, type GameState } from './state'
 
 /** Dạng bản lưu; đổi cấu trúc `SaveData` thì tăng số này. */
 export const SAVE_VERSION = 10
@@ -94,7 +94,7 @@ export function applySnapshot(target: GameState, s: GameSnapshot, seatOrder: rea
   const t = target as unknown as Plain
   for (const [k, v] of Object.entries(s as unknown as Plain)) {
     // State luôn mang số giao thức của máy chủ đang chạy.
-    if (k === 'players' || k === 'log' || k === 'protocolVersion') continue
+    if (k === 'players' || k === 'log' || k === 'loans' || k === 'protocolVersion') continue
     const cur = t[k]
     if (cur instanceof ArraySchema) fillArray(cur, v as unknown[])
     else if (cur instanceof MapSchema) fillMap(cur, v as Plain)
@@ -104,6 +104,9 @@ export function applySnapshot(target: GameState, s: GameSnapshot, seatOrder: rea
   // Mảng đối tượng phải dựng lại từng dòng.
   target.log.clear()
   for (const line of s.log) target.log.push(new LogState(line))
+  // Bản lưu trước giao thức 24 chưa có sổ nợ.
+  target.loans.clear()
+  for (const l of s.loans ?? []) target.loans.push(new LoanState(l))
   target.players.clear()
   const ids = [...seatOrder.filter((id) => id in s.players), ...Object.keys(s.players).filter((id) => !seatOrder.includes(id))]
   for (const id of ids) {

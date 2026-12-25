@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BOARD, DISTRICTS, HOTEL_LEVEL, buildCostOf, houseSaleValue, landSaleValue, levelOf, lotsIn, priceOf, saleValue, takeOverPrice, type Sale } from '@benden/rules'
+import { BOARD, DISTRICTS, HOTEL_LEVEL, buildCostOf, houseSaleValue, landSaleValue, levelOf, lotsIn, pledgedTiles, priceOf, saleValue, takeOverPrice, type Sale } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { DISTRICT_COLOR, DISTRICT_INK, DISTRICT_NAME, tileColor, tileGroup } from './board/layout'
 import { RentSteps, rentAt } from './Decide'
@@ -152,19 +152,66 @@ function debtReason(s: GameSnapshot): string {
   const short = `${cr(amount)} mà chỉ có ${cr(me.credits)}`
   if (reason === 'rent') return `Bạn vào ${levelOf(s.levels, me.position) >= HOTEL_LEVEL ? 'khách sạn ' : ''}${tileName(me.position)} của ${playerName(s, creditor)}, thuê ${short}.`
   if (reason === 'fee') return `Bạn vào ô ${tileName(me.position)}, mất ${short}.`
+  if (reason === 'repay') return `Khoản vay ${creditor ? playerName(s, creditor) : 'ngân hàng'} tới hạn, phải trả ${short}.`
   if (reason === 'signal') return `Bạn ra khỏi Đảo Mất Sóng, phải trả ${short}.`
   return `Bạn rút thẻ, phải trả ${short}.`
 }
 
 /** Bảng "Thiếu tiền" (YC-84): chọn nhà, đất muốn bán; bấm Trả thì mới bán thật. */
-export function DebtPanel({ snapshot, me, sold, onSell }: { snapshot: GameSnapshot; me: string; sold: Sold; onSell: (tile: number) => void }) {
+export function DebtPanel({
+  snapshot,
+  me,
+  sold,
+  online,
+  onSell,
+  onBeg,
+  onExtend,
+  onBorrow,
+  onGiveUp,
+}: {
+  snapshot: GameSnapshot
+  me: string
+  sold: Sold
+  online: boolean
+  onSell: (tile: number) => void
+  onBeg: () => void
+  onExtend: (loan: string) => void
+  onBorrow: () => void
+  onGiveUp: () => void
+}) {
   const { debt, owners, levels } = snapshot
   const lack = Math.max(0, debt.amount - (snapshot.players[me]?.credits ?? 0) - raisedBy(salesOf(snapshot, sold)))
-  const tiles = Object.keys(owners).filter((t) => owners[t] === me).map(Number).sort((x, y) => x - y)
+  /** Chịu thua phải bấm hai lần: lỡ tay một cái là mất ván. */
+  const [sure, setSure] = useState(false)
+  const pledged = pledgedTiles(snapshot.loans)
+  const canAsk = online && !snapshot.trade.id
+  const human = !!debt.creditor && !snapshot.players[debt.creditor]?.bot
+  const extendable = snapshot.loans.some((l) => l.id === debt.loan && !l.extended)
+  const tiles = Object.keys(owners).filter((t) => owners[t] === me && !pledged.includes(Number(t))).map(Number).sort((x, y) => x - y)
   return (
     <section className="card sheet" data-testid="debt-panel">
       <h2 data-testid="debt-lack">{lack > 0 ? `Bạn còn thiếu ${cr(lack)}` : `Đủ tiền trả${debt.creditor ? ` ${playerName(snapshot, debt.creditor)}` : ''} rồi`}</h2>
-      <p className="intro">{debtReason(snapshot)} Bán nhà hoặc đất cho đủ, giá bằng 2/3 lúc mua.</p>
+      <p className="intro">{debtReason(snapshot)} {debt.broke ? 'Bán hết cũng không đủ, phải nhờ người khác thôi.' : 'Bán nhà hoặc đất cho đủ, giá bằng 2/3 lúc mua.'}</p>
+      <div className="ways">
+        {human && debt.reason === 'rent' && (
+          <button disabled={!canAsk || debt.begged} onClick={onBeg} data-testid="beg-rent">
+            {debt.begged ? 'Đã năn nỉ rồi' : `Năn nỉ ${playerName(snapshot, debt.creditor)}`}
+          </button>
+        )}
+        {human && extendable && (
+          <button disabled={!canAsk || debt.begged} onClick={() => onExtend(debt.loan)} data-testid="ask-extend">
+            {debt.begged ? 'Đã xin khất rồi' : 'Xin khất 2 vòng'}
+          </button>
+        )}
+        <button disabled={!canAsk} onClick={onBorrow} data-testid="debt-borrow">
+          Đi vay
+        </button>
+        {debt.broke && (
+          <button className="give-up" disabled={!canAsk} onClick={() => (sure ? onGiveUp() : setSure(true))} data-testid="give-up">
+            {sure ? 'Bấm lần nữa là thua' : 'Chịu thua'}
+          </button>
+        )}
+      </div>
       <ul className="sales">
         {tiles.map((tile) => {
           const level = levelOf(levels, tile)
@@ -189,7 +236,7 @@ export function DebtPanel({ snapshot, me, sold, onSell }: { snapshot: GameSnapsh
           )
         })}
       </ul>
-      <p className="hint">Bấm Trả thì mới bán thật. Bán hết vẫn thiếu là bạn phá sản, thua ván.</p>
+      <p className="hint">{debt.broke ? 'Hết giờ mà chưa xoay được thì bạn phá sản, thua ván.' : 'Bấm Trả thì mới bán thật.'}</p>
     </section>
   )
 }

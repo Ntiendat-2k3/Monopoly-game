@@ -1,14 +1,19 @@
 import {
+  BANK_RATE,
+  BANK_TERM,
   BOARD,
   CARDS,
   DISTRICTS,
   FESTIVAL_TILE,
   HOTEL_LEVEL,
+  LOAN_STEP,
   MAX_BUILD_PER_VISIT,
+  OWED_RENT_TERM,
   SALARY,
   SIGNAL_FEE,
   SIGNAL_LOST_TILE,
   applyTrade,
+  bankLimit,
   bankrupt,
   bestFestival,
   botMove,
@@ -20,9 +25,15 @@ import {
   checkBuild,
   checkSales,
   checkTrade,
+  dueLoan,
   festivalAfter,
+  freeHoldings,
+  houseSaleValue,
+  landSaleValue,
   levelOf,
   liquidationValue,
+  loanTotal,
+  loansAfterExit,
   lotsIn,
   newDecks,
   payToLeave,
@@ -42,6 +53,7 @@ import {
   type Dice,
   type DistrictId,
   type Holdings,
+  type Loan,
 } from '@benden/rules'
 
 /** CR mỗi kiểu chơi giữ lại khi mua, xây, giao dịch (BR-CN22-02). */
@@ -67,6 +79,8 @@ export type SimOptions = {
   salaryFrom?: readonly FromRound[]
   /** Tiền thuê nhân hệ số từ một vòng, thay cho luật thuê theo vòng; bỏ trống thì theo luật */
   rentFrom?: readonly FromRound[]
+  /** Cho vay (CN-35): ngân hàng, bạn bè, năn nỉ tiền thuê; bỏ trống thì có cả ba */
+  loans?: { bank: boolean; friends: boolean; beg: boolean }
   /** Gọi sau mỗi lượt, để test kiểm sổ tiền */
   onTurn?: (g: SimView) => void
 }
@@ -97,6 +111,8 @@ export type SimResult = {
   /** Tổng CR lưu hành đầu mỗi vòng */
   money: number[]
   trades: number
+  /** Số lần vay ngân hàng, vay bạn, ghi nợ và giảm nửa tiền thuê, ô làm tin về chủ nợ (CN-35) */
+  loaned: { bank: number; friends: number; owed: number; halved: number; seized: number }
   /** Số lần mua lại đất (CN-27), chọn chỗ mở hội chợ (CN-26) */
   takeOvers: number
   festivals: number
@@ -159,12 +175,16 @@ class Sim {
   readonly builds: { tile: number; position: number }[] = []
   readonly districts: Record<DistrictId, DistrictStats>
   readonly canTrade: boolean
+  readonly lending: { bank: boolean; friends: boolean; beg: boolean }
+  loans: Loan[] = []
+  loaned = { bank: 0, friends: 0, owed: 0, halved: 0, seized: 0 }
   readonly salaryFrom: readonly FromRound[]
   readonly rentFrom: readonly FromRound[]
 
   constructor(o: SimOptions) {
     this.random = seeded(o.seed)
     this.canTrade = o.trade ?? true
+    this.lending = o.loans ?? { bank: true, friends: true, beg: true }
     this.salaryFrom = o.salaryFrom ?? []
     this.rentFrom = o.rentFrom ?? []
     const names = Object.keys(STYLES) as Style[]
@@ -235,6 +255,7 @@ class Sim {
 
   turn(s: Seat) {
     s.doubles = 0
+    if (!this.settleLoans(s)) return
     this.manage(s)
     let again = true
     // Còn một người thì ván xong ngay, dù vừa ra đôi.
@@ -302,7 +323,7 @@ class Sim {
     const rent = Math.ceil(due.rent * this.now(this.rentFrom, 1))
     const d = this.districtOf(tile)
     if (d) this.districts[d].rent += rent
-    return this.charge(s, owner, rent)
+    return this.charge(s, owner, this.beg(s, owner, rent))
   }
 
   private card(s: Seat, deck: DeckId) {
@@ -351,7 +372,8 @@ class Sim {
 
   /** Trả một khoản bắt buộc; thiếu thì trả nợ như bot của CN-13, không nổi thì phá sản. False là đã bị loại. */
   private charge(s: Seat, to: Seat | null, amount: number): boolean {
-    const value = liquidationValue(s.id, s.credits, this.h.owners, this.h.levels)
+    if (s.credits < amount) this.borrow(s, amount - s.credits)
+    const value = this.worth(s)
     if (settleCharge(s.credits, amount, value) === 'bankrupt') {
       this.goBankrupt(s, to)
       return false
@@ -364,7 +386,7 @@ class Sim {
   }
 
   private raise(s: Seat, shortfall: number) {
-    const move = botMove({ seat: s.id, turn: s.id, step: 'debt', shortfall, holdings: this.h })
+    const move = botMove({ seat: s.id, turn: s.id, step: 'debt', shortfall, holdings: freeHoldings(this.h, this.loans) })
     if (move?.type !== 'payDebt') throw new Error('bot không trả nợ')
     const r = checkSales(move.sales, s.id, this.h)
     if (!r.ok || r.raised < shortfall) throw new Error('hết cách trả nợ khi giá trị thanh lý còn đủ')
@@ -373,7 +395,69 @@ class Sim {
     if (move.sales.some((x) => x.land)) this.ownersChanged()
   }
 
+  /** Bán hết phần không làm tin thì có bao nhiêu CR. */
+  private worth(s: Seat) {
+    return liquidationValue(s.id, s.credits, freeHoldings(this.h, this.loans).owners, this.h.levels)
+  }
+
+  // ---------- Vay (CN-35) ----------
+
+  private lend(lender: Seat | null, s: Seat, amount: number, rate: number, term: number, tile = -1) {
+    if (lender) {
+      lender.credits -= amount
+      s.credits += amount
+    } else this.bank(s, amount)
+    this.loans.push({ id: String(this.loans.length), lender: lender?.id ?? '', borrower: s.id, amount: loanTotal(amount, rate), due: this.round + term, tile, extended: false })
+    this.loaned[lender ? 'friends' : 'bank']++
+  }
+
+  /** Thiếu `need`: hỏi ngân hàng trước, rồi người giàu nhất còn gấp ba số đó, có ô nào thì đưa ra làm tin. */
+  private borrow(s: Seat, need: number): boolean {
+    const amount = Math.ceil(need / LOAN_STEP) * LOAN_STEP
+    if (this.lending.bank && amount <= bankLimit(s.id, this.h, this.loans)) {
+      this.lend(null, s, amount, BANK_RATE, BANK_TERM)
+      return true
+    }
+    const [rich] = this.active().filter((x) => x !== s).sort((a, b) => b.credits - a.credits)
+    if (!this.lending.friends || !rich || rich.credits < amount * 3) return false
+    const free = freeHoldings(this.h, this.loans).owners
+    const tile = Object.keys(free).find((t) => free[t] === s.id)
+    if (tile === undefined) return false
+    this.lend(rich, s, amount, 20, 5, Number(tile))
+    return true
+  }
+
+  /** Không trả nổi tiền thuê thì năn nỉ: chủ nhà lấy đủ, giảm nửa hay cho ghi nợ, mỗi cách một phần ba. Trả về số còn phải trả. */
+  private beg(s: Seat, owner: Seat, rent: number): number {
+    if (!this.lending.beg || s.credits >= rent || this.worth(s) >= rent) return rent
+    const answer = Math.floor(this.random() * 3)
+    if (answer === 0) return rent
+    if (answer === 1) {
+      this.loaned.halved++
+      return Math.ceil(rent / 2)
+    }
+    this.loaned.owed++
+    this.loans.push({ id: String(this.loans.length), lender: owner.id, borrower: s.id, amount: rent, due: this.round + OWED_RENT_TERM, tile: -1, extended: false })
+    return 0
+  }
+
+  /** Đầu lượt: trả các khoản tới hạn; không nổi thì ô làm tin về chủ nợ, không có thì phá sản. False là đã bị loại. */
+  private settleLoans(s: Seat): boolean {
+    for (let l = dueLoan(s.id, this.round, this.loans); l; l = dueLoan(s.id, this.round, this.loans)) {
+      this.loans = this.loans.filter((x) => x !== l)
+      const lender = l.lender === '' ? null : this.seats[Number(l.lender)]!
+      if (l.tile >= 0 && this.worth(s) - landSaleValue(l.tile) - levelOf(this.h.levels, l.tile) * houseSaleValue(l.tile) < l.amount) {
+        this.h.owners[l.tile] = l.lender
+        this.loaned.seized++
+        this.ownersChanged()
+      } else if (!this.charge(s, lender, l.amount)) return false
+    }
+    return true
+  }
+
   private goBankrupt(s: Seat, to: Seat | null) {
+    for (const l of this.loans) if (l.borrower === s.id && l.tile >= 0) this.h.owners[l.tile] = l.lender
+    this.loans = loansAfterExit(s.id, to?.id ?? '', this.loans)
     const r = bankrupt(s.id, to?.id ?? '', s.credits, this.h)
     this.h = r.holdings
     if (to) {
@@ -396,9 +480,11 @@ class Sim {
     return !!d && lotsIn(d).every((t) => t.id === tile || this.h.owners[t.id] === id)
   }
 
-  private offer(s: Seat, tile: number) {
+  private offer(s: Seat, tile: number): void {
     const p = purchase(s.credits, tile)
     const keep = this.completes(s.id, tile) ? 0 : STYLES[s.style]
+    // Mua xong là đủ khu mà thiếu tiền thì đi vay.
+    if (!p.ok && this.completes(s.id, tile) && this.borrow(s, priceOf(tile)! - s.credits)) return this.offer(s, tile)
     if (!p.ok || p.credits < keep) return
     this.bank(s, -p.price)
     this.spend(tile, p.price)
@@ -430,6 +516,15 @@ class Sim {
     owner.credits += price
     this.spend(tile, price)
     this.h.owners[tile] = s.id
+    // Ô đang làm tin: tiền bán trả khoản đó trước.
+    const l = this.loans.find((x) => x.tile === tile)
+    if (l) {
+      const paid = Math.min(price, l.amount)
+      owner.credits -= paid
+      if (l.lender === '') this.bankNet -= paid
+      else this.seats[Number(l.lender)]!.credits += paid
+      this.loans = this.loans.flatMap((x) => (x !== l ? [x] : paid < l.amount ? [{ ...l, amount: l.amount - paid, tile: -1 }] : []))
+    }
     this.takeOvers++
     this.ownersChanged()
   }
@@ -465,7 +560,7 @@ class Sim {
   /** Tìm một giao dịch để đủ khu, theo đúng gợi ý mà người chơi thấy trong game (CN-23). */
   private tradeForDistrict(s: Seat) {
     const partners = this.active().map((x) => x.id)
-    for (const { offer } of suggestTrades(s.id, this.h.owners, partners, this.h.levels)) {
+    for (const { offer } of suggestTrades(s.id, freeHoldings(this.h, this.loans).owners, partners, this.h.levels)) {
       const other = this.seats[Number(offer.to)]!
       if (s.credits - offer.give.credits < (offer.give.tiles.length ? 0 : STYLES[s.style])) continue
       const assets = {
@@ -515,6 +610,7 @@ export function simulate(o: SimOptions): SimResult {
     money: g.money,
     trades: g.trades,
     takeOvers: g.takeOvers,
+    loaned: g.loaned,
     festivals: g.festivals,
     draws: g.draws,
     builds: g.builds,

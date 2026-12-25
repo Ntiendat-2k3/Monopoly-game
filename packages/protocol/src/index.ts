@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 23
+export const PROTOCOL_VERSION = 24
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -34,10 +34,15 @@ export type Command =
   | (CommandBase & { type: 'payJail' })
   | (CommandBase & { type: 'useCard'; cardId: string })
   | (CommandBase & { type: 'proposeTrade'; to: string; give: TradeSideCommand; get: TradeSideCommand })
-  | (CommandBase & { type: 'acceptTrade'; tradeId: string })
+  | (CommandBase & { type: 'acceptTrade'; tradeId: string; how?: RentMercy })
   | (CommandBase & { type: 'declineTrade'; tradeId: string })
   | (CommandBase & { type: 'cancelTrade'; tradeId: string })
   | (CommandBase & { type: 'counterTrade'; tradeId: string; give: TradeSideCommand; get: TradeSideCommand })
+  | (CommandBase & { type: 'askLoan'; to: string } & LoanTermsCommand)
+  | (CommandBase & { type: 'counterLoan'; tradeId: string } & LoanTermsCommand)
+  | (CommandBase & { type: 'repayLoan'; loanId: string })
+  | (CommandBase & { type: 'askExtend'; loanId: string })
+  | (CommandBase & { type: 'begRent' })
   | (CommandBase & { type: 'endTurn' })
   | (CommandBase & { type: 'requestPause' })
   | (CommandBase & { type: 'requestRemove'; seat: string })
@@ -52,6 +57,11 @@ export type SaleCommand = { tile: number; levels: number; land: boolean }
 
 /** Một bên của đề nghị giao dịch (CN-09): ô, CR, mã Thẻ thông hành; `prices` là giá từng ô, xếp theo `tiles` (CN-34). */
 export type TradeSideCommand = { tiles: number[]; credits: number; cards: string[]; prices?: number[] }
+
+/** Điều kiện vay (CN-35): số tiền, lãi %, hạn bao nhiêu vòng, ô làm tin (-1 là không). `to` rỗng là ngân hàng. */
+export type LoanTermsCommand = { amount: number; rate: number; term: number; tile: number }
+/** Chủ nhà nương tay với người năn nỉ: lấy nửa tiền, hay cho ghi nợ. */
+export type RentMercy = 'half' | 'owe'
 
 export type CommandType = Command['type']
 
@@ -159,8 +169,14 @@ export type CardSnapshot = { seq: number; player: string; card: string; amount: 
 /** Phạt Nguội hay Mùa Cưới vừa trả (CN-07); `player` rỗng là chưa có. `fee − paid` là phần thiếu. */
 export type FeeSnapshot = { player: string; fee: number; paid: number }
 
-/** Nợ đang chờ (CN-08); `debtor` rỗng là không nợ, `creditor` rỗng là ngân hàng. */
-export type DebtSnapshot = { debtor: string; creditor: string; amount: number; reason: '' | 'rent' | 'fee' | 'card' | 'signal' }
+/**
+ * Nợ đang chờ (CN-08); `debtor` rỗng là không nợ, `creditor` rỗng là ngân hàng. `loan` là mã khoản vay tới hạn,
+ * `begged`: đã năn nỉ hay xin khất trong lần nợ này; `broke`: bán hết cũng không đủ, còn xoay hoặc chịu thua (CN-35).
+ */
+export type DebtSnapshot = { debtor: string; creditor: string; amount: number; reason: '' | 'rent' | 'fee' | 'card' | 'signal' | 'repay'; loan: string; begged: boolean; broke: boolean }
+
+/** Khoản đang vay (CN-35), cả bàn cùng thấy: `lender` rỗng là ngân hàng, `amount` đã gồm lãi, `due` là vòng tới hạn, `tile` là ô làm tin hay -1. */
+export type LoanSnapshot = { id: string; lender: string; borrower: string; amount: number; due: number; tile: number; extended: boolean }
 
 /**
  * Lần bị loại gần nhất (CN-08); `player` rỗng là chưa có, `creditor` rỗng là ngân hàng.
@@ -177,7 +193,8 @@ export type PauseSnapshot = { reason: '' | 'absent' | 'saved'; tradeLeft: number
 /** Phiếu đang mở (CN-12); `id` rỗng là không có. `target` là ghế được đề nghị cho rời ván, hay cho bot đánh thay (CN-13). */
 export type VoteSnapshot = { id: string; kind: '' | 'pause' | 'remove' | 'bot'; by: string; target: string; agreed: string[] }
 
-/** Vì sao có dòng nhật ký (CN-15). `transfer`, `triple-double`, `lost-card`: quân bị đưa ra ô 10, 0 CR; `festival`: chọn chỗ mở hội chợ, 0 CR; `refuse`: không chịu đi theo cai ngục; `spared`: `from` vừa ra đôi nên khỏi trả thuê cho `to`, 0 CR; `card-move`, `card-up`, `card-down`: lá đưa quân đi, thêm hay mất nhà, 0 CR. */
+/** Vì sao có dòng nhật ký (CN-15). `transfer`, `triple-double`, `lost-card`: quân bị đưa ra ô 10, 0 CR; `festival`: chọn chỗ mở hội chợ, 0 CR; `refuse`: không chịu đi theo cai ngục; `spared`: `from` vừa ra đôi nên khỏi trả thuê cho `to`, 0 CR; `card-move`, `card-up`, `card-down`: lá đưa quân đi, thêm hay mất nhà, 0 CR.
+ * `loan`: cho vay, `repay`: trả nợ vay; `seize`: ô làm tin của `from` về `to`; `extend`: `to` cho `from` khất; `owe`, `mercy`: `to` cho `from` ghi nợ hay giảm nửa tiền thuê; bốn việc sau 0 CR (CN-35). */
 export type LogReason =
   | 'salary'
   | 'buy'
@@ -202,6 +219,12 @@ export type LogReason =
   | 'card-move'
   | 'card-up'
   | 'card-down'
+  | 'loan'
+  | 'repay'
+  | 'seize'
+  | 'extend'
+  | 'owe'
+  | 'mercy'
 
 /**
  * Một khoản tiền từ `from` sang `to` (CN-15, BR-08); rỗng là ngân hàng. `tile` -1 là không gắn ô.
@@ -209,8 +232,21 @@ export type LogReason =
  */
 export type LogEntry = { seq: number; from: string; to: string; amount: number; reason: LogReason; tile: number }
 
-/** Đề nghị giao dịch đang chờ (CN-09); `id` rỗng là không có. `deadline` là mốc ms của máy chủ. */
+/**
+ * Đề nghị đang chờ (CN-09); `id` rỗng là không có. `deadline` là mốc ms của máy chủ.
+ * `kind` rỗng là đổi đất; `loan`: vay, `extend`: xin khất, `rent`: năn nỉ tiền thuê (CN-35), khi đó `borrower` là người vay hay xin.
+ */
 export type TradeSnapshot = {
+  kind: '' | 'loan' | 'extend' | 'rent'
+  borrower: string
+  /** Số tiền hỏi vay; với `extend`, `rent` là số đang nợ */
+  amount: number
+  rate: number
+  term: number
+  /** Ô làm tin, -1 là không */
+  tile: number
+  /** Mã khoản vay xin khất */
+  loan: string
   id: string
   from: string
   to: string
@@ -233,6 +269,7 @@ export type LastTradeSnapshot = {
   id: string
   from: string
   to: string
+  kind: TradeSnapshot['kind']
   result: '' | 'accepted' | 'declined' | 'cancelled' | 'expired' | 'invalid'
 }
 
@@ -309,6 +346,7 @@ export type GameSnapshot = {
   lastBankrupt: BankruptSnapshot
   trade: TradeSnapshot
   lastTrade: LastTradeSnapshot
+  loans: LoanSnapshot[]
   pause: PauseSnapshot
   vote: VoteSnapshot
   /** Nhật ký, dòng mới nhất ở cuối, tối đa 100 dòng (CN-15) */

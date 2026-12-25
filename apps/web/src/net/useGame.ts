@@ -16,7 +16,7 @@ import {
   type CommandResult,
   type GameSnapshot,
   type SaleCommand,
-  type TradeSideCommand,
+  type TradeSideCommand, type LoanTermsCommand, type RentMercy,
 } from '@benden/protocol'
 import { loadSdk } from '../load'
 import { getToken } from './auth'
@@ -215,7 +215,12 @@ export function useGame(target: GameTarget, name: string) {
     (tradeId: string, offer: { give: TradeSideCommand; get: TradeSideCommand }) => connection.send('counterTrade', { tradeId, give: offer.give, get: offer.get }),
     [],
   )
-  const acceptTrade = useCallback((tradeId: string) => connection.send('acceptTrade', { tradeId }), [])
+  const acceptTrade = useCallback((tradeId: string, how?: RentMercy) => connection.send('acceptTrade', how ? { tradeId, how } : { tradeId }), [])
+  const askLoan = useCallback((to: string, terms: LoanTermsCommand) => connection.send('askLoan', { to, ...terms }), [])
+  const counterLoan = useCallback((tradeId: string, terms: LoanTermsCommand) => connection.send('counterLoan', { tradeId, ...terms }), [])
+  const repayLoan = useCallback((loanId: string) => connection.send('repayLoan', { loanId }), [])
+  const askExtend = useCallback((loanId: string) => connection.send('askExtend', { loanId }), [])
+  const begRent = useCallback(() => connection.send('begRent'), [])
   const declineTrade = useCallback((tradeId: string) => connection.send('declineTrade', { tradeId }), [])
   const cancelTrade = useCallback((tradeId: string) => connection.send('cancelTrade', { tradeId }), [])
   return {
@@ -258,6 +263,11 @@ export function useGame(target: GameTarget, name: string) {
     payDebt,
     proposeTrade,
     counterTrade,
+    askLoan,
+    counterLoan,
+    repayLoan,
+    askExtend,
+    begRent,
     acceptTrade,
     declineTrade,
     cancelTrade,
