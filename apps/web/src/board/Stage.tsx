@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import { useThree } from '@react-three/fiber'
-import { RoundedBox } from '@react-three/drei'
 import { PerspectiveCamera, PMREMGenerator, type WebGLRenderTarget } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { Quality } from './look'
@@ -41,7 +40,7 @@ function Reflections({ onReady }: { onReady: () => void }) {
   return null
 }
 
-/** Cảnh nền của bàn: nắng chiều và khung gỗ, số lấy từ bản mẫu (CN-25). Không đổi theo ván. */
+/** Cảnh nền của bàn: nắng chiều, số lấy từ bản mẫu (CN-25). Không đổi theo ván. */
 export function Stage({ quality, onLit }: { quality: Quality; onLit: () => void }) {
   return (
     <>
@@ -57,14 +56,8 @@ export function Stage({ quality, onLit }: { quality: Quality; onLit: () => void 
         shadow-radius={2}
         shadow-bias={-0.0006}
       >
-        <orthographicCamera attach="shadow-camera" args={[-9, 9, 9, -9, 0.5, 30]} />
+        <orthographicCamera attach="shadow-camera" args={[-9.5, 9.5, 9.5, -9.5, 0.5, 32]} />
       </directionalLight>
-      <RoundedBox args={[12.9, 0.5, 12.9]} radius={0.05} position={[0, -0.4, 0]} receiveShadow>
-        <meshStandardMaterial color="#7A4B3A" roughness={0.75} />
-      </RoundedBox>
-      <RoundedBox args={[12.5, 0.12, 12.5]} radius={0.05} position={[0, -0.12, 0]} receiveShadow>
-        <meshStandardMaterial color="#A66A4B" roughness={0.75} />
-      </RoundedBox>
     </>
   )
 }
