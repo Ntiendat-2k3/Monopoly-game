@@ -23,8 +23,9 @@
 | `tau_*` | dutch_ship_medium |
 | `troi` | kloofendal_48d_partly_cloudy_puresky (HDR nén bằng `sqrt(x / (1 + x))`) |
 | `song`, `bot` | tự tính: phổ sóng gió, vệt nắng dưới đáy, bọt |
+| `vay_*`, `rong_*` | tự tính: vảy rồng; đầu và chân rồng nướng từ `dung/rong.py` |
 
 `_d` là màu, `_n` là pháp tuyến.
 
 ## Mô hình
-`dung/`: script Blender, chạy `blender -b --python <tệp>`. `tai.mjs` tải ảnh và mẫu gốc từ Poly Haven; `nha.py` dựng nhà, xe, thuyền, đu quay…; `cay.py` dựng dừa, cỏ, giảm tam giác đá, tàu, thân cây; `o.py` dựng khách sạn, nhà nhỏ và mô hình trên các ô (ghi thẳng ra `art/export/v2/o.glb`); `nhe.py` làm bản ít tam giác hơn nữa; `tex.py` thu nhỏ ảnh, tính sóng và bọt. Các script ghi vào thư mục `web/a` cạnh nó; chép GLB sang `art/export/v2/` rồi chạy `goi.mjs`.
+`dung/`: script Blender, chạy `blender -b --python <tệp>`. `tai.mjs` tải ảnh và mẫu gốc từ Poly Haven; `nha.py` dựng nhà, xe, thuyền, đu quay…; `cay.py` dựng dừa, cỏ, giảm tam giác đá, tàu, thân cây; `o.py` dựng khách sạn, nhà nhỏ và mô hình trên các ô (ghi thẳng ra `art/export/v2/o.glb`); `nhe.py` làm bản ít tam giác hơn nữa; `rong.py` (dùng `sdf.py`) nặn đầu, hàm, chân rồng; `tex.py` thu nhỏ ảnh, tính sóng và bọt. Các script ghi vào thư mục `web/a` cạnh nó; chép GLB sang `art/export/v2/` rồi chạy `goi.mjs`.

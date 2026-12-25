@@ -106,6 +106,8 @@ export function tileGroup(tile: Tile): { name: string; color: string; ink: strin
 
 /** Giá trị `focus` nghĩa là phóng vào đĩa xúc xắc giữa bàn. */
 export const DICE_SPOT = -1
+/** Góc nhìn đặc biệt: hải đăng ở góc đảo, lúc ăn mừng cuối ván (CN-32). */
+export const LIGHTHOUSE_SPOT = -2
 
 export const OWNER_BADGE_RADIUS = 0.17
 /** Huy hiệu của chủ ô: cạnh dòng giá, chỗ không có chữ, nhà hay quân. */

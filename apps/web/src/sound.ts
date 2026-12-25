@@ -83,6 +83,62 @@ function siren(ctx: BaseAudioContext, out: AudioNode, at: number, seconds: numbe
   osc.stop(at + seconds + 0.02)
 }
 
+/** Tiếng ào của nước hay hơi thở: nhiễu qua lọc dải trượt từ `from` tới `to`. */
+function rush(ctx: BaseAudioContext, out: AudioNode, at: number, seconds: number, from: number, to: number, volume: number) {
+  const source = ctx.createBufferSource()
+  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * seconds), ctx.sampleRate)
+  const data = buffer.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+  source.buffer = buffer
+  const filter = ctx.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.Q.value = 0.8
+  filter.frequency.setValueAtTime(from, at)
+  filter.frequency.exponentialRampToValueAtTime(to, at + seconds)
+  const gain = ctx.createGain()
+  gain.gain.setValueAtTime(0.0001, at)
+  gain.gain.exponentialRampToValueAtTime(volume, at + seconds * 0.2)
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + seconds)
+  source.connect(filter).connect(gain).connect(out)
+  source.start(at)
+}
+
+/** Rồng gầm: ba giọng trầm rung cổ họng, qua lọc mở ra rồi khép lại, kèm hơi thở và tiếng nước. */
+function roar(ctx: BaseAudioContext, out: AudioNode, at: number, seconds: number) {
+  const throat = ctx.createBiquadFilter()
+  throat.type = 'lowpass'
+  throat.Q.value = 3
+  throat.frequency.setValueAtTime(180, at)
+  throat.frequency.exponentialRampToValueAtTime(1100, at + seconds * 0.3)
+  throat.frequency.exponentialRampToValueAtTime(140, at + seconds)
+  const gain = ctx.createGain()
+  gain.gain.setValueAtTime(0.0001, at)
+  gain.gain.exponentialRampToValueAtTime(0.12, at + 0.35)
+  gain.gain.setValueAtTime(0.12, at + seconds * 0.55)
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + seconds)
+  const shake = ctx.createOscillator()
+  const depth = ctx.createGain()
+  shake.frequency.setValueAtTime(31, at)
+  shake.frequency.linearRampToValueAtTime(17, at + seconds)
+  depth.gain.value = 0.05
+  shake.connect(depth).connect(gain.gain)
+  throat.connect(gain).connect(out)
+  const voices = [1, 1.51, 2.03].map((k) => {
+    const osc = ctx.createOscillator()
+    osc.type = 'sawtooth'
+    osc.frequency.setValueAtTime(58 * k, at)
+    osc.frequency.exponentialRampToValueAtTime(96 * k, at + seconds * 0.3)
+    osc.frequency.exponentialRampToValueAtTime(44 * k, at + seconds)
+    osc.connect(throat)
+    return osc
+  })
+  for (const osc of [shake, ...voices]) {
+    osc.start(at)
+    osc.stop(at + seconds + 0.02)
+  }
+  rush(ctx, out, at + 0.2, seconds - 0.2, 420, 1500, 0.12)
+}
+
 /** Xếp lịch một tiếng vào lúc `at` (giây của `ctx`); `seconds` là độ dài của còi xe, của lúc xóc. */
 export function schedule(ctx: BaseAudioContext, out: AudioNode, sound: Sound, at: number, seconds = 3) {
   switch (sound) {
@@ -110,6 +166,16 @@ export function schedule(ctx: BaseAudioContext, out: AudioNode, sound: Sound, at
       break
     case 'bankrupt':
       ;[392, 330, 262, 165].forEach((f, i) => tone(ctx, out, at + i * 0.17, f, f * 0.94, 0.26, 'triangle', 0.32))
+      break
+    case 'roar':
+      roar(ctx, out, at, 3)
+      break
+    case 'dive':
+      tone(ctx, out, at, 92, 34, 2.2, 'sawtooth', 0.22)
+      rush(ctx, out, at + 0.2, 1.8, 900, 160, 0.3)
+      break
+    case 'pearl':
+      ;[1568, 2093, 2637, 3136].forEach((f, i) => tone(ctx, out, at + 1.45 + i * 0.07, f, f, 0.22, 'sine', 0.16))
       break
     case 'win':
       ;[523, 659, 784, 1047].forEach((f, i) => tone(ctx, out, at + i * 0.13, f, f, i === 3 ? 0.7 : 0.2, 'triangle', 0.3))

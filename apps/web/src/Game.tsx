@@ -5,8 +5,9 @@ import { BoardFrame } from './BoardFrame'
 import { useSame } from './useSame'
 import type { Playing } from './board/Dice'
 import { LabelLayer } from './board/Labels'
-import { DICE_SPOT } from './board/layout'
-import { DICE_MS, QUICK_MS, SHAKE_END_MS, arrivalMs, compare, cues, type Roll } from './board/motion'
+import { DICE_SPOT, LIGHTHOUSE_SPOT } from './board/layout'
+import { SHOW_MS, omenOf, omens, type Omen } from './board/omens'
+import { DICE_MS, QUICK_MS, SHAKE_END_MS, arrivalMs, compare, cues, type Cue, type Roll } from './board/motion'
 import { Waiting } from './Waiting'
 import type { Levels } from './board/placement'
 import { Gate, JOIN_ERROR_TEXT, JoinByCode, Login, goHome, isRoomCode, pageUrl } from './Home'
@@ -98,6 +99,14 @@ function newsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null): LogL
   return mine[0] ? { ...mine[0], amount: mine.reduce((sum, e) => sum + e.amount, 0) } : top
 }
 
+/** Tiếng của cảnh hưởng ứng; cuối ván thì rồng leo tới đỉnh hải đăng mới gầm. */
+const OMEN_CUE: Record<Exclude<Omen['kind'], 'calm'>, Cue> = {
+  roar: { sound: 'roar', at: 300 },
+  dive: { sound: 'dive', at: 0 },
+  pearl: { sound: 'pearl', at: 0 },
+  coil: { sound: 'roar', at: 3000 },
+}
+
 /** Diễn lại việc máy chủ vừa chốt (CN-19, CN-14, CN-25): lần tung trên bàn, nét mặt, tiếng, và việc vừa xảy ra khi quân tới nơi. */
 function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: boolean, sound: boolean) {
   const playing = useRef<Playing | null>(null)
@@ -113,6 +122,19 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
   const [watching, setWatching] = useState(false)
   /** Xe cảnh sát đang chở quân ra tù: camera lùi ra xem cả đường */
   const [riding, setRiding] = useState(false)
+  /** Cảnh nền đang hưởng ứng chuyện gì (CN-32) */
+  const [show, setShow] = useState<Omen['kind'] | null>(null)
+  const showing = useRef(0)
+  /** Diễn xong cả rồi, bảng kết quả mở được */
+  const [closed, setClosed] = useState(false)
+  const endShow = useCallback(() => {
+    clearTimeout(showing.current)
+    setShow(null)
+  }, [])
+  const skipShow = useCallback(() => {
+    endShow()
+    setClosed(true)
+  }, [endShow])
   const leaveDice = useRef(0)
   const [news, setNews] = useState<LogLine | null>(null)
   /** Thẻ báo việc vừa xảy ra đang hiện */
@@ -140,6 +162,7 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
       events.current.forEach(clearTimeout)
       clearTimeout(reveal.current)
       clearTimeout(leaveDice.current)
+      clearTimeout(showing.current)
     },
     [],
   )
@@ -147,6 +170,7 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
     const prev = last.current
     last.current = snapshot
     if (!snapshot) return
+    if (prev?.phase === 'ended' && snapshot.phase !== 'ended') omens.send({ kind: 'calm' })
     const change = compare(prev, snapshot)
     if (change === 'same') return
     // Tab đang ẩn thì không diễn: mở lại là thấy trạng thái mới nhất (CN-17/AC-09).
@@ -158,7 +182,9 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
       setWatching(false)
       stopReaction()
       stopEvents()
+      endShow()
       setNews(null)
+      setClosed(snapshot.phase === 'ended')
       return
     }
     // Người khác tung thì xóc nhanh hơn, cả bàn khỏi chờ (CN-28/AC-09).
@@ -177,7 +203,10 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
     if (sound) play(cues(prev, snapshot, roll, reduced))
 
     const top = newsOf(prev, snapshot, me)
-    if (roll || top) {
+    const omen = omenOf(prev, snapshot)
+    if (roll) endShow()
+    if (snapshot.phase !== 'ended') setClosed(false)
+    if (roll || top || omen) {
       stopEvents()
       if (roll) setNews(null)
       if (roll) setMoving(true)
@@ -191,6 +220,15 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
           setRiding(false)
           if (top) setNews(top)
           if (top) setTelling(true)
+          // Không ai diễn thì không gầm, không chờ (BR-CN32-01).
+          const shown = omen !== null && omens.send(omen)
+          if (shown) {
+            if (sound) play([OMEN_CUE[omen.kind]])
+            clearTimeout(showing.current)
+            setShow(omen.kind)
+          }
+          if (shown || snapshot.phase === 'ended')
+            showing.current = window.setTimeout(snapshot.phase === 'ended' ? skipShow : endShow, shown ? SHOW_MS[omen.kind] : 0)
           // Đếm từ lúc thẻ hiện: máy đứng hình vài giây thì thẻ vẫn kịp thấy.
           events.current.push(window.setTimeout(() => setTelling(false), TELL_MS))
         }, at),
@@ -201,8 +239,8 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
     if (!react) return
     stopReaction()
     faces.current = [window.setTimeout(() => setReaction(react), react.at), window.setTimeout(stopReaction, react.at + REACTION_MS)]
-  }, [snapshot, me, reduced, sound, stopReaction, stopEvents])
-  return { playing, reaction, moving, flipping, news, telling, landing, held, watching, riding }
+  }, [snapshot, me, reduced, sound, stopReaction, stopEvents, endShow, skipShow])
+  return { playing, reaction, moving, flipping, news, telling, landing, held, watching, riding, show, closed, skipShow }
 }
 
 /** Mình còn phải tung chọn thứ tự không: chưa có kết quả, và thuộc nhóm bằng tổng nếu đang có nhóm đó. */
@@ -328,7 +366,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   const { status, snapshot: live, sessionId, lastResult, joinError, moved, pending, said, say, roomId, leave, pickCharacter, setReady, startGame, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, build, skipBuild, takeOver, declineTakeOver, pickFestival, pickCard, goJail, refuseJail, payDebt, payJail, playCard, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
     useGame(target, name)
   useTaunts(said, live, sessionId, voice)
-  const { playing: playing3d, reaction, moving, flipping, news, telling, landing, held, watching, riding } = usePlayback(live, sessionId, reduced, sound)
+  const { playing: playing3d, reaction, moving, flipping, news, telling, landing, held, watching, riding, show, closed, skipShow } = usePlayback(live, sessionId, reduced, sound)
   const snapshot = held ?? live
   const connected = status === 'online'
   const paused = !!snapshot?.pause.reason
@@ -396,7 +434,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     if (moving || event !== null) setShot(null)
   }, [event, moving])
   // Đang xóc thì điện thoại phóng vào đĩa, mở cốc xong lùi ra xem quân đi.
-  const focus = portrait && (sent || watching) && !reduced && !lobby ? DICE_SPOT : riding || shot === 'far' ? null : shot === 'near' ? (mine?.position ?? 0) : event
+  const focus = portrait && (sent || watching) && !reduced && !lobby ? DICE_SPOT : show === 'coil' ? LIGHTHOUSE_SPOT : riding || show === 'roar' || show === 'dive' || shot === 'far' ? null : shot === 'near' ? (mine?.position ?? 0) : event
   const switchView = () => {
     if (portrait) setShot(focus === null ? 'near' : 'far')
     setFitKey((n) => n + 1)
@@ -459,7 +497,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   const spinning = tossing || watching
   const opened = watching && !held
   // Quân đi xong mới tổng kết; mất mạng thì trả lại khung thường để có nút vào lại.
-  const finished = ended && !spinning && !moving && status !== 'offline'
+  const finished = ended && !spinning && !moving && closed && status !== 'offline'
   const points = snapshot ? snapshot.lastRoll.reduce((a, b) => a + b, 0) : 0
   const showTold = telling && !!snapshot && !!news && !sheet && (!mustAct || (news.reason === 'trade' && inDebt)) && !(news.reason === 'card' && snapshot.lastCard.player === sessionId) && canTell(snapshot, sessionId, news)
   const lost = acting && !!mine?.signalLost && snapshot.turnStep === 'roll'
@@ -467,6 +505,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   /** Nút chính ở góc phải dưới: lúc nào cũng có đúng một việc. */
   const action = (): { label: string; id: string; off?: boolean; busy?: boolean; run?: () => void } => {
     if (!snapshot) return { label: '', id: 'roll', off: true }
+    if (show === 'coil') return { label: 'Xem kết quả', id: 'see-result', run: skipShow }
     if (ended) return { label: 'Chơi ván mới', id: 'new-game', run: newGame }
     if (snapshot.phase === 'order')
       return {
