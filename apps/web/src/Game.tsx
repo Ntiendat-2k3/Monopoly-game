@@ -77,6 +77,9 @@ const AT_TILE: ReadonlySet<LogReason> = new Set(['takeover', 'rent', 'spared', '
 /** Thẻ báo hiện chừng này rồi nhường chỗ cho lời nhân vật. */
 const TELL_MS = 4500
 
+/** Tiền đổi vì một lá: chính lá đó, và phí hay lương ở nơi lá đưa tới. */
+const CARD_MONEY: ReadonlySet<LogReason> = new Set(['card', 'fee', 'salary'])
+
 /** Việc vừa xảy ra giữa hai trạng thái liền nhau. */
 function newsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null): LogLine | undefined {
   const seen = prev.log[prev.log.length - 1]?.seq ?? 0
@@ -94,9 +97,11 @@ function newsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null): LogL
   if (c.player && c.seq !== prev.lastCard.seq && !fresh.some((e) => e.reason === 'card')) fresh.push({ seq: next.stateVersion, from: c.player, to: '', amount: 0, reason: 'card', tile: -1 })
   const top = NEWS.flatMap((reason) => fresh.filter((e) => e.reason === reason))[0]
   if (top?.reason !== 'card') return top
-  // Lá mọi người góp hay khao cả bàn có nhiều dòng: lấy phần của mình, người rút thì cộng lại.
-  const mine = fresh.filter((e) => e.reason === 'card' && (e.from === me || e.to === me))
-  return mine[0] ? { ...mine[0], amount: mine.reduce((sum, e) => sum + e.amount, 0) } : top
+  // Một lá có thể đổi tiền nhiều dòng: cộng phần của mình; lá không đụng tới mình thì phần của người rút.
+  const net = (id: string) => fresh.reduce((sum, e) => (CARD_MONEY.has(e.reason) ? sum + (e.to === id ? e.amount : 0) - (e.from === id ? e.amount : 0) : sum), 0)
+  const who = me && net(me) !== 0 ? me : c.player
+  const sum = net(who)
+  return { ...top, from: sum > 0 ? '' : who, to: sum > 0 ? who : '', amount: Math.abs(sum) }
 }
 
 /** Tiếng của cảnh hưởng ứng; cuối ván thì rồng leo tới đỉnh hải đăng mới gầm. */
@@ -116,8 +121,8 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
   /** Ván ngay trước lần tung đang xóc: bảng dừng ở đây tới khi mở cốc, không lộ kết quả (BR-CN19-03) */
   const [held, setHeld] = useState<GameSnapshot | null>(null)
   const reveal = useRef(0)
-  /** Lá vừa chọn đang lật cho đọc */
-  const [flipping, setFlipping] = useState(false)
+  /** Ván ngay trước khi lật lá đang cho đọc: tiền trên màn hình đứng ở đây tới khi lá đóng lại (CN-07/AC-29) */
+  const [flipping, setFlipping] = useState<GameSnapshot | null>(null)
   /** Từ lúc xóc tới khi quân bắt đầu đi: camera nhìn vào đĩa */
   const [watching, setWatching] = useState(false)
   /** Xe cảnh sát đang chở quân ra tù: camera lùi ra xem cả đường */
@@ -152,7 +157,7 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
     events.current.forEach(clearTimeout)
     events.current = []
     setMoving(false)
-    setFlipping(false)
+    setFlipping(null)
     setRiding(false)
     setTelling(false)
   }, [])
@@ -210,13 +215,13 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
       stopEvents()
       if (roll) setNews(null)
       if (roll) setMoving(true)
-      if (roll?.wait) setFlipping(true)
+      if (roll?.wait) setFlipping(prev)
       if (roll?.move?.ride && !reduced) setRiding(true)
       const at = arrivalMs(roll, reduced)
       events.current = [
         window.setTimeout(() => {
           setMoving(false)
-          setFlipping(false)
+          setFlipping(null)
           setRiding(false)
           if (top) setNews(top)
           if (top) setTelling(true)
@@ -402,6 +407,8 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   const acting = !!snapshot && !!sessionId && myTurn && !paused && !moving && !held
   const decision = acting ? decisionOf(snapshot, sessionId) : null
   const credits = mine?.credits ?? 0
+  // Lá còn che màn hình thì tiền chưa đổi vội, kẻo đóng lá lại không ai thấy.
+  const purses = snapshot && flipping ? { ...snapshot, players: Object.fromEntries(Object.entries(snapshot.players).map(([id, p]) => [id, { ...p, credits: flipping.players[id]?.credits ?? p.credits }])) } : snapshot
   const best = decision ? Math.max(0, decision.choices.findLastIndex((c) => c.cost <= credits)) : 0
   const pick = decision && picked.key === decision.key ? picked.i : best
   const choice = decision?.choices[pick]
@@ -500,7 +507,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   // Quân đi xong mới tổng kết; mất mạng thì trả lại khung thường để có nút vào lại.
   const finished = ended && !spinning && !moving && closed && status !== 'offline'
   const points = snapshot ? snapshot.lastRoll.reduce((a, b) => a + b, 0) : 0
-  const showTold = telling && !!snapshot && !!news && !sheet && (!mustAct || (news.reason === 'trade' && inDebt)) && !(news.reason === 'card' && snapshot.lastCard.player === sessionId) && canTell(snapshot, sessionId, news)
+  const showTold = telling && !!snapshot && !!news && !sheet && (!mustAct || (news.reason === 'trade' && inDebt)) && canTell(snapshot, sessionId, news)
   const lost = acting && !!mine?.signalLost && snapshot.turnStep === 'roll'
 
   /** Nút chính ở góc phải dưới: lúc nào cũng có đúng một việc. */
@@ -675,7 +682,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
 
       {snapshot && !lobby && !finished && (
         <div className="hud" ref={hud}>
-          <Rivals snapshot={snapshot} me={sessionId} reaction={reaction} reduced={reduced} said={said} />
+          <Rivals snapshot={purses ?? snapshot} me={sessionId} reaction={reaction} reduced={reduced} said={said} />
           <div className="status">
             {playing && <RoundPill round={snapshot.round} />}
             {seconds !== null && !spinning && !moving && (playing || snapshot.phase === 'order') && <Clock seconds={seconds} who={(playing ? myTurn : canOrderRoll) ? 'Bạn' : playing ? playerName(snapshot, snapshot.turn) : 'Mọi người'} />}
@@ -844,7 +851,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
               </div>
             )}
             <div className="moves">
-              {sessionId && mine && <Mine snapshot={snapshot} me={sessionId} credits={credits + raised} tossing={tossing} reaction={reaction} said={said} />}
+              {sessionId && mine && <Mine snapshot={snapshot} me={sessionId} credits={(purses?.players[sessionId]?.credits ?? credits) + raised} tossing={tossing} reaction={reaction} said={said} />}
               {skip && (
                 <button className="soft" disabled={!online} onClick={skip.run} aria-busy={skip.id !== 'reset-debt' && pending !== null && pending === { decline: 'decline', 'skip-build': 'skipBuild', 'decline-takeover': 'declineTakeOver' }[skip.id]} data-testid={skip.id}>
                   {skip.label}

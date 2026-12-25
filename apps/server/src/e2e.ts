@@ -1,5 +1,6 @@
 import { createServer } from 'node:http'
 import { matchMaker } from 'colyseus'
+import { deckOf, type Decks } from '@benden/rules'
 import { GameRoom as Room, type GameRoom } from './GameRoom'
 import { LogState, type GameState } from './state'
 
@@ -57,9 +58,15 @@ createServer((req, res) => {
   let body = ''
   req.on('data', (part) => (body += part))
   req.on('end', () => {
-    const { room: id, ...stage } = JSON.parse(body) as Stage & { room: string }
+    const { room: id, card, ...stage } = JSON.parse(body) as Stage & { room: string; card?: string }
     const room = matchMaker.getLocalRoomById(id) as GameRoom | undefined
     if (!room) return void res.writeHead(404).end()
+    if (card) {
+      // Lá trên cùng của bộ, để bài thử biết trước sẽ lật trúng gì.
+      const { decks } = room as unknown as { decks: Decks }
+      const deck = decks[deckOf(card) === 'hen-xui' ? 'henXui' : 'troiOi']
+      deck.pile = [card, ...deck.pile.filter((c) => c !== card)]
+    }
     apply(room.state, stage)
     room.broadcastPatch()
     res.end()
