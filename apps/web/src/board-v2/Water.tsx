@@ -1,6 +1,7 @@
 import { memo, useMemo, useState } from 'react'
 import { AddEquation, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial } from 'three'
 import { useAmbient } from '../board/ambient'
+import { surf, swell } from '../board/surf'
 import { along, circle, ringMesh, type Ring } from './rings'
 import { SKY_GLSL, shared } from './shared'
 import { SHORE_GLSL, WATER_Y } from './shore'
@@ -37,7 +38,7 @@ function waterMaterial(lake: boolean, lite: boolean) {
       varying vec3 vWorld;
       varying float vHigh;
       uniform sampler2D tRipple, tFoam;
-      uniform vec3 uSunFrom, uSunLight, uShallow;
+      uniform vec3 uSunFrom, uSunLight, uShallow, uSwell;
       ${SHORE_GLSL}
       ${SKY_GLSL}
       void main() {
@@ -84,9 +85,15 @@ function waterMaterial(lake: boolean, lite: boolean) {
         #else
           float patches = texture2D(tFoam, p * 0.11).g;
           if (d < 1.9) {
-            // Mép nước, rồi hai đợt sóng vỗ vào bờ.
+            // Mép nước, con sóng to, rồi hai đợt sóng nhỏ vỗ vào bờ.
             float at = d + 0.12 * sin(t * 0.55 + atan(p.y, p.x) * 3.0) + (texture2D(tFoam, p * 0.31).g - 0.5) * 0.16;
             foam = smoothstep(0.17, 0.0, at) * (0.65 + 0.5 * lace.r);
+            if (uSwell.y > 0.0) {
+              // Đầu sóng dày, đuôi bọt kéo dài ra khơi.
+              float crest = at - uSwell.x + (patches - 0.5) * 0.35;
+              float trail = smoothstep(0.75, 0.0, crest) * smoothstep(0.25, 0.8, lace.r) * 0.75;
+              foam = max(foam, smoothstep(-0.07, 0.0, crest) * max(smoothstep(0.2, 0.02, crest), trail) * uSwell.y);
+            }
             #ifdef LITE
             for (int i = 0; i < 1; i++) {
             #else
@@ -150,6 +157,8 @@ export const Water = memo(function Water({ alive, lite }: { alive: boolean; lite
   const [bed] = useState(lakebed)
   useAmbient(alive, (t) => {
     shared.uTime.value = t
+    const { off, force, run } = swell(alive ? (performance.now() - surf.at) / 1000 : -1)
+    shared.uSwell.value.set(off, force, run)
   })
   return (
     <>

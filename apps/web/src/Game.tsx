@@ -30,6 +30,7 @@ import { METER_ON, markInteractive } from './perf'
 import { AUTO_END_MS, useCall, useSecondsLeft, useTurnClock } from './turnClock'
 import { useAutoEnd, useLook, useReduceMotion, useScreen, useSound, useVoice } from './settings'
 import { play, silence } from './sound'
+import { surf, surfWait } from './board/surf'
 import { hush, useTaunts } from './talk'
 import { PASS_NAME, bankruptText, cardText, cr, debtText, feeText, lastTradeText, myPosition, netText, offerOf, playerName, rentText, sideText, signalText, tileName } from './text'
 import { TileInfoCard, TileSelect } from './TilePanel'
@@ -340,6 +341,25 @@ function TradeOffer({
   )
 }
 
+/** Hẹn giờ sóng to trong lúc ở bàn; `calm` tắt (rồng đang diễn) thì đợi lượt sau. */
+function useSurf(sound: boolean, calm: boolean) {
+  useEffect(() => {
+    if (!calm) return
+    let timer = 0
+    const wait = (first: boolean) => {
+      timer = window.setTimeout(() => {
+        if (!document.hidden) {
+          surf.at = performance.now()
+          if (sound) play([{ sound: 'wave', at: 0 }])
+        }
+        wait(false)
+      }, surfWait(first))
+    }
+    wait(true)
+    return () => clearTimeout(timer)
+  }, [sound, calm])
+}
+
 /** Bàn của một phòng: vào theo `target`, hiện lỗi vào phòng và link mời (CN-11). */
 export default function Game({ target, name }: { target: GameTarget; name: string }) {
   const [selected, setSelected] = useState<number | null>(null)
@@ -389,6 +409,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     useGame(target, name)
   useTaunts(said, live, sessionId, voice)
   const { playing: playing3d, reaction, moving, flipping, news, telling, landing, held, watching, riding, show, closed, skipShow } = usePlayback(live, sessionId, reduced, sound)
+  useSurf(sound, show === null)
   const snapshot = held ?? live
   const connected = status === 'online'
   const paused = !!snapshot?.pause.reason

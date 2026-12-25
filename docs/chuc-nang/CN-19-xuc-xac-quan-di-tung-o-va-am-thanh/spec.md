@@ -40,6 +40,8 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-15 | Trạng thái | Thẻ đưa quân sang ô khác (CN-07) | Lật thẻ | Quân đi tới ô thẻ trước; lá lật ra cho đọc xong, quân mới chuyển thẳng tới ô mới, không xóc lại | YC-37, YC-89 | Không (Demo) | |
 | AC-16 | Chính | Quân bị bắt ở ô bất kỳ trừ 10 | Bấm "Đi" | Xe đón ở mép trong đúng ô đó, chạy trên đường (không lấn ô, không lấn hồ) theo chiều ngắn hơn, tới cổng ô 10 trong dưới 4 giây; quân lên xe từ chỗ đang đứng, đi theo xe, xuống đúng chỗ đứng ở ô 10 | YC-91 | E2E | |
 | AC-17 | Trạng thái | Quân đang được chở đi | Nhìn hai trang, điện thoại dọc và máy tính | Cả hai trang thấy xe chạy; điện thoại lùi ra xem cả bàn; tới nơi xe biến mất. Cây, nhà không mọc trên đường. Bật giảm chuyển động thì quân tới ngay, không có xe | YC-91, BR-12 | Không (Demo) | |
+| AC-18 | Chính | Đang ở bàn, không ai làm gì | Chờ | Con sóng to đầu tiên sau 8 đến 15 giây, các con sau cách nhau 20 đến 45 giây; sóng tiến dần vào, chạm bờ ở giây 2,6 rồi tràn lên cát, không tới cỏ, giây 7,5 rút hết, không giật cục | YC-136 | Unit | Pass (26-12-2026) |
+| AC-19 | Trạng thái | Âm thanh bật; rồi tắt; rồi bật giảm chuyển động hay dùng hình cũ | Sóng to vào bờ | Nghe ầm ì từ xa, ầm một tiếng đúng lúc bọt chạm bờ, rồi rì rào; tắt âm thanh thì chỉ có bọt; giảm chuyển động hay hình cũ thì chỉ có tiếng. Rồng đang diễn thì sóng to đợi | YC-136, BR-10 | Không (Demo) | |
 
 ## 4. Quy tắc riêng
 - **BR-CN19-01**: Chữ, số và nút theo trạng thái máy chủ ngay lập tức; hoạt ảnh chỉ diễn ra trên bàn 3D. (nguồn: BR-12) Riêng lúc xóc thì theo BR-CN19-03.
@@ -50,6 +52,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng nghiệm thu thì theo mục này.
 - **BR-CN19-L1**: Đĩa và cốc theo mẫu "Xóc cốc ngay trên hồ", nằm trong hồ, không chạm bờ và thị trấn. (nguồn: YC-83)
 - **BR-CN19-L2**: Xe chỉ dùng khi đi theo cai ngục; lá thẻ đưa quân đi chỗ khác thì vẫn chuyển thẳng. Bot chờ 4,5 giây sau khi đi, như sau một lần tung. (nguồn: YC-91; quyết định của Claude)
+- **BR-CN19-L3**: Sóng to chỉ là cảnh và tiếng: tính trên từng máy, không gửi gì qua mạng, không chặn nút. Tab ẩn thì không có. (nguồn: YC-136, BR-12)
 
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
@@ -118,3 +121,4 @@ Phạm vi ảnh hưởng
 - 24-12-2026 · DY-21: sửa AC-02, AC-15.
 - 24-12-2026 · DY-23: sửa AC-02, AC-05 (tiếng còi); thêm AC-16, AC-17, BR-CN19-L2 (đường và xe chở ra tù).
 - 25-12-2026 · DY-28: sửa AC-06 (lần của người khác xóc ngắn hơn).
+- 26-12-2026 · DY-35: thêm AC-18, AC-19, BR-CN19-L3 (tiếng sóng to vỗ bờ).
