@@ -1,28 +1,63 @@
+import { useState } from 'react'
+import { HOTEL_LEVEL, awardTitles, netWorth, ranking } from '@benden/rules'
+import type { GameSnapshot } from '@benden/protocol'
 import { characterStyle } from './characters'
 import { Figure, Portrait } from './Portrait'
+import { shareEnd } from './shareEnd'
+import { titleText } from './voice'
 
-export type EndRow = { id: string; name: string; character: string; mine: boolean; worth: number; lands: number; hotels: number; out: number; title: string; why: string }
+export type EndRow = { id: string; name: string; character: string; mine: boolean; worth: number; lands: number; hotels: number; round: number; out: string; title: string; why: string }
 
-const money = (n: number) => n.toLocaleString('vi-VN')
+const OUT = { '': 'Cháy túi', bankrupt: 'Cháy túi', surrender: 'Bỏ cuộc', removed: 'Rời ván' }
+
+export function endRows(s: GameSnapshot, me: string | null): EndRow[] {
+  const rank = ranking(s.players)
+  const titles = awardTitles(rank, s.players)
+  return rank.map((id) => {
+    const p = s.players[id]!
+    const mine = Object.keys(s.owners).filter((tile) => s.owners[tile] === id)
+    return {
+      id,
+      name: p.name,
+      character: p.character,
+      mine: id === me,
+      worth: netWorth(id, p.credits, s.owners, s.levels),
+      lands: mine.length,
+      hotels: mine.filter((tile) => s.levels[tile] === HOTEL_LEVEL).length,
+      round: p.outRound,
+      out: OUT[p.outBy],
+      ...titleText(titles[id]!),
+    }
+  })
+}
+
+export const money = (n: number) => n.toLocaleString('vi-VN')
 
 /** Màn kết thúc ván (YC-113): ai thắng, thứ hạng, tổng tài sản, danh hiệu. `rows` xếp sẵn từ nhất tới bét. */
-export function EndScreen({ rows, round, onShare, onAgain, onHome }: { rows: EndRow[]; round: number; onShare: () => void; onAgain: () => void; onHome: () => void }) {
+export function EndScreen({ rows, round, online, onAgain, onHome }: { rows: EndRow[]; round: number; online: boolean; onAgain: () => void; onHome: () => void }) {
   const [first] = rows
+  const [saving, setSaving] = useState<'' | 'busy' | 'failed'>('')
+  const share = () => {
+    setSaving('busy')
+    void shareEnd(rows, round).then(() => setSaving(''), () => setSaving('failed'))
+  }
   if (!first) return null
   const style = characterStyle(first.character)
   return (
-    <section className="end" style={{ background: style.back, color: style.ink }} aria-label="Kết quả ván" data-testid="end">
+    <section className={style.ink === '#fff' ? 'end' : 'end dark'} style={{ background: style.back, color: style.ink }} aria-label="Kết quả ván" data-testid="end">
       <span className="disc" style={{ background: style.disc }} aria-hidden="true" />
       <header>
         <p>Hết ván sau {round} vòng</p>
         <h1 data-testid="winner">{first.mine ? 'Bạn thắng!' : `${first.name} thắng!`}</h1>
         <p className="quote">{style.quote}</p>
       </header>
-      <Figure character={first.character} mood="win" className="star" />
+      <div className="star">
+        <Figure character={first.character} mood="win" />
+      </div>
       <div className="dock">
         <ol>
           {rows.map((r, i) => (
-            <li key={r.id} className={i === 0 ? 'top' : undefined}>
+            <li key={r.id} data-testid="end-row" className={i === 0 ? 'top' : undefined}>
               <b className="rank">{i + 1}</b>
               <Portrait character={r.character} mood={i === 0 ? 'win' : 'trouble'} size={48} />
               <span className="who">
@@ -38,8 +73,8 @@ export function EndScreen({ rows, round, onShare, onAgain, onHome }: { rows: End
                   </>
                 ) : (
                   <>
-                    <strong className="out">Cháy túi</strong>
-                    <small>vòng {r.out}</small>
+                    <strong className="out">{r.out}</strong>
+                    {r.round > 0 && <small>vòng {r.round}</small>}
                   </>
                 )}
               </span>
@@ -47,8 +82,8 @@ export function EndScreen({ rows, round, onShare, onAgain, onHome }: { rows: End
           ))}
         </ol>
         <div className="go">
-          <button className="share" onClick={onShare} data-testid="share-end">Khoe ảnh</button>
-          <button className="primary" onClick={onAgain} data-testid="new-game">Chơi ván mới</button>
+          <button className="share" onClick={share} disabled={saving === 'busy'} data-testid="share-end">{saving === 'failed' ? 'Thử lại' : 'Khoe ảnh'}</button>
+          <button className="primary" onClick={onAgain} disabled={!online} data-testid="new-game">Chơi ván mới</button>
         </div>
         <button className="plain" onClick={onHome} data-testid="end-home">Về màn đầu</button>
       </div>

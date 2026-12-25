@@ -794,3 +794,18 @@ it('CN-28/AC-16: câu trêu phát cho cả phòng, không đổi ván; nói dồ
   expect(sent).toEqual([['said', { seat: 'M', line: 3 }]])
   expect([t.state.stateVersion, saved.length]).toEqual([before, 0])
 })
+
+it('CN-28/AC-21: máy chủ đếm tiền thuê, số nhà, số lần ra đảo và ghi thứ hạng lúc ra khỏi ván', async () => {
+  const t = table({ step: 'roll', owners: { 39: 'M', 37: 'M' }, K: { position: 36 } })
+  dice(1, 2)
+  expect(await t.send('K', 'roll')).toEqual(ok)
+  expect([t.K.rentOut, t.M.rentIn]).toEqual([100, 100])
+  t.state.turnStep = 'build'
+  t.state.turn = 'M'
+  t.M.position = 39
+  expect(await t.send('M', 'build', { tile: 39, levels: 2 })).toEqual(ok)
+  expect(t.M.built).toBe(2)
+  t.state.round = 7
+  expect(await t.send('K', 'surrender')).toEqual(ok)
+  expect([t.state.phase, t.state.winner, t.K.place, t.K.outRound, t.K.outBy, t.M.place]).toEqual(['ended', 'M', 2, 7, 'surrender', 0])
+})

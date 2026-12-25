@@ -53,6 +53,7 @@ test('CN-12/AC-06: bỏ cuộc khi còn hai người thì người kia thắng',
   await a.getByTestId('surrender-confirm').click()
   for (const p of [a, b]) {
     await expect(p.getByTestId('phase')).toHaveText('Ván đã kết thúc')
-    await expect(p.getByTestId('winner')).toHaveText('Muc thắng ván')
   }
+  await expect(a.getByTestId('winner')).toHaveText('Muc thắng!')
+  await expect(b.getByTestId('winner')).toHaveText('Bạn thắng!')
 })

@@ -5,9 +5,9 @@
 
 ## 1. Mục tiêu và phạm vi
 Ván không bị treo vì một người bỏ đi, ai cũng biết khi nào tới lượt mình, và người chưa chơi bao giờ vẫn biết bấm gì.
-- **Nguồn:** YC-103 → YC-112; BR-01, BR-02, BR-05
+- **Nguồn:** YC-103 → YC-114; BR-01, BR-02, BR-05
 - **Phụ thuộc:** CN-02, CN-08, CN-09, CN-11, CN-12, CN-13, CN-19, CN-25
-- **Không làm:** gõ chữ tự do; đá người ngủ quên khỏi ván; màn kết thúc và màu chủ ô (chờ duyệt bản vẽ).
+- **Không làm:** gõ chữ tự do; đá người ngủ quên khỏi ván.
 
 ## 2. Luồng chính
 1. Tới lượt Kính: máy Kính kêu, rung, hiện "Tới lượt bạn!".
@@ -30,7 +30,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-08 | Chính | Lượt của Kính còn nhiều hơn 20 giây | Còn 12 giây, Kính đang ngủ quên | Trước đó không có đồng hồ. Kính thấy "Bạn còn … giây", Mực thấy "Kính còn … giây"; máy Kính có dòng nhắc, thẻ Kính ở máy Mực ghi "ngủ quên" | YC-103 | E2E | Pass (25-12-2026) |
 | AC-09 | Chính | Người khác tung | Nhìn bàn | Lần xóc ngắn hơn 1,6 giây so với lần mình tung; tiếng khớp theo | YC-105 | E2E | Pass (25-12-2026) |
 | AC-10 | Chính | Bước kết thúc lượt, "Tự kết thúc lượt" đang bật | Không bấm gì | 5 giây sau lượt tự kết thúc; đang mở một bảng thì chờ tới khi đóng | YC-105 | E2E | Pass (25-12-2026) |
-| AC-11 | Chính | Kính đề nghị đổi với Mực | Mực từ chối; lần sau Mực đồng ý; rồi Mực bỏ cuộc | Cả hai máy hiện thẻ báo đúng chuyện vừa xảy ra | YC-106 | E2E | Pass (25-12-2026) |
+| AC-11 | Chính | Ván ba người, Kính đề nghị đổi với Mực | Mực từ chối; lần sau Mực đồng ý; rồi Mực bỏ cuộc | Cả bàn hiện thẻ báo đúng chuyện vừa xảy ra | YC-106 | E2E | Pass (25-12-2026) |
 | AC-12 | Chính | Đang trong ván | Mở Tuỳ chọn, bấm Luật chơi | Mở màn Luật chơi, đóng lại thì về ván | YC-107 | E2E | Pass (25-12-2026) |
 | AC-13 | Chính | Đang trong ván | Bấm "Về màn đầu", rồi "Chơi tiếp" | Về màn đầu, người khác thấy "mất kết nối"; vào lại đúng ván | YC-108 | E2E | Pass (25-12-2026) |
 | AC-14 | Chính | Đang chọn người đi trước, 390 × 844 | Nhìn thẻ đối thủ | Tên hiện đủ, kèm "chưa tung" hoặc tổng đã tung | YC-111 | E2E | Pass (25-12-2026) |
@@ -38,6 +38,12 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-16 | Chính | Hai trình duyệt trong ván | Mực bấm một câu trêu; bấm dồn câu thứ hai; gửi số câu lạ | Cả hai máy thấy câu đó cạnh Mực, 4 giây thì tan; câu dồn và câu lạ bị bỏ; `stateVersion` không đổi, không ghi kho | YC-109 | Unit, E2E | Pass (25-12-2026) |
 | AC-17 | Chính | Máy chưa chơi bao giờ | Tới lượt, bấm "Đã hiểu"; rồi tới ô chưa có chủ | Có mẹo về nút xóc, bấm thì mất; có mẹo về mua đất; qua việc khác thì mẹo cũ không hiện lại | YC-110 | E2E | Pass (25-12-2026) |
 | AC-18 | Trạng thái | Máy để yên lặng hoặc trình duyệt không cho rung | Tới lượt mình | Vẫn có chữ và tên tab, không báo lỗi | YC-104 | Không (Demo) |  |
+| AC-19 | Chính | Kính có 100 CR, ô 27 cấp 2; ba người khác đã ra khỏi ván | Tổng kết | Tổng tài sản 660 (tiền mặt, giá đất, tiền xây); người còn trong ván đứng nhất, rồi tới người ra sau cùng | YC-113 | Unit | Pass (25-12-2026) |
+| AC-20 | Chính | Số liệu cả ván của từng người | Trao danh hiệu | Mỗi người một danh hiệu theo việc mình đứng đầu; không nổi bật gì thì có danh hiệu an ủi | YC-113 | Unit | Pass (25-12-2026) |
+| AC-21 | Chính | Kính trả thuê 100 cho Mực, Mực xây 2 cấp, vòng 7 Kính bỏ cuộc | Nhìn state | Thuê đã trả, đã thu là 100; Mực xây 2; Kính hạng 2, ra ở vòng 7 vì bỏ cuộc | YC-113 | Unit | Pass (25-12-2026) |
+| AC-22 | Chính | Hai trình duyệt, Kính thu nhiều thuê, có 1 khách sạn; Mực bỏ cuộc | Nhìn màn kết thúc, bấm "Khoe ảnh", rồi "Chơi ván mới" | Kính thấy "Bạn thắng!", Mực thấy "Kính thắng!"; có tổng tài sản, danh hiệu, lý do và vòng ra khỏi ván; tải được ảnh `chay-tui.png`; cả phòng về phòng chờ | YC-113 | E2E | Pass (25-12-2026) |
+| AC-23 | Trạng thái | Các ô có chủ, đủ bốn nhân vật | Nhìn cả bàn trên điện thoại dọc | Ô có chủ có viền và nền phớt màu của chủ, vẫn đọc được tên, giá; quân của mình có vòng vàng | YC-114 | Không (Demo) |  |
+| AC-24 | Trạng thái | Điện thoại có bảng chia sẻ | Bấm "Khoe ảnh" | Mở bảng chia sẻ của máy với ảnh; tự đóng thì không báo lỗi | YC-113 | Không (Demo) |  |
 
 ## 4. Quy tắc riêng
 - **BR-CN28-01**: Mỗi việc 45 giây; người để hết giờ còn 15 giây cho các lượt sau tới khi gửi một lệnh hay một câu trêu. Đồng hồ chỉ hiện khi còn 20 giây. (nguồn: YC-103; 15 và 20 giây là quyết định của Claude)
@@ -46,6 +52,8 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 - **BR-CN28-04**: Lượt của mình vẫn xóc 3 giây (YC-58); chỉ lần của người khác ngắn lại. (nguồn: YC-105)
 - **BR-CN28-05**: Câu trêu chỉ lấy trong danh sách có sẵn, mỗi người cách nhau 1,5 giây, không lưu. (quyết định của Claude)
 - **BR-CN28-06**: Mẹo chỉ nói cách bấm, không mách trước hậu quả bất ngờ như mất tiền khi cãi cai ngục. (nguồn: YC-88)
+- **BR-CN28-07**: Tổng tài sản = tiền mặt + giá mua đất, bến xe, công ty + tiền xây đã bỏ ra. Chỉ hiện của người thắng, vì người khác đã trắng tay. (quyết định của Claude)
+- **BR-CN28-08**: Danh hiệu theo người đứng đầu: thu thuê, trả thuê, ra đảo (từ 2 lần), xây nhà (từ 3 căn), mua lại đất. Mỗi người chỉ nhận một. (quyết định của Claude)
 
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
@@ -55,8 +63,9 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | Nút và bảng Trêu cả bàn | Người còn chơi | 8 câu, kèm nét mặt nhân vật của mình | Bấm một câu | AC-16 |
 | Mẹo ván đầu | Máy chưa xem mẹo đó | Một câu và "Đã hiểu" | Đã hiểu | AC-17 |
 | Tuỳ chọn | Người chơi | Thêm Luật chơi, Tự kết thúc lượt, Về màn đầu; bỏ Đăng xuất | | AC-10, 12, 13 |
+| Màn kết thúc ván | Cả phòng khi `ended` và quân đã đứng yên | Người thắng, bảng thứ hạng, danh hiệu | Khoe ảnh, Chơi ván mới, Về màn đầu | AC-22 |
 
-`data-testid` mới: `turn-clock`, `your-turn`, `slept`, `auto-end`, `go-home`, `tab-say`, `panel-say`, `say-0…7`, `said`, `tip`.
+`data-testid` mới: `turn-clock`, `your-turn`, `slept`, `auto-end`, `go-home`, `tab-say`, `panel-say`, `say-0…7`, `said`, `tip`, `end`, `end-row`, `share-end`, `end-home`.
 
 ## 6. Chốt chỗ còn mơ hồ
 | Mã (Q-xx / [Giả định] / BR) | Mơ hồ ở đâu | Chốt |
@@ -74,11 +83,12 @@ Không có quyết định thiết kế để mở.
 | `say` | `{ line: 0–7 }` | Không trả `commandResult` | AC-16 |
 | Tin `said` | `{ seat, line }` cho cả phòng | | AC-16 |
 
-`PROTOCOL_VERSION` 21.
+`PROTOCOL_VERSION` 21; 22 khi thêm số liệu cả ván.
 ### 7.3 Luật (`packages/rules`)
 `thinkingMs({ idle, overdue, rolledAgo, showMs, pace })`.
 ### 7.4 State và lưu trữ
 Thêm `turnDeadline` (0 là không tính giờ), `turnMs`, `players[].idle`. Bản lưu giữ `idle`, thiếu thì là `false`; đồng hồ không lưu, dựng lại ván thì tính từ đầu.
+Cho màn kết thúc: `players[]` thêm `rentIn`, `rentOut`, `jailed`, `built`, `taken`, `place`, `outRound`, `outBy`; cộng ở `addLog` vì nhật ký chỉ giữ 100 dòng. Bản lưu cũ thiếu thì là 0.
 ### 7.5 Quyền và chống trùng
 Đồng hồ chỉ ở máy chủ, chạy qua cùng hàng đợi với lệnh nên lệnh tới sát giờ không bị làm hai lần.
 ### 7.6 Giao diện và 3D
@@ -107,3 +117,4 @@ Phạm vi ảnh hưởng
 
 ## 9. Lịch sử thay đổi
 - 25-12-2026 · DY-28: Tạo spec. AC-15 đo ở 844 × 390; chưa thử trên điện thoại thật.
+- 25-12-2026 · DY-29: thêm AC-19 → AC-24, BR-CN28-07, BR-CN28-08. AC-23 xem bằng ảnh chụp; AC-24 chưa thử trên điện thoại thật.
