@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { Vector3, type OrthographicCamera } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js'
-import { DICE_SPOT, tilePlacement } from './layout'
+import { DICE_SPOT, LIGHTHOUSE_SPOT, tilePlacement } from './layout'
 import { EYE } from './look'
 
 const FLY_MS = 650
@@ -18,6 +18,7 @@ const eyeFor = (width: number, height: number, tile: number | null): Eye => (wid
 /** Góc máy cho khung cỡ này: cả bàn, đĩa xúc xắc, hoặc một ô (điện thoại dọc). Số lấy từ bản mẫu 390 × 844 và 1440 × 900. */
 function shotFor(width: number, height: number, tile: number | null): Shot {
   if (tile === DICE_SPOT) return { x: 0, z: 0, zoom: Math.min(width / 6.1, height / 13), shiftX: 0, shiftY: -height * 0.083 }
+  if (tile === LIGHTHOUSE_SPOT) return { x: -7.1, z: -7.4, zoom: Math.min(width / 7.4, height / 9.5), shiftX: 0, shiftY: height * 0.02 }
   if (tile !== null) {
     const p = tilePlacement(tile)
     // Ngắm lệch vào tâm bàn một chút cho thấy cả phần giữa.

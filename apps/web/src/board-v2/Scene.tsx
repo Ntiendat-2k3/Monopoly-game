@@ -1,5 +1,6 @@
 import { Frame, type BackdropProps, type Events, type Look, type SceneProps } from '../board/Frame'
 import { Buildings } from './Buildings'
+import { Dragon } from './Dragon'
 import { Ground } from './Ground'
 import { PoliceCar } from './PoliceCar'
 import { SEA_DEEP, loadGround } from './shared'
@@ -14,6 +15,7 @@ function Backdrop({ quality, alive, playing, restores, onLit }: BackdropProps) {
       <Ground />
       <Water alive={alive} lite={quality === 0} />
       <Town quality={quality} playing={playing} restores={restores} />
+      {alive && <Dragon />}
     </>
   )
 }

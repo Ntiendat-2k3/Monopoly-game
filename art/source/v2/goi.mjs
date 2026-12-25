@@ -14,6 +14,7 @@ const PACKS = {
       nhe: 'da0_nho da1_nho tauco_nhe dua_nhe',
     },
   },
+  'rong.bin': { images: 'vay_n vay_m rong_n rong_m', models: { rong: 'dau ham chan' } },
 }
 
 const TYPES = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }

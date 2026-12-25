@@ -1,12 +1,12 @@
-import packed from '../assets/v2/pho.bin?inline'
+import townPack from '../assets/v2/pho.bin?inline'
 import { readModels, type Part } from './models'
 import { gunzip, openPack } from './pack'
 
+/** Nội dung tệp nhúng dạng `data:`. */
+export const bytes = (inline: string) => Uint8Array.from(atob(inline.slice(inline.indexOf(',') + 1)), (c) => c.charCodeAt(0))
+
 /** Mô hình trong gói thật, cho test. */
-export async function packModels() {
-  const bytes = Uint8Array.from(atob(packed.slice(packed.indexOf(',') + 1)), (c) => c.charCodeAt(0))
-  return readModels(await gunzip(openPack(bytes.buffer).mau!))
-}
+export const packModels = async (inline: string = townPack) => readModels(await gunzip(openPack(bytes(inline).buffer).mau!))
 
 export const triangles = (parts: readonly Part[]) => parts.reduce((sum, p) => sum + p.index.length / 3, 0)
 

@@ -76,7 +76,7 @@ export function arrivalMs(roll: Roll | null, reduced: boolean): number {
   return (roll.dice ? DICE_MS - (roll.skip ?? 0) : (roll.wait ?? 0)) + (roll.move ? roll.move.walk.length * STEP_MS + (roll.move.jump === null ? 0 : roll.move.ride ? rideMs(roll.move.from) : JUMP_MS) : 0)
 }
 
-export type Sound = 'turn' | 'roll' | 'step' | 'siren' | 'buy' | 'rent' | 'bankrupt' | 'win'
+export type Sound = 'turn' | 'roll' | 'step' | 'siren' | 'buy' | 'rent' | 'bankrupt' | 'win' | 'roar' | 'dive' | 'pearl'
 /** `at`: mili giây kể từ lúc nhận trạng thái; `ms`: kéo dài bao lâu, còi xe và tiếng xóc cần. */
 export type Cue = { sound: Sound; at: number; ms?: number }
 
