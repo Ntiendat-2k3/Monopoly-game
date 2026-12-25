@@ -187,15 +187,18 @@ for (const { title, v2, most } of DRAWS) {
     await page.getByTestId('create-room').click()
     await expect(page.getByTestId('invite-link').first()).toBeAttached()
     await expect(notice(page)).toHaveCount(0, { timeout: 20_000 })
+    // Nhà cửa của hình mới tới sau mặt đất: tải xong hết mới đếm.
+    await page.waitForLoadState('networkidle')
     await expect
       .poll(async () => {
         const before = (await frames()).length
         await page.waitForTimeout(700)
-        return (await frames()).length - before
+        const now = await frames()
+        return now.length === before && now.at(-1)! > 20
       }, { timeout: 20_000 })
-      .toBe(0)
+      .toBe(true)
     const last = (await frames()).at(-1)!
-    expect(last).toBeGreaterThan(20)
+    test.info().annotations.push({ type: 'số lệnh vẽ', description: String(last) })
     expect(last).toBeLessThan(most)
   })
 }
