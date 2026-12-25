@@ -33,7 +33,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-11 | Chính | 390 × 844; Mực có ô 01 cấp 1, Kính có bến 05 | Kính chọn ô 01, bấm +, gõ 55, gõ 0; đưa thêm bến 05 | Điền 110 "nguyên giá"; 120 "đắt hơn 9%"; "rẻ hơn 50%"; "Tặng"; nút cùng dòng với tên, từ 44 px; câu bù trừ "Muc trả bạn 90 CR." | YC-125 | E2E | Pass (26-12-2026) |
 | AC-12 | Chính | Hai trang | Kính trả 80 cho ô 01; Mực trả giá 150; Kính đồng ý | Hai bên thấy giá từng ô và câu ai trả ai; Kính còn 2.350 CR | YC-126 | E2E | Pass (26-12-2026) |
 | AC-13 | Trạng thái | Mực đang mở màn trả giá | Kính rút đề nghị (hay hết giờ) | Màn của Mực tự đóng | YC-126 | E2E | Pass (26-12-2026) |
-| AC-14 | Trạng thái | Có gợi ý đủ khu (CN-23) | Bấm Điền sẵn | Ô để nguyên giá, phần trả thêm nằm ở tiền mặt; tổng bằng gợi ý | YC-125 | Không (Demo) | Pass (26-12-2026) |
+| AC-14 | Trạng thái | Có gợi ý đủ khu (CN-23) | Bấm Điền sẵn | Ô để nguyên giá, phần trả thêm nằm ở tiền mặt; tổng bằng gợi ý | YC-125 | Không (Demo) | |
 
 ## 4. Quy tắc riêng
 - **BR-CN34-01**: Nguyên giá là giá đất cộng tiền xây đã bỏ ra, cùng số với CN-27. Giá đặt là số nguyên từ 0; 0 là tặng. (nguồn: YC-125)
