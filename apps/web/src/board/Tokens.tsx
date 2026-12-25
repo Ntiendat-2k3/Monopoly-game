@@ -126,7 +126,7 @@ export function Tokens({
                 {id === me && (
                   <mesh position={[0, 0, -0.02]}>
                     <circleGeometry args={[0.43, 40]} />
-                    <meshBasicMaterial color="#FFB829" />
+                    <meshBasicMaterial color="#FFB829" toneMapped={false} />
                   </mesh>
                 )}
                 <Card url={ART[`../assets/nhan-vat/quan/${character}.webp`]!} dim={!player.connected} />

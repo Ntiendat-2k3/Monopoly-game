@@ -41,7 +41,7 @@ export function Outline({ color, width, pulse }: { color: string; width: number;
   return (
     <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       <shapeGeometry args={[shape]} />
-      <meshBasicMaterial ref={material} color={color} transparent opacity={pulse ? 0.15 : 1} />
+      <meshBasicMaterial ref={material} color={color} toneMapped={false} transparent opacity={pulse ? 0.15 : 1} />
     </mesh>
   )
 }

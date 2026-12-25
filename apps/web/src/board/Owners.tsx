@@ -88,10 +88,10 @@ function Ground({ marks }: { marks: OwnerMark[] }) {
   return (
     <>
       <mesh geometry={fill} frustumCulled={false} renderOrder={1}>
-        <meshBasicMaterial vertexColors transparent opacity={0.32} depthWrite={false} />
+        <meshBasicMaterial vertexColors toneMapped={false} transparent opacity={0.32} depthWrite={false} />
       </mesh>
       <mesh geometry={edge} frustumCulled={false} renderOrder={1}>
-        <meshBasicMaterial vertexColors transparent depthWrite={false} />
+        <meshBasicMaterial vertexColors toneMapped={false} transparent depthWrite={false} />
       </mesh>
     </>
   )
@@ -129,7 +129,7 @@ function Badges({ marks }: { marks: OwnerMark[] }) {
   }, [geometry, invalidate])
   return (
     <mesh geometry={geometry} frustumCulled={false} renderOrder={2}>
-      <meshBasicMaterial map={atlas} transparent depthWrite={false} />
+      <meshBasicMaterial map={atlas} toneMapped={false} transparent depthWrite={false} />
     </mesh>
   )
 }

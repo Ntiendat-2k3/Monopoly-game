@@ -72,7 +72,7 @@ Như mục 8 của spec.
 - Mới: `apps/web/src/board-v2/{Water,Stage,Tiles}.tsx`
 
 - [x] Chuyển mã; mức 0 dùng bản nhẹ bằng `#define LITE`.
-- [ ] Chụp cùng góc với bản mẫu, chỉnh tới khi giống (AC-06), xem AC-07, AC-08, AC-11.
+- [x] Chụp cùng góc với bản mẫu, chỉnh tới khi giống (AC-06), xem AC-07, AC-08, AC-11.
 
 ### Task P2.2: Chơi thử hai người, đo, tài liệu
 **Phủ:** AC-02
@@ -81,4 +81,4 @@ Như mục 8 của spec.
 - Sửa: `docs/code.md`
 - Test: `apps/web/e2e/look.spec.ts`
 
-- [ ] Test AC-02; đo khung hình; chạy `pnpm typecheck`, `pnpm build`, `pnpm test`, E2E; soát AC; ghi kết quả vào spec.
+- [x] Test AC-02; đo khung hình; chạy `pnpm typecheck`, `pnpm build`, `pnpm test`, E2E; soát AC; ghi kết quả vào spec.
