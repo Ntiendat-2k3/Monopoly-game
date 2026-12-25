@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 21
+export const PROTOCOL_VERSION = 22
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -262,6 +262,16 @@ export type PlayerSnapshot = {
   bot: boolean
   /** Vừa để hết giờ, máy chủ đánh giùm; bấm gì đó là hết (CN-28). */
   idle: boolean
+  /** Số liệu cả ván cho màn kết thúc (CN-28): thuê đã thu, đã trả, số lần ra đảo, số cấp nhà đã xây, số lần mua lại đất. */
+  rentIn: number
+  rentOut: number
+  jailed: number
+  built: number
+  taken: number
+  /** Thứ hạng, vòng và lý do lúc ra khỏi ván; 0 và rỗng là còn trong ván. */
+  place: number
+  outRound: number
+  outBy: '' | 'bankrupt' | 'surrender' | 'removed'
 }
 export type GameSnapshot = {
   protocolVersion: number

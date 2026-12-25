@@ -26,10 +26,21 @@ export const PlayerState = schema(
     bot: t.boolean(),
     /** Vừa để hết giờ (CN-28). */
     idle: t.boolean(),
+    /** Số liệu cả ván cho màn kết thúc (CN-28). */
+    rentIn: t.uint32(),
+    rentOut: t.uint32(),
+    jailed: t.uint16(),
+    built: t.uint16(),
+    taken: t.uint16(),
+    place: t.uint8(),
+    outRound: t.uint16(),
+    outBy: t.string(),
   },
   'PlayerState',
 )
 export type PlayerState = SchemaType<typeof PlayerState>
+
+export const NO_TALLY = { rentIn: 0, rentOut: 0, jailed: 0, built: 0, taken: 0, place: 0, outRound: 0, outBy: '' as const }
 
 /** Lần thu thuê gần nhất (CN-04); `tile` -1 là chưa có. */
 export const RentState = schema(

@@ -204,3 +204,4 @@ Phạm vi ảnh hưởng
 - 24-12-2026 · DY-17, DY-19: thêm AC-31, AC-32; sửa AC-03, AC-04, AC-05, AC-06, AC-07, AC-08, AC-10, AC-13, AC-17, AC-18, AC-19, AC-20, AC-21, AC-22, AC-23, AC-26, AC-28, AC-30; bỏ AC-01, AC-02, AC-11, AC-12, AC-14, AC-15, AC-16, AC-29. Thêm mục 4.1.
 - 24-12-2026 · DY-25: sửa AC-24: ra đôi không còn trả thuê nên dùng ô phí.
 - 24-12-2026 · DY-26: bán lại được 2/3 thay cho nửa giá; sửa AC-03 đến AC-08, AC-21 đến AC-23, AC-26, AC-30, BR-CN08-L2, L4, L5.
+- 25-12-2026 · DY-29: dòng "Mực thắng ván" thay bằng màn kết thúc ván (CN-28/AC-22).

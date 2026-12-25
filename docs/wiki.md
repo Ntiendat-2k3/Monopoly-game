@@ -158,6 +158,8 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-110 | "ok triển cả 3 nhóm" (duyệt 12 việc cải thiện UI/UX trình ngày 25-12-2026) | Người mới có mẹo ngắn đúng lúc trong ván đầu, mỗi mẹo hiện một lần | Chức năng | Rõ | DY-28 · 25-12-2026 | Hiệu lực |
 | YC-111 | "ok triển cả 3 nhóm" (duyệt 12 việc cải thiện UI/UX trình ngày 25-12-2026) | Tên đối thủ đọc được, kể cả lúc chọn người đi trước | Phi chức năng | Rõ | DY-28 · 25-12-2026 | Hiệu lực |
 | YC-112 | "ok triển cả 3 nhóm" (duyệt 12 việc cải thiện UI/UX trình ngày 25-12-2026) | Điện thoại xoay ngang: nút từ 44 px, chữ đủ đọc | Phi chức năng | Rõ | DY-28 · 25-12-2026 | Hiệu lực |
+| YC-113 | "tôi duyệt bản mẫu" (màn kết thúc ván và màu chủ ô, 25-12-2026) | Hết ván hiện màn kết quả: người thắng, thứ hạng, tổng tài sản, danh hiệu hài hước; khoe được bằng ảnh | Chức năng | Rõ | DY-29 · 25-12-2026 | Hiệu lực |
+| YC-114 | "tôi duyệt bản mẫu" (màn kết thúc ván và màu chủ ô, 25-12-2026) | Ô có chủ được viền và phủ nhẹ màu của chủ; quân của mình có vòng vàng, nhìn cả bàn là nhận ra | Phi chức năng | Rõ | DY-29 · 25-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -191,7 +193,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-25 | Giao diện Cháy Túi | YC-53, YC-54, YC-55, YC-61, YC-85, YC-93, YC-101 | CN-11, CN-14, CN-15, CN-16, CN-17, CN-18, CN-19, CN-20, CN-23, CN-24 | D | chuc-nang/CN-25-giao-dien-chay-tui/spec.md |
 | CN-26 | Bàn 40 ô, địa danh Cháy Túi, công ty và Hội Chợ Quẩy | YC-67, YC-72, YC-76, YC-83, YC-99, YC-102 | CN-02, CN-04, CN-07, CN-10, CN-15, CN-16, CN-18, CN-25 | E | chuc-nang/CN-26-ban-40-o-dia-danh-chay-tui-cong-ty-va-hoi-cho-quay/spec.md |
 | CN-27 | Mua lại đất của người khác | YC-70 | CN-03, CN-04, CN-05, CN-08, CN-10 | E | chuc-nang/CN-27-mua-lai-dat-cua-nguoi-khac/spec.md |
-| CN-28 | Nhịp chơi: đồng hồ, báo lượt, trêu nhau, mẹo ván đầu | YC-103, YC-104, YC-105, YC-106, YC-107, YC-108, YC-109, YC-110, YC-111, YC-112 | CN-02, CN-08, CN-09, CN-11, CN-12, CN-13, CN-19, CN-25 | F | chuc-nang/CN-28-nhip-choi/spec.md |
+| CN-28 | Nhịp chơi: đồng hồ, báo lượt, trêu nhau, mẹo ván đầu | YC-103, YC-104, YC-105, YC-106, YC-107, YC-108, YC-109, YC-110, YC-111, YC-112, YC-113, YC-114 | CN-02, CN-08, CN-09, CN-11, CN-12, CN-13, CN-19, CN-25 | F | chuc-nang/CN-28-nhip-choi/spec.md |
 
 ## 5. Quy tắc chung
 Chỉ ghi quy tắc dùng cho nhiều chức năng. Quy tắc riêng của một chức năng nằm trong spec của chức năng đó.
@@ -275,7 +277,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 | C. Hình ảnh | CN-16 rồi CN-18, làm song song với đợt A được; CN-19 sau CN-02; CN-14, CN-15 sau | CN-16 thay hai GLB thử bằng 10 mẫu NODE/HOTEL; CN-18 làm 7–8 mẫu còn lại |
 | D. Tinh chỉnh | CN-17, CN-13, CN-22, CN-23, CN-24 | Phòng 4 người trên thiết bị thật, đo tải và khung hình; bot đánh thay người vắng |
 | E. Luật mới | CN-26 trước, cùng phần sửa của CN-02, CN-04, CN-06, CN-07, CN-15, CN-16, CN-18, CN-19; rồi CN-03, CN-05, CN-08, CN-09, CN-24; rồi CN-27; cuối cùng CN-13, CN-22, CN-23 | Theo DY-17. Bản đang chạy giữ luật cũ tới khi xong cả đợt, vì nửa cũ nửa mới không chơi được |
-| F. Dễ chơi hơn | CN-28 | Theo DY-28. Còn hai việc chờ duyệt bản vẽ: màn kết thúc ván, màu chủ ô trên bàn |
+| F. Dễ chơi hơn | CN-28 | Theo DY-28, DY-29 |
 
 ## 9. Lịch sử thay đổi
 - 21-12-2026: Bản đầu theo khuôn quy trình `qt-*`, lập từ thiết kế 20-12-2026. Chế độ Demo. Phần kỹ thuật của wiki cũ (cách chạy, kiến trúc, giao thức, máy chủ, web, mô hình 3D, công cụ AI, kiểm thử, xử lý sự cố, quy ước) chuyển sang `docs/code.md`.
@@ -322,6 +324,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 24-12-2026: DY-26 chỉnh dòng tiền theo số liệu mô phỏng: thay YC-73, 77, 79, 81 bằng YC-97, 95, 98, 96; thêm YC-99, YC-100, YC-101. Sửa bảng giá thuê ở mục 6 và spec các CN liên quan.
 - 25-12-2026: DY-27 thêm YC-102 (hòn đảo giữa biển, cảnh chuyển động liên tục) vào CN-26.
 - 25-12-2026: DY-28 thêm YC-103 → YC-112, CN-28, đợt F. Sửa spec CN-11, CN-19.
+- 25-12-2026: DY-29 thêm YC-113, YC-114 vào CN-28. Sửa spec CN-08, CN-12, CN-14.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -355,3 +358,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-26 | 24-12-2026 | "phân phối dòng tiền của toàn dự án … bán thì đc khoảng 2/3 giá gốc"; "Tiền thưởng và phạt đều tăng lên ở 2 ô bốc, và … thêm btn luật chơi" | sửa YC-73 → 97, YC-77 → 95, YC-79 → 98, YC-81 → 96; thêm YC-99, YC-100, YC-101 | CN-02, 04, 05, 07, 08, 13, 15, 20, 22, 24, 25, 26, 27 · đã merge | Con số trong AC của các CN này; thêm CN-25/AC-21 | Plan CN-24 phase 2 |
 | DY-27 | 25-12-2026 | "hiện tại nó đang là 1 cái bàn chơi"; "hướng 1 để game trong có hồn hơn"; "cho cảnh chuyển động liên tục" | thêm YC-102 | CN-26, CN-17 · đã merge | CN-26: thêm AC-25, AC-26; CN-17: sửa AC-17 | Plan CN-26 phase 7 |
 | DY-28 | 25-12-2026 | "game cần cải thiện gì để tối ưu về mặt UI/UX"; "ok triển cả 3 nhóm" | thêm YC-103 → YC-112 | CN-28 · chưa spec; CN-11, CN-19 · đã merge | CN-11: sửa AC-19; CN-19: sửa AC-06 | Spec, plan CN-28 trong cùng nhánh. Màn kết thúc và màu chủ ô: vẽ mẫu, duyệt rồi mới thêm YC |
+| DY-29 | 25-12-2026 | "tôi duyệt bản mẫu" | thêm YC-113, YC-114 | CN-28, CN-08, CN-12, CN-14 · đã merge | CN-28: thêm AC-19 → AC-24; CN-12: sửa AC-06 | Plan CN-28 phase 3 |

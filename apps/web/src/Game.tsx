@@ -13,6 +13,7 @@ import { Gate, JOIN_ERROR_TEXT, JoinByCode, Login, goHome, isRoomCode, pageUrl }
 import { DecisionCard, decisionOf } from './Decide'
 import { RulesButton } from './Rules'
 import { Tip, type TipId } from './Tip'
+import { EndScreen, endRows } from './EndScreen'
 import { Clock, FlyingMoney, Icon, Mine, Rivals, RoundPill, SayPanel, Speaker, ToldCard, canTell } from './Hud'
 import { DebtPanel, FestivalPanel, LandPanel, raisedBy, salesOf, type Sold } from './Land'
 import { Lobby } from './Lobby'
@@ -23,7 +24,6 @@ import { reactions, REACTION_MS, type Reaction } from './moods'
 import { useGame, type GameTarget } from './net/useGame'
 import { BotBanner, LeaveControls, PauseBanner, VotePanel } from './Pause'
 import { METER_ON, markInteractive } from './perf'
-import { Portrait } from './Portrait'
 import { AUTO_END_MS, useCall, useTurnClock } from './turnClock'
 import { useAutoEnd, useReduceMotion, useScreen, useSound } from './settings'
 import { play, silence } from './sound'
@@ -190,8 +190,9 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
           setRiding(false)
           if (top) setNews(top)
           if (top) setTelling(true)
+          // Đếm từ lúc thẻ hiện: máy đứng hình vài giây thì thẻ vẫn kịp thấy.
+          events.current.push(window.setTimeout(() => setTelling(false), TELL_MS))
         }, at),
-        window.setTimeout(() => setTelling(false), at + TELL_MS),
       ]
     }
 
@@ -450,6 +451,8 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   const mustAct = !!decision || !!deck || arrested || choices.length > 0 || inDebt
   const spinning = tossing || watching
   const opened = watching && !held
+  // Quân đi xong mới tổng kết; mất mạng thì trả lại khung thường để có nút vào lại.
+  const finished = ended && !spinning && !moving && status !== 'offline'
   const points = snapshot ? snapshot.lastRoll.reduce((a, b) => a + b, 0) : 0
   const showTold = telling && !!snapshot && !!news && !sheet && (!mustAct || (news.reason === 'trade' && inDebt)) && !(news.reason === 'card' && snapshot.lastCard.player === sessionId) && canTell(snapshot, sessionId, news)
   const lost = acting && !!mine?.signalLost && snapshot.turnStep === 'roll'
@@ -543,9 +546,10 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
           selected={selected ?? spot ?? (fairPick >= 0 ? fairPick : null)}
           choices={choices}
           live={inGame}
-          reduced={reduced}
+          reduced={reduced || finished}
           onSelect={selectOnBoard}
           snapshot={live}
+          me={sessionId}
           playing={playing3d}
           tossing={sent && !reduced}
           labels={labels}
@@ -609,7 +613,11 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
         />
       )}
 
-      {snapshot && !lobby && (
+      {snapshot && finished && (
+        <EndScreen rows={endRows(snapshot, sessionId)} round={snapshot.round} online={online && !!mine} onAgain={newGame} onHome={() => void goHome(leave)} />
+      )}
+
+      {snapshot && !lobby && !finished && (
         <div className="hud" ref={hud}>
           <Rivals snapshot={snapshot} me={sessionId} reaction={reaction} reduced={reduced} said={said} />
           <div className="status">
@@ -649,15 +657,6 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
                 <button className="primary" data-testid="rejoin" onClick={() => location.reload()}>
                   Vào lại ván
                 </button>
-              )}
-              {ended && (
-                <div className="winner">
-                  <Portrait character={snapshot.players[snapshot.winner]?.character ?? ''} mood="win" size={76} />
-                  <div>
-                    <h2 data-testid="winner">{playerName(snapshot, snapshot.winner)} thắng ván</h2>
-                    <p>Mấy người còn lại: cháy túi toàn tập.</p>
-                  </div>
-                </div>
               )}
               {playing && paused && (
                 <PauseBanner snapshot={snapshot} me={sessionId} online={connected} onResume={resume} onRemove={requestRemove} onBot={requestBot} />

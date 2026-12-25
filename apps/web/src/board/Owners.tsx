@@ -1,12 +1,12 @@
 import { memo, Suspense, useEffect, useMemo } from 'react'
 import { useThree } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
-import { BufferGeometry, Float32BufferAttribute } from 'three'
+import { BufferGeometry, Color, Float32BufferAttribute } from 'three'
 import { CHARACTERS } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { characterStyle } from '../characters'
 import { portraitUrl } from '../Portrait'
-import { isTurned, onTile, tilePlacement, OWNER_BADGE_RADIUS } from './layout'
+import { isCorner, isTurned, onTile, tilePlacement, OWNER_BADGE_RADIUS } from './layout'
 import { paint } from './look'
 import { ownerMarks, type OwnerMark } from './placement'
 
@@ -36,6 +36,65 @@ function badgeGeometry(marks: OwnerMark[]) {
   geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2))
   geometry.setIndex(index)
   return geometry
+}
+
+/** Viền quanh ô và nền phớt theo màu chủ, để nhìn cả bàn là biết đất của ai (YC-114). */
+const EDGE = 0.1
+function groundGeometry(marks: OwnerMark[], part: 'edge' | 'fill') {
+  const position: number[] = []
+  const color: number[] = []
+  const index: number[] = []
+  const tint = new Color()
+  const quad = (tile: number, a0: number, a1: number, o0: number, o1: number) => {
+    const base = position.length / 3
+    for (const [a, o] of [[a0, o1], [a1, o1], [a1, o0], [a0, o0]] as const) {
+      const p = onTile(tile, a, o)
+      position.push(p.x, part === 'edge' ? 0.047 : 0.044, p.z)
+      color.push(tint.r, tint.g, tint.b)
+    }
+    index.push(base, base + 1, base + 2, base, base + 2, base + 3)
+  }
+  for (const { tile, character } of marks) {
+    if (isCorner(tile)) continue
+    tint.set(characterStyle(character).face)
+    const { width, depth } = tilePlacement(tile)
+    const a = width / 2 - 0.02
+    const o = depth / 2 - 0.02
+    if (part === 'fill') quad(tile, -a, a, -o + 0.44, o)
+    else {
+      quad(tile, -a, a, o - EDGE, o)
+      quad(tile, -a, a, -o, -o + EDGE)
+      quad(tile, -a, -a + EDGE, -o, o)
+      quad(tile, a - EDGE, a, -o, o)
+    }
+  }
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute(position, 3))
+  geometry.setAttribute('color', new Float32BufferAttribute(color, 3))
+  geometry.setIndex(index)
+  return geometry
+}
+
+function Ground({ marks }: { marks: OwnerMark[] }) {
+  const invalidate = useThree((s) => s.invalidate)
+  const [edge, fill] = useMemo(() => [groundGeometry(marks, 'edge'), groundGeometry(marks, 'fill')], [marks])
+  useEffect(() => {
+    invalidate()
+    return () => {
+      edge.dispose()
+      fill.dispose()
+    }
+  }, [edge, fill, invalidate])
+  return (
+    <>
+      <mesh geometry={fill} frustumCulled={false} renderOrder={1}>
+        <meshBasicMaterial vertexColors transparent opacity={0.32} depthWrite={false} />
+      </mesh>
+      <mesh geometry={edge} frustumCulled={false} renderOrder={1}>
+        <meshBasicMaterial vertexColors transparent depthWrite={false} />
+      </mesh>
+    </>
+  )
 }
 
 function Badges({ marks }: { marks: OwnerMark[] }) {
@@ -83,6 +142,7 @@ export const Owners = memo(function Owners({ snapshot }: { snapshot: GameSnapsho
   if (marks.length === 0) return null
   return (
     <Suspense fallback={null}>
+      <Ground marks={marks} />
       <Badges marks={marks} />
     </Suspense>
   )

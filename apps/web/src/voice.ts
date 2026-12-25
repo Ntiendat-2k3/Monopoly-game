@@ -1,4 +1,4 @@
-import { BOARD, HOTEL_LEVEL, levelOf, rentFactor } from '@benden/rules'
+import { BOARD, HOTEL_LEVEL, levelOf, rentFactor, type Title, type TitleId } from '@benden/rules'
 import type { GameSnapshot, LogEntry, LogReason, TurnStep } from '@benden/protocol'
 import { characterStyle } from './characters'
 
@@ -115,3 +115,16 @@ export function speech(s: GameSnapshot, me: string, news: LogEntry | null, toss:
     .replaceAll('{lan}', rentFactor(s.round).toLocaleString('vi-VN'))
     .replaceAll('{o}', BOARD[say.tile ?? -1]?.name ?? 'ô này')
 }
+
+/** Danh hiệu ở màn kết thúc ván (CN-28). */
+const TITLES: Record<TitleId, (n: string) => { title: string; why: string }> = {
+  landlord: (n) => ({ title: 'Trùm đòi nợ', why: `thu ${n} tiền thuê` }),
+  payer: (n) => ({ title: 'Cây ATM của cả bàn', why: `trả ${n} tiền thuê` }),
+  prisoner: (n) => ({ title: 'Khách quen ra đảo', why: `đi tù ${n} lần` }),
+  builder: (n) => ({ title: 'Thầu xây dựng', why: `cất ${n} căn nhà` }),
+  grabber: (n) => ({ title: 'Trùm hớt tay trên', why: `mua lại đất ${n} lần` }),
+  last: () => ({ title: 'Trùm cuối', why: 'còn tiền tới phút chót' }),
+  early: () => ({ title: 'Về sớm nghỉ khoẻ', why: 'ra khỏi ván sớm nhất' }),
+  tourist: () => ({ title: 'Khách du lịch', why: 'đi dạo quanh đảo là chính' }),
+}
+export const titleText = (t: Title) => TITLES[t.id](t.value.toLocaleString('vi-VN'))

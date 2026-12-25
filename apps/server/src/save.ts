@@ -2,7 +2,7 @@ import { ArraySchema, MapSchema } from '@colyseus/schema'
 import type { Decks } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import type { EconomyLog } from './economy'
-import { LogState, PlayerState, newGameState, type AfterDebt, type GameState } from './state'
+import { LogState, NO_TALLY, PlayerState, newGameState, type AfterDebt, type GameState } from './state'
 
 /** Dạng bản lưu; đổi cấu trúc `SaveData` thì tăng số này. */
 export const SAVE_VERSION = 10
@@ -108,9 +108,9 @@ export function applySnapshot(target: GameState, s: GameSnapshot, seatOrder: rea
   const ids = [...seatOrder.filter((id) => id in s.players), ...Object.keys(s.players).filter((id) => !seatOrder.includes(id))]
   for (const id of ids) {
     const p = s.players[id]!
-    // Bản lưu trước giao thức 20 chưa có `picked`, trước 21 chưa có `idle`: nhân vật đã chơi cả ván thì coi như đã chọn.
+    // Bản lưu trước giao thức 20 chưa có `picked`, trước 21 chưa có `idle`, trước 22 chưa có số liệu cả ván: nhân vật đã chơi cả ván thì coi như đã chọn.
     const { cards, ...rest } = p
-    const player = new PlayerState({ ...rest, picked: rest.picked ?? true, idle: rest.idle ?? false, cards: new ArraySchema<string>(...cards) })
+    const player = new PlayerState({ ...NO_TALLY, ...rest, picked: rest.picked ?? true, idle: rest.idle ?? false, cards: new ArraySchema<string>(...cards) })
     target.players.set(id, player)
   }
 }

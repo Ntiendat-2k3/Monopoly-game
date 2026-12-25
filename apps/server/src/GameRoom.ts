@@ -948,6 +948,9 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (creditorId && r.toCreditor > player.credits) this.log('', creditorId, r.toCreditor - player.credits, 'bankrupt')
     player.credits = 0
     player.bankrupt = true
+    player.place = this.state.order.length
+    player.outRound = this.state.round
+    player.outBy = reason || 'bankrupt'
     player.absent = false
     player.bot = false
     player.signalLost = false

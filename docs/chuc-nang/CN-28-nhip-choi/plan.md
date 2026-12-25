@@ -38,6 +38,10 @@
 | AC-15 | E2E | P2.1 | apps/web/e2e/pace.spec.ts |
 | AC-16 | Unit, E2E | P2.2 | apps/server/src/GameRoom.test.ts, apps/web/e2e/pace.spec.ts |
 | AC-17 | E2E | P2.3 | apps/web/e2e/pace.spec.ts |
+| AC-19 | Unit | P3.1 | packages/rules/src/ending.test.ts |
+| AC-20 | Unit | P3.1 | packages/rules/src/ending.test.ts |
+| AC-21 | Unit | P3.1 | apps/server/src/GameRoom.test.ts |
+| AC-22 | E2E | P3.2 | apps/web/e2e/pace.spec.ts |
 
 ## Phase 1 · Nhịp ván
 
@@ -96,6 +100,26 @@
 
 - [x] **Bước 1: Viết code.** `Tip({ id })`, nhớ trong `localStorage` khoá `benden.tips`.
 - [x] **Bước 2: Test và typecheck.** `pnpm typecheck`, test mang mã AC ở trên. Mong đợi: PASS.
+
+## Phase 3 · Màn kết thúc, màu chủ ô (DY-29)
+
+### Task P3.1: Số liệu cả ván, xếp hạng, danh hiệu
+**Phủ:** AC-19, AC-20, AC-21
+
+**Files:**
+- `packages/rules/src/ending.ts`, `apps/server/src/{log,state,save,lobby,GameRoom}.ts`, `packages/protocol/src/index.ts`
+
+- [x] **Bước 1: Viết code.** `netWorth`, `ranking`, `awardTitles`; `addLog` cộng số liệu.
+- [x] **Bước 2: Test và typecheck.** Mong đợi: PASS.
+
+### Task P3.2: Màn kết thúc, ảnh khoe, màu chủ ô
+**Phủ:** AC-22
+
+**Files:**
+- `apps/web/src/{EndScreen.tsx,shareEnd.ts,voice.ts,Game.tsx,index.css}`, `board/{Owners,Tokens,Scene}.tsx`
+
+- [x] **Bước 1: Viết code.** `EndScreen`, `shareEnd(rows, round)`, lớp viền và nền trong `Owners`.
+- [x] **Bước 2: Test và typecheck.** Mong đợi: PASS.
 
 ## Phạm vi ảnh hưởng
 Xem spec.md mục 8.

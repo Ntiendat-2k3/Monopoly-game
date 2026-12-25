@@ -22,7 +22,7 @@ function player(name: string, position: number, credits: number, cards: string[]
     bankrupt: false,
     absent: false,
     bot: false,
-    idle: false,
+    idle: false, rentIn: 1200, rentOut: 340, jailed: 2, built: 7, taken: 1, place: 0, outRound: 0, outBy: '',
   })
 }
 
