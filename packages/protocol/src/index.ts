@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 22
+export const PROTOCOL_VERSION = 23
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -37,6 +37,7 @@ export type Command =
   | (CommandBase & { type: 'acceptTrade'; tradeId: string })
   | (CommandBase & { type: 'declineTrade'; tradeId: string })
   | (CommandBase & { type: 'cancelTrade'; tradeId: string })
+  | (CommandBase & { type: 'counterTrade'; tradeId: string; give: TradeSideCommand; get: TradeSideCommand })
   | (CommandBase & { type: 'endTurn' })
   | (CommandBase & { type: 'requestPause' })
   | (CommandBase & { type: 'requestRemove'; seat: string })
@@ -49,8 +50,8 @@ export type Command =
 /** Bán ở một ô để trả nợ (CN-08): số cấp nhà, và cả đất hay không. */
 export type SaleCommand = { tile: number; levels: number; land: boolean }
 
-/** Một bên của đề nghị giao dịch (CN-09): ô, CR, mã Thẻ thông hành. */
-export type TradeSideCommand = { tiles: number[]; credits: number; cards: string[] }
+/** Một bên của đề nghị giao dịch (CN-09): ô, CR, mã Thẻ thông hành; `prices` là giá từng ô, xếp theo `tiles` (CN-34). */
+export type TradeSideCommand = { tiles: number[]; credits: number; cards: string[]; prices?: number[] }
 
 export type CommandType = Command['type']
 
@@ -216,9 +217,14 @@ export type TradeSnapshot = {
   giveTiles: number[]
   giveCredits: number
   giveCards: string[]
+  /** Giá từng ô, xếp theo `giveTiles`; rỗng là không tính tiền ô (CN-34) */
+  givePrices: number[]
   getTiles: number[]
   getCredits: number
   getCards: string[]
+  getPrices: number[]
+  /** Đã trả giá qua lại mấy lần */
+  counters: number
   deadline: number
 }
 

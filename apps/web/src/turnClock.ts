@@ -54,3 +54,15 @@ export function useCall(key: string, sound: boolean): string {
   }, [])
   return key
 }
+
+/** Số giây còn lại tới `deadline` (giờ máy chủ), đếm lại mỗi nửa giây khi đang chờ. */
+export function useSecondsLeft(deadline: number, running: boolean) {
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    if (!running) return
+    const timer = setInterval(() => setTick((n) => n + 1), 500)
+    return () => clearInterval(timer)
+  }, [running])
+  // Tính theo giờ lúc vẽ: lần vẽ đầu đã đúng, bộ đếm chỉ để vẽ lại mỗi nửa giây.
+  return Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+}

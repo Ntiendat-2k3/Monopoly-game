@@ -1,32 +1,40 @@
 import { useState } from 'react'
-import { BOARD, checkTrade, investedIn, levelOf, lotsIn, priceOf, suggestTrades } from '@benden/rules'
-import type { GameSnapshot, TradeSideCommand } from '@benden/protocol'
+import { BOARD, checkTrade, investedIn, levelOf, lotsIn, priceOf, suggestTrades, tradeNet, type TradeOffer } from '@benden/rules'
+import type { GameSnapshot, TradeSideCommand, TradeSnapshot } from '@benden/protocol'
 import { DISTRICT_NAME, tileColor, tileGroup } from './board/layout'
 import { characterStyle } from './characters'
 import { rentAt } from './Decide'
 import { Icon } from './Hud'
 import { Figure, Portrait } from './Portrait'
-import { PASS_NAME, cr, levelText, playerName, tileName } from './text'
+import { PASS_NAME, cr, levelText, netText, playerName, priceNote, tileName } from './text'
+import { useSecondsLeft } from './turnClock'
 
 const TRADE_BLOCK: Record<string, string> = {
   'bad-trade': 'Chọn ít nhất một thứ để đổi',
   'not-owner': 'Ô không còn thuộc người đưa',
   'no-card': 'Không còn giữ thẻ đó',
-  'not-enough-credits': 'Không đủ CR',
 }
 
 const CASH_STEP = 10
 
-type Side = { tiles: number[]; credits: number; cards: string[] }
-const EMPTY: Side = { tiles: [], credits: 0, cards: [] }
+/** `prices`: ô → bên kia trả bao nhiêu cho ô đó (CN-34). */
+type Side = { tiles: number[]; credits: number; cards: string[]; prices: Record<number, number> }
+const EMPTY: Side = { tiles: [], credits: 0, cards: [], prices: {} }
+const MAX_PRICE = 99_990
+const priced = (tiles: number[], prices: number[]) => Object.fromEntries(tiles.map((t, i) => [t, prices[i] ?? 0]))
+const toCommand = (s: Side) => ({ tiles: s.tiles, credits: s.credits, cards: s.cards, prices: s.tiles.map((t) => s.prices[t] ?? 0) })
 const flip = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x])
 
-/** Màn giao dịch (CN-09, CN-25): hai nửa, mỗi nửa một người; chạm ô để đưa vào hay bỏ ra. */
+/**
+ * Màn giao dịch (CN-09, CN-25): hai nửa, mỗi nửa một người; chạm ô để đưa vào hay bỏ ra, ô nào cũng có giá riêng (CN-34).
+ * Có `counter` là đang trả giá đề nghị đó: người kia cố định, hai bên điền sẵn như đề nghị.
+ */
 export function Trade({
   snapshot,
   me,
   online,
   portrait,
+  counter,
   onPropose,
   onClose,
 }: {
@@ -34,14 +42,17 @@ export function Trade({
   me: string
   online: boolean
   portrait: boolean
+  counter?: TradeSnapshot
   onPropose: (offer: { to: string; give: TradeSideCommand; get: TradeSideCommand }) => void
   onClose: () => void
 }) {
   // Bot không giao dịch thay người vắng (CN-13).
-  const others = snapshot.order.filter((id) => id !== me && !snapshot.players[id]?.bot)
+  const others = snapshot.order.filter((id) => id !== me && !snapshot.players[id]?.bot && (!counter || id === counter.from))
   const [to, setTo] = useState(others[0] ?? '')
-  const [give, setGive] = useState<Side>(EMPTY)
-  const [get, setGet] = useState<Side>(EMPTY)
+  // Trả giá thì đổi vai: thứ họ muốn lấy là thứ mình đưa.
+  const [give, setGive] = useState<Side>(() => (counter ? { tiles: [...counter.getTiles], credits: counter.getCredits, cards: [...counter.getCards], prices: priced(counter.getTiles, counter.getPrices) } : EMPTY))
+  const [get, setGet] = useState<Side>(() => (counter ? { tiles: [...counter.giveTiles], credits: counter.giveCredits, cards: [...counter.giveCards], prices: priced(counter.giveTiles, counter.givePrices) } : EMPTY))
+  const seconds = useSecondsLeft(counter?.deadline ?? 0, !!counter)
   const target = others.includes(to) ? to : (others[0] ?? '')
   if (!target) {
     return (
@@ -57,8 +68,11 @@ export function Trade({
   }
   // Đang nợ thì cần tiền, không gợi ý mua thêm lô (BR-CN23-03).
   const suggestions = snapshot.turnStep === 'debt' ? [] : suggestTrades(me, snapshot.owners, others, snapshot.levels)
+  const offer: TradeOffer = { from: me, to: target, give: toCommand(give), get: toCommand(get) }
+  const net = tradeNet(offer)
+  const full = (tile: number) => investedIn(tile, levelOf(snapshot.levels, tile))
   const check = checkTrade(
-    { from: me, to: target, give, get },
+    offer,
     {
       owners: snapshot.owners,
       credits: Object.fromEntries(Object.entries(snapshot.players).map(([id, p]) => [id, p.credits])),
@@ -81,14 +95,16 @@ export function Trade({
     const p = snapshot.players[owner]!
     const style = characterStyle(p.character)
     const tiles = Object.keys(snapshot.owners).filter((t) => snapshot.owners[t] === owner).map(Number).sort((x, y) => x - y)
-    const left = p.credits - side.credits
+    const change = kind === 'give' ? -net : net
+    const after = p.credits + change
+    const setPrice = (tile: number, n: number) => set({ ...side, prices: { ...side.prices, [tile]: Math.min(MAX_PRICE, Math.max(0, Math.floor(n) || 0)) } })
     const cash = (n: number) => set({ ...side, credits: Math.min(p.credits, Math.max(0, Math.floor(n) || 0)) })
     return (
       <section className={`half ${kind}`} style={{ background: style.back, color: style.ink }}>
         <Figure character={p.character} mood={kind === 'give' && check.ok ? 'collect' : 'idle'} />
         <div className="who">
           <h2>{kind === 'give' ? 'Bạn đưa' : `${p.name} đưa`}</h2>
-          <p>{side.credits > 0 ? `còn ${portrait ? 'lại ' : ''}${cr(left)}` : `đang có ${cr(p.credits)}`}</p>
+          <p>{change < 0 ? (after < 0 ? `thiếu ${cr(-after)}` : `còn ${portrait ? 'lại ' : ''}${cr(after)}`) : change > 0 ? `sẽ có ${cr(after)}` : `đang có ${cr(p.credits)}`}</p>
         </div>
         <div className="things">
           {tiles.map((tile) => {
@@ -96,20 +112,39 @@ export function Trade({
             const level = levelOf(snapshot.levels, tile)
             const houses = levelText(level)
             const land = priceOf(tile) ?? 0
-            const built = investedIn(tile, level) - land
+            const built = full(tile) - land
+            const on = side.tiles.includes(tile)
+            const price = side.prices[tile] ?? 0
             return (
-              <label key={tile} className="thing">
-                <input type="checkbox" checked={side.tiles.includes(tile)} onChange={() => set({ ...side, tiles: flip(side.tiles, tile) })} data-testid={`trade-${kind}`} value={tile} />
-                <i style={{ background: tileColor(lot) }} />
-                <span>
-                  <strong>
-                    {lot.name}
-                    {!portrait && houses && `, ${houses}`}
-                  </strong>
-                  <small>{portrait ? `${houses ? `${houses}, ` : ''}${cr(land + built)}` : tileGroup(lot).name}</small>
-                </span>
-                {!portrait && <b>{built > 0 ? `${land.toLocaleString('vi-VN')} + ${cr(built)}` : cr(land)}</b>}
-              </label>
+              <div key={tile} className={on ? 'row on' : 'row'}>
+                <label className="thing">
+                  <input type="checkbox" checked={on} onChange={() => set({ ...side, tiles: flip(side.tiles, tile), prices: { ...side.prices, [tile]: full(tile) } })} data-testid={`trade-${kind}`} value={tile} />
+                  <i style={{ background: tileColor(lot) }} />
+                  <span>
+                    <strong>
+                      {lot.name}
+                      {!portrait && houses && `, ${houses}`}
+                    </strong>
+                    {on ? (
+                      <small data-testid={`price-note-${tile}`}>{priceNote(price, full(tile))}</small>
+                    ) : (
+                      <small>{portrait ? `${houses ? `${houses}, ` : ''}${cr(land + built)}` : tileGroup(lot).name}</small>
+                    )}
+                  </span>
+                  {!portrait && !on && <b>{built > 0 ? `${land.toLocaleString('vi-VN')} + ${cr(built)}` : cr(land)}</b>}
+                </label>
+                {on && (
+                  <div className="price">
+                    <button aria-label={`Bớt giá ${lot.name}`} disabled={price <= 0} onClick={() => setPrice(tile, price - CASH_STEP)} data-testid={`price-down-${tile}`}>
+                      −
+                    </button>
+                    <input type="number" inputMode="numeric" aria-label={`Giá ${lot.name}`} min={0} step={CASH_STEP} value={price} onFocus={(e) => e.target.select()} onChange={(e) => setPrice(tile, Number(e.target.value))} data-testid={`price-${tile}`} />
+                    <button aria-label={`Thêm giá ${lot.name}`} disabled={price >= MAX_PRICE} onClick={() => setPrice(tile, price + CASH_STEP)} data-testid={`price-up-${tile}`}>
+                      +
+                    </button>
+                  </div>
+                )}
+              </div>
             )
           })}
           {p.cards.map((card) => (
@@ -127,10 +162,10 @@ export function Trade({
               −
             </button>
             <label>
-              <small>Tiền mặt</small>
+              <small>{side.tiles.length > 0 ? 'Thêm tiền mặt' : 'Tiền mặt'}</small>
               <input type="number" inputMode="numeric" min={0} step={CASH_STEP} value={side.credits} onFocus={(e) => e.target.select()} onChange={(e) => cash(Number(e.target.value))} data-testid={`trade-${kind}-credits`} />
             </label>
-            <button aria-label="Thêm tiền" disabled={left <= 0} onClick={() => cash(side.credits + CASH_STEP)}>
+            <button aria-label="Thêm tiền" disabled={side.credits >= p.credits} onClick={() => cash(side.credits + CASH_STEP)}>
               +
             </button>
           </div>
@@ -145,7 +180,7 @@ export function Trade({
     <div className="trade" data-testid="trade-panel">
       <header>
         <h1>
-          Đổi với <span>{playerName(snapshot, target)}</span>
+          {counter ? 'Trả giá với' : 'Đổi với'} <span>{playerName(snapshot, target)}</span>
         </h1>
         {others.length > 1 && (
           <div className="partners">
@@ -188,8 +223,13 @@ export function Trade({
               data-testid="fill-trade"
               onClick={() => {
                 setTo(hint.offer.to)
-                setGive({ ...EMPTY, tiles: hint.offer.give.tiles, credits: hint.offer.give.credits })
-                setGet({ ...EMPTY, tiles: hint.offer.get.tiles, credits: hint.offer.get.credits })
+                // Gợi ý tính cả gói: ô để nguyên giá, phần trả thêm (hay bớt) nằm ở tiền mặt.
+                const fill = (tiles: number[], credits: number): Side => ({ ...EMPTY, tiles, credits, prices: Object.fromEntries(tiles.map((t) => [t, full(t)])) })
+                const worth = (tiles: number[]) => tiles.reduce((n, t) => n + full(t), 0)
+                const { give: mine, get: theirs } = hint.offer
+                const extra = mine.credits - theirs.credits - (worth(theirs.tiles) - worth(mine.tiles))
+                setGive(fill(mine.tiles, Math.max(extra, 0)))
+                setGet(fill(theirs.tiles, Math.max(-extra, 0)))
               }}
             >
               Điền sẵn
@@ -197,25 +237,31 @@ export function Trade({
           </div>
         ) : (
           <p>
+            {!untouched && (
+              <strong data-testid="trade-net">
+                {netText(snapshot, me, offer)}
+                {!check.ok && check.reason === 'not-enough-credits' && `, mà ${net > 0 ? 'bạn' : playerName(snapshot, target)} không đủ`}.{' '}
+              </strong>
+            )}
             {!check.ok
-              ? (TRADE_BLOCK[check.reason] ?? 'Không gửi được')
+              ? (check.reason === 'not-enough-credits' ? 'Bớt giá hay đổi thêm gì đó xem.' : (TRADE_BLOCK[check.reason] ?? 'Không gửi được'))
               : gained.length > 0
                 ? `${moved ? 'Nhà đi theo đất. ' : ''}Đổi xong bạn đủ ${gained.map((d) => DISTRICT_NAME[d]).join(', ')}, đất trống thu gấp đôi.`
                 : income
                   ? `Nhà đi theo đất. Đổi xong, khách ghé ${tileName(income.tile)} trả bạn ${income.text}.`
-                  : `${moved ? 'Nhà đi theo đất. ' : ''}Gửi đi, người kia có 30 giây để gật hay lắc.`}
+                  : `${moved ? 'Nhà đi theo đất. ' : ''}Gửi đi, người kia có 30 giây để gật, lắc hay trả giá.`}
           </p>
         )}
         <button
           className="primary"
           disabled={!online || !check.ok}
           onClick={() => {
-            onPropose({ to: target, give, get })
+            onPropose({ to: target, give: offer.give, get: offer.get })
             onClose()
           }}
           data-testid="propose-trade"
         >
-          Gửi đề nghị
+          {counter ? `Gửi giá mới (${seconds})` : 'Gửi đề nghị'}
         </button>
       </div>
     </div>

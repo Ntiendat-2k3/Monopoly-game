@@ -17,6 +17,7 @@ import {
   START_CREDITS,
   STATION_RENT,
   TRANSFER_TILE,
+  TRADE_COUNTERS,
   UTILITY_RENT,
   buildCostOf,
   deckOf,
@@ -324,7 +325,7 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
         <h3>Mua lại đất của người khác</h3>
         <p>Trả thuê xong, nếu còn đủ tiền, bạn được mua lại luôn ô đó với giá gấp đôi số chủ đã bỏ ra. Ví dụ {SAMPLE.name} có 1 nhà: {cr(takeOverPrice(SAMPLE.id, 1))}. Khách sạn, bến xe và công ty thì không mua lại được.</p>
         <h3>Giao dịch</h3>
-        <p>Tới lượt mình, bạn đổi đất và tiền với bất kỳ ai, miễn hai bên cùng đồng ý.</p>
+        <p>Tới lượt mình, bạn đổi đất và tiền với bất kỳ ai, miễn hai bên cùng đồng ý. Đất để sẵn nguyên giá, gồm cả tiền nhà; bấm − hay + ngay trên dòng đó để bớt, thêm, hoặc về 0 là tặng. Người được rủ có thể trả giá lại, qua lại tối đa {TRADE_COUNTERS} lần.</p>
       </>
     ),
   },

@@ -211,6 +211,10 @@ export function useGame(target: GameTarget, name: string) {
     (offer: { to: string; give: TradeSideCommand; get: TradeSideCommand }) => connection.send('proposeTrade', offer),
     [],
   )
+  const counterTrade = useCallback(
+    (tradeId: string, offer: { give: TradeSideCommand; get: TradeSideCommand }) => connection.send('counterTrade', { tradeId, give: offer.give, get: offer.get }),
+    [],
+  )
   const acceptTrade = useCallback((tradeId: string) => connection.send('acceptTrade', { tradeId }), [])
   const declineTrade = useCallback((tradeId: string) => connection.send('declineTrade', { tradeId }), [])
   const cancelTrade = useCallback((tradeId: string) => connection.send('cancelTrade', { tradeId }), [])
@@ -253,6 +257,7 @@ export function useGame(target: GameTarget, name: string) {
     refuseJail,
     payDebt,
     proposeTrade,
+    counterTrade,
     acceptTrade,
     declineTrade,
     cancelTrade,

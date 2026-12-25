@@ -541,6 +541,71 @@ it('CN-09/AC-18: tài sản đổi trước lúc đồng ý thì đề nghị b�
   expect(t.state.lastTrade.result).toBe('invalid')
 })
 
+// ---------- CN-34 giá từng ô, trả giá ----------
+
+const priced = (tiles: number[], prices: number[], credits = 0) => ({ ...side(tiles, credits), prices })
+
+it('CN-34/AC-05: Mực trả giá, Kính gật: tiền theo giá mới, nhật ký một dòng', async () => {
+  const t = table({ owners: { 5: 'M' } })
+  await t.send('K', 'proposeTrade', { to: 'M', give: side(), get: priced([5], [200]) })
+  const first = t.state.trade.id
+  expect(await t.send('M', 'counterTrade', { tradeId: first, give: priced([5], [260]), get: side() })).toEqual(ok)
+  expect(t.state.trade).toMatchObject({ from: 'M', to: 'K', counters: 1 })
+  expect(t.state.trade.id).not.toBe(first)
+  expect(t.state.trade.deadline - Date.now()).toBeGreaterThan(29_000)
+  expect(await t.send('K', 'roll')).toEqual(refused('trade-pending'))
+  expect(await t.send('K', 'acceptTrade', { tradeId: t.state.trade.id })).toEqual(ok)
+  expect([t.K.credits, t.M.credits]).toEqual([1740, 2260])
+  expect(t.state.owners.get('5')).toBe('K')
+  expect(t.state.log.filter((e) => e.reason === 'trade').map((e) => [e.from, e.to, e.amount])).toEqual([['K', 'M', 260]])
+  expect(t.state.trade).toMatchObject({ id: '', counters: 0 })
+  expect(t.state.trade.givePrices.length).toBe(0)
+})
+
+it('CN-34/AC-06: trả giá qua lại được ba lần, lần thứ tư thì counter-limit', async () => {
+  const t = table({ owners: { 5: 'M' } })
+  await t.send('K', 'proposeTrade', { to: 'M', give: side(), get: priced([5], [100]) })
+  const sell = (n: number) => ({ tradeId: t.state.trade.id, give: priced([5], [n]), get: side() })
+  const buy = (n: number) => ({ tradeId: t.state.trade.id, give: side(), get: priced([5], [n]) })
+  expect(await t.send('M', 'counterTrade', sell(300))).toEqual(ok)
+  expect(await t.send('K', 'counterTrade', buy(150))).toEqual(ok)
+  expect(await t.send('M', 'counterTrade', sell(250))).toEqual(ok)
+  expect(await t.send('K', 'counterTrade', buy(200))).toEqual(refused('counter-limit'))
+  expect(await t.send('K', 'declineTrade', { tradeId: t.state.trade.id })).toEqual(ok)
+  expect(t.state.lastTrade).toMatchObject({ from: 'M', to: 'K', result: 'declined' })
+  expect(await t.send('K', 'roll')).toEqual(ok)
+})
+
+it('CN-34/AC-07: người gửi hay đề nghị cũ thì không trả giá được; giá quá tiền thì đề nghị cũ còn nguyên', async () => {
+  const t = table({ owners: { 5: 'M' } })
+  await t.send('K', 'proposeTrade', { to: 'M', give: side(), get: priced([5], [200]) })
+  const { id } = t.state.trade
+  const body = { tradeId: id, give: priced([5], [260]), get: side() }
+  expect(await t.send('K', 'counterTrade', body)).toEqual(refused('not-trade-target'))
+  expect(await t.send('M', 'counterTrade', { ...body, tradeId: 'cu' })).toEqual(refused('no-trade'))
+  expect(await t.send('M', 'counterTrade', { ...body, give: priced([5], [9000]) })).toEqual(refused('not-enough-credits'))
+  expect(t.state.trade).toMatchObject({ id, from: 'K', counters: 0 })
+  expect([...t.state.trade.getPrices]).toEqual([200])
+})
+
+it('CN-34/AC-08: đang nợ, được trả giá rồi gật thì đủ tiền là tự trả nợ', async () => {
+  const t = table({ owners: { ...topM, 5: 'K' }, K: { credits: 80, position: 36 } })
+  dice(1, 2)
+  await t.send('K', 'roll')
+  await t.send('K', 'proposeTrade', { to: 'M', give: priced([5], [200]), get: side() })
+  expect(await t.send('M', 'counterTrade', { tradeId: t.state.trade.id, give: side(), get: priced([5], [50]) })).toEqual(ok)
+  expect(await t.send('K', 'acceptTrade', { tradeId: t.state.trade.id })).toEqual(ok)
+  expect([t.K.credits, t.M.credits]).toEqual([30, 2050])
+  expect(t.state.debt.debtor).toBe('')
+})
+
+it('CN-34/AC-09: trang cũ gửi đề nghị không kèm giá vẫn được, không tính tiền ô', async () => {
+  const t = table({ owners: { 5: 'M' } })
+  expect(await t.send('K', 'proposeTrade', { to: 'M', give: side([], 30), get: side([5]) })).toEqual(ok)
+  await t.send('M', 'acceptTrade', { tradeId: t.state.trade.id })
+  expect([t.K.credits, t.M.credits]).toEqual([1970, 2030])
+})
+
 // ---------- CN-10 lưu ván ----------
 
 it('CN-10/AC-09: khôi phục khi đề nghị đang chờ thì còn đủ 30 giây, vẫn đồng ý được', async () => {
