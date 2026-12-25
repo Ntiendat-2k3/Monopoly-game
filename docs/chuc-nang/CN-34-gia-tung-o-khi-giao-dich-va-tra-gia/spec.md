@@ -20,19 +20,19 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Kính 200 CR; Mực 300 CR, có ô 01 cấp 1 | Kính lấy ô 01 giá 110 | Kính 90, Mực 410, ô 01 của Kính | YC-125 | Unit | |
-| AC-02 | Chính | Như trên, Kính có ô 14 | Kính đưa ô 14 giá 260 kèm 20 CR, lấy ô 01 giá 110 | Chỉ một khoản: Mực trả Kính 130 (Kính 330, Mực 170) | YC-125 | Unit | |
-| AC-03 | Ngoại lệ | Kính 50 CR, Mực 0 CR | Lấy ô 01 giá 300 đưa ô 14 giá 260; chỉ lấy ô 01 giá 110; chỉ đưa ô 14 giá 260 | Được (chỉ bù 40); `not-enough-credits`; `not-enough-credits` | BR-03 | Unit | |
-| AC-04 | Ngoại lệ | Đề nghị có một ô | Gửi hai giá; giá âm; giá lẻ; giá 0 | `bad-trade` ba lần đầu; giá 0 hợp lệ | BR-01, YC-125 | Unit | |
-| AC-05 | Chính | Kính đề nghị mua ô 05 giá 200 | Mực trả giá 260, Kính đồng ý | Đề nghị mới từ Mực, đủ 30 giây; Kính chưa tung được (`trade-pending`); xong thì Kính −260, Mực +260, nhật ký một dòng | YC-126 | Unit | |
-| AC-06 | Trạng thái | Đã trả giá qua lại 3 lần | Trả giá lần thứ tư; rồi từ chối | `counter-limit`; từ chối được, Kính tung tiếp được | YC-126 | Unit | |
-| AC-07 | Quyền | Đề nghị Kính → Mực đang chờ | Kính tự trả giá; Mực dùng mã cũ; Mực đòi 9.000 CR | `not-trade-target`; `no-trade`; `not-enough-credits`, đề nghị cũ còn nguyên | BR-01 | Unit | |
-| AC-08 | Trạng thái | Kính nợ Mực 100, có 80 CR và ô 05 | Kính bán ô 05 giá 200, Mực trả giá 50, Kính đồng ý | Tự trả nợ: Kính 30, hết nợ | BR-05 | Unit | |
-| AC-09 | Ngoại lệ | Trang mở từ trước bản này | Gửi đề nghị không kèm giá | Vẫn chạy, không tính tiền ô | [Suy luận] | Unit | |
-| AC-10 | Ngoại lệ | Ván lưu từ trước bản này, đang có đề nghị chờ | Khôi phục | Đọc được, đề nghị không tính tiền ô | BR-06 | Unit | |
-| AC-11 | Chính | 390 × 844; Mực có ô 01 cấp 1, Kính có bến 05 | Kính chọn ô 01, bấm +, gõ 55, gõ 0; đưa thêm bến 05 | Điền 110 "nguyên giá"; 120 "đắt hơn 9%"; "rẻ hơn 50%"; "Tặng"; nút cùng dòng với tên, từ 44 px; câu bù trừ "Muc trả bạn 90 CR." | YC-125 | E2E | |
-| AC-12 | Chính | Hai trang | Kính trả 80 cho ô 01; Mực trả giá 150; Kính đồng ý | Hai bên thấy giá từng ô và câu ai trả ai; Kính còn 2.350 CR | YC-126 | E2E | |
-| AC-13 | Trạng thái | Mực đang mở màn trả giá | Kính rút đề nghị (hay hết giờ) | Màn của Mực tự đóng | YC-126 | E2E | |
+| AC-01 | Chính | Kính 200 CR; Mực 300 CR, có ô 01 cấp 1 | Kính lấy ô 01 giá 110 | Kính 90, Mực 410, ô 01 của Kính | YC-125 | Unit | Pass (26-12-2026) |
+| AC-02 | Chính | Như trên, Kính có ô 14 | Kính đưa ô 14 giá 260 kèm 20 CR, lấy ô 01 giá 110 | Chỉ một khoản: Mực trả Kính 130 (Kính 330, Mực 170) | YC-125 | Unit | Pass (26-12-2026) |
+| AC-03 | Ngoại lệ | Kính 50 CR, Mực 0 CR | Lấy ô 01 giá 300 đưa ô 14 giá 260; chỉ lấy ô 01 giá 110; chỉ đưa ô 14 giá 260 | Được (chỉ bù 40); `not-enough-credits`; `not-enough-credits` | BR-03 | Unit | Pass (26-12-2026) |
+| AC-04 | Ngoại lệ | Đề nghị có một ô | Gửi hai giá; giá âm; giá lẻ; giá 0 | `bad-trade` ba lần đầu; giá 0 hợp lệ | BR-01, YC-125 | Unit | Pass (26-12-2026) |
+| AC-05 | Chính | Kính đề nghị mua ô 05 giá 200 | Mực trả giá 260, Kính đồng ý | Đề nghị mới từ Mực, đủ 30 giây; Kính chưa tung được (`trade-pending`); xong thì Kính −260, Mực +260, nhật ký một dòng | YC-126 | Unit | Pass (26-12-2026) |
+| AC-06 | Trạng thái | Đã trả giá qua lại 3 lần | Trả giá lần thứ tư; rồi từ chối | `counter-limit`; từ chối được, Kính tung tiếp được | YC-126 | Unit | Pass (26-12-2026) |
+| AC-07 | Quyền | Đề nghị Kính → Mực đang chờ | Kính tự trả giá; Mực dùng mã cũ; Mực đòi 9.000 CR | `not-trade-target`; `no-trade`; `not-enough-credits`, đề nghị cũ còn nguyên | BR-01 | Unit | Pass (26-12-2026) |
+| AC-08 | Trạng thái | Kính nợ Mực 100, có 80 CR và ô 05 | Kính bán ô 05 giá 200, Mực trả giá 50, Kính đồng ý | Tự trả nợ: Kính 30, hết nợ | BR-05 | Unit | Pass (26-12-2026) |
+| AC-09 | Ngoại lệ | Trang mở từ trước bản này | Gửi đề nghị không kèm giá | Vẫn chạy, không tính tiền ô | [Suy luận] | Unit | Pass (26-12-2026) |
+| AC-10 | Ngoại lệ | Ván lưu từ trước bản này, đang có đề nghị chờ | Khôi phục | Đọc được, đề nghị không tính tiền ô | BR-06 | Unit | Pass (26-12-2026) |
+| AC-11 | Chính | 390 × 844; Mực có ô 01 cấp 1, Kính có bến 05 | Kính chọn ô 01, bấm +, gõ 55, gõ 0; đưa thêm bến 05 | Điền 110 "nguyên giá"; 120 "đắt hơn 9%"; "rẻ hơn 50%"; "Tặng"; nút cùng dòng với tên, từ 44 px; câu bù trừ "Muc trả bạn 90 CR." | YC-125 | E2E | Pass (26-12-2026) |
+| AC-12 | Chính | Hai trang | Kính trả 80 cho ô 01; Mực trả giá 150; Kính đồng ý | Hai bên thấy giá từng ô và câu ai trả ai; Kính còn 2.350 CR | YC-126 | E2E | Pass (26-12-2026) |
+| AC-13 | Trạng thái | Mực đang mở màn trả giá | Kính rút đề nghị (hay hết giờ) | Màn của Mực tự đóng | YC-126 | E2E | Pass (26-12-2026) |
 | AC-14 | Trạng thái | Có gợi ý đủ khu (CN-23) | Bấm Điền sẵn | Ô để nguyên giá, phần trả thêm nằm ở tiền mặt; tổng bằng gợi ý | YC-125 | Không (Demo) | |
 
 ## 4. Quy tắc riêng
