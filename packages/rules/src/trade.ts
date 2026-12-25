@@ -4,8 +4,11 @@ import { isPass } from './cards'
 import type { Owners } from './rent'
 import { investedIn } from './takeover'
 
-/** Một bên của đề nghị: ô (đất, bến xe, công ty), CR, Thẻ thông hành (BR-CN09-01, Q-14). */
-export type TradeSide = { tiles: number[]; credits: number; cards: string[] }
+/**
+ * Một bên của đề nghị: ô (đất, bến xe, công ty), CR, Thẻ thông hành (BR-CN09-01, Q-14).
+ * `prices` xếp theo `tiles`: bên kia trả chừng đó cho từng ô (CN-34); thiếu hay rỗng là không tính tiền ô.
+ */
+export type TradeSide = { tiles: number[]; credits: number; cards: string[]; prices?: number[] }
 /** `from` đưa `give`, lấy `get` của `to`. */
 export type TradeOffer = { from: string; to: string; give: TradeSide; get: TradeSide }
 /** Tài sản hiện tại; `active`: người chưa phá sản. */
@@ -19,6 +22,15 @@ export type TradeReason = 'bad-trade' | 'not-owner' | 'no-card' | 'not-enough-cr
 
 /** Thời gian chờ trả lời một đề nghị (BR-CN09-05). */
 export const TRADE_TIMEOUT_MS = 30_000
+/** Một đề nghị được trả giá qua lại tối đa chừng này lần (BR-CN34-03). */
+export const TRADE_COUNTERS = 3
+
+const sum = (list: readonly number[] = []) => list.reduce((n, x) => n + x, 0)
+
+/** Bù trừ hai bên còn một khoản: dương là `from` trả `to`, âm là ngược lại (BR-CN34-02). */
+export function tradeNet({ give, get }: Pick<TradeOffer, 'give' | 'get'>): number {
+  return sum(get.prices) + give.credits - sum(give.prices) - get.credits
+}
 
 function sideOk(s: TradeSide): boolean {
   return (
@@ -27,7 +39,8 @@ function sideOk(s: TradeSide): boolean {
     Number.isInteger(s.credits) &&
     s.credits >= 0 &&
     s.tiles.every((t) => Number.isInteger(t) && priceOf(t) !== null) &&
-    s.cards.every((c) => typeof c === 'string' && isPass(c))
+    s.cards.every((c) => typeof c === 'string' && isPass(c)) &&
+    (!s.prices?.length || (s.prices.length === s.tiles.length && s.prices.every((p) => Number.isInteger(p) && p >= 0)))
   )
 }
 
@@ -49,9 +62,9 @@ export function checkTrade(offer: TradeOffer, a: TradeAssets): { ok: true } | { 
   }
   const holds = (p: string, c: string) => (a.cards[p] ?? []).includes(c)
   if (give.cards.some((c) => !holds(from, c)) || get.cards.some((c) => !holds(to, c))) return { ok: false, reason: 'no-card' }
-  if ((a.credits[from] ?? 0) < give.credits || (a.credits[to] ?? 0) < get.credits) {
-    return { ok: false, reason: 'not-enough-credits' }
-  }
+  // Chỉ bên phải bù mới cần có tiền, và chỉ cần đủ khoản bù.
+  const net = tradeNet(offer)
+  if ((a.credits[from] ?? 0) < net || (a.credits[to] ?? 0) < -net) return { ok: false, reason: 'not-enough-credits' }
   return { ok: true }
 }
 
@@ -65,8 +78,9 @@ export function applyTrade(
   for (const t of give.tiles) owners[String(t)] = to
   for (const t of get.tiles) owners[String(t)] = from
   const credits = { ...a.credits }
-  credits[from] = (credits[from] ?? 0) - give.credits + get.credits
-  credits[to] = (credits[to] ?? 0) - get.credits + give.credits
+  const net = tradeNet(offer)
+  credits[from] = (credits[from] ?? 0) - net
+  credits[to] = (credits[to] ?? 0) + net
   const cards: Record<string, string[]> = {}
   for (const [p, list] of Object.entries(a.cards)) cards[p] = [...list]
   cards[from] = [...(cards[from] ?? []).filter((c) => !give.cards.includes(c)), ...get.cards]

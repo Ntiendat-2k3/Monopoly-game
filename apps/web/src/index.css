@@ -431,6 +431,10 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 .warn { color: #A8123F; }
 .pause, .notice { background: #fff; border-radius: 20px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 :is(.pause, .notice) button { min-height: 48px; background: var(--cream); }
+.notice .net { font-weight: 600; }
+/* Đồng ý một hàng, Trả giá và Từ chối chia đôi hàng dưới (CN-34). */
+.notice .pair { display: flex; gap: 8px; }
+.notice .pair button { flex: 1; }
 :is(.pause, .notice) button.primary { background: var(--gold); box-shadow: 0 5px 0 var(--gold-edge); }
 .row { display: flex; gap: 10px; }
 .row button { flex: 1; }
@@ -507,7 +511,7 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 .trade .half .figure { position: absolute; }
 .trade .who { position: absolute; }
 .trade .who h2 { line-height: 1.05; }
-.trade .things { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; overflow-y: auto; overscroll-behavior: contain; }
+.trade .things { position: relative; display: grid; grid-auto-flow: row dense; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; overflow-y: auto; overscroll-behavior: contain; }
 .trade .thing { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 56px; padding: 7px 10px; border-radius: 16px; background: #fff; color: var(--ink); border: 3px solid #fff; cursor: pointer; }
 .trade label.thing:not(:has(:checked)) { background: #E7DFF0; border-color: #E7DFF0; }
 .trade label.thing:has(:checked) { border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
@@ -517,6 +521,15 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 .trade .thing strong { font-size: 16px; line-height: 1.15; }
 .trade .thing > b { margin-left: auto; font-size: 17px; white-space: nowrap; }
 .trade .thing small { font-size: 14px; color: #6B5C8A; line-height: 1.2; }
+/* Ô đã chọn: tên bên trái, giá chỉnh được bên phải, cùng một dòng (CN-34). */
+.trade .row { min-width: 0; display: flex; border-radius: 16px; color: var(--ink); }
+.trade .row > .thing { flex: 1; }
+.trade .row.on { grid-column: 1 / -1; background: #fff; box-shadow: 0 0 0 3px var(--gold) inset; }
+.trade .row.on > label.thing:has(:checked) { border-color: transparent; box-shadow: none; background: none; }
+.trade .price { flex: none; display: flex; align-items: center; gap: 4px; padding-right: 7px; }
+.trade .price button { width: 44px; min-height: 44px; padding: 0; font-size: 24px; background: #FFE3A8; box-shadow: none; }
+.trade .price input { width: 66px; height: 44px; padding: 0 4px; border-radius: 12px; text-align: center; font-size: 19px; font-weight: 600; appearance: textfield; }
+.trade .price input::-webkit-inner-spin-button { appearance: none; }
 .trade .thing.cash { grid-column: 1 / -1; cursor: default; padding: 5px; gap: 8px; font-weight: 500; }
 .trade .thing.cash { position: sticky; bottom: 0; z-index: 1; }
 .trade .cash.on { border-color: var(--gold); }
@@ -539,6 +552,7 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
   .trade .who { left: 18px; top: 18px; font-size: 16px; }
   .trade .who h2 { font-size: 29px; }
   .trade .things { margin: 12px; max-height: 58%; }
+  .trade .things:has(.row.on) { max-height: 70%; }
   .trade .swap { left: 156px; top: calc(50% - 25px); width: 50px; height: 50px; }
   .trade .swap svg { transform: rotate(90deg); }
   .trade .deal { display: flex; flex-direction: column; gap: 12px; font-size: 16px; }
@@ -560,7 +574,7 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
   .trade .things { grid-template-columns: minmax(0, 1fr); margin: 24px; padding: 14px; max-height: 50%; border-radius: 22px; background: var(--cream); }
   .trade .swap { left: calc(50% - 46px); top: 170px; width: 92px; height: 92px; }
   .trade .swap svg { width: 48px; height: 48px; }
-  .trade .thing { min-height: 58px; flex: none; }
+  .trade .thing { min-height: 58px; }
   .trade .thing.cash { bottom: -14px; }
   .trade .thing i { width: 14px; height: 44px; border-radius: 7px; }
   .trade .thing strong { font-size: 18px; }

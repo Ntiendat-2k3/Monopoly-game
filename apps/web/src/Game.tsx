@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { BOARD, HOTEL_LEVEL, LATER_SEAT_BONUS, MAX_SIGNAL_TRIES, SIGNAL_FEE, festivalChoices, rentOf } from '@benden/rules'
+import { BOARD, HOTEL_LEVEL, LATER_SEAT_BONUS, MAX_SIGNAL_TRIES, SIGNAL_FEE, TRADE_COUNTERS, festivalChoices, rentOf } from '@benden/rules'
 import type { GameSnapshot, LogReason } from '@benden/protocol'
 import { BoardFrame } from './BoardFrame'
 import { useSame } from './useSame'
@@ -25,11 +25,11 @@ import { reactions, REACTION_MS, type Reaction } from './moods'
 import { useGame, type GameTarget } from './net/useGame'
 import { BotBanner, LeaveControls, PauseBanner, VotePanel } from './Pause'
 import { METER_ON, markInteractive } from './perf'
-import { AUTO_END_MS, useCall, useTurnClock } from './turnClock'
+import { AUTO_END_MS, useCall, useSecondsLeft, useTurnClock } from './turnClock'
 import { useAutoEnd, useLook, useReduceMotion, useScreen, useSound, useVoice } from './settings'
 import { play, silence } from './sound'
 import { hush, useTaunts } from './talk'
-import { PASS_NAME, bankruptText, cardText, cr, debtText, feeText, lastTradeText, myPosition, playerName, rentText, sideText, signalText, tileName } from './text'
+import { PASS_NAME, bankruptText, cardText, cr, debtText, feeText, lastTradeText, myPosition, netText, offerOf, playerName, rentText, sideText, signalText, tileName } from './text'
 import { TileInfoCard, TileSelect } from './TilePanel'
 import { Trade } from './Trade'
 
@@ -89,7 +89,7 @@ function newsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null): LogL
   if (out) return { seq: next.stateVersion, from: out, to: next.lastBankrupt.creditor, amount: 0, reason: next.lastBankrupt.reason || 'bankrupt', tile: -1 }
   if (next.lastTrade.id && next.lastTrade.id !== prev.lastTrade.id) {
     const t = prev.trade
-    const note = `Đưa ${sideText(t.giveTiles, t.giveCredits, t.giveCards)}, lấy ${sideText(t.getTiles, t.getCredits, t.getCards)}`
+    const note = `Đưa ${sideText(t.giveTiles, t.giveCredits, t.giveCards, t.givePrices)}, lấy ${sideText(t.getTiles, t.getCredits, t.getCards, t.getPrices)}`
     return { seq: next.stateVersion, from: next.lastTrade.from, to: next.lastTrade.to, amount: 0, reason: 'trade', tile: -1, note }
   }
   const c = next.lastCard
@@ -256,18 +256,6 @@ function mustOrderRoll(snapshot: GameSnapshot, me: string | null) {
   return !tieRunning || mine.mustReroll
 }
 
-/** Số giây còn lại tới `deadline` (giờ máy chủ), đếm lại mỗi nửa giây khi đang chờ. */
-function useSecondsLeft(deadline: number, running: boolean) {
-  const [, setTick] = useState(0)
-  useEffect(() => {
-    if (!running) return
-    const timer = setInterval(() => setTick((n) => n + 1), 500)
-    return () => clearInterval(timer)
-  }, [running])
-  // Tính theo giờ lúc vẽ: lần vẽ đầu đã đúng, bộ đếm chỉ để vẽ lại mỗi nửa giây.
-  return Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
-}
-
 /** Chữ lớn báo tới lượt, hiện một nhịp rồi tan (YC-104). */
 function Flash() {
   const [on, setOn] = useState(true)
@@ -288,6 +276,7 @@ function TradeOffer({
   me,
   online,
   onAccept,
+  onCounter,
   onDecline,
   onCancel,
 }: {
@@ -295,6 +284,7 @@ function TradeOffer({
   me: string | null
   online: boolean
   onAccept: (id: string) => void
+  onCounter: (id: string) => void
   onDecline: (id: string) => void
   onCancel: (id: string) => void
 }) {
@@ -304,17 +294,27 @@ function TradeOffer({
   return (
     <div className="notice">
       <p data-testid="trade-offer">
-        {playerName(snapshot, t.from)} đề nghị {playerName(snapshot, t.to)}: đưa {sideText(t.giveTiles, t.giveCredits, t.giveCards)} · lấy{' '}
-        {sideText(t.getTiles, t.getCredits, t.getCards)} · còn {seconds} giây
+        {playerName(snapshot, t.from)} {t.counters > 0 ? 'trả giá với' : 'đề nghị'} {playerName(snapshot, t.to)}: đưa {sideText(t.giveTiles, t.giveCredits, t.giveCards, t.givePrices)} · lấy{' '}
+        {sideText(t.getTiles, t.getCredits, t.getCards, t.getPrices)} · còn {seconds} giây
+      </p>
+      <p className="net" data-testid="offer-net">
+        {netText(snapshot, me, offerOf(t))}
       </p>
       {me === t.to && (
         <>
           <button className="primary" disabled={!online} onClick={() => onAccept(t.id)} data-testid="accept-trade">
             Đồng ý
           </button>
-          <button disabled={!online} onClick={() => onDecline(t.id)} data-testid="decline-trade">
-            Từ chối
-          </button>
+          <div className="pair">
+            {t.counters < TRADE_COUNTERS && (
+              <button disabled={!online} onClick={() => onCounter(t.id)} data-testid="counter-trade">
+                Trả giá
+              </button>
+            )}
+            <button disabled={!online} onClick={() => onDecline(t.id)} data-testid="decline-trade">
+              Từ chối
+            </button>
+          </div>
         </>
       )}
       {me === t.from && (
@@ -333,6 +333,8 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   /** Cách đang chọn trong thẻ mua, xây; việc khác thì về mặc định */
   const [picked, setPicked] = useState({ key: '', i: 0 })
   const [fair, setFair] = useState(-1)
+  /** Đề nghị mình đang mở màn trả giá; đề nghị đóng hay hết giờ thì màn tự đóng (CN-34) */
+  const [countering, setCountering] = useState('')
   const [sold, setSold] = useState<Sold>({})
   const [fitKey, setFitKey] = useState(0)
   const [compact, setCompact] = useState(false)
@@ -369,7 +371,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     setPanel((p) => (p === next ? null : next))
   }
   const onZoom = useCallback((zoom: number) => setCompact(zoom < COMPACT_ZOOM), [])
-  const { status, snapshot: live, sessionId, lastResult, joinError, moved, pending, said, say, roomId, leave, pickCharacter, setReady, startGame, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, build, skipBuild, takeOver, declineTakeOver, pickFestival, pickCard, goJail, refuseJail, payDebt, payJail, playCard, proposeTrade, acceptTrade, declineTrade, cancelTrade } =
+  const { status, snapshot: live, sessionId, lastResult, joinError, moved, pending, said, say, roomId, leave, pickCharacter, setReady, startGame, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, build, skipBuild, takeOver, declineTakeOver, pickFestival, pickCard, goJail, refuseJail, payDebt, payJail, playCard, proposeTrade, counterTrade, acceptTrade, declineTrade, cancelTrade } =
     useGame(target, name)
   useTaunts(said, live, sessionId, voice)
   const { playing: playing3d, reaction, moving, flipping, news, telling, landing, held, watching, riding, show, closed, skipShow } = usePlayback(live, sessionId, reduced, sound)
@@ -734,6 +736,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
                   me={sessionId}
                   online={online}
                   onAccept={acceptTrade}
+                  onCounter={setCountering}
                   onDecline={declineTrade}
                   onCancel={cancelTrade}
                 />
@@ -869,6 +872,9 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
       )}
 
       {snapshot && trading && sessionId && <Trade snapshot={snapshot} me={sessionId} online={online} portrait={portrait} onPropose={proposeTrade} onClose={() => setPanel(null)} />}
+      {snapshot && tradePending && snapshot.trade.id === countering && snapshot.trade.to === sessionId && !snapshot.pause.reason && (
+        <Trade key={countering} snapshot={snapshot} me={sessionId} online={online} portrait={portrait} counter={snapshot.trade} onPropose={(offer) => counterTrade(countering, offer)} onClose={() => setCountering('')} />
+      )}
 
       {/* Phủ lên trên, giữ nguyên bàn bên dưới. */}
       {moved && (

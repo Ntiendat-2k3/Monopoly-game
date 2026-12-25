@@ -1,5 +1,5 @@
-import { BOARD, CARDS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, TRANSFER_TILE, levelOf, type CardEffect } from '@benden/rules'
-import type { GameSnapshot } from '@benden/protocol'
+import { BOARD, CARDS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, TRANSFER_TILE, levelOf, tradeNet, type CardEffect, type TradeOffer } from '@benden/rules'
+import type { GameSnapshot, TradeSnapshot } from '@benden/protocol'
 
 // Câu chữ ghi thẳng việc đã xảy ra và lý do (BR-08), dùng chung cho các bảng. Lời đùa nằm ở `voice.ts`.
 
@@ -186,9 +186,34 @@ export function bankruptText(snapshot: GameSnapshot) {
   return `${playerName(snapshot, b.player)} ${what}, tài sản về ${b.creditor ? playerName(snapshot, b.creditor) : 'ngân hàng'}`
 }
 
-/** Liệt kê một bên đề nghị: "Ngõ Trà Đá, 50 CR, Thẻ thông hành"; rỗng là "không gì". */
-export function sideText(tiles: number[], credits: number, cards: string[]) {
-  const parts = [...tiles.map(tileName), ...(credits > 0 ? [`${cr(credits)}`] : []), ...cards.map(() => PASS_NAME)]
+/** Đề nghị đang chờ, dạng của hàm luật (CN-34). */
+export const offerOf = (t: TradeSnapshot): TradeOffer => ({
+  from: t.from,
+  to: t.to,
+  give: { tiles: t.giveTiles, credits: t.giveCredits, cards: t.giveCards, prices: t.givePrices },
+  get: { tiles: t.getTiles, credits: t.getCredits, cards: t.getCards, prices: t.getPrices },
+})
+
+/** Chốt lại ai trả ai bao nhiêu sau khi bù trừ: "Bạn trả Muc 150 CR" (CN-34). */
+export function netText(snapshot: GameSnapshot, me: string | null, offer: TradeOffer) {
+  const net = tradeNet(offer)
+  if (net === 0) return 'Không ai phải bù tiền'
+  const [payer, payee] = net > 0 ? [offer.from, offer.to] : [offer.to, offer.from]
+  return `${payer === me ? 'Bạn' : playerName(snapshot, payer)} trả ${payee === me ? 'bạn' : playerName(snapshot, payee)} ${cr(Math.abs(net))}`
+}
+
+/** So giá đang đặt với nguyên giá: "nguyên giá", "rẻ hơn 20%", "Tặng" (CN-34). */
+export function priceNote(price: number, full: number) {
+  if (price === 0) return 'Tặng'
+  if (price === full) return 'nguyên giá'
+  const off = Math.max(1, Math.round((Math.abs(price - full) / full) * 100))
+  return price < full ? `rẻ hơn ${off}%` : `đắt hơn ${off.toLocaleString('vi-VN')}%`
+}
+
+/** Liệt kê một bên đề nghị: "Ngõ Trà Đá (60 CR), 50 CR, Thẻ thông hành"; rỗng là "không gì". */
+export function sideText(tiles: number[], credits: number, cards: string[], prices: number[] = []) {
+  const priced = (tile: number, i: number) => (prices[i] === undefined ? tileName(tile) : `${tileName(tile)} (${prices[i] ? cr(prices[i]) : 'tặng'})`)
+  const parts = [...tiles.map(priced), ...(credits > 0 ? [`${cr(credits)}`] : []), ...cards.map(() => PASS_NAME)]
   return parts.length ? parts.join(', ') : 'không gì'
 }
 

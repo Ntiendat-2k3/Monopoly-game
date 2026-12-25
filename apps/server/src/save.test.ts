@@ -104,3 +104,12 @@ describe('CN-10 bản lưu', () => {
     expect(back.accounts.get('kinh')).toBe('u-kinh')
   })
 })
+
+it('CN-34/AC-10: bản lưu trước khi có giá từng ô vẫn đọc được, đề nghị đang chờ không tính tiền ô', () => {
+  const save = encodeSave(sampleGame())
+  save.state.trade = { ...save.state.trade, id: 't1', from: 'kinh', to: 'muc', getTiles: [8] }
+  for (const key of ['givePrices', 'getPrices', 'counters']) delete (save.state.trade as Record<string, unknown>)[key]
+  const { trade } = decodeSave(save).state
+  expect([...trade.getTiles]).toEqual([8])
+  expect([trade.givePrices.length, trade.getPrices.length, trade.counters]).toEqual([0, 0, 0])
+})

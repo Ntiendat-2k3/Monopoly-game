@@ -58,6 +58,8 @@ import {
   winnerOf,
   applyTrade,
   checkTrade,
+  tradeNet,
+  TRADE_COUNTERS,
   TRADE_TIMEOUT_MS,
   type TradeOffer,
   type Holdings,
@@ -126,6 +128,7 @@ type PickCardCommand = Extract<Command, { type: 'pickCard' }>
 type PickFestivalCommand = Extract<Command, { type: 'pickFestival' }>
 type PayDebtCommand = Extract<Command, { type: 'payDebt' }>
 type ProposeTradeCommand = Extract<Command, { type: 'proposeTrade' }>
+type CounterTradeCommand = Extract<Command, { type: 'counterTrade' }>
 type TradeIdCommand = Extract<Command, { type: 'acceptTrade' | 'declineTrade' | 'cancelTrade' }>
 type Result = Omit<CommandResult, 'commandId'>
 /** Người gửi lệnh: một kết nối, hoặc bot với mã ghế thay mã phiên (CN-13). */
@@ -195,7 +198,7 @@ function isPayDebt(x: unknown): x is PayDebtCommand {
 }
 
 function isTradeSide(x: unknown): boolean {
-  const s = x as { tiles?: unknown; credits?: unknown; cards?: unknown } | null
+  const s = x as { tiles?: unknown; credits?: unknown; cards?: unknown; prices?: unknown } | null
   return (
     !!s &&
     Array.isArray(s.tiles) &&
@@ -206,13 +209,21 @@ function isTradeSide(x: unknown): boolean {
     (s.credits as number) <= 1_000_000 &&
     Array.isArray(s.cards) &&
     s.cards.length <= 8 &&
-    s.cards.every((c) => typeof c === 'string' && c.length > 0 && c.length <= 32)
+    s.cards.every((c) => typeof c === 'string' && c.length > 0 && c.length <= 32) &&
+    // Trang mở từ trước CN-34 không gửi giá từng ô.
+    (s.prices === undefined ||
+      (Array.isArray(s.prices) && s.prices.length <= BOARD.length && s.prices.every((p) => Number.isInteger(p) && p >= 0 && p <= 1_000_000)))
   )
 }
 
 function isProposeTrade(x: unknown): x is ProposeTradeCommand {
   const c = x as Partial<ProposeTradeCommand>
   return hasBase(x, 'proposeTrade') && typeof c.to === 'string' && c.to.length <= 64 && isTradeSide(c.give) && isTradeSide(c.get)
+}
+
+function isCounterTrade(x: unknown): x is CounterTradeCommand {
+  const c = x as Partial<CounterTradeCommand>
+  return hasBase(x, 'counterTrade') && typeof c.tradeId === 'string' && c.tradeId.length > 0 && c.tradeId.length <= 64 && isTradeSide(c.give) && isTradeSide(c.get)
 }
 
 function isTradeId(x: unknown, type: TradeIdCommand['type']): x is TradeIdCommand {
@@ -528,6 +539,8 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.handle(client, payload, isTradeId(payload, 'acceptTrade'), (cmd) => this.answerTrade(client, cmd as TradeIdCommand, true)),
     declineTrade: (client: Client, payload: unknown) =>
       this.handle(client, payload, isTradeId(payload, 'declineTrade'), (cmd) => this.answerTrade(client, cmd as TradeIdCommand, false)),
+    counterTrade: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isCounterTrade(payload), (cmd) => this.counterTrade(client, cmd as CounterTradeCommand)),
     cancelTrade: (client: Client, payload: unknown) =>
       this.handle(client, payload, isTradeId(payload, 'cancelTrade'), (cmd) => this.cancelTrade(client, cmd as TradeIdCommand)),
     build: (client: Client, payload: unknown) =>
@@ -1420,8 +1433,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     return {
       from: t.from,
       to: t.to,
-      give: { tiles: [...t.giveTiles], credits: t.giveCredits, cards: [...t.giveCards] },
-      get: { tiles: [...t.getTiles], credits: t.getCredits, cards: [...t.getCards] },
+      give: { tiles: [...t.giveTiles], credits: t.giveCredits, cards: [...t.giveCards], prices: [...t.givePrices] },
+      get: { tiles: [...t.getTiles], credits: t.getCredits, cards: [...t.getCards], prices: [...t.getPrices] },
     }
   }
 
@@ -1429,14 +1442,23 @@ export class GameRoom extends Room<{ state: GameState }> {
   private proposeTrade(client: Client, cmd: ProposeTradeCommand): Result {
     const denied = this.checkTurn(client, cmd) ?? this.pendingDecision(true)
     if (denied) return denied
-    const offer: TradeOffer = {
-      from: this.seatOf(client),
-      to: cmd.to,
-      give: { tiles: [...cmd.give.tiles], credits: cmd.give.credits, cards: [...cmd.give.cards] },
-      get: { tiles: [...cmd.get.tiles], credits: cmd.get.credits, cards: [...cmd.get.cards] },
-    }
+    return this.openTrade({ from: this.seatOf(client), to: cmd.to, give: cmd.give, get: cmd.get }, 0)
+  }
+
+  /** Người được đề nghị trả giá: hai bên đổi vai, đề nghị mới có 30 giây của nó (BR-CN34-03). */
+  private counterTrade(client: Client, cmd: CounterTradeCommand): Result {
+    if (this.state.phase !== 'playing') return { ok: false, reason: 'wrong-phase' }
+    const t = this.state.trade
+    if (!t.id || t.id !== cmd.tradeId) return { ok: false, reason: 'no-trade' }
+    if (this.seatOf(client) !== t.to) return { ok: false, reason: 'not-trade-target' }
+    if (t.counters >= TRADE_COUNTERS) return { ok: false, reason: 'counter-limit' }
+    return this.openTrade({ from: t.to, to: t.from, give: cmd.give, get: cmd.get }, t.counters + 1)
+  }
+
+  /** Kiểm rồi đặt đề nghị đang chờ, thay đề nghị cũ nếu đang trả giá. */
+  private openTrade(offer: TradeOffer, counters: number): Result {
     // Bot không giao dịch thay người vắng (BR-CN13-02).
-    if (this.state.players.get(cmd.to)?.bot) return { ok: false, reason: 'seat-is-bot' }
+    if (this.state.players.get(offer.to)?.bot) return { ok: false, reason: 'seat-is-bot' }
     const check = checkTrade(offer, this.tradeAssets())
     if (!check.ok) return { ok: false, reason: check.reason }
 
@@ -1449,11 +1471,16 @@ export class GameRoom extends Room<{ state: GameState }> {
     t.giveCredits = offer.give.credits
     t.giveCards.clear()
     t.giveCards.push(...offer.give.cards)
+    t.givePrices.clear()
+    t.givePrices.push(...(offer.give.prices ?? []))
     t.getTiles.clear()
     t.getTiles.push(...offer.get.tiles)
     t.getCredits = offer.get.credits
     t.getCards.clear()
     t.getCards.push(...offer.get.cards)
+    t.getPrices.clear()
+    t.getPrices.push(...(offer.get.prices ?? []))
+    t.counters = counters
     t.deadline = Date.now() + TRADE_TIMEOUT_MS
     t.id = id
     this.tradeTimer?.clear()
@@ -1490,8 +1517,9 @@ export class GameRoom extends Room<{ state: GameState }> {
       p.cards.clear()
       p.cards.push(...(r.cards[id] ?? []))
     }
-    if (offer.give.credits > 0) this.log(offer.from, offer.to, offer.give.credits, 'trade')
-    if (offer.get.credits > 0) this.log(offer.to, offer.from, offer.get.credits, 'trade')
+    const net = tradeNet(offer)
+    if (net > 0) this.log(offer.from, offer.to, net, 'trade')
+    if (net < 0) this.log(offer.to, offer.from, -net, 'trade')
     this.closeTrade('accepted')
     // Người đề nghị đang nợ mà giờ đủ CR thì tự trả (CN-08).
     this.trySettleDebt()
@@ -1523,9 +1551,12 @@ export class GameRoom extends Room<{ state: GameState }> {
     t.giveTiles.clear()
     t.giveCredits = 0
     t.giveCards.clear()
+    t.givePrices.clear()
     t.getTiles.clear()
     t.getCredits = 0
     t.getCards.clear()
+    t.getPrices.clear()
+    t.counters = 0
     t.deadline = 0
     this.tradeTimer?.clear()
     this.tradeTimer = undefined

@@ -30,7 +30,7 @@ Cờ tỷ phú 3D chạy trên trình duyệt PC và điện thoại, chủ đ�
 | Mua lại ô vừa trả thuê | ✓ | | | |
 | Xây ở ô đang đứng, bán nhà, bán đất, đề nghị giao dịch | ✓ | | | |
 | Trả nợ đang chờ | người đang nợ | người đang nợ | | |
-| Đồng ý hay từ chối giao dịch được đề nghị | | người được đề nghị | | |
+| Đồng ý, từ chối hay trả giá giao dịch được đề nghị | | người được đề nghị | | |
 | Đồng ý Lưu và tạm dừng | ✓ | ✓ | | |
 | Xem bàn, nhật ký, thông tin ô | ✓ | ✓ | | |
 | Vào phòng qua link mời (khi còn ghế trống, ván chưa bắt đầu) | | | ✓ | |
@@ -172,6 +172,14 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-122 | "ok chốt theo phương án bạn khuyên cho đến khi hoàn thiện v2" | Xong cả bộ thì v2 thành mặc định, Tuỳ chọn có "Hình mới" và "Hình cũ" cho máy yếu, gắn nhãn `v2.0.0` | Giao diện | Rõ | DY-32 · 25-12-2026 | Hiệu lực |
 | YC-123 | "Điện thoại để đo: redme note 13" | Chơi mượt trên Redmi Note 13: từ 30 khung mỗi giây | Phi chức năng | Rõ | DY-32 · 25-12-2026 | Hiệu lực |
 | YC-124 | "ok chốt theo phương án bạn khuyên" (chỉ đổi cảnh 3D, cuối cùng chỉnh màu nút cho hợp) | Giao diện giữ bố cục, chỉ chỉnh màu và nút cho hợp cảnh mới | Giao diện | Rõ | DY-32 · 25-12-2026 | Hiệu lực |
+| YC-125 | "tăng giảm tiền đc cùng dòng đó mặc định là nguyên giá"; "logic nhượng quyền nhà đang là free" | Trong màn Giao dịch, mỗi ô có giá riêng, chỉnh ngay trên dòng của nó; chọn ô là điền sẵn nguyên giá (đất cộng tiền nhà); về 0 là tặng. Máy chủ bù trừ hai bên còn một khoản | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
+| YC-126 | "ok theo đề xuất, làm luôn đi" (duyệt plan ba đợt) | Người được rủ trả giá lại được, qua lại tối đa 3 lần | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
+| YC-127 | "chưa có chế độ vay nợ bạn bè" | Vay bạn bè: thoả thuận số tiền, lãi 0, 10, 20 hay 50%, hạn 3, 5 hay 8 vòng, một ô đất làm tin nếu muốn. Tới hạn tự trừ; không trả nổi thì ô làm tin về người cho vay | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
+| YC-128 | "vay nợ … ngân hàng" | Vay ngân hàng: tối đa nửa giá trị nhà đất, trần 500 CR, lãi 20%, hạn 5 vòng, mỗi người một khoản. Con số chốt sau khi mô phỏng | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
+| YC-129 | "ok theo đề xuất, làm luôn đi" (duyệt plan ba đợt) | Xin khất nợ một lần, thêm 2 vòng; năn nỉ tiền thuê khi không đủ trả: chủ nhà lấy đủ, giảm nửa hay cho ghi nợ | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
+| YC-130 | "ok theo đề xuất, làm luôn đi" (duyệt plan ba đợt) | Lì xì: tặng tiền cho nhau kèm một câu có sẵn | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
+| YC-131 | "ok theo đề xuất, làm luôn đi" (duyệt plan ba đợt) | Vài lá thẻ mới cho người rút chọn một người trong bàn | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
+| YC-132 | "ok theo đề xuất, làm luôn đi" (duyệt plan ba đợt) | Danh hiệu cuối ván theo cách đối xử với nhau: chủ nợ, chúa chổm, ép giá, người tốt | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -211,6 +219,9 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-31 | v2: nhà, khách sạn và mô hình ở ô | YC-117, YC-123 | CN-16, CN-18, CN-29 | G | chuc-nang/CN-31-v2-nha-khach-san-va-mo-hinh-o-o/spec.md |
 | CN-32 | v2: rồng quanh đảo | YC-119, YC-120, YC-123 | CN-19, CN-28, CN-29 | G | chuc-nang/CN-32-v2-rong-quanh-dao/spec.md |
 | CN-33 | v2 thành mặc định, chọn hình cũ hay mới | YC-122, YC-123, YC-124 | CN-25, CN-30, CN-31, CN-32 | G | chuc-nang/CN-33-v2-thanh-mac-dinh-chon-hinh-cu-hay-moi/spec.md |
+| CN-34 | Giá từng ô khi giao dịch và trả giá | YC-125, YC-126 | CN-08, CN-09, CN-23 | H | chuc-nang/CN-34-gia-tung-o-khi-giao-dich-va-tra-gia/spec.md |
+| CN-35 | Vay bạn bè và ngân hàng | YC-127, YC-128, YC-129 | CN-08, CN-10, CN-13, CN-34 | H | |
+| CN-36 | Lì xì, lá chỉ mặt, danh hiệu đối xử | YC-130, YC-131, YC-132 | CN-07, CN-28, CN-35 | H | |
 
 ## 5. Quy tắc chung
 Chỉ ghi quy tắc dùng cho nhiều chức năng. Quy tắc riêng của một chức năng nằm trong spec của chức năng đó.
@@ -274,7 +285,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 | Q-11 | Lưu và tạm dừng cần ai đồng ý? A: mọi người đang kết nối; B: mọi người có ghế, kể cả người mất kết nối. Đề xuất: A | Người mất kết nối không bấm được, ván treo | — | A (22-12-2026): mọi người đang kết nối (spec CN-12) |
 | Q-12 | Bot thay tạm làm gì? A: chỉ tung, trả nợ tối thiểu, không mua, không xây, không giao dịch; B: chơi đủ theo luật đơn giản. Ai bật: chủ phòng hay mọi người bỏ phiếu? | Quyết định phạm vi, chưa có ai là "chủ phòng" trong code | — | A (23-12-2026): chỉ tung, trả nợ tối thiểu; mọi người đang kết nối bỏ phiếu lúc có người vắng (spec CN-13) |
 | Q-13 | Chân dung nhân vật: A: bộ ảnh tĩnh theo trạng thái trước, thay hoạt ảnh sau; B: đợi rig (LivLiv hoặc Cubism) rồi mới làm. Đề xuất: A | Thiết kế mục 4 cho phép ảnh tĩnh trước | — | A (22-12-2026): ảnh tĩnh theo trạng thái trước, vẽ vector trong code (spec CN-14) |
-| Q-14 | Giao dịch được gồm gì? A: lô, phà, CR và Thẻ thông hành; B: chỉ lô, phà, CR. Có cho hứa trả sau không? Đề xuất: A, không hứa trả sau | YC-18 không nói thẻ và khoản hứa | — | A (21-12-2026): lô, phà, CR, Thẻ thông hành; không hứa trả sau (spec CN-09) |
+| Q-14 | Giao dịch được gồm gì? A: lô, phà, CR và Thẻ thông hành; B: chỉ lô, phà, CR. Có cho hứa trả sau không? Đề xuất: A, không hứa trả sau | YC-18 không nói thẻ và khoản hứa | — | A (21-12-2026): lô, phà, CR, Thẻ thông hành; không hứa trả sau (spec CN-09). Đổi ở DY-33: cho vay nợ (CN-35) |
 | Q-15 | Có nút Bỏ cuộc không? A: có, tính như phá sản với ngân hàng; B: không. Đề xuất: A | Không có thì người chán chỉ đóng tab, ván phải chờ 90 giây rồi tạm dừng | — | A (22-12-2026): có, tính như phá sản; đang nợ người chơi thì tài sản về chủ nợ (spec CN-12) |
 | Q-16 | Phòng chờ: ai bắt đầu ván? A: người tạo phòng (chủ phòng) bấm Bắt đầu khi có ít nhất 2 người; B: mọi người bấm Sẵn sàng, đủ thì tự bắt đầu. Ván đã bắt đầu thì không nhận người mới. Đề xuất: A | YC-02, YC-39 không nói; câu trả lời cũng quyết định có "chủ phòng" hay không (Q-12) | — | B (22-12-2026): mọi người bấm Sẵn sàng, đủ thì tự bắt đầu; ván đã bắt đầu thì không nhận người mới (spec CN-20). Đổi sang A ngày 24-12-2026 (DY-22): chủ phòng bấm Vào game |
 | Q-17 | Đưa game lên đâu? A: web trên Vercel, máy chủ trên Railway; B: cả hai trên Railway; C: máy chủ riêng (VPS) tự quản. Đề xuất: A, như `ChuanBi-CongNghe.md` | Cần link chạy thật để mời người chơi | — | A: web Vercel, máy chủ Railway, Postgres trên Railway (22-12-2026, khi lập spec CN-21) |
@@ -296,6 +307,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 | E. Luật mới | CN-26 trước, cùng phần sửa của CN-02, CN-04, CN-06, CN-07, CN-15, CN-16, CN-18, CN-19; rồi CN-03, CN-05, CN-08, CN-09, CN-24; rồi CN-27; cuối cùng CN-13, CN-22, CN-23 | Theo DY-17. Bản đang chạy giữ luật cũ tới khi xong cả đợt, vì nửa cũ nửa mới không chơi được |
 | F. Dễ chơi hơn | CN-28 | Theo DY-28, DY-29 |
 | G. Hình mới (v2) | CN-29 → CN-30 → CN-31 → CN-32 → CN-33 | Theo DY-32. Ẩn sau `?v2` tới hết CN-32; mỗi CN xong thì lên bản thật mà vẫn ẩn. CN-30, CN-31, CN-32 làm song song được. Nhân vật và quân cờ để sau đợt này |
+| H. Chơi với nhau | CN-34 → CN-35 → CN-36 | Theo DY-33. Xong CN nào lên bản thật CN đó. CN-35 phải chạy mô phỏng 2, 3, 4 người trước khi chốt lãi và trần vay |
 
 ## 9. Lịch sử thay đổi
 - 21-12-2026: Bản đầu theo khuôn quy trình `qt-*`, lập từ thiết kế 20-12-2026. Chế độ Demo. Phần kỹ thuật của wiki cũ (cách chạy, kiến trúc, giao thức, máy chủ, web, mô hình 3D, công cụ AI, kiểm thử, xử lý sự cố, quy ước) chuyển sang `docs/code.md`.
@@ -348,6 +360,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 25-12-2026: YC-92 (giọng nói, DY-24) làm tiếp: chủ dự án nghe so và chọn VieNeu-TTS thay cho Gemini.
 - 25-12-2026: DY-29 thêm YC-113, YC-114 vào CN-28. Sửa spec CN-08, CN-12, CN-14.
 - 25-12-2026: DY-32 thêm YC-117 → YC-124, CN-29 → CN-33, đợt G (v2, bộ hình giống thật). Chuyển dòng DY-31 đang nằm nhầm trong bảng YC về mục 10.
+- 26-12-2026: DY-33 thêm YC-125 → YC-132, CN-34 → CN-36, đợt H (giá từng ô, vay nợ, tương tác giữa người chơi). Sửa trả lời của Q-14.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -386,3 +399,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-30 | 25-12-2026 | "tránh trường hợp giọng ng khác khi chs ngồi cạnh nhau gây khó chịu" | thêm YC-115 | CN-25 · đã merge | CN-25: thêm AC-23, sửa AC-22 | Plan CN-25 phase 5 |
 | DY-31 | 25-12-2026 | "tối ưu hiệu suất của game … để game chơi mượt mà trơn chu" | thêm YC-116 | CN-17, CN-26 · đã merge | CN-17: thêm AC-20, AC-21, AC-22, sửa AC-17, AC-18; CN-26: sửa AC-26 | Plan CN-17 phase 4 |
 | DY-32 | 25-12-2026 | "tôi muốn nó kiểu 3D thật như ngoài đời"; "biển chuyển động và có con rồng"; "nó là v2 của game"; "ok chốt theo phương án bạn khuyên cho đến khi hoàn thiện v2" | thêm YC-117 → YC-124 | CN-29 → CN-33 · chưa spec | — | Lập spec, plan CN-29 rồi làm lần lượt. v1 giữ nguyên nên AC của các CN cũ không đổi |
+| DY-33 | 26-12-2026 | "game hiện tại chưa có nhiều tương tác vs ng chơi đang thuần mua và bán, và logic nhượng quyền nhà đang là free"; "ok theo đề xuất, làm luôn đi" | thêm YC-125 → YC-132 | CN-34 → CN-36 · chưa spec; CN-09 · đã merge | — (AC của CN-09 giữ nguyên: đề nghị không kèm giá chạy như cũ) | Spec, plan CN-34 trong cùng nhánh; rồi CN-35, CN-36 |
