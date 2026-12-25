@@ -5,7 +5,7 @@ import { newGameState } from './state'
 
 const pay = { from: 'kinh', to: 'muc', amount: 4, reason: 'rent' as const, tile: 2 }
 const wrap = (state: ReturnType<typeof newGameState>) => ({
-  gameId: 'g1', state, decks: { henXui: { pile: [], used: [] }, troiOi: { pile: [], used: [] } }, afterDebt: null, rollAgainAfterDecision: false, accounts: new Map(),
+  gameId: 'g1', state, decks: { henXui: { pile: [], used: [] }, troiOi: { pile: [], used: [] } }, afterDebt: null, rollAgainAfterDecision: false, offers: new Map(), accounts: new Map(),
 })
 
 describe('CN-15 nhật ký', () => {

@@ -22,6 +22,8 @@ export type SaveData = {
   decks: Decks
   afterDebt: AfterDebt | null
   rollAgainAfterDecision: boolean
+  /** Phần góp cống đã chọn, còn giữ kín (CN-38). */
+  offers?: Record<string, number>
   /** Ghế → tài khoản (CN-11, từ bản 2). */
   accounts: Record<string, string>
   /** Chỉ số kinh tế (CN-17, từ bản 6). */
@@ -33,6 +35,7 @@ export type ServerOnly = {
   decks: Decks
   afterDebt: AfterDebt | null
   rollAgainAfterDecision: boolean
+  offers: Map<string, number>
   accounts: Map<string, string>
 }
 
@@ -45,6 +48,7 @@ export function encodeSave(input: { gameId: string; state: GameState } & ServerO
     decks: structuredClone(input.decks),
     afterDebt: input.afterDebt === null || input.afterDebt === 'finish' ? input.afterDebt : { ...input.afterDebt },
     rollAgainAfterDecision: input.rollAgainAfterDecision,
+    offers: Object.fromEntries(input.offers),
     accounts: Object.fromEntries(input.accounts),
   }
 }
@@ -55,6 +59,7 @@ export function decodeSave(data: SaveData): { state: GameState } & ServerOnly {
     decks: structuredClone(data.decks),
     afterDebt: data.afterDebt,
     rollAgainAfterDecision: data.rollAgainAfterDecision,
+    offers: new Map(Object.entries(data.offers ?? {})),
     accounts: new Map(Object.entries(data.accounts)),
   }
 }

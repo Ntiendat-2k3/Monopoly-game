@@ -1,5 +1,5 @@
 import { DISTRICTS, type DistrictId } from '@benden/rules'
-import { STYLES, type SimResult, type Style } from './game'
+import { HAPPENINGS, STYLES, type Happening, type SimResult, type Style } from './game'
 
 const DISTRICT_NAMES: Record<DistrictId, string> = {
   'xom-cuoi-thang': 'Xóm Cuối Tháng',
@@ -12,6 +12,15 @@ const DISTRICT_NAMES: Record<DistrictId, string> = {
   'dinh-xa-hoi': 'Đỉnh Xã Hội',
 }
 const STYLE_NAMES: Record<Style, string> = { 'can-than': 'cẩn thận', 'vua-phai': 'vừa phải', lieu: 'liều' }
+
+const HAPPENING_NAMES: Record<Happening, string> = {
+  rong: 'Rồng phun nước',
+  cong: 'Rồng đòi cống',
+  trom: 'Tên trộm chạy',
+  'cua-troi': 'Của trôi dạt',
+  bao: 'Bão',
+  'ba-con': 'Bà con thương',
+}
 
 const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN)
 const at = (xs: readonly number[], q: number) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(xs.length * q))] ?? NaN
@@ -52,6 +61,17 @@ export function report(results: readonly SimResult[]): string {
         ['Số vòng giữa hai lần đổi chủ: giữa / 90%', `${num(at(gaps, 0.5))} / ${num(at(gaps, 0.9))}`],
         ['Phần ván người bị loại đầu tiên phải ngồi chờ', waits.length ? `${num(at(waits, 0.5))}% (giữa), ${num(at(waits, 0.9))}% (90%)` : '–'],
         ...[1, 10, 20, 40, 80].map((r) => [`CR lưu hành ở vòng ${r}`, moneyAt(r)]),
+      ],
+    ),
+    table(
+      ['Chuyện lúc sang vòng', 'Lần mỗi ván', 'CR mỗi lần'],
+      [
+        ...HAPPENINGS.map((h) => {
+          const times = results.reduce((s, r) => s + r.events[h].times, 0)
+          return [HAPPENING_NAMES[h], num(times / n, 1), num(results.reduce((s, r) => s + r.events[h].moved, 0) / times)]
+        }),
+        ['Bắt được trộm', num(mean(results.map((r) => r.caught.times)), 1), num(results.reduce((s, r) => s + r.caught.loot, 0) / results.reduce((s, r) => s + r.caught.times, 0))],
+        ['Góp cống thiếu', num(mean(results.map((r) => r.shortTributes)), 1), '–'],
       ],
     ),
     table(

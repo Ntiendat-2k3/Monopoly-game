@@ -47,6 +47,8 @@ function apply(state: GameState, stage: Stage) {
     put(entry, line)
     state.log.push(entry)
   }
+  // Trộm chạy ngẫu nhiên sẽ làm lệch số tiền của bài khác: bài nào cần thì tự đặt `thief`.
+  if (!rest.thief && state.thief.tile < 0) state.thief.back = 9999
   for (const [k, v] of Object.entries(rest)) {
     if (v && typeof v === 'object') put(state[k as 'debt'], v)
     else put(state, { [k]: v })

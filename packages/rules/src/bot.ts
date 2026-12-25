@@ -10,6 +10,7 @@ export type BotMove =
   | { type: 'pickCard'; index: number }
   | { type: 'pickFestival'; tile: number }
   | { type: 'pointAt'; to: string }
+  | { type: 'offerTribute'; amount: 50 }
   | { type: 'payDebt'; sales: Sale[] }
 
 /** Chỉ bật bot cho người đã vắng quá hạn, còn trong ván và chưa có bot (BR-CN13-01). */
@@ -61,7 +62,7 @@ export function bestFestival(seat: string, h: Holdings): number | null {
 export function botMove(input: {
   seat: string
   turn: string
-  step: 'roll' | 'buy' | 'build' | 'takeover' | 'festival' | 'card' | 'point' | 'arrest' | 'end' | 'debt'
+  step: 'roll' | 'buy' | 'build' | 'takeover' | 'festival' | 'card' | 'point' | 'arrest' | 'end' | 'debt' | 'tribute'
   /** Nợ còn thiếu bao nhiêu CR */
   shortfall: number
   holdings: Holdings
@@ -94,6 +95,9 @@ export function botMove(input: {
       return { type: 'goJail' }
     case 'end':
       return { type: 'endTurn' }
+    case 'tribute':
+      // Cả bàn cùng góp, không theo lượt: máy chủ hỏi riêng từng ghế.
+      return null
     case 'debt':
       return { type: 'payDebt', sales: planSales(seat, input.shortfall, holdings) }
   }

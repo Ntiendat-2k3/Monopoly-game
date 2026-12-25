@@ -85,8 +85,23 @@ import {
   takeRoll,
   rentFactor,
   startCredits,
-  snatchAt,
+  DRIFTS,
+  TRIBUTE_CHOICES,
+  TRIBUTE_MS,
+  TRIBUTE_SHARE,
+  catchThief,
+  driftAt,
+  kindCard,
+  openDrift,
+  passes,
+  poorestAt,
+  settleTribute,
   sprayAt,
+  stormHits,
+  stormLots,
+  stormWarning,
+  thiefMove,
+  tributeSeats,
   startsNewRound,
   turnOrder,
   thinkingMs,
@@ -128,6 +143,8 @@ const BOT_MS = 2000
 const SAY_GAP_MS = 1500
 /** Vừa tung thì bot chờ thêm cho các máy xóc xong và quân đi tới nơi (CN-19/AC-06). */
 const BOT_AFTER_ROLL_MS = 4500
+/** Chuyện bất ngờ có cảnh diễn trên bàn (CN-38); trộm chạy mà không móc được ai thì thôi. */
+const STAGED: ReadonlySet<LogReason> = new Set(['spray', 'rob', 'catch', 'storm-warn', 'storm', 'drift-in', 'drift', 'kin', 'tribute', 'snatch'])
 /** Lệnh vẫn nhận khi ván tạm dừng (BR-CN12-03). */
 const PAUSE_COMMANDS: ReadonlySet<Command['type']> = new Set(['requestPause', 'requestRemove', 'requestBot', 'answerVote', 'resume', 'surrender'])
 
@@ -143,6 +160,7 @@ type UseCardCommand = Extract<Command, { type: 'useCard' }>
 type PickCardCommand = Extract<Command, { type: 'pickCard' }>
 type PointAtCommand = Extract<Command, { type: 'pointAt' }>
 type GiveGiftCommand = Extract<Command, { type: 'giveGift' }>
+type OfferTributeCommand = Extract<Command, { type: 'offerTribute' }>
 type PickFestivalCommand = Extract<Command, { type: 'pickFestival' }>
 type PayDebtCommand = Extract<Command, { type: 'payDebt' }>
 type ProposeTradeCommand = Extract<Command, { type: 'proposeTrade' }>
@@ -213,6 +231,10 @@ function isPointAt(x: unknown): x is PointAtCommand {
 function isGiveGift(x: unknown): x is GiveGiftCommand {
   const c = x as Partial<GiveGiftCommand>
   return hasBase(x, 'giveGift') && isSeat(c.to) && Number.isInteger(c.amount) && Number.isInteger(c.line)
+}
+
+function isOfferTribute(x: unknown): x is OfferTributeCommand {
+  return hasBase(x, 'offerTribute') && (TRIBUTE_CHOICES as readonly unknown[]).includes((x as Partial<OfferTributeCommand>).amount)
 }
 
 function isPayDebt(x: unknown): x is PayDebtCommand {
@@ -319,6 +341,8 @@ export class GameRoom extends Room<{ state: GameState }> {
   private rollAgainAfterDecision = false
   /** Hai bộ thẻ; chỉ ở máy chủ, không vào state công khai (BR-07). Xáo lại khi vào ván. */
   private decks: Decks = newDecks(Math.random)
+  /** Phần góp cống đã chọn, giữ kín tới lúc lật (CN-38, BR-07). */
+  private offers = new Map<string, number>()
   /** Việc còn lại khi đang nợ; null là không nợ (CN-08). */
   private afterDebt: AfterDebt | null = null
   /** Hẹn giờ của đề nghị giao dịch đang chờ (CN-09). */
@@ -431,6 +455,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       gameId: this.roomId,
       state: this.state,
       decks: this.decks,
+      offers: this.offers,
       afterDebt: this.afterDebt,
       rollAgainAfterDecision: this.rollAgainAfterDecision,
       accounts: this.accounts,
@@ -490,6 +515,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     applySnapshot(this.state, save.state, save.seatOrder)
     this.state.players.forEach((p, id) => (p.connected = fresh ? false : (connected.get(id) ?? false)))
     this.decks = structuredClone(save.decks)
+    this.offers = new Map(Object.entries(save.offers ?? {}))
     this.afterDebt = save.afterDebt
     this.rollAgainAfterDecision = save.rollAgainAfterDecision
     this.accounts = new Map(Object.entries(save.accounts))
@@ -588,6 +614,8 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.handle(client, payload, isPickCard(payload), (cmd) => this.pickCard(client, cmd as PickCardCommand)),
     pointAt: (client: Client, payload: unknown) =>
       this.handle(client, payload, isPointAt(payload), (cmd) => this.pointAt(client, cmd as PointAtCommand)),
+    offerTribute: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isOfferTribute(payload), (cmd) => this.offerTribute(client, cmd as OfferTributeCommand)),
     giveGift: (client: Client, payload: unknown) =>
       this.handle(client, payload, isGiveGift(payload), (cmd) => this.giveGift(client, cmd as GiveGiftCommand)),
     goJail: (client: Client, payload: unknown) =>
@@ -749,6 +777,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     resetToLobby(this.state)
     this.afterDebt = null
     this.rollAgainAfterDecision = false
+    this.offers.clear()
     this.clearAbsentTimers()
     // Bản lưu là của ván cũ: giữ lại thì lần ghi lỗi đầu tiên đưa phòng về ván cũ.
     this.lastSaved = null
@@ -823,7 +852,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.state.turnStep = 'roll' satisfies TurnStep
     this.state.phase = 'playing' satisfies GamePhase
     this.decks = newDecks(Math.random)
-    this.dragon()
+    this.newRound()
     // Mọi người rời thì ván vẫn còn để vào lại (CN-12, AC-11); ghế đang rớt thì bắt đầu tính giờ vắng.
     this.autoDispose = false
     this.reconcile()
@@ -857,6 +886,8 @@ export class GameRoom extends Room<{ state: GameState }> {
         return { ok: false, reason: 'must-pick-card' }
       case 'point':
         return { ok: false, reason: 'must-point' }
+      case 'tribute':
+        return { ok: false, reason: 'must-offer' }
       case 'arrest':
         return { ok: false, reason: 'must-go-jail' }
       case 'debt':
@@ -889,6 +920,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.arrest(r.reason ?? 'transfer')
       } else {
         this.rollAgainAfterDecision = r.rollAgain
+        this.arrive(this.seatOf(client), dice[0] + dice[1])
         this.resolveLanding(this.seatOf(client), r.position)
       }
     }
@@ -1001,6 +1033,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   /** Ghi một dòng nhật ký (BR-08): `from` trả `to`, rỗng là ngân hàng. Gọi ở mọi chỗ đổi CR. */
   private log(from: string, to: string, amount: number, reason: LogReason, tile = -1) {
     addLog(this.state, { from, to, amount, reason, tile })
+    if (STAGED.has(reason)) this.stagedAt = Date.now()
   }
 
   /** Ghi số đã trả lên dòng thuê, thẻ, phí hay Mất tín hiệu gần nhất. */
@@ -1087,6 +1120,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.state.order.push(...remaining)
     if (passed && !winner) this.startTurn()
     if (winner) {
+      this.closeTribute()
       this.state.winner = winner
       this.state.phase = 'ended' satisfies GamePhase
       this.state.turnStep = 'end' satisfies TurnStep
@@ -1173,6 +1207,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     last.amount = amount
     const move = cardMove(card, player.position)
     if (move) {
+      const steps = kind === 'back' ? 1 : (move.position - player.position + BOARD.length) % BOARD.length
       player.position = move.position
       last.tile = move.position
       this.log(seat, '', 0, 'card-move', move.position)
@@ -1180,6 +1215,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         player.credits += SALARY
         this.log('', seat, SALARY, 'salary')
       }
+      this.arrive(seat, steps)
       return this.resolveLanding(seat, move.position)
     }
     switch (kind) {
@@ -1379,8 +1415,9 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.signalLost = false
     player.position = r.position
     if (r.passedSalary) this.log('', playerId, SALARY, 'salary')
+    this.arrive(playerId, dice[0] + dice[1])
     if (r.reason === 'forced' && r.paid < SIGNAL_FEE) {
-      // Thiếu 50 CR ở lần trượt thứ ba: hoàn phần đã trừ, mở nợ đủ 50; quân đã đi, trả xong mới xử lý ô (BR-CN08-05).
+      // Thiếu 50 CR ở lần trượt thứ ba (không kể của vừa nhặt trên đường): hoàn phần đã trừ, mở nợ đủ 50; quân đã đi, trả xong mới xử lý ô (BR-CN08-05).
       player.credits += r.paid
       this.setLastSignal(playerId, r.reason, 0, 0, SIGNAL_FEE)
       if (this.charge(playerId, '', SIGNAL_FEE, 'signal', { tile: r.position })) this.resolveLanding(playerId, r.position)
@@ -1472,22 +1509,146 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.state.turnStep = 'roll' satisfies TurnStep
     if (!countRound || !startsNewRound(order, from, to)) return
     this.state.round++
-    this.dragon()
+    this.newRound()
   }
 
-  /** Sang vòng mới: rồng phun nước tặng cả bàn, rồi quắp tiền một người, nếu tới vòng (CN-37). Trước khi thu nợ tới hạn. */
-  private dragon() {
-    const { round, players } = this.state
-    const left = [...players].filter(([, p]) => !p.bankrupt)
+  // ---------- Chuyện lúc sang vòng (CN-37, CN-38) ----------
+
+  /**
+   * Sang vòng mới, trước khi thu nợ tới hạn (BR-CN38-10): trộm chạy, rồng phun nước, bão vào, tin bão, vali dạt vào,
+   * bà con thương, rồi rồng đòi cống. Riêng cống phải chờ cả bàn chọn: `startTurn` đợi nó xong.
+   */
+  private newRound() {
+    const { round } = this.state
+    const left = [...this.state.players].filter(([, p]) => !p.bankrupt)
+    const purses = () => Object.fromEntries(left.map(([id, p]) => [id, p.credits]))
+    this.runThief(left)
     const gift = sprayAt(round)
     if (gift > 0) {
       for (const [, p] of left) p.credits += gift
       this.log('', '', gift, 'spray')
     }
-    const prey = snatchAt(round, Object.fromEntries(left.map(([id, p]) => [id, p.credits])), Math.random)
-    if (!prey) return
-    players.get(prey.from)!.credits -= prey.amount
-    this.log(prey.from, '', prey.amount, 'snatch')
+    this.landStorm()
+    const side = stormWarning(round, this.holdings(), Math.random)
+    if (side >= 0) {
+      this.state.storm = side
+      this.log('', '', 0, 'storm-warn', stormLots(side, this.holdings())[0])
+    }
+    const tile = driftAt(round, this.state.drift, left.map(([, p]) => p.position), Math.random)
+    if (tile >= 0) {
+      this.state.drift = tile
+      this.log('', '', 0, 'drift-in', tile)
+    }
+    const poor = poorestAt(round, purses(), this.holdings())
+    if (poor) {
+      const { card, decks } = kindCard(this.decks)
+      this.decks = decks
+      const amount = cardAmount(card, [])
+      this.state.players.get(poor)!.credits += amount
+      this.log('', poor, amount, 'kin')
+      this.setLuck('kin', poor, card)
+    }
+    const payers = tributeSeats(round, purses())
+    if (payers.length === 0) return
+    this.offers.clear()
+    this.state.tribute.seats.push(...payers)
+  }
+
+  private runThief(left: [string, PlayerState][]) {
+    const { thief, round } = this.state
+    const free = left.filter(([, p]) => !p.signalLost).map(([id, p]) => ({ id, position: p.position, credits: p.credits }))
+    const was = { tile: thief.tile, bag: thief.bag, back: thief.back }
+    const r = thiefMove(was, round, free, Math.random)
+    if (r.thief === was) return
+    Object.assign(thief, r.thief)
+    this.log('', '', 0, 'thief', r.thief.tile)
+    for (const { id, amount } of r.robbed) {
+      this.state.players.get(id)!.credits -= amount
+      this.log(id, '', amount, 'rob')
+    }
+  }
+
+  private landStorm() {
+    const { storm, levels, owners } = this.state
+    if (storm < 0) return
+    this.state.storm = -1
+    for (const tile of stormHits(storm, this.holdings())) {
+      const key = String(tile)
+      const level = levels.get(key)! - 1
+      if (level > 0) levels.set(key, level)
+      else levels.delete(key)
+      this.log(owners.get(key) ?? '', '', 0, 'storm', tile)
+    }
+  }
+
+  /** Vừa đi `steps` ô tới chỗ đang đứng: nhặt vali trên đường, bắt trộm ở đúng ô đó (BR-CN38-05, -06). */
+  private arrive(seat: string, steps: number) {
+    const player = this.state.players.get(seat)!
+    const { drift, thief, round } = this.state
+    if (passes(player.position, steps, drift)) {
+      const item = openDrift(Math.random)
+      const { amount } = DRIFTS[item]!
+      this.state.drift = -1
+      player.credits += amount
+      this.log('', seat, amount, 'drift', drift)
+      this.setLuck('drift', seat, String(item))
+    }
+    const caught = catchThief(thief, player.position, round)
+    if (!caught) return
+    Object.assign(thief, caught.thief)
+    player.credits += caught.bag
+    this.log('', seat, caught.bag, 'catch', player.position)
+  }
+
+  private setLuck(kind: 'drift' | 'kin', player: string, item: string) {
+    Object.assign(this.state.lastLuck, { seq: this.state.stateVersion + 1, kind, player, item })
+  }
+
+  /** Chọn phần góp cống: ai cũng chọn được, không theo lượt; chọn rồi thì thôi, không ai biết là bao nhiêu (BR-CN38-02). */
+  private offerTribute(client: Actor, cmd: OfferTributeCommand): Result {
+    if (this.state.phase !== 'playing') return { ok: false, reason: 'wrong-phase' }
+    const seat = this.seatOf(client)
+    const { seats, chosen } = this.state.tribute
+    if (!seats.includes(seat)) return { ok: false, reason: 'no-tribute' }
+    if (chosen.includes(seat)) return { ok: false, reason: 'already-offered' }
+    if (cmd.amount > this.state.players.get(seat)!.credits) return { ok: false, reason: 'not-enough-credits' }
+    this.offer(seat, cmd.amount)
+    this.state.stateVersion++
+    this.revealTribute()
+    return { ok: true }
+  }
+
+  private offer(seat: string, amount: number) {
+    this.offers.set(seat, amount)
+    this.state.tribute.chosen.push(seat)
+  }
+
+  /** Mọi nhà chọn xong thì lật, thu tiền, rồi người mở vòng mới được đi. */
+  private revealTribute() {
+    const { seats, chosen } = this.state.tribute
+    if (seats.length === 0 || seats.some((id) => !chosen.includes(id))) return
+    const { players } = this.state
+    const r = settleTribute(Object.fromEntries(seats.map((id) => [id, this.offers.get(id)!])), Object.fromEntries([...players].map(([id, p]) => [id, p.credits])), Math.random)
+    const last = this.state.lastTribute
+    Object.assign(last, { seq: this.state.stateVersion, need: r.need, total: r.total, victim: r.victim })
+    last.seats.clear()
+    last.seats.push(...seats)
+    last.gave.clear()
+    last.gave.push(...seats.map((id) => r.gave[id]!))
+    for (const id of seats) {
+      const amount = r.paid[id]!
+      if (amount === 0) continue
+      players.get(id)!.credits -= amount
+      this.log(id, '', amount, r.victim ? 'snatch' : 'tribute')
+    }
+    this.closeTribute()
+    this.startTurn()
+  }
+
+  private closeTribute() {
+    this.state.tribute.seats.clear()
+    this.state.tribute.chosen.clear()
+    this.offers.clear()
   }
 
   // ---------- Xây nhà và khách sạn (CN-05) ----------
@@ -1822,6 +1983,11 @@ export class GameRoom extends Room<{ state: GameState }> {
   /** Đầu lượt: trả các khoản vay tới hạn rồi mới tung (BR-CN35-04). */
   private startTurn() {
     if (this.state.phase !== 'playing') return
+    // Rồng còn chờ cống: góp xong mới vào lượt (CN-38).
+    if (this.state.tribute.seats.length > 0) {
+      this.state.turnStep = 'tribute' satisfies TurnStep
+      return
+    }
     this.state.turnStep = 'roll' satisfies TurnStep
     const seat = this.state.turn
     const l = dueLoan(seat, this.state.round, this.loanBook())
@@ -2219,9 +2385,20 @@ export class GameRoom extends Room<{ state: GameState }> {
     const { turn, turnStep, players } = this.state
     if (turnStep === 'takeover' && !this.state.owners.has(String(players.get(turn)?.position))) this.finishLanding()
     if (this.state.phase === 'playing') {
+      this.leaveTribute(seat)
       this.refreshPause()
       this.settleVote()
     }
+  }
+
+  /** Người đang phải góp cống vừa rời ván: bỏ phần của họ, những nhà còn lại góp tiếp. */
+  private leaveTribute(seat: string) {
+    const { seats, chosen } = this.state.tribute
+    if (!seats.includes(seat)) return
+    for (const list of [seats, chosen]) if (list.includes(seat)) list.splice(list.indexOf(seat), 1)
+    this.offers.delete(seat)
+    if (seats.length === 0) this.startTurn()
+    else this.revealTribute()
   }
 
   // ---------- Bot thay tạm (CN-13) ----------
@@ -2238,6 +2415,10 @@ export class GameRoom extends Room<{ state: GameState }> {
   private nextBotMove(): { seat: string; move: BotMove } | null {
     const { phase, pause, order, players, turn, turnStep, debt } = this.state
     if (phase !== 'playing' || pause.reason || ![...order].some((id) => players.get(id)?.connected)) return null
+    if (turnStep === 'tribute') {
+      const seat = this.awaited().find((id) => players.get(id)?.bot)
+      return seat ? { seat, move: { type: 'offerTribute', amount: TRIBUTE_SHARE } } : null
+    }
     for (const seat of order) {
       const p = players.get(seat)
       if (!p?.bot) continue
@@ -2265,6 +2446,8 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   /** Lúc tung gần nhất, để bot chờ các máy xóc xong. */
   private rolledAt = 0
+  /** Lúc gần nhất có chuyện bất ngờ mà các máy phải diễn: bot chờ cho người chơi xem hết (CN-38). */
+  private stagedAt = 0
 
   /** Gọi sau mỗi lần ván đổi hay có người vào ra: tính lại nhịp cho việc kế tiếp của bot. */
   private armBot() {
@@ -2273,7 +2456,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (!this.nextBotMove()) return
     this.botTimer = this.clock.setTimeout(
       () => this.runTimer(`timer:bot:${crypto.randomUUID()}`, () => this.playBot()),
-      GameRoom.botMs + Math.max(0, this.rolledAt + GameRoom.botAfterRollMs - Date.now()),
+      GameRoom.botMs + Math.max(0, Math.max(this.rolledAt, this.stagedAt) + GameRoom.botAfterRollMs - Date.now()),
     )
   }
 
@@ -2303,6 +2486,8 @@ export class GameRoom extends Room<{ state: GameState }> {
           return this.pickCard(actor, { ...base, type: 'pickCard', index: move.index })
         case 'pointAt':
           return this.pointAt(actor, { ...base, type: 'pointAt', to: move.to })
+        case 'offerTribute':
+          return this.offerTribute(actor, { ...base, type: 'offerTribute', amount: move.amount })
         case 'goJail':
           return this.goJail(actor, { ...base, type: 'goJail' })
         case 'pickFestival':
@@ -2321,6 +2506,8 @@ export class GameRoom extends Room<{ state: GameState }> {
   private clockKey(): string {
     const { phase, pause, turn, turnStep, round, players, lastCard } = this.state
     if (phase === 'order') return players.size < MIN_PLAYERS ? '' : `order:${this.orderRounds}:${this.contenders().join()}`
+    // Cả bàn cùng chọn: giờ chạy chung, ai rớt mạng cũng không làm bàn phải chờ.
+    if (phase === 'playing' && turnStep === 'tribute') return pause.reason ? '' : `tribute:${round}`
     const p = players.get(turn)
     if (phase !== 'playing' || pause.reason || !p?.connected || p.bot) return ''
     return `${round}:${turn}:${this.rolls}:${lastCard.seq}:${turnStep}`
@@ -2328,7 +2515,9 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   /** Những người cả bàn đang chờ. */
   private awaited(): string[] {
-    return this.state.phase === 'order' ? this.contenders().filter((id) => this.state.players.get(id)?.orderRoll === 0) : [this.state.turn]
+    const { phase, turnStep, tribute, turn, players } = this.state
+    if (phase === 'order') return this.contenders().filter((id) => players.get(id)?.orderRoll === 0)
+    return turnStep === 'tribute' ? tribute.seats.filter((id) => !tribute.chosen.includes(id)) : [turn]
   }
 
   /** Lượt đang chạy, để biết việc sau vẫn thuộc lượt đã hết giờ. */
@@ -2372,7 +2561,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       rolledAgo: now - this.rolledAt,
       showMs: GameRoom.botAfterRollMs,
       pace: GameRoom.botMs,
-      full: GameRoom.turnMs,
+      full: this.state.turnStep === 'tribute' ? Math.min(TRIBUTE_MS, GameRoom.turnMs) : GameRoom.turnMs,
       short: GameRoom.idleTurnMs,
     })
   }
@@ -2388,6 +2577,13 @@ export class GameRoom extends Room<{ state: GameState }> {
   private timeOut(key: string) {
     if (key !== this.clockKey() || key !== this.turnClock.key || this.state.trade.id) return
     const { phase, turn, turnStep, debt, players } = this.state
+    if (turnStep === 'tribute') {
+      // Góp phần đều, để mất mạng hay chậm tay không bị rồng quắp (BR-CN38-03).
+      for (const seat of this.awaited()) this.offer(seat, TRIBUTE_SHARE)
+      this.state.stateVersion++
+      this.revealTribute()
+      return
+    }
     this.overdue = this.turnKey()
     if (phase === 'order') {
       const [seat] = this.awaited()
@@ -2407,7 +2603,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const p = this.state.players.get(seat)
     if (!p?.idle) return false
     p.idle = false
-    if (this.state.phase === 'playing' && this.state.turn === seat) {
+    if (this.state.phase === 'playing' && this.state.turn === seat && this.state.turnStep !== 'tribute') {
       this.overdue = ''
       this.turnClock.timer?.clear()
       this.turnClock = { key: '' }
