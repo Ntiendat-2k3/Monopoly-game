@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 640" width="512" height="640">
+<defs>
+<linearGradient id="da" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F8CBA6"/><stop offset=".7" stop-color="#EDB088"/><stop offset="1" stop-color="#D9946C"/></linearGradient>
+<linearGradient id="len" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A4470"/><stop offset="1" stop-color="#231D42"/></linearGradient>
+<linearGradient id="bao" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F0C98A"/><stop offset=".6" stop-color="#D49E55"/><stop offset="1" stop-color="#A8702F"/></linearGradient>
+<linearGradient id="vang" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFEB9C"/><stop offset="1" stop-color="#F2A81D"/></linearGradient>
+<linearGradient id="quan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3F4C86"/><stop offset="1" stop-color="#28315F"/></linearGradient>
+<clipPath id="ao"><path d="M150 412C168 376 214 362 262 362C312 362 350 380 366 416C376 446 374 490 362 520C310 540 206 540 160 520C146 490 142 446 150 412Z"/></clipPath>
+<filter id="vien" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius="9" result="to"/><feFlood flood-color="#fff"/><feComposite in2="to" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<g filter="url(#vien)" stroke="#1B1537" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+<!-- bao tiền -->
+<path d="M330 330C318 262 372 214 424 232C484 250 500 330 488 396C478 452 430 480 384 462C346 446 336 384 330 330Z" fill="url(#bao)"/>
+<path d="M352 300C358 272 378 256 400 254" fill="none" stroke="#FFE9BE" stroke-width="9" opacity=".8"/>
+<path d="M452 270C468 300 472 350 462 392" fill="none" stroke="#8A5A24" stroke-width="6" opacity=".55"/>
+<circle cx="416" cy="362" r="44" fill="url(#vang)" stroke-width="7"/>
+<path d="M436 344C426 330 398 332 396 362C398 392 426 394 436 380" fill="none" stroke="#A8640A" stroke-width="11"/>
+<path d="M438 250L486 176 440 190 420 150 398 192 356 176 396 246Z" fill="#E3B26C"/>
+<path d="M392 244C408 254 428 256 444 250" fill="none" stroke="#C8374A" stroke-width="13"/>
+<!-- chân đang chạy -->
+<path d="M196 506C184 540 150 556 112 552L98 584C140 604 214 590 246 528Z" fill="url(#quan)"/>
+<path d="M290 512C296 548 320 572 352 582L346 612C300 616 250 580 236 524Z" fill="url(#quan)"/>
+<path d="M118 548C104 530 78 532 68 554C58 580 66 612 86 622C100 624 108 610 108 594L122 586Z" fill="#E9493F"/>
+<path d="M80 616C66 602 62 574 72 552" fill="none" stroke="#fff" stroke-width="10"/>
+<path d="M344 578C372 572 412 584 418 610C418 624 406 628 392 628H334C326 616 332 592 344 578Z" fill="#E9493F"/>
+<path d="M338 624H410" fill="none" stroke="#fff" stroke-width="10"/>
+<!-- áo sọc -->
+<path d="M150 412C168 376 214 362 262 362C312 362 350 380 366 416C376 446 374 490 362 520C310 540 206 540 160 520C146 490 142 446 150 412Z" fill="#FBF6EC"/>
+<g clip-path="url(#ao)" stroke="#2A2350" stroke-width="19" fill="none"><path d="M130 404C200 432 320 432 390 404M130 446C200 474 320 474 390 446M130 488C200 516 320 516 390 488M130 528C200 556 320 556 390 528"/></g>
+<path d="M150 412C168 376 214 362 262 362C312 362 350 380 366 416C376 446 374 490 362 520C310 540 206 540 160 520C146 490 142 446 150 412Z" fill="none"/>
+<!-- tay phải giữ miệng bao -->
+<path d="M344 400C372 386 392 350 398 300L434 304C434 366 404 424 362 442Z" fill="#FBF6EC"/>
+<path d="M368 392L396 414M392 348L426 358" fill="none" stroke="#2A2350" stroke-width="15"/>
+<path d="M392 304C380 288 386 262 406 260C416 248 438 252 442 268C458 274 456 296 444 304C434 318 404 318 392 304Z" fill="url(#da)"/>
+<path d="M408 264C412 274 412 282 410 290M428 262C432 272 432 282 430 290" fill="none" stroke-width="5"/>
+<!-- tay trái suỵt -->
+<path d="M160 412C124 420 96 404 86 376L118 356C126 372 146 380 170 378Z" fill="#FBF6EC"/>
+<path d="M136 376L122 406" fill="none" stroke="#2A2350" stroke-width="15"/>
+<!-- đầu -->
+<path d="M84 226C60 214 44 234 52 262C58 286 78 296 98 288ZM372 226C396 214 412 234 404 262C398 286 378 296 358 288Z" fill="url(#da)"/>
+<path d="M82 190C76 264 88 324 126 354C158 378 190 384 228 384C266 384 298 378 330 354C368 324 380 264 374 190Z" fill="url(#da)"/>
+<path d="M112 320C130 356 176 378 228 378C280 378 326 356 344 320C318 350 278 356 228 356C178 356 138 350 112 320Z" fill="#8A6A72" stroke="none" opacity=".35"/>
+<path d="M156 356L160 362M180 366L183 372M206 371L207 377M250 371L251 377M276 366L274 372M300 356L297 362" fill="none" stroke="#6E4E5C" stroke-width="5"/>
+<!-- mặt nạ -->
+<path d="M76 212C130 190 180 206 228 222C276 206 326 190 380 212C388 244 376 282 344 290C304 298 262 292 228 268C194 292 152 298 112 290C80 282 68 244 76 212Z" fill="#1D1738"/>
+<path d="M100 220C130 210 160 214 186 224" fill="none" stroke="#6B61A8" stroke-width="7" opacity=".9"/>
+<path d="M116 250C126 226 178 224 196 250C186 278 128 280 116 250ZM260 250C278 224 330 226 340 250C328 280 270 278 260 250Z" fill="#fff" stroke-width="5"/>
+<circle cx="176" cy="252" r="13" fill="#1B1537" stroke="none"/><circle cx="320" cy="252" r="13" fill="#1B1537" stroke="none"/>
+<circle cx="181" cy="246" r="5" fill="#fff" stroke="none"/><circle cx="325" cy="246" r="5" fill="#fff" stroke="none"/>
+<!-- mũi, miệng cười gian -->
+<path d="M206 290C204 268 252 268 250 290C250 312 206 312 206 290Z" fill="#E78E6B" stroke-width="6"/>
+<path d="M216 282C220 278 226 277 230 277" fill="none" stroke="#FFE2CC" stroke-width="6"/>
+<path d="M178 326C216 344 268 340 300 308C300 338 270 364 234 362C208 360 188 348 178 326Z" fill="#7A1E33" stroke-width="7"/>
+<path d="M194 335C224 346 264 342 290 322L287 332C262 350 226 354 200 344Z" fill="#fff" stroke="none"/>
+<path d="M292 302L310 304" fill="none" stroke-width="7"/>
+<!-- mũ len -->
+<path d="M84 184C76 84 144 28 228 28C312 28 380 84 372 184Z" fill="url(#len)"/>
+<path d="M116 146C116 96 156 60 206 54" fill="none" stroke="#8A80C4" stroke-width="10" opacity=".8"/>
+<path d="M152 160C152 110 172 70 196 46M228 160V44M304 160C304 110 284 70 260 46" fill="none" stroke="#171130" stroke-width="5" opacity=".55"/>
+<path d="M74 160C124 140 332 140 382 160C394 176 394 204 380 216C326 196 130 196 76 216C62 204 62 176 74 160Z" fill="#342C5C"/>
+<path d="M110 160L108 194M146 154L144 188M186 151L185 184M228 150V183M270 151L271 184M310 154L312 188M346 160L348 194" fill="none" stroke="#171130" stroke-width="5" opacity=".6"/>
+<!-- bàn tay suỵt -->
+<path d="M76 384C54 374 52 346 70 336C72 322 92 316 102 328C116 326 126 340 120 354C128 372 108 392 92 388C86 390 80 388 76 384Z" fill="url(#da)"/>
+<path d="M78 344C88 342 98 346 102 354M74 360C84 358 94 362 98 370" fill="none" stroke-width="5"/>
+</g>
+</svg>

@@ -1,6 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { BOARD, CARDS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, buildCostOf, levelOf, rentFactor, type CardEffect } from '@benden/rules'
+import { BOARD, CARDS, DRIFTS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, buildCostOf, levelOf, rentFactor, type CardEffect } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
+import bao from './assets/nhan-vat/bao.svg?url'
+import rong from './assets/nhan-vat/rong.svg?url'
+import trom from './assets/nhan-vat/trom.svg?url'
+import vali from './assets/nhan-vat/vali.svg?url'
+import { DISTRICT_NAME } from './board/layout'
 import { rentAt } from './Decide'
 import { signed, type LogLine } from './LogPanel'
 import { restingMood, type Mood, type Reaction } from './moods'
@@ -197,7 +202,14 @@ export function RoundPill({ round }: { round: number }) {
 
 const CARD_MOOD: Partial<Record<CardEffect['kind'], Mood>> = { gain: 'collect', collect: 'collect', raise: 'buy', pay: 'pay', share: 'pay', percent: 'pay', repair: 'pay', collapse: 'pay', lost: 'trouble' }
 
-type Told = { title: string; sub: string; who: string; mood: Mood }
+type Told = { title: string; sub: string; who: string; mood: Mood; /** Nhân vật của xóm thay cho chân dung người chơi (CN-38) */ art?: keyof typeof ART }
+const ART = { bao, rong, trom, vali }
+
+/** Tên các khu ở cạnh có ô `tile`. */
+function sideNames(tile: number): string {
+  const side = Math.floor(tile / 10)
+  return [...new Set(BOARD.flatMap((t) => (t.kind === 'lot' && Math.floor(t.id / 10) === side ? [DISTRICT_NAME[t.district]] : [])))].join(' và ')
+}
 
 /** Việc vừa xảy ra, một dòng cho người đang xem. */
 function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
@@ -242,13 +254,33 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
     case 'triple-double':
     case 'lost-card':
       return { title: `${name(e.from)} ra Đảo Mất Sóng`, sub: { transfer: 'Đi trúng ô Bị Tóm', 'triple-double': 'Ra đôi ba lần liền', 'lost-card': 'Quên đóng cước' }[e.reason], who: e.from, mood: 'trouble' }
-    case 'spray': {
-      // Vòng chia hết cho cả 3 lẫn 5: tặng xong quắp luôn, một thẻ nói cả hai.
-      const prey = s.log.find((x) => x.seq === e.seq + 1 && x.reason === 'snatch')
-      return { title: 'Rồng phun nước tặng cả bàn', sub: prey ? `Rồi quắp ${cr(prey.amount)} của ${prey.from === me ? 'bạn' : name(prey.from)}` : `Vòng ${s.round}, mỗi nhà ${cr(e.amount)}`, who: me ?? s.turn, mood: prey?.from === me ? 'trouble' : 'collect' }
+    case 'spray':
+      return { title: 'Rồng phun nước tặng cả bàn', sub: `Vòng ${s.round}, mỗi nhà ${cr(e.amount)}`, who: me ?? s.turn, mood: 'collect', art: 'rong' }
+    case 'thief': {
+      const robbed = []
+      for (const x of s.log) if (x.seq > e.seq && x.reason === 'rob') robbed.push(x.from)
+      const where = `Trốn ở ${tile}, bao có ${cr(s.thief.bag)}`
+      if (robbed.length === 0) return { title: 'Có trộm! Ai tóm được thì lấy cả bao', sub: `${where}. Dừng đúng ô đó là tóm.`, who: me ?? s.turn, mood: 'trouble', art: 'trom' }
+      return { title: `Trộm móc túi ${robbed.map((id) => (id === me ? 'bạn' : name(id))).join(', ')}`, sub: where, who: robbed[0]!, mood: 'trouble', art: 'trom' }
     }
-    case 'snatch':
-      return { title: `Rồng quắp tiền của ${e.from === me ? 'bạn' : name(e.from)}`, sub: e.amount > 0 ? `Vòng ${s.round}, rồng đói` : 'Mà túi chẳng còn đồng nào', who: e.from, mood: 'trouble' }
+    case 'catch':
+      return { title: `${name(e.to)} tóm được trộm!`, sub: 'Lấy cả bao, hắn trốn biệt 3 vòng', who: e.to, mood: 'win' }
+    case 'drift-in':
+      return { title: `Sóng đánh vali lên ${tile}`, sub: 'Ai đi tới hay đi ngang trước thì được', who: me ?? s.turn, mood: 'turn', art: 'vali' }
+    case 'drift': {
+      const item = s.lastLuck.kind === 'drift' ? DRIFTS[Number(s.lastLuck.item)] : undefined
+      return { title: `${name(e.to)} nhặt được ${item ? item.name.charAt(0).toLowerCase() + item.name.slice(1) : 'vali'}`, sub: item?.text ?? '', who: e.to, mood: 'win' }
+    }
+    case 'storm-warn':
+      return { title: `Bão sắp vào ${sideNames(e.tile)}`, sub: 'Vòng sau tới, hai nhà cao nhất mất một cấp', who: me ?? s.turn, mood: 'trouble', art: 'bao' }
+    case 'storm': {
+      const hits = s.log.filter((x) => x.seq >= e.seq && x.reason === 'storm')
+      return { title: 'Bão giật bay nhà!', sub: `Mất một cấp: ${hits.map((x) => `${tileName(x.tile)}${x.from ? ` của ${x.from === me ? 'bạn' : name(x.from)}` : ''}`).join(', ')}`, who: hits.find((x) => x.from === me)?.from ?? e.from, mood: 'trouble', art: 'bao' }
+    }
+    case 'kin': {
+      const card = CARDS[s.lastLuck.item]
+      return { title: `Bà con thương ${e.to === me ? 'bạn' : name(e.to)} nghèo nhất xóm`, sub: card ? `Dúi cho lá ${card.name}` : 'Dúi cho ít tiền', who: e.to, mood: 'collect' }
+    }
     case 'gift':
       return { title: `${name(e.from)} lì xì ${e.to === me ? 'bạn' : name(e.to)}`, sub: GIFT_SAYS[s.lastGift.line] ?? '', who: e.from, mood: 'collect' }
     case 'loan': {
@@ -309,7 +341,7 @@ export function ToldCard({ snapshot, me, news }: { snapshot: GameSnapshot; me: s
   const sign = news.reason === 'card' && text && !tone ? (news.from ? '−' : '+') : ''
   return (
     <div className="told" role="status" data-testid={news.reason === 'rent' ? 'rent-card' : 'told'}>
-      <Portrait character={snapshot.players[told.who]?.character ?? ''} mood={told.mood} size={44} />
+      {told.art ? <img className="art" src={ART[told.art]} width={44} height={44} alt="" draggable={false} /> : <Portrait character={snapshot.players[told.who]?.character ?? ''} mood={told.mood} size={44} />}
       <p>
         <b data-testid={news.reason === 'festival' ? 'festival-now' : undefined}>{told.title}</b>
         <span>{told.sub}</span>

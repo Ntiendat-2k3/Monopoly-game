@@ -3,13 +3,13 @@ import { HOTEL_LEVEL } from '@benden/rules'
 
 /**
  * Chuyện lớn trong ván, để cảnh nền hưởng ứng (CN-32): xây khách sạn, có người cháy túi, tiền về ô, hết ván;
- * rồng giữa hồ phun nước tặng tiền (`spray`), quắp tiền (`snatch`) lúc sang vòng (CN-37).
+ * rồng giữa hồ phun nước tặng tiền (`spray`), quắp tiền (`snatch`) lúc sang vòng (CN-37); bão vào bờ thì trời tối lại (`storm`, CN-38).
  * `calm`: ván mới, thôi ăn mừng.
  */
-export type Omen = { kind: 'roar' } | { kind: 'dive' } | { kind: 'pearl'; tile: number } | { kind: 'coil'; /** Nhân vật thắng */ winner: string } | { kind: 'spray' } | { kind: 'snatch' } | { kind: 'calm' }
+export type Omen = { kind: 'roar' } | { kind: 'dive' } | { kind: 'pearl'; tile: number } | { kind: 'coil'; /** Nhân vật thắng */ winner: string } | { kind: 'spray' } | { kind: 'snatch' } | { kind: 'storm' } | { kind: 'calm' }
 
 /** Cảnh diễn trong bao lâu, mili giây. */
-export const SHOW_MS: Record<Omen['kind'], number> = { roar: 5200, dive: 3600, pearl: 0, coil: 6400, spray: 6600, snatch: 4600, calm: 0 }
+export const SHOW_MS: Record<Omen['kind'], number> = { roar: 5200, dive: 3600, pearl: 0, coil: 6400, spray: 6600, snatch: 4600, storm: 5200, calm: 0 }
 
 /** Chuyện lớn nhất giữa hai trạng thái liền nhau; lỡ trạng thái thì thôi. */
 export function omenOf(prev: GameSnapshot, next: GameSnapshot): Exclude<Omen, { kind: 'calm' }> | null {

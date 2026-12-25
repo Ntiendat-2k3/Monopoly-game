@@ -65,6 +65,24 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
       return 'Rồng phun nước, mỗi nhà một phần'
     case 'snatch':
       return `Rồng quắp tiền của ${other(e.from)}`
+    case 'tribute':
+      return `${from} góp cống cho rồng`
+    case 'thief':
+      return `Tên trộm chạy tới ${tile}`
+    case 'rob':
+      return `Trộm móc túi ${other(e.from)}`
+    case 'catch':
+      return `${to} tóm được trộm, lấy cả bao`
+    case 'drift-in':
+      return `Sóng đánh vali lên ${tile}`
+    case 'drift':
+      return `${to} nhặt được vali ở ${tile}`
+    case 'storm-warn':
+      return `Có tin bão, vòng sau vào phía ${tile}`
+    case 'storm':
+      return `Bão giật mất một cấp ở ${tile} của ${other(e.from)}`
+    case 'kin':
+      return `Bà con thương, dúi cho ${other(e.to)} ít tiền`
     case 'gift':
       return `${from} lì xì ${other(e.to)}`
     case 'loan':
