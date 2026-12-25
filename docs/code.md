@@ -189,7 +189,7 @@ Lập bằng graphify 0.9.130 (God Nodes trong code: `GameRoom`) cộng Grep nơ
 | Supabase | Dự án trên supabase.com (bật Google, Email; thêm `http://localhost:5173` vào Redirect URLs); đặt `SUPABASE_URL` cho máy chủ, `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY` cho web. Không đặt thì chế độ thử: tài khoản là `?name=` |
 | PostgreSQL | `docker compose up -d db`, đặt `DATABASE_URL` (xem `.env.example`); không đặt thì máy chủ chạy không lưu |
 | Test luật | `pnpm test` (Vitest); một file: `pnpm --filter @benden/rules exec vitest run src/<file>.test.ts` |
-| E2E | `pnpm e2e` (Playwright, tự bật server và web; chạy tuần tự vì mọi người vào chung phòng đang mở) |
+| E2E | `pnpm e2e` (Playwright, tự bật server và web; chạy tuần tự vì mọi người vào chung phòng đang mở; mặc định bằng hình cũ, `E2E_LOOK=v2` thì bằng hình mới) |
 | Build | `pnpm build` |
 | Mô phỏng cân bằng | `pnpm mo-phong --nguoi 4 --van 4000 --hat 1 [--khong-giao-dich] [--sua dinh-xa-hoi.xay=0.8]` |
 | Đo hiệu năng trên máy thật | Mở `/?do=1` (cửa sổ ẩn danh để không dùng bộ nhớ đệm), tạo phòng, bấm Đo 10 giây hoặc Đo 30 phút, bấm Chép số đo |

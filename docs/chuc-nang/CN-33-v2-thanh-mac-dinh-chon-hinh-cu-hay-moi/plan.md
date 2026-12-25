@@ -22,11 +22,11 @@ Như mục 8 của spec.
 ### Task P1.1: Hình mới là mặc định, đổi được trong Tuỳ chọn
 **Phủ:** AC-01, AC-02
 
-- [ ] `chosenLook`, `useLook`, nút "Hình ảnh", nạp gói theo lựa chọn, mức hình nhớ riêng.
-- [ ] Test AC-01, AC-02.
+- [x] `chosenLook`, `useLook`, nút "Hình ảnh", nạp gói theo lựa chọn, mức hình nhớ riêng.
+- [x] Test AC-01, AC-02.
 
 ### Task P1.2: Màu nút hợp cảnh mới, trần số lệnh vẽ
 **Phủ:** AC-06
 
-- [ ] Biến màu theo `data-look`, so ảnh hai khổ, cập nhật `docs/code.md`.
-- [ ] Test AC-06.
+- [x] Biến màu theo `data-look`, so ảnh hai khổ, cập nhật `docs/code.md`.
+- [x] Test AC-06.

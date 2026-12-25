@@ -14,12 +14,12 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Máy chưa chọn gì; máy đã chọn; trình duyệt chặn lưu | Mở link thường, `?v2=0`, `?v2` | Chưa chọn thì hình mới; `?v2=0` là hình cũ và nhớ; `?v2` là hình mới và nhớ; chặn lưu thì theo link đang mở | YC-122 | Unit | |
-| AC-02 | Chính | Kính trên máy mới, đang trong ván với Mực | Mở Tuỳ chọn, bấm "Hình ảnh", rồi tải lại trang | Đang là hình mới; bấm thì sang hình cũ, ván vẫn chạy; tải lại vẫn hình cũ | YC-122 | E2E | |
+| AC-01 | Chính | Máy chưa chọn gì; máy đã chọn; trình duyệt chặn lưu | Mở link thường, `?v2=0`, `?v2` | Chưa chọn thì hình mới; `?v2=0` là hình cũ và nhớ; `?v2` là hình mới và nhớ; chặn lưu thì theo link đang mở | YC-122 | Unit | Pass (25-12-2026) |
+| AC-02 | Chính | Kính trên máy mới, đang trong ván với Mực | Mở Tuỳ chọn, bấm "Hình ảnh", rồi tải lại trang | Đang là hình mới; bấm thì sang hình cũ, ván vẫn chạy; tải lại vẫn hình cũ | YC-122 | E2E | Pass (25-12-2026) |
 | AC-03 | Trạng thái | Đang ở hình cũ | Đổi sang hình mới giữa ván | Bàn hiện chữ đang tải rồi ra hình mới, đúng nhà, chủ đất và chỗ quân đứng | YC-122 | Không (Demo) | |
-| AC-04 | Trạng thái | Máy yếu đã bị hạ mức hình ở hình mới | Đổi sang hình cũ | Hình cũ bắt đầu ở mức riêng của nó, không bị kéo thấp theo | YC-123 | Không (Demo) | |
+| AC-04 | Trạng thái | Máy yếu đã bị hạ mức hình ở hình mới | Đổi sang hình cũ | Hình cũ bắt đầu ở mức riêng của nó, không bị kéo thấp theo | YC-123 | Không (Demo) | Pass (25-12-2026) |
 | AC-05 | Trạng thái | Đang ở hình mới, dọc 390 × 844 và ngang 1440 × 900 | Nhìn nút, thẻ, màn đầu | Nút tối ngả màu biển sâu, chữ đọc rõ, bố cục giữ nguyên; hình cũ giữ màu cũ | YC-124 | Không (Demo) | |
-| AC-06 | Chính | Hình mới, bàn đủ nhà ở cả 22 ô đất, mức hình thấp nhất | Vẽ một khung; rồi để yên | Dưới 130 lệnh vẽ khi không có bóng (hình cũ dưới 60, CN-17/AC-17); để yên thì không vẽ khung nào | YC-123 | E2E | |
+| AC-06 | Chính | Hình mới, bàn đủ nhà ở cả 22 ô đất, mức hình thấp nhất | Vẽ một khung; rồi để yên | Dưới 130 lệnh vẽ khi không có bóng (hình cũ dưới 60, CN-17/AC-17); để yên thì không vẽ khung nào | YC-123 | E2E | Pass (25-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN33-01**: Lựa chọn là của từng máy, không gửi lên máy chủ; trong một phòng mỗi người một hình cũng chơi được. (nguồn: YC-121, YC-122)
@@ -46,4 +46,4 @@ Module: cài đặt (`settings.ts`), nạp gói (`load.ts`, `BoardFrame.tsx`), m
 | Đổi hình giữa ván dựng lại khung vẽ | Vừa | E2E AC-02; thử đổi qua lại nhiều lần |
 
 ## 9. Lịch sử thay đổi
-- 25-12-2026: Tạo spec (DY-32).
+- 25-12-2026: Tạo spec (DY-32), làm xong. Đo trên Intel HD 530, 22 ô có nhà, 390 × 844: hình mới 43 khung mỗi giây (mức 1), 115 lệnh vẽ khi không có bóng. Chưa đo trên Redmi Note 13.
