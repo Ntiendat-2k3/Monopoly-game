@@ -8,6 +8,7 @@ function player(name: string, position: number, credits: number, cards: string[]
   return new PlayerState({
     name,
     character: name === 'Kinh' ? 'lua' : 'kinh',
+    picked: true,
     ready: true,
     position,
     credits,
@@ -21,6 +22,7 @@ function player(name: string, position: number, credits: number, cards: string[]
     bankrupt: false,
     absent: false,
     bot: false,
+    idle: false, rentIn: 1200, rentOut: 340, jailed: 2, built: 7, taken: 1, place: 0, outRound: 0, outBy: '',
   })
 }
 

@@ -12,6 +12,11 @@ export const moved = () => {
 }
 export const lastMove = () => movedAt
 
+/** `tick`: khung sắp vẽ chỉ để sóng và mây nhúc nhích, không có gì khác đòi vẽ. */
+export const idle = { tick: false }
+/** Ở nhịp nền thì bóng chỉ dựng lại thưa: đủ bắt kịp thứ vừa đổi mà không tốn thêm. */
+const IDLE_SHADOW_MS = 600
+
 /**
  * Bóng đổ là ảnh nhìn từ phía đèn: chỉ camera bay hay xoay thì ảnh đó không đổi, nên giữ lại khung trước. Mặc định vẫn dựng lại,
  * chỉ bỏ qua khi biết chắc riêng camera đang chuyển động; dừng rồi thì dựng lại một lần cho khớp mọi thứ vừa tới.
@@ -21,6 +26,7 @@ export function ShadowCache() {
   const invalidate = useThree((s) => s.invalidate)
   const last = useRef(new Matrix4())
   const timer = useRef(0)
+  const drawn = useRef(0)
   useEffect(() => {
     gl.shadowMap.autoUpdate = false
     gl.shadowMap.needsUpdate = true
@@ -33,7 +39,11 @@ export function ShadowCache() {
     camera.updateMatrixWorld()
     const flying = !last.current.equals(camera.matrixWorld)
     last.current.copy(camera.matrixWorld)
-    if (!flying || performance.now() - movedAt < REST_MS) {
+    const now = performance.now()
+    const quiet = idle.tick && !flying && now - movedAt >= REST_MS
+    if (quiet && now - drawn.current < IDLE_SHADOW_MS) return
+    drawn.current = now
+    if (!flying || now - movedAt < REST_MS) {
       gl.shadowMap.needsUpdate = true
       return
     }

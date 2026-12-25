@@ -39,6 +39,7 @@ import {
   type PauseReason,
   checkPick,
   firstFree,
+  holdsFirmly,
   checkBuild,
   isPass,
   payToLeave,
@@ -72,6 +73,9 @@ import {
   startCredits,
   startsNewRound,
   turnOrder,
+  thinkingMs,
+  IDLE_TURN_MS,
+  TURN_MS,
   type Dice,
 } from '@benden/rules'
 import {
@@ -79,8 +83,11 @@ import {
   SEAT,
   JOIN_ERROR_CODES,
   SEAT_MOVED_CODE,
+  SAID,
+  SAY_LINES,
   type ArrestReason,
   type JoinOptions,
+  type SaidMessage,
   type SeatMessage,
   type Command,
   type CommandResult,
@@ -99,6 +106,8 @@ const MIN_RESUME_MS = 5000
 const RECONCILE_MS = 5000
 /** Bot làm mỗi việc cách nhau chừng này, để mọi người kịp xem (CN-13). */
 const BOT_MS = 2000
+/** Hai câu trêu của một người cách nhau ít nhất chừng này (BR-CN28-05). */
+const SAY_GAP_MS = 1500
 /** Vừa tung thì bot chờ thêm cho các máy xóc xong và quân đi tới nơi (CN-19/AC-06). */
 const BOT_AFTER_ROLL_MS = 4500
 /** Lệnh vẫn nhận khi ván tạm dừng (BR-CN12-03). */
@@ -269,6 +278,16 @@ export class GameRoom extends Room<{ state: GameState }> {
   /** Nhịp của bot, mili giây (CN-13). */
   static botMs = BOT_MS
   static botAfterRollMs = BOT_AFTER_ROLL_MS
+  /** Mỗi việc được nghĩ bao lâu, mili giây (BR-CN28-01). */
+  static turnMs = TURN_MS
+  static idleTurnMs = IDLE_TURN_MS
+  /** Đồng hồ của việc đang chờ: `key` rỗng là không tính giờ, `left` là phần còn lại khi đứng chờ giao dịch. */
+  private turnClock: { key: string; timer?: Delayed; left?: number } = { key: '' }
+  /** Lượt đang được đánh giùm vì hết giờ; các việc còn lại của lượt chạy theo nhịp bot. */
+  private overdue = ''
+  /** Số lần đã tung, và số lần phải tung chọn thứ tự lại, để mỗi việc mới có một đồng hồ mới. */
+  private rolls = 0
+  private orderRounds = 0
   /** Hẹn giờ cho việc kế tiếp của bot. */
   private botTimer: Delayed | undefined
   /** Lúc ván có lệnh hay người vào gần nhất, để xếp nút Chơi tiếp (CN-11). */
@@ -355,6 +374,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private async commit(commandId: string, result: CommandResult): Promise<CommandResult> {
     const phase = this.state.phase as GamePhase
     if (phase === 'lobby' || phase === 'order') {
+      this.armClock()
       this.broadcastPatch()
       this.armBot()
       return result
@@ -379,6 +399,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.rollback()
       out = { commandId, ok: false, reason: 'save-failed' }
     }
+    this.armClock()
     this.broadcastPatch()
     this.armBot()
     return out
@@ -431,6 +452,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const before = this.state.stateVersion
     job()
     if (this.state.stateVersion === before) {
+      this.armClock()
       this.broadcastPatch()
       this.armBot()
       return
@@ -522,6 +544,25 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.handle(client, payload, hasBase(payload, 'resume'), () => this.resume(client)),
     surrender: (client: Client, payload: unknown) =>
       this.handle(client, payload, hasBase(payload, 'surrender'), () => this.surrender(client)),
+    say: (client: Client, payload: unknown) => this.say(client, payload),
+  }
+
+  private saidAt = new Map<string, number>()
+
+  /** Câu trêu nhau: chỉ phát cho cả phòng, không đụng tới ván nên không qua `handle`. */
+  private say(client: Client, payload: unknown) {
+    const line = hasBase(payload, 'say') ? (payload as { line?: unknown }).line : undefined
+    if (!Number.isInteger(line) || (line as number) < 0 || (line as number) >= SAY_LINES) return
+    const seat = this.seatOf(client)
+    const now = Date.now()
+    if (!this.state.players.has(seat) || now - (this.saidAt.get(seat) ?? 0) < SAY_GAP_MS) return
+    this.saidAt.set(seat, now)
+    this.broadcast(SAID, { seat, line: line as number } satisfies SaidMessage)
+    void this.enqueue(() => {
+      if (!this.wake(seat)) return
+      this.armClock()
+      this.broadcastPatch()
+    })
   }
 
   /** Kiểm hình dạng lệnh, chống trùng commandId, rồi chạy lệnh và trả kết quả. */
@@ -540,6 +581,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       // Chỉ lệnh và lần vào của người chơi tính là hoạt động: hẹn giờ vắng của ván bỏ dở không được
       // đẩy ván đó lên trước ván vừa chơi ở nút Chơi tiếp (CN-12).
       this.lastActivity = Date.now()
+      const woke = this.wake(this.seatOf(client))
       const before = this.state.stateVersion
       // Ván đã kết thúc: chỉ còn Chơi ván mới (BR-CN08-07, BR-CN20-04).
       const over = this.state.phase === 'ended' && cmd.type !== 'newGame'
@@ -548,6 +590,10 @@ export class GameRoom extends Room<{ state: GameState }> {
       let result: CommandResult = { commandId: cmd.commandId, ...outcome }
       // Lệnh làm đổi ván: ghi rồi mới phát (BR-CN10-01). Lệnh bị từ chối không đổi ván, không ghi.
       if (this.state.stateVersion !== before) result = await this.commit(cmd.commandId, result)
+      else if (woke) {
+        this.armClock()
+        this.broadcastPatch()
+      }
       if (result.reason !== 'save-failed') this.remember(result)
       this.reply(client, result)
     })
@@ -560,10 +606,14 @@ export class GameRoom extends Room<{ state: GameState }> {
     const seat = this.seatOf(client)
     const player = this.state.players.get(seat)
     if (!player) return { ok: false, reason: 'no-seat' }
-    const taken = [...this.state.players.entries()].filter(([id]) => id !== seat).map(([, p]) => p.character)
-    const picked = checkPick({ character: cmd.character, taken, ready: player.ready })
+    const others = [...this.state.players.entries()].filter(([id]) => id !== seat).map(([, p]) => p)
+    const picked = checkPick({ character: cmd.character, taken: others.filter(holdsFirmly).map((p) => p.character), ready: player.ready })
     if (!picked.ok) return picked
+    // Người kia mới được gán sẵn, chưa chọn: hai bên đổi nhân vật cho nhau.
+    const holder = others.find((p) => p.character === cmd.character)
+    if (holder) holder.character = player.character
     player.character = cmd.character
+    player.picked = true
     this.state.stateVersion++
     return { ok: true }
   }
@@ -575,6 +625,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (!player) return { ok: false, reason: 'no-seat' }
     if (seat === this.host()) return { ok: false, reason: 'is-host' }
     player.ready = cmd.ready
+    // Sẵn sàng tức là đã ưng nhân vật đang giữ.
+    if (cmd.ready) player.picked = true
     this.state.stateVersion++
     return { ok: true }
   }
@@ -634,7 +686,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     return tied.length > 0 ? tied : ids
   }
 
-  private orderRoll(client: Client): Result {
+  private orderRoll(client: Actor): Result {
     if (this.state.phase !== 'order') return { ok: false, reason: 'wrong-phase' }
     const player = this.state.players.get(this.seatOf(client))
     if (!player) return { ok: false, reason: 'no-seat' }
@@ -668,6 +720,8 @@ export class GameRoom extends Room<{ state: GameState }> {
         p.mustReroll = outcome.reroll.includes(id)
         if (p.mustReroll) p.orderRoll = 0
       })
+      this.orderRounds++
+      this.overdue = ''
       return
     }
 
@@ -762,7 +816,11 @@ export class GameRoom extends Room<{ state: GameState }> {
     const t = BOARD[tile]!
     if (priceOf(tile) !== null) {
       if (owner === undefined) this.state.turnStep = 'buy' satisfies TurnStep
-      else if (owner !== playerId) {
+      else if (owner !== playerId && this.rollAgainAfterDecision) {
+        // Vừa ra đôi, còn được tung tiếp nên chưa hết lượt: khỏi trả thuê, cũng không hỏi mua lại (BR-CN04-L5).
+        this.log(playerId, owner, 0, 'spared', tile)
+        this.finishLanding()
+      } else if (owner !== playerId) {
         if (this.collectRent(playerId, tile)) this.offerTakeOver(playerId, tile)
       } else if (t.kind === 'lot' && levelOf(this.holdings().levels, tile) < HOTEL_LEVEL && player.credits >= buildCostOf(tile)) {
         this.state.turnStep = 'build' satisfies TurnStep
@@ -890,6 +948,9 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (creditorId && r.toCreditor > player.credits) this.log('', creditorId, r.toCreditor - player.credits, 'bankrupt')
     player.credits = 0
     player.bankrupt = true
+    player.place = this.state.order.length
+    player.outRound = this.state.round
+    player.outBy = reason || 'bankrupt'
     player.absent = false
     player.bot = false
     player.signalLost = false
@@ -975,6 +1036,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     last.tile = -1
     // Bot chờ các máy lật xong như chờ xóc xong.
     this.rolledAt = Date.now()
+    this.rolls++
     this.applyCard(seat, player, card)
     return { ok: true }
   }
@@ -1492,6 +1554,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const player = this.state.players.get(seat)
     if (!player) return
     player.connected = true
+    player.idle = false
     this.reconcile()
     this.settleVote()
   }
@@ -1758,7 +1821,10 @@ export class GameRoom extends Room<{ state: GameState }> {
   private playBot() {
     const next = this.nextBotMove()
     if (!next) return
-    const { seat, move } = next
+    this.act(next.seat, next.move)
+  }
+
+  private act(seat: string, move: BotMove) {
     const actor: Actor = { sessionId: seat }
     const base = { gameId: this.roomId, commandId: '', stateVersion: this.state.stateVersion }
     const run = (): Result => {
@@ -1784,7 +1850,107 @@ export class GameRoom extends Room<{ state: GameState }> {
       }
     }
     const result = run()
-    if (!result.ok) console.error(`Bot không làm được ${move.type} ở phòng ${this.roomId}: ${result.reason}`)
+    if (!result.ok) console.error(`Không đánh thay được ${move.type} ở phòng ${this.roomId}: ${result.reason}`)
+  }
+
+  // ---------- Đồng hồ lượt (CN-28) ----------
+
+  /** Việc đang chờ ai đó làm; rỗng là không tính giờ. Ván dừng, người tới lượt rớt mạng hay có bot thì đồng hồ nghỉ. */
+  private clockKey(): string {
+    const { phase, pause, turn, turnStep, round, players, lastCard } = this.state
+    if (phase === 'order') return players.size < MIN_PLAYERS ? '' : `order:${this.orderRounds}:${this.contenders().join()}`
+    const p = players.get(turn)
+    if (phase !== 'playing' || pause.reason || !p?.connected || p.bot) return ''
+    return `${round}:${turn}:${this.rolls}:${lastCard.seq}:${turnStep}`
+  }
+
+  /** Những người cả bàn đang chờ. */
+  private awaited(): string[] {
+    return this.state.phase === 'order' ? this.contenders().filter((id) => this.state.players.get(id)?.orderRoll === 0) : [this.state.turn]
+  }
+
+  /** Lượt đang chạy, để biết việc sau vẫn thuộc lượt đã hết giờ. */
+  private turnKey() {
+    return this.state.phase === 'order' ? 'order' : `${this.state.round}:${this.state.turn}`
+  }
+
+  /** Gọi trước mỗi lần phát state: việc mới thì đồng hồ mới, việc cũ thì chạy tiếp. */
+  private armClock() {
+    const c = this.turnClock
+    const key = this.clockKey()
+    const now = Date.now()
+    if (key && key === c.key) {
+      // Đang chờ trả lời giao dịch: đồng hồ của người đề nghị đứng lại (BR-CN28-03).
+      if (this.state.trade.id) {
+        if (c.left !== undefined) return
+        c.left = Math.max(this.state.turnDeadline - now, GameRoom.idleTurnMs)
+        c.timer?.clear()
+        this.state.turnDeadline = 0
+        return
+      }
+      if (c.left !== undefined) this.startClock(key, c.left)
+      else if (this.state.phase === 'order' && this.overdue) this.startClock(key, this.allowance(now))
+      return
+    }
+    c.timer?.clear()
+    if (!key) {
+      this.turnClock = { key }
+      this.state.turnDeadline = 0
+      return
+    }
+    this.startClock(key, this.allowance(now))
+  }
+
+  private allowance(now: number) {
+    const overdue = this.overdue === this.turnKey()
+    if (!overdue) this.overdue = ''
+    return thinkingMs({
+      idle: this.awaited().every((id) => this.state.players.get(id)?.idle),
+      overdue,
+      rolledAgo: now - this.rolledAt,
+      showMs: GameRoom.botAfterRollMs,
+      pace: GameRoom.botMs,
+      full: GameRoom.turnMs,
+      short: GameRoom.idleTurnMs,
+    })
+  }
+
+  private startClock(key: string, ms: number) {
+    this.turnClock.timer?.clear()
+    this.state.turnMs = ms
+    this.state.turnDeadline = Date.now() + ms
+    this.turnClock = { key, timer: this.clock.setTimeout(() => this.runTimer(`timer:turn:${crypto.randomUUID()}`, () => this.timeOut(key)), ms) }
+  }
+
+  /** Hết giờ: làm thay đúng một việc, theo cách an toàn như bot (BR-CN28-02). */
+  private timeOut(key: string) {
+    if (key !== this.clockKey() || key !== this.turnClock.key || this.state.trade.id) return
+    const { phase, turn, turnStep, debt, players } = this.state
+    this.overdue = this.turnKey()
+    if (phase === 'order') {
+      const [seat] = this.awaited()
+      if (!seat) return
+      players.get(seat)!.idle = true
+      this.orderRoll({ sessionId: seat })
+      return
+    }
+    const p = players.get(turn)!
+    p.idle = true
+    const move = botMove({ seat: turn, turn, step: turnStep as TurnStep, shortfall: debt.debtor === turn ? debt.amount - p.credits : 0, holdings: this.holdings() })
+    if (move) this.act(turn, move)
+  }
+
+  /** Người để hết giờ vừa bấm gì đó: trả lại đồng hồ đủ giờ cho họ. */
+  private wake(seat: string): boolean {
+    const p = this.state.players.get(seat)
+    if (!p?.idle) return false
+    p.idle = false
+    if (this.state.phase === 'playing' && this.state.turn === seat) {
+      this.overdue = ''
+      this.turnClock.timer?.clear()
+      this.turnClock = { key: '' }
+    }
+    return true
   }
 
   // ---------- Chung ----------
@@ -1899,6 +2065,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         // Đang chơi: không tự phá sản khi đóng tab (BR-06); quá 90 giây thì ván tạm dừng chờ (CN-12).
         return this.applyChange(`leave:${client.sessionId}`, () => this.connectionLost(seat))
       }
+      this.armClock()
       this.broadcastPatch()
     })
   }

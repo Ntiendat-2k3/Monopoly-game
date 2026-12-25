@@ -1,4 +1,4 @@
-import { COVER_MS, SHAKE_END_MS, type Cue, type Sound } from './board/motion'
+import { COVER_MS, type Cue, type Sound } from './board/motion'
 
 /** Âm thanh tổng hợp bằng Web Audio (BR-CN19-02). Mọi lỗi đều bỏ qua: không có tiếng thì ván vẫn chơi (BR-12). */
 
@@ -83,17 +83,20 @@ function siren(ctx: BaseAudioContext, out: AudioNode, at: number, seconds: numbe
   osc.stop(at + seconds + 0.02)
 }
 
-/** Xếp lịch một tiếng vào lúc `at` (giây của `ctx`); `seconds` là độ dài của còi xe. */
+/** Xếp lịch một tiếng vào lúc `at` (giây của `ctx`); `seconds` là độ dài của còi xe, của lúc xóc. */
 export function schedule(ctx: BaseAudioContext, out: AudioNode, sound: Sound, at: number, seconds = 3) {
   switch (sound) {
     case 'roll':
-      // Cốc úp xuống đĩa, xúc xắc lạch cạch bên trong, rồi tiếng mở cốc (khớp COVER_MS, SHAKE_END_MS).
+      // Cốc úp xuống đĩa, xúc xắc lạch cạch bên trong, rồi tiếng mở cốc (khớp COVER_MS).
       knock(ctx, out, at + COVER_MS / 1000, 700, 0.9)
-      for (let i = 0, s = COVER_MS / 1000 + 0.1; s < SHAKE_END_MS / 1000 - 0.12; i++, s += 0.075 + (i % 3) * 0.022) knock(ctx, out, at + s, 1500 + ((i * 7) % 5) * 330, 0.42 + (i % 4) * 0.1)
-      tone(ctx, out, at + SHAKE_END_MS / 1000, 420, 880, 0.2, 'triangle', 0.2)
+      for (let i = 0, s = COVER_MS / 1000 + 0.1; s < seconds - 0.12; i++, s += 0.075 + (i % 3) * 0.022) knock(ctx, out, at + s, 1500 + ((i * 7) % 5) * 330, 0.42 + (i % 4) * 0.1)
+      tone(ctx, out, at + seconds, 420, 880, 0.2, 'triangle', 0.2)
       break
     case 'siren':
       siren(ctx, out, at, seconds)
+      break
+    case 'turn':
+      ;[659, 880, 1175].forEach((f, i) => tone(ctx, out, at + i * 0.12, f, f, 0.3, 'triangle', 0.34))
       break
     case 'step':
       tone(ctx, out, at, 520, 380, 0.07, 'triangle', 0.22)
@@ -114,9 +117,9 @@ export function schedule(ctx: BaseAudioContext, out: AudioNode, sound: Sound, at
   }
 }
 
-/** Phát các tiếng của một lần đổi trạng thái; tab ẩn hay chưa được phép thì thôi (AC-10, AC-11). */
-export function play(list: readonly Cue[]) {
-  if (list.length === 0 || !context || context.state !== 'running' || document.hidden) return
+/** Phát các tiếng của một lần đổi trạng thái; tab ẩn hay chưa được phép thì thôi (AC-10, AC-11). Riêng tiếng gọi tới lượt thì tab ẩn vẫn kêu (`hidden`). */
+export function play(list: readonly Cue[], hidden = false) {
+  if (list.length === 0 || !context || context.state !== 'running' || (document.hidden && !hidden)) return
   try {
     const out = context.createGain()
     out.connect(context.destination)

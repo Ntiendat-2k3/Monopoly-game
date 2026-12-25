@@ -6,6 +6,7 @@ import type { GameSnapshot } from '@benden/protocol'
 import type { Measuring } from '../MeterPanel'
 import { Board } from './Board'
 import { Dice, type Playing } from './Dice'
+import { Island } from './Island'
 import { LabelTracker } from './LabelTracker'
 import { Watchdog } from './Watchdog'
 import { Festival } from './Festival'
@@ -32,6 +33,7 @@ export type SceneProps = {
   reduced: boolean
   onSelect: (tile: number) => void
   snapshot: GameSnapshot | null
+  me: string | null
   playing: RefObject<Playing | null>
   /** Đã bấm tung, chờ máy chủ */
   tossing: boolean
@@ -157,6 +159,7 @@ function ContextWatch({ onReady, onLost, onRestored }: Omit<Events, 'onFail'>) {
 /** Toàn bộ phần 3D, nằm trong gói tải riêng (YC-41); `BoardFrame` nạp và dựng lại. */
 export default function Scene({
   snapshot,
+  me,
   playing,
   tossing,
   labels,
@@ -218,12 +221,13 @@ export default function Scene({
       <color attach="background" args={[SEA]} />
       <OrthographicCamera makeDefault position={[...EYE]} zoom={60} near={0.1} far={100} />
       <Stage key={restores} quality={quality} onLit={onLit} />
+      <Island alive={quality > 0 && !board.reduced} playing={playing} />
       <Board {...board} tokens={tokens} />
       <TileFaces numbers={compact} />
       <Town />
       {snapshot && <Owners snapshot={snapshot} />}
       {snapshot && snapshot.festival >= 0 && <Festival tile={snapshot.festival} />}
-      {snapshot && <Tokens snapshot={snapshot} playing={playing} points={tokens} />}
+      {snapshot && <Tokens snapshot={snapshot} me={me} playing={playing} points={tokens} />}
       {snapshot && <Dice values={snapshot.lastRoll} playing={playing} tossing={tossing} />}
       <Spares />
       <Invalidate deps={snapshot} />

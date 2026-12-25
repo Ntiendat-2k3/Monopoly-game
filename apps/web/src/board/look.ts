@@ -3,8 +3,8 @@ import { CanvasTexture, SRGBColorSpace } from 'three'
 /** Mức hình: 2 đủ nét, đủ bóng; 1 bớt điểm ảnh; 0 bỏ cả bóng (máy vẽ bằng CPU). */
 export type Quality = 0 | 1 | 2
 
-/** Mặt nước quanh bàn. */
-export const SEA = '#285B99'
+/** Biển khơi quanh đảo. */
+export const SEA = '#1C78B4'
 /** Hướng nhìn ban đầu của bản mẫu; bàn nằm ở gốc. */
 export const EYE = [14, 22, 22] as const
 

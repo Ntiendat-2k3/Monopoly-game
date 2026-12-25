@@ -24,7 +24,7 @@ export function withTweaks<T>(tweaks: readonly Tweak[], job: () => T): T {
       if (what === 'xay') {
         const old = BUILD_COST[district]
         undo.push(() => (BUILD_COST[district] = old))
-        // Số chẵn chục, để nửa phí khi bán vẫn là số nguyên.
+        // Số chẵn chục, cho cùng dạng với bảng giá thật.
         BUILD_COST[district] = Math.max(10, Math.round((old * factor) / 10) * 10)
         continue
       }

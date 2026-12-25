@@ -158,7 +158,7 @@ export function cardText(snapshot: GameSnapshot) {
   }
 }
 
-/** Dòng Phạt Nguội, Mùa Cưới vừa trả (CN-07): "Mực trả 200 CR". */
+/** Dòng Phạt Nguội, Mùa Cưới vừa trả (CN-07): "Mực trả 100 CR". */
 export function feeText(snapshot: GameSnapshot) {
   const f = snapshot.lastFee
   const who = playerName(snapshot, f.player)

@@ -38,7 +38,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-03 | Chính | Ghế `s1` của `u-kinh` đang kết nối | `u-kinh` vào từ kết nối mới; `u-tom` vào | `decideJoin` trả ghế `s1` cho `u-kinh`; `u-tom` nhận `no-seat` khi ván đang chơi | YC-23, YC-26 | Unit | Pass (22-12-2026) |
 | AC-04 | Chính | Kinh và Muc đang chơi | Kinh mở ván ở trình duyệt khác | Trang mới thấy "Đã kết nối" và "Kinh (bạn)"; trang cũ thấy "Ghế của bạn đang được dùng ở nơi khác" và nút "Chơi ở đây"; vẫn 2 người trong ván | YC-23 | E2E | Pass (22-12-2026) |
 | AC-05 | Chính | Kinh và Muc đang chơi | Kinh bấm "Lưu và tạm dừng"; Muc bấm "Đồng ý"; rồi Muc bấm "Chơi tiếp" | Muc thấy phiếu của Kinh; sau khi đồng ý, cả hai trang thấy "Ván đã lưu và tạm dừng", nút tung không bấm được; sau Chơi tiếp, cả hai thấy "Đang chơi" và lượt vẫn của người cũ | YC-24, Q-11 | E2E | Pass (22-12-2026) |
-| AC-06 | Chính | Kinh và Muc đang chơi | Kinh bấm "Bỏ cuộc", rồi bấm "Bỏ cuộc thật" | Cả hai trang thấy "Ván đã kết thúc" và "Muc thắng ván" | YC-47, Q-15 | E2E | Pass (22-12-2026) |
+| AC-06 | Chính | Kinh và Muc đang chơi | Kinh bấm "Bỏ cuộc", rồi bấm "Bỏ cuộc thật" | Cả hai trang thấy "Ván đã kết thúc"; Kinh thấy "Muc thắng!", Muc thấy "Bạn thắng!" | YC-47, Q-15 | E2E | Pass (22-12-2026) |
 | AC-07 | Trạng thái | Đang chơi, Muc mất kết nối | Sau 90 giây | `pause.reason` `absent`; trang ghi "Tạm dừng: chờ Muc vào lại"; lượt, bước, CR không đổi; mọi lệnh chơi nhận `paused` | YC-23, BR-06 | Không (Demo) | Pass (22-12-2026) |
 | AC-08 | Trạng thái | Muc mất kết nối 20 giây | Muc vào lại | Ván không tạm dừng; hẹn 90 giây cũ không dừng ván về sau | YC-23 | Không (Demo) | Pass (22-12-2026) |
 | AC-09 | Trạng thái | Đang `absent` vì Muc và Tom | Muc vào lại, rồi Tom vào lại | Sau Muc: vẫn chờ Tom. Sau Tom: ván tự chạy tiếp đúng bước cũ | YC-23 | Không (Demo) | Pass (22-12-2026) |
@@ -164,3 +164,4 @@ Phạm vi ảnh hưởng
 - 22-12-2026: Pass AC-01 → 21: Unit, e2e, và chạy thử 2–4 client với PostgreSQL (thời gian vắng rút xuống dưới 1 giây để thử; chưa chờ đủ 90 giây thật). Chữ trên dải "chờ <tên> vào lại" và nút "Cho rời ván" kiểm ở máy chủ, chưa chụp màn hình.
 - 24-12-2026 · DY-17, DY-19: sửa AC-10, AC-17, AC-18. Thêm mục 4.1.
 - 24-12-2026 · bỏ AC-21: bản lưu của bàn 24 ô không dựng lại được nữa (CN-26/AC-24, DY-18).
+- 25-12-2026 · DY-29: sửa AC-06 (chữ ở màn kết thúc, CN-28/AC-22).

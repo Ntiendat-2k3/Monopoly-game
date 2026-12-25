@@ -1,3 +1,7 @@
+import { useEffect, useRef } from 'react'
+import type { GameSnapshot } from '@benden/protocol'
+import { characterStyle } from './characters'
+import type { VoiceMode } from './settings'
 import { audio } from './sound'
 
 /**
@@ -86,4 +90,16 @@ export function sayOnce(line: { who: string; id: string; kind: string; key: stri
   if (key === last) return
   last = key
   if (aloud) void say([line], MINOR.has(line.kind))
+}
+
+/** Có người vừa trêu thì nghe giọng của người đó (YC-109); ngồi cạnh nhau thì chỉ máy của người trêu phát. */
+export function useTaunts(said: Record<string, { line: number; at: number }>, snapshot: GameSnapshot | null, me: string | null, mode: VoiceMode) {
+  const heard = useRef(0)
+  useEffect(() => {
+    const [seat, last] = Object.entries(said).reduce<[string, { line: number; at: number }]>((a, b) => (b[1].at > a[1].at ? b : a), ['', { line: 0, at: 0 }])
+    if (last.at <= heard.current) return
+    heard.current = last.at
+    const character = snapshot?.players[seat]?.character
+    if (character && (mode === 'far' || (mode === 'near' && seat === me))) void say([{ who: characterStyle(character).id, id: `taunt-${last.line}` }])
+  }, [said, snapshot, me, mode])
 }

@@ -1,11 +1,12 @@
-import { BOARD, HOTEL_LEVEL, levelOf, rentFactor } from '@benden/rules'
+import { BOARD, HOTEL_LEVEL, levelOf, rentFactor, type Title, type TitleId } from '@benden/rules'
 import type { GameSnapshot, LogEntry, LogReason, TurnStep } from '@benden/protocol'
 import { characterStyle } from './characters'
+import type { VoiceMode } from './settings'
 import { LINES, QUOTES, shown, type Kind, type Line } from './lines'
 
 // Lời hài hước của nhân vật mình (YC-53). Chỉ là lời nói: nút, số tiền, lý do luôn ghi thẳng ở chỗ khác (BR-CN25-01).
 
-export type Say = { kind: Kind; /** Cùng một việc thì cùng khoá, lời không đổi */ key: string; who?: string; amount?: number; tile?: number }
+export type Say = { kind: Kind; /** Cùng một việc thì cùng khoá, lời không đổi */ key: string; who?: string; amount?: number; tile?: number; /** Ghế đang nói, khi không phải mình */ by?: string }
 
 const BIG_RENT = 300
 const DECIDING: ReadonlySet<TurnStep> = new Set(['buy', 'build', 'takeover', 'festival', 'card'])
@@ -15,6 +16,8 @@ const TO_ME: Partial<Record<LogReason, Kind>> = { rent: 'rentIn', takeover: 'tak
 
 /** Việc vừa xảy ra với mình; việc của người khác thì null. */
 function aboutNews(s: GameSnapshot, e: LogEntry, me: string): Say | null {
+  // Khách ra đôi nên khỏi trả thuê: chủ nhà nói, cả bàn cùng nghe.
+  if (e.reason === 'spared') return { kind: 'spare', key: `log${e.seq}`, who: e.from, tile: e.tile, by: e.to }
   const kind = e.from === me ? FROM_ME[e.reason] : e.to === me ? TO_ME[e.reason] : undefined
   // Lá không dính tới tiền thì không có gì để than.
   if (!kind || (e.reason === 'card' && e.amount === 0)) return null
@@ -58,14 +61,14 @@ function pick(count: number, key: string) {
   return hash % count
 }
 
-/** Câu nhân vật mình đang nói: `text` hiện trên màn hình, `who` cùng `id` để tìm tệp tiếng, `key` khác nhau theo từng việc. */
-export type Utterance = { text: string; who: string; id: string; kind: Kind; key: string }
+/** Câu nhân vật mình, hay chủ nhà vừa tha tiền thuê, đang nói: `text` hiện trên màn hình, `who` cùng `id` để tìm tệp tiếng, `key` khác nhau theo từng việc. */
+export type Utterance = { text: string; who: string; id: string; kind: Kind; key: string; /** Ghế đang nói */ by: string }
 
 /** Câu nói đã điền tên và số; thu và trả thuê thỉnh thoảng dùng câu cửa miệng của nhân vật. */
 export function utterance(s: GameSnapshot, me: string, news: LogEntry | null, toss: Toss = null): Utterance | null {
   const say = situation(s, me, news, toss)
   if (!say) return null
-  const { id: who } = characterStyle(s.players[me]?.character ?? '')
+  const { id: who } = characterStyle(s.players[say.by ?? me]?.character ?? '')
   const list: readonly Line[] = LINES[say.kind]
   const own = (say.kind === 'rentIn' && who === 'kinh') || (say.kind === 'rentOut' && who === 'song')
   const at = pick(list.length + (own ? 1 : 0), say.key)
@@ -74,7 +77,32 @@ export function utterance(s: GameSnapshot, me: string, news: LogEntry | null, to
     .replaceAll('{tien}', (say.amount ?? 0).toLocaleString('vi-VN'))
     .replaceAll('{lan}', rentFactor(s.round).toLocaleString('vi-VN'))
     .replaceAll('{o}', BOARD[say.tile ?? -1]?.name ?? 'ô này')
-  return { text, who, id: at < list.length ? `${say.kind}-${at}` : 'quote', kind: say.kind, key: say.key }
+  return { text, who, id: at < list.length ? `${say.kind}-${at}` : 'quote', kind: say.kind, key: say.key, by: say.by ?? me }
 }
 
 export const speech = (s: GameSnapshot, me: string, news: LogEntry | null, toss: Toss = null) => utterance(s, me, news, toss)?.text ?? ''
+
+/** Câu nhỏ mỗi lượt, hay câu mà máy nào cũng có cùng lúc: ngồi cạnh nhau thì chỉ hiện chữ. */
+const HUSHED: ReadonlySet<Kind> = new Set(['toss', 'open', 'end'])
+
+/** Máy này có phát tiếng câu đang hiện không. Ngồi cạnh nhau thì mỗi lúc chỉ một máy nói (BR-CN25-L6). */
+export function voiced(mode: VoiceMode, s: GameSnapshot, me: string, line: Utterance): boolean {
+  if (mode !== 'near') return mode === 'far'
+  if (line.by !== me) return false
+  // Chủ nhà nói với khách đang tới lượt, và khách thì im.
+  if (line.kind === 'spare') return true
+  return s.phase === 'playing' && !s.pause.reason && s.turn === me && !HUSHED.has(line.kind)
+}
+
+/** Danh hiệu ở màn kết thúc ván (CN-28). */
+const TITLES: Record<TitleId, (n: string) => { title: string; why: string }> = {
+  landlord: (n) => ({ title: 'Trùm đòi nợ', why: `thu ${n} tiền thuê` }),
+  payer: (n) => ({ title: 'Cây ATM của cả bàn', why: `trả ${n} tiền thuê` }),
+  prisoner: (n) => ({ title: 'Khách quen ra đảo', why: `đi tù ${n} lần` }),
+  builder: (n) => ({ title: 'Thầu xây dựng', why: `cất ${n} căn nhà` }),
+  grabber: (n) => ({ title: 'Trùm hớt tay trên', why: `mua lại đất ${n} lần` }),
+  last: () => ({ title: 'Trùm cuối', why: 'còn tiền tới phút chót' }),
+  early: () => ({ title: 'Về sớm nghỉ khoẻ', why: 'ra khỏi ván sớm nhất' }),
+  tourist: () => ({ title: 'Khách du lịch', why: 'đi dạo quanh đảo là chính' }),
+}
+export const titleText = (t: Title) => TITLES[t.id](t.value.toLocaleString('vi-VN'))

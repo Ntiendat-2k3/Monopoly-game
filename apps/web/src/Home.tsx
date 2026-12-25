@@ -6,6 +6,7 @@ import { sendFailure } from './net/mailLink'
 import { SERVER_URL } from './net/server'
 import { METER_ON } from './perf'
 import { Figure, Portrait } from './Portrait'
+import { RulesButton } from './Rules'
 import nightTall from './assets/nen-doc.webp?url'
 import nightWide from './assets/nen-ngang.webp?url'
 
@@ -63,6 +64,12 @@ export async function logout(leave?: () => Promise<void>) {
   await leave?.()
   await signOut()
   location.assign(AUTH_DEV ? '/' : pageUrl({}))
+}
+
+/** Rời phòng về màn đầu, vẫn đăng nhập (YC-108). */
+export async function goHome(leave: () => Promise<void>) {
+  await leave()
+  location.assign(pageUrl({}))
 }
 
 function Night() {
@@ -235,13 +242,12 @@ export function Home({ user, name, onCreate, onJoin }: { user: SessionUser; name
           <span>{latest.phase === 'lobby' ? 'Phòng chờ còn giữ ghế cho bạn' : 'Ván cũ còn đó, nợ nần cũng còn đó'}</span>
         </button>
       )}
-      <button
-        className={latest ? 'soft' : 'primary'}
-        data-testid="create-room"
-        onClick={() => onCreate(keepName())}
-      >
-        Tạo phòng mới
-      </button>
+      <div className="create">
+        <button className={latest ? 'soft' : 'primary'} data-testid="create-room" onClick={() => onCreate(keepName())}>
+          Tạo phòng mới
+        </button>
+        <RulesButton className="soft" />
+      </div>
       <JoinByCode onJoin={(code) => onJoin(keepName(), code)} />
       <label>
         Tên bạn bè sẽ thấy

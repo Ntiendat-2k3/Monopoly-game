@@ -19,7 +19,10 @@ export function firstFree(taken: Iterable<string>): CharacterId | null {
 export type PickReason = 'bad-character' | 'already-ready' | 'character-taken'
 export type PickResult = { ok: true } | { ok: false; reason: PickReason }
 
-/** Chọn nhân vật ở phòng chờ (BR-CN20-02). `taken` là nhân vật của các ghế khác. */
+/** Nhân vật được gán sẵn lúc vào phòng thì còn nhường được; tự chọn hay đã sẵn sàng thì giữ chắc (BR-CN20-M3). */
+export const holdsFirmly = (seat: { picked: boolean; ready: boolean }) => seat.picked || seat.ready
+
+/** Chọn nhân vật ở phòng chờ (BR-CN20-02). `taken` là nhân vật các ghế khác đang giữ chắc. */
 export function checkPick(input: { character: string; taken: Iterable<string>; ready: boolean }): PickResult {
   if (!CHARACTERS.some((c) => c.id === input.character)) return { ok: false, reason: 'bad-character' }
   if (input.ready) return { ok: false, reason: 'already-ready' }

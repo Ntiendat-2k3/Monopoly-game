@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 19
+export const PROTOCOL_VERSION = 22
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -44,6 +44,7 @@ export type Command =
   | (CommandBase & { type: 'answerVote'; voteId: string; agree: boolean })
   | (CommandBase & { type: 'resume' })
   | (CommandBase & { type: 'surrender' })
+  | (CommandBase & { type: 'say'; line: number })
 
 /** Bán ở một ô để trả nợ (CN-08): số cấp nhà, và cả đất hay không. */
 export type SaleCommand = { tile: number; levels: number; land: boolean }
@@ -68,6 +69,14 @@ export const COMMAND_RESULT = 'commandResult'
  */
 export const SEAT = 'seat'
 export type SeatMessage = { seat: string }
+
+/**
+ * Câu trêu nhau có sẵn (CN-28). Lệnh `say` gửi số thứ tự câu; máy chủ phát cho cả phòng, không lưu, không đổi ván,
+ * không trả `commandResult`. Chữ của câu nằm ở trang web.
+ */
+export const SAID = 'said'
+export const SAY_LINES = 8
+export type SaidMessage = { seat: string; line: number }
 
 /**
  * Tuỳ chọn khi tạo hay vào phòng (CN-11). Token Supabase đi riêng qua `client.auth.token`;
@@ -167,7 +176,7 @@ export type PauseSnapshot = { reason: '' | 'absent' | 'saved'; tradeLeft: number
 /** Phiếu đang mở (CN-12); `id` rỗng là không có. `target` là ghế được đề nghị cho rời ván, hay cho bot đánh thay (CN-13). */
 export type VoteSnapshot = { id: string; kind: '' | 'pause' | 'remove' | 'bot'; by: string; target: string; agreed: string[] }
 
-/** Vì sao có dòng nhật ký (CN-15). `transfer`, `triple-double`, `lost-card`: quân bị đưa ra ô 10, 0 CR; `festival`: chọn chỗ mở hội chợ, 0 CR; `refuse`: không chịu đi theo cai ngục; `card-move`, `card-up`, `card-down`: lá đưa quân đi, thêm hay mất nhà, 0 CR. */
+/** Vì sao có dòng nhật ký (CN-15). `transfer`, `triple-double`, `lost-card`: quân bị đưa ra ô 10, 0 CR; `festival`: chọn chỗ mở hội chợ, 0 CR; `refuse`: không chịu đi theo cai ngục; `spared`: `from` vừa ra đôi nên khỏi trả thuê cho `to`, 0 CR; `card-move`, `card-up`, `card-down`: lá đưa quân đi, thêm hay mất nhà, 0 CR. */
 export type LogReason =
   | 'salary'
   | 'buy'
@@ -188,6 +197,7 @@ export type LogReason =
   | 'triple-double'
   | 'lost-card'
   | 'refuse'
+  | 'spared'
   | 'card-move'
   | 'card-up'
   | 'card-down'
@@ -225,6 +235,8 @@ export type PlayerSnapshot = {
   name: string
   /** Nhân vật đang giữ, không trùng ghế khác (CN-20): `kinh`, `muc`, `song`, `lua`. */
   character: string
+  /** Đã tự chọn nhân vật, không chỉ là được gán sẵn lúc vào phòng (CN-20). */
+  picked: boolean
   /** Đã bấm Sẵn sàng ở phòng chờ (CN-20). */
   ready: boolean
   position: number
@@ -248,6 +260,18 @@ export type PlayerSnapshot = {
   absent: boolean
   /** Bot đang đánh thay người vắng này; vào lại là tắt (CN-13). */
   bot: boolean
+  /** Vừa để hết giờ, máy chủ đánh giùm; bấm gì đó là hết (CN-28). */
+  idle: boolean
+  /** Số liệu cả ván cho màn kết thúc (CN-28): thuê đã thu, đã trả, số lần ra đảo, số cấp nhà đã xây, số lần mua lại đất. */
+  rentIn: number
+  rentOut: number
+  jailed: number
+  built: number
+  taken: number
+  /** Thứ hạng, vòng và lý do lúc ra khỏi ván; 0 và rỗng là còn trong ván. */
+  place: number
+  outRound: number
+  outBy: '' | 'bankrupt' | 'surrender' | 'removed'
 }
 export type GameSnapshot = {
   protocolVersion: number
@@ -255,6 +279,9 @@ export type GameSnapshot = {
   phase: GamePhase
   turn: string
   turnStep: TurnStep
+  /** Hết giờ cho việc đang chờ, mốc ms của máy chủ; 0 là không tính giờ (CN-28). `turnMs` là cả khoảng được cho. */
+  turnDeadline: number
+  turnMs: number
   /** Vòng đang chơi, từ 1; 0 là chưa vào ván (CN-24). */
   round: number
   /** sessionId theo thứ tự lượt, có khi phase là 'playing'. */

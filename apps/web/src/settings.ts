@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 const MOTION_KEY = 'benden.reduceMotion'
+const AUTO_END_KEY = 'benden.autoEnd'
 const SOUND_KEY = 'benden.sound'
 const VOICE_KEY = 'benden.voice'
 const QUERY = '(prefers-reduced-motion: reduce)'
@@ -47,9 +48,35 @@ export function useSound(): [boolean, (value: boolean) => void] {
   return [chosen ?? true, choose]
 }
 
-/** Giọng nói (YC-92): mặc định bật. */
-export function useVoice(): [boolean, (value: boolean) => void] {
-  const [chosen, choose] = useSaved(VOICE_KEY)
+/** Giọng nói (YC-92, YC-115): `near` là ngồi cạnh nhau, `far` là chơi từ xa. */
+export type VoiceMode = 'near' | 'far' | 'off'
+const NEXT_VOICE = { near: 'far', far: 'off', off: 'near' } as const
+
+/** Mặc định ngồi cạnh nhau, để cả bàn không cùng lên tiếng. Gọi hàm thứ hai thì sang chế độ kế. */
+export function useVoice(): [VoiceMode, () => void] {
+  const [mode, setMode] = useState<VoiceMode>(() => {
+    try {
+      const v = localStorage.getItem(VOICE_KEY)
+      return v === 'far' || v === 'off' ? v : 'near'
+    } catch {
+      return 'near'
+    }
+  })
+  const next = () => {
+    const value = NEXT_VOICE[mode]
+    setMode(value)
+    try {
+      localStorage.setItem(VOICE_KEY, value)
+    } catch {
+      // Không lưu được thì chỉ giữ trong lần mở trang này.
+    }
+  }
+  return [mode, next]
+}
+
+/** Tự kết thúc lượt khi không còn việc gì (YC-105): mặc định bật. */
+export function useAutoEnd(): [boolean, (value: boolean) => void] {
+  const [chosen, choose] = useSaved(AUTO_END_KEY)
   return [chosen ?? true, choose]
 }
 
@@ -66,8 +93,8 @@ export function useScreen(): boolean {
     const update = () => {
       const tall = matchMedia(PORTRAIT).matches
       const { innerWidth: w, innerHeight: h } = window
-      // Điện thoại nằm ngang: thà chật còn hơn chữ quá nhỏ.
-      const k = tall ? clamp(Math.min(w / 390, h / 740), 0.8, 1.5) : clamp(Math.min(w / 1440, h / 900), h < 480 ? 0.62 : 0.68, 1.4)
+      // Điện thoại nằm ngang: đủ lớn để ngón tay bấm trúng (CN-28/AC-15).
+      const k = tall ? clamp(Math.min(w / 390, h / 740), 0.8, 1.5) : clamp(Math.min(w / 1440, h / 900), h < 480 ? 0.78 : 0.68, 1.4)
       document.documentElement.style.setProperty('--k', k.toFixed(3))
       setPortrait(tall)
     }

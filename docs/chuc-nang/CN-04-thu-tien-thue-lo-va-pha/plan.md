@@ -34,6 +34,8 @@ Chế độ Demo: các mục dưới đây đều đã có AC `Không (Demo)`; k
 | AC-02 | Unit | P1.1 | packages/rules/src/rent.test.ts |
 | AC-03 | Unit | P1.1 | packages/rules/src/rent.test.ts |
 | AC-04 | E2E | P3.2 | apps/web/e2e/rent.spec.ts |
+| AC-10 | Unit | P4.1 | apps/server/src/GameRoom.test.ts |
+| AC-13 | Unit | P4.1 | apps/server/src/GameRoom.test.ts |
 
 ## Phase 1 · Luật thuê
 
@@ -140,6 +142,15 @@ Cuối phase: `pnpm typecheck` và `pnpm build`.
 - [x] **Bước 4: Commit.** `CN-04 P3.2: e2e thu thuê hai người`, thân `Phủ: AC-04`.
 
 Cuối phase (cuối CN): `pnpm test`, `pnpm e2e`, `node scripts/quy-trinh/soat-ac.mjs CN-04`, ghi kết quả vào spec, sửa `docs/code.md` (`rent.ts`, giao thức bản 4, `last-rent`).
+
+## Phase 4 · Ra đôi khỏi trả thuê (DY-25)
+
+### Task P4.1: Luật, lời chủ nhà, phòng chờ
+**Phủ:** AC-10, AC-13
+
+Làm chung nhánh với phần sửa của CN-08, CN-20, CN-25, CN-27.
+- [x] **Bước 1:** `GameRoom.ts`, `sim/game.ts`, `lobby.ts` (rules và server), `packages/protocol` (bản 20), `voice.ts`, `Hud.tsx`, `Lobby.tsx`.
+- [x] **Bước 2:** Test theo Then của spec, mô phỏng lại cân bằng, chụp màn hình.
 
 ## Phạm vi ảnh hưởng
 ```

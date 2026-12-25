@@ -23,7 +23,7 @@ export const GET_IN_MS = 350
 export const GET_OUT_MS = 400
 
 /** Điểm trên đường, tính từ góc ô 00 theo chiều quân đi. */
-function onLoop(s: number): Spot {
+export function onLoop(s: number): Spot {
   const d = ((s % LOOP) + LOOP) % LOOP
   const k = d % SIDE
   switch (Math.floor(d / SIDE)) {

@@ -37,7 +37,7 @@ describe('CN-20 dựng lại phòng chờ', () => {
     expect(rest).toMatchObject({ phase: 'lobby', winner: '', festival: -1, owners: {}, levels: {} })
     expect(stateVersion).toBe(91)
 
-    const start = { ready: false, position: 0, credits: 2000, orderRoll: 0, cards: [], bankrupt: false }
+    const start = { ready: false, position: 0, credits: 2500, orderRoll: 0, cards: [], bankrupt: false }
     expect([...state.players.keys()]).toEqual(['s2', 's1'])
     expect(players).toMatchObject({
       s2: { name: 'Kinh', character: 'lua', connected: true, ...start },

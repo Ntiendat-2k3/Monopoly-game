@@ -6,6 +6,8 @@ import {
   ROOM_NAME,
   SEAT,
   SEAT_MOVED_CODE,
+  SAID,
+  type SaidMessage,
   type JoinError,
   type JoinOptions,
   type SeatMessage,
@@ -71,6 +73,8 @@ class GameConnection {
   moved = false
   /** Lệnh vừa gửi, chưa có trả lời: màn hình phản hồi ngay, kết quả vẫn chờ máy chủ (CN-17/AC-14). */
   pending: Command['type'] | null = null
+  /** Câu trêu gần nhất của từng ghế (CN-28); `at` để biết là câu mới. */
+  said: Record<string, { line: number; at: number }> = {}
   private listeners = new Set<Listener>()
   private started = false
 
@@ -110,6 +114,7 @@ class GameConnection {
     saveToken(room)
 
     room.onMessage(SEAT, (m: SeatMessage) => this.set({ seat: m.seat }))
+    room.onMessage(SAID, (m: SaidMessage) => this.set({ said: { ...this.said, [m.seat]: { line: m.line, at: Date.now() } } }))
     room.onStateChange((state) => this.set({ snapshot: (state as { toJSON(): GameSnapshot }).toJSON() }))
     room.onMessage(COMMAND_RESULT, (r: CommandResult) => this.set({ lastResult: r }))
     room.onDrop(() => this.set({ status: 'reconnecting' }))
@@ -144,12 +149,17 @@ class GameConnection {
     this.set({ pending: type })
   }
 
+  /** Câu trêu không phải lệnh của ván: không chờ trả lời, không khoá nút nào. */
+  say(line: number) {
+    this.room?.send('say', { type: 'say', line, gameId: this.room.roomId, commandId: crypto.randomUUID(), stateVersion: this.snapshot?.stateVersion ?? 0 } satisfies Command)
+  }
+
   subscribe(fn: Listener) {
     this.listeners.add(fn)
     return () => this.listeners.delete(fn)
   }
 
-  private set(patch: Partial<Pick<GameConnection, 'snapshot' | 'status' | 'lastResult' | 'seat' | 'joinError' | 'moved' | 'pending'>>) {
+  private set(patch: Partial<Pick<GameConnection, 'snapshot' | 'status' | 'lastResult' | 'seat' | 'joinError' | 'moved' | 'pending' | 'said'>>) {
     // Có trả lời, ván đã đổi hay rớt mạng: hết chờ.
     if (patch.lastResult || patch.status || (patch.snapshot && patch.snapshot.stateVersion !== this.snapshot?.stateVersion)) this.pending = null
     Object.assign(this, patch)
@@ -169,6 +179,7 @@ export function useGame(target: GameTarget, name: string) {
     }
   }, [target, name])
 
+  const say = useCallback((line: number) => connection.say(line), [])
   const leave = useCallback(() => connection.leave(), [])
   const pickCharacter = useCallback((character: string) => connection.send('pickCharacter', { character }), [])
   const setReady = useCallback((ready: boolean) => connection.send('setReady', { ready }), [])
@@ -211,6 +222,8 @@ export function useGame(target: GameTarget, name: string) {
     joinError: connection.joinError,
     moved: connection.moved,
     pending: connection.pending,
+    said: connection.said,
+    say,
     roomId: connection.room?.roomId ?? null,
     leave,
     pickCharacter,

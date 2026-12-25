@@ -8,8 +8,8 @@ describe('lượt chơi', () => {
     expect(turnOrder(['Kinh', 'Muc'], 'Muc')).toEqual(['Muc', 'Kinh'])
   })
 
-  it('CN-02/AC-17: tiền đầu ván theo thứ tự đi là 2.000, 2.060, 2.120, 2.180 CR', () => {
-    expect([0, 1, 2, 3].map(startCredits)).toEqual([2000, 2060, 2120, 2180])
+  it('CN-02/AC-17: tiền đầu ván theo thứ tự đi là 2.500, 2.560, 2.620, 2.680 CR', () => {
+    expect([0, 1, 2, 3].map(startCredits)).toEqual([2500, 2560, 2620, 2680])
   })
 
   it('CN-24/AC-02: sang vòng mới khi quyền đi quay lại người đứng trước, kể cả khi người vừa đi bị loại', () => {
@@ -20,10 +20,10 @@ describe('lượt chơi', () => {
     expect(startsNewRound(order, 'A', 'B')).toBe(false)
   })
 
-  it('CN-02/AC-03: ô 36 tung 3+2 tới ô 01, nhận 200 thành 2.200 CR, hết lượt tung', () => {
+  it('CN-02/AC-03: ô 36 tung 3+2 tới ô 01, nhận 250 thành 2.250 CR, hết lượt tung', () => {
     expect(takeRoll({ position: 36, credits: 2000, doubles: 0 }, [3, 2])).toEqual({
       position: 1,
-      credits: 2200,
+      credits: 2250,
       doubles: 0,
       signalLost: false,
       rollAgain: false,

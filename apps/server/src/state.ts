@@ -10,6 +10,7 @@ export const PlayerState = schema(
   {
     name: t.string(),
     character: t.string(),
+    picked: t.boolean(),
     ready: t.boolean(),
     position: t.uint8(),
     credits: t.int32(),
@@ -23,10 +24,23 @@ export const PlayerState = schema(
     bankrupt: t.boolean(),
     absent: t.boolean(),
     bot: t.boolean(),
+    /** Vừa để hết giờ (CN-28). */
+    idle: t.boolean(),
+    /** Số liệu cả ván cho màn kết thúc (CN-28). */
+    rentIn: t.uint32(),
+    rentOut: t.uint32(),
+    jailed: t.uint16(),
+    built: t.uint16(),
+    taken: t.uint16(),
+    place: t.uint8(),
+    outRound: t.uint16(),
+    outBy: t.string(),
   },
   'PlayerState',
 )
 export type PlayerState = SchemaType<typeof PlayerState>
+
+export const NO_TALLY = { rentIn: 0, rentOut: 0, jailed: 0, built: 0, taken: 0, place: 0, outRound: 0, outBy: '' as const }
 
 /** Lần thu thuê gần nhất (CN-04); `tile` -1 là chưa có. */
 export const RentState = schema(
@@ -132,6 +146,9 @@ export const GameState = schema(
     phase: t.string(),
     turn: t.string(),
     turnStep: t.string(),
+    /** Đồng hồ của việc đang chờ (CN-28); 0 là không tính giờ. */
+    turnDeadline: t.float64(),
+    turnMs: t.uint32(),
     round: t.uint16(),
     order: t.array('string'),
     lastRoll: t.array('uint8'),
@@ -171,6 +188,8 @@ export function newGameState(): GameState {
     phase: 'lobby' satisfies GamePhase,
     turn: '',
     turnStep: 'roll' satisfies TurnStep,
+    turnDeadline: 0,
+    turnMs: 0,
     round: 0,
     order: new ArraySchema<string>(),
     players: new MapSchema<PlayerState>(),

@@ -1,7 +1,8 @@
+import { readdirSync } from 'node:fs'
 import { expect } from '@playwright/test'
 import type { GameSnapshot, LogEntry, LogReason } from '@benden/protocol'
-import { COP, LINES, QUOTES, script, shown, spoken, type Line } from '../src/lines'
-import { situation, speech, utterance } from '../src/voice'
+import { COP, LINES, QUOTES, TAUNTS, script, shown, spoken, type Line } from '../src/lines'
+import { situation, speech, utterance, voiced } from '../src/voice'
 import { openGame, stage, test } from './helpers'
 
 const seat = (name: string, character: string) => ({ name, character, position: 7, credits: 900, cards: [], bankrupt: false, signalLost: false })
@@ -33,7 +34,7 @@ test('CN-25/AC-05: mỗi việc có lời riêng, đúng tên và số tiền, k
     muaLai: speech(state(), 'a', news('takeover', 'a', 'b', 400)),
     biMuaLai: speech(state(), 'a', news('takeover', 'b', 'a', 400)),
     khachSan: speech(state({ levels: { 8: 5 } }), 'a', { ...news('build', 'a', '', 50), tile: 8 }),
-    thueTang: speech(state({ round: 20 }), 'a', null),
+    thueTang: speech(state({ round: 30 }), 'a', null),
     hoiCho: speech(state(), 'a', { ...news('festival', 'a', '', 0), tile: 8 }),
     luot: speech(state({ turn: 'a' }), 'a', null),
     no: speech(state({ turn: 'a', turnStep: 'debt', debt: { debtor: 'a', creditor: 'b' } }), 'a', null),
@@ -50,7 +51,7 @@ test('CN-25/AC-05: mỗi việc có lời riêng, đúng tên và số tiền, k
   }
   expect(says.biMuaLai).toContain('400 CR')
   for (const text of [says.khachSan, says.hoiCho]) expect(text).toContain('Chợ Trả Giá')
-  expect(says.thueTang).toContain('1,5')
+  expect(says.thueTang).toContain('2')
   expect(speech(state(), 'a', news('rent', 'b', 'a', 700))).toBe(says.thu)
 })
 
@@ -64,7 +65,10 @@ test('CN-25/AC-05: việc của người khác thì không nói hộ; đang nợ
 test('CN-25/AC-17: câu nào cũng có câu đọc, không lẫn chỗ điền hay số', () => {
   const all = script()
   const lists = Object.values(LINES) as readonly (readonly Line[])[]
-  expect(all).toHaveLength(4 * (lists.reduce((sum, list) => sum + list.length, 0) + 1) + COP.length)
+  expect(all).toHaveLength(4 * (lists.reduce((sum, list) => sum + list.length, 0) + 1 + TAUNTS.length) + COP.length)
+  // Mỗi câu có đúng một tệp tiếng.
+  const clips = Object.fromEntries([...new Set(all.map((l) => l.who))].map((who) => [who, readdirSync(new URL(`../src/assets/giong/${who}`, import.meta.url)).map((f) => f.split('.')[0]).sort()]))
+  for (const who of Object.keys(clips)) expect(clips[who]).toEqual(all.filter((l) => l.who === who).map((l) => l.id).sort())
   expect(new Set(all.map((l) => `${l.who}/${l.id}`)).size).toBe(all.length)
   for (const { text } of all) expect(text).not.toMatch(/[{}\d]|CR/)
   for (const list of lists)
@@ -118,9 +122,67 @@ test('CN-25/AC-18: nhân vật nói thành tiếng một lần mỗi câu, tắt
   expect(await said()).toBe(before + 1)
 
   await voice.click()
+  await expect(voice).toContainText('Chơi từ xa')
+  await voice.click()
   await expect(voice).toHaveAttribute('aria-pressed', 'false')
   await stage(a, { round: 3 })
   await expect(a.getByTestId('round')).toContainText('Vòng 3')
   await a.waitForTimeout(800)
   expect(await said()).toBe(before + 1)
+})
+
+test('CN-25/AC-20: khách ra đôi khỏi trả thuê thì chủ nhà nói, cả bàn nghe cùng một câu', () => {
+  const said = new Set<string>()
+  for (let seq = 1; seq <= 40; seq++) {
+    const e = { ...news('spared', 'a', 'b', 0), seq }
+    const line = speech(state({ turn: 'a' }), 'a', e)
+    expect(line).not.toMatch(/[{}]/)
+    expect(speech(state({ turn: 'a' }), 'b', e)).toBe(line)
+    for (const viewer of ['a', 'b']) expect(situation(state({ turn: 'a' }), viewer, e)?.by).toBe('b')
+    said.add(line)
+  }
+  expect(said.size).toBe(5)
+  expect([...said].every((line) => line.includes('An'))).toBe(true)
+  expect(situation(state(), 'a', news('rent', 'a', 'b', 70))?.by).toBeUndefined()
+})
+
+test('CN-25/AC-22: câu trêu phát ở máy người nói; chọn Chơi từ xa thì máy đó cũng nghe', async ({ browser }) => {
+  const { a, b } = await openGame(browser, {})
+  const heard = { a: 0, b: 0 }
+  a.on('request', (r) => void (/giong\/muc\/taunt-/.test(r.url()) && heard.a++))
+  b.on('request', (r) => void (/giong\/muc\/taunt-/.test(r.url()) && heard.b++))
+  await b.getByTestId('tab-say').click()
+  await b.getByTestId('say-0').click()
+  await expect(a.getByTestId('said')).toBeVisible()
+  await expect.poll(() => heard.b).toBe(1)
+  await a.waitForTimeout(500)
+  expect(heard.a).toBe(0)
+
+  await a.getByTestId('tab-menu').click()
+  await a.getByTestId('voice').click()
+  await expect(a.getByTestId('voice')).toContainText('Chơi từ xa')
+  await expect(a.getByTestId('said')).toHaveCount(0, { timeout: 6000 })
+  await b.getByTestId('tab-say').click()
+  await b.getByTestId('say-1').click()
+  await expect.poll(() => heard.a).toBe(1)
+})
+
+test('CN-25/AC-23: ngồi cạnh nhau thì mỗi việc chỉ một máy nói', () => {
+  const speakers = (mode: 'near' | 'far', s: GameSnapshot, e: LogEntry | null, tossing = false) =>
+    ['a', 'b'].filter((seat) => {
+      const line = utterance(s, seat, e, tossing && s.turn === seat ? { open: false } : null)
+      return !!line && voiced(mode, s, seat, line)
+    })
+  const mine = (rest = {}) => state({ turn: 'a', turnStep: 'end', ...rest })
+  expect(speakers('near', mine({ turnStep: 'roll' }), null)).toEqual(['a'])
+  expect(speakers('near', mine(), news('rent', 'a', 'b', 700))).toEqual(['a'])
+  expect(speakers('near', mine(), news('takeover', 'a', 'b', 400))).toEqual(['a'])
+  expect(speakers('near', mine(), news('spared', 'a', 'b', 0))).toEqual(['b'])
+  expect(speakers('near', mine({ turnStep: 'roll', round: 30 }), null)).toEqual(['a'])
+  // Câu nhỏ, và lúc cả bàn cùng một việc: chỉ hiện chữ.
+  expect(speakers('near', mine(), null)).toEqual([])
+  expect(speakers('near', mine({ turnStep: 'roll' }), null, true)).toEqual([])
+  expect(speakers('near', mine({ phase: 'order' }), null)).toEqual([])
+  expect(speakers('near', mine({ pause: { reason: 'request' } }), null)).toEqual([])
+  expect(speakers('far', mine(), news('rent', 'a', 'b', 700))).toEqual(['a', 'b'])
 })

@@ -41,3 +41,13 @@
 ### Task P1.3: Giao diện
 **Phủ:** AC-06, AC-07, AC-08
 - [x] **Bước 1:** Dòng vòng, ghi chú thuê, bảng thông tin ô; e2e; thử tay ván ở vòng 29 sang 30.
+
+## Phase 2 · Chỉnh dòng tiền, màn Luật chơi (DY-26)
+
+### Task P2.1: Số mới trong luật và màn đọc luật
+**Phủ:** AC-01, AC-03, AC-05
+
+Làm chung nhánh với phần sửa của CN-02, 05, 07, 08, 13, 15, 20, 22, 25, 26.
+- [x] **Bước 1:** `board.ts`, `turn.ts`, `rent.ts`, `debt.ts`, `cards.ts` và test theo Then mới.
+- [x] **Bước 2:** `apps/web/src/Rules.tsx`: mọi con số đọc từ `packages/rules`.
+- [x] **Bước 3:** Chạy lại mô phỏng, cập nhật `docs/can-bang-kinh-te.md`.

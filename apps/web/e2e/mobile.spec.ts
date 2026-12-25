@@ -111,7 +111,7 @@ test('CN-25/AC-07: giao dịch hai nửa, đề nghị gửi đi thì người k
   await expect(trade.locator('.figure')).toHaveCount(2)
   await expect(mover.getByTestId('propose-trade')).toBeDisabled()
   await mover.getByTestId('trade-give-credits').fill('200')
-  await expect(trade).toContainText(/còn lại 1\.8[06]0\sCR/)
+  await expect(trade).toContainText(/còn lại 2\.3[06]0\sCR/)
   expect(await fitsWidth(mover)).toBe(true)
   await mover.getByTestId('propose-trade').click()
   await expect(other.getByTestId('trade-offer')).toContainText(/đưa 200\sCR/)

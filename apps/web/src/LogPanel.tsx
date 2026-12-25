@@ -4,7 +4,7 @@ import type { GameSnapshot, LogEntry } from '@benden/protocol'
 import { cr } from './text'
 
 /** Dòng nhật ký để hiện: mua rồi xây ngay trong một lần ghé thì gộp làm một. */
-export type LogLine = LogEntry & { built?: boolean }
+export type LogLine = LogEntry & { built?: boolean; /** Đổi gì lấy gì, cho thẻ báo giao dịch */ note?: string }
 
 export function mergeLog(log: readonly LogEntry[]): LogLine[] {
   const lines: LogLine[] = []
@@ -45,6 +45,8 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
       return `${from} rút thẻ, thêm nhà ở ${tile}`
     case 'card-down':
       return `${from} rút thẻ, mất nhà ở ${tile}`
+    case 'spared':
+      return `${from} vào ${tile}${e.to === me ? ' của bạn' : ''}, ra đôi nên khỏi trả thuê`
     case 'refuse':
       return `${from} không chịu đi với cai ngục`
     case 'signal':

@@ -31,6 +31,13 @@ export const LINES = {
     ['{tien} CR! {ai} ơi, tình bạn mình tới đây thôi.', 'Bạn ơi, tình bạn mình tới đây thôi.'],
     ['Mất {tien} CR cho {ai}. Mình cần ngồi xuống một chút.', 'Mất nhiều tiền quá. Mình cần ngồi xuống một chút.'],
   ],
+  spare: [
+    ['{ai} ra đôi hả? Thôi cho ngủ nhờ một đêm, miễn phí.', 'Ra đôi hả? Thôi cho ngủ nhờ một đêm, miễn phí.'],
+    ['Ơ kìa {ai}, ngắm nhà xong rồi đi luôn hả?', 'Ơ kìa, ngắm nhà xong rồi đi luôn hả?'],
+    ['Hên đó {ai}, máy quẹt thẻ nhà mình đang hư.', 'Hên đó, máy quẹt thẻ nhà mình đang hư.'],
+    ['Đi lẹ đi {ai}, đứng thêm chút là mình tính tiền ghế.', 'Đi lẹ đi, đứng thêm chút là mình tính tiền ghế.'],
+    ['{ai} thoát lần này thôi, {o} nhớ mặt rồi đó.', 'Thoát lần này thôi, nhà này nhớ mặt rồi đó.'],
+  ],
   salary: ['Lương về, giàu được đúng một lượt.', ['Có {tien} CR, trả nợ xong còn cái nịt.', 'Có lương rồi, trả nợ xong còn cái nịt.']],
   cardGood: [['Rút lá được {tien} CR, đúng là người tốt số!', 'Rút lá được tiền, đúng là người tốt số!']],
   cardBad: [['Rút lá mất {tien} CR, biết vậy khỏi rút.', 'Rút lá mất tiền, biết vậy khỏi rút.']],
@@ -63,6 +70,18 @@ export const QUOTES = {
   lua: 'Tin chị đi, kèo này em lời.',
 } as const
 
+/** Câu trêu cả bàn (YC-109); nhân vật nào cũng nói được. Thêm bớt thì sửa cả `SAY_LINES` và `says.ts`. */
+export const TAUNTS = [
+  'Trả tiền đi bạn ơi!',
+  'Nhà đẹp quá, bán hông?',
+  'Đỏ dữ ta!',
+  'Cháy túi chưa?',
+  'Lẹ lên, mì nguội rồi.',
+  'Khoan, để mình tính.',
+  'Xui thôi, ai khóc đâu.',
+  'Thương nhau, bớt chút đi.',
+] as const
+
 /** Cai ngục nói gì sau mỗi lần bị từ chối; hết câu thì quay lại câu thứ hai. */
 export const COP = [
   'Mày đi theo tao vào tù, nhanh!',
@@ -76,9 +95,10 @@ export const shown = (line: Line) => (typeof line === 'string' ? line : line[0])
 export const spoken = (line: Line) => (typeof line === 'string' ? line : line[1])
 
 /** Mọi câu cần thu; `id` là tên câu mà lúc chơi dùng để tìm tệp tiếng. */
-export function script(): { who: string; id: string; kind: Kind | 'quote' | 'cop'; text: string }[] {
+export function script(): { who: string; id: string; kind: Kind | 'quote' | 'taunt' | 'cop'; text: string }[] {
   const own = Object.entries(QUOTES).flatMap(([who, quote]) => [
     ...Object.entries(LINES).flatMap(([kind, list]) => (list as readonly Line[]).map((line, i) => ({ who, id: `${kind}-${i}`, kind: kind as Kind, text: spoken(line) }))),
+    ...TAUNTS.map((text, i) => ({ who, id: `taunt-${i}`, kind: 'taunt' as const, text })),
     { who, id: 'quote', kind: 'quote' as const, text: quote },
   ])
   return [...own, ...COP.map((text, i) => ({ who: 'cai-nguc', id: `cop-${i}`, kind: 'cop' as const, text }))]

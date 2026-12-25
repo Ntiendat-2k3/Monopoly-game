@@ -21,7 +21,7 @@ describe('bot thay tạm', () => {
 
   it('CN-13/AC-02: bán món rẻ nhất đủ bù, không có thì món nhiều tiền nhất trước', () => {
     const holdings: Holdings = { owners: { 1: 'm', 9: 'm', 21: 'm', 39: 'k' }, levels: {} }
-    expect(at('debt', { shortfall: 40, holdings })).toEqual({ type: 'payDebt', sales: [{ tile: 9, levels: 0, land: true }] })
+    expect(at('debt', { shortfall: 50, holdings })).toEqual({ type: 'payDebt', sales: [{ tile: 9, levels: 0, land: true }] })
     const big = at('debt', { shortfall: 150, holdings })
     expect(big?.type === 'payDebt' && big.sales[0]).toEqual({ tile: 21, levels: 0, land: true })
   })
@@ -34,8 +34,8 @@ describe('bot thay tạm', () => {
       if (move?.type !== 'payDebt') throw new Error('bot hết cách khi chưa đủ tiền')
       const r = checkSales(move.sales, 'm', h)
       expect(r.ok && r.raised).toBeGreaterThanOrEqual(debt)
-      // Nhà bán hết được 225 CR (3 × 25 + 3 × 50): trong mức đó thì không mất đất.
-      if (debt <= 225) expect(move.sales.some((s) => s.land)).toBe(false)
+      // Nhà bán hết được 300 CR (3 × 35 + 3 × 65): trong mức đó thì không mất đất.
+      if (debt <= 300) expect(move.sales.some((s) => s.land)).toBe(false)
     }
   })
 

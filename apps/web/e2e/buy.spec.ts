@@ -32,7 +32,7 @@ test('CN-05/AC-18: dừng ở ô của mình thì thẻ xây ghi hai cách, giá
   await expect(card).toContainText('Đất của bạn, 1 nhà')
   await expect(card).toContainText(/Hiện khách trả 60\sCR\. Có khách sạn thì không ai mua lại được ô này nữa\./)
   await expect(a.getByTestId('choice-0')).toHaveText(/Thêm 1 nhà100\sCRKhách ghé trả bạn180\sCR/)
-  await expect(a.getByTestId('choice-1')).toHaveText(/Thêm 2 nhà200\sCRKhách ghé trả bạn500\sCR/)
+  await expect(a.getByTestId('choice-1')).toHaveText(/Thêm 2 nhà200\sCRKhách ghé trả bạn375\sCR/)
   await a.getByTestId('choice-0').click()
   await expect(a.getByTestId('build')).toHaveText('Xây thêm 100 CR')
   await a.getByTestId('choice-1').click()

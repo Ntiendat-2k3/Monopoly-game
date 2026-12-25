@@ -13,11 +13,10 @@
     "test": "pnpm -r --if-present test",
     "typecheck": "pnpm -r --if-present typecheck",
     "mo-phong": "pnpm --silent --filter @benden/server sim",
-    "thu-giong": "node --env-file-if-exists=.env scripts/giong-noi/thu.ts",
+    "thu-giong": "node scripts/giong-noi/thu.ts",
     "e2e": "pnpm --filter @benden/web e2e"
   },
   "devDependencies": {
-    "@breezystack/lamejs": "^1.2.7",
-    "@google/genai": "3.12.0"
+    "@breezystack/lamejs": "^1.2.7"
   }
 }
