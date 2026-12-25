@@ -19,6 +19,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-03 | Trạng thái | Đang ở hình cũ | Đổi sang hình mới giữa ván | Bàn hiện chữ đang tải rồi ra hình mới, đúng nhà, chủ đất và chỗ quân đứng | YC-122 | Không (Demo) | |
 | AC-04 | Trạng thái | Máy yếu đã bị hạ mức hình ở hình mới | Đổi sang hình cũ | Hình cũ bắt đầu ở mức riêng của nó, không bị kéo thấp theo | YC-123 | Không (Demo) | |
 | AC-05 | Trạng thái | Đang ở hình mới, dọc 390 × 844 và ngang 1440 × 900 | Nhìn nút, thẻ, màn đầu | Nút tối ngả màu biển sâu, chữ đọc rõ, bố cục giữ nguyên; hình cũ giữ màu cũ | YC-124 | Không (Demo) | |
+| AC-06 | Chính | Hình mới, bàn đủ nhà ở cả 22 ô đất, mức hình thấp nhất | Vẽ một khung; rồi để yên | Dưới 130 lệnh vẽ khi không có bóng (hình cũ dưới 60, CN-17/AC-17); để yên thì không vẽ khung nào | YC-123 | E2E | |
 
 ## 4. Quy tắc riêng
 - **BR-CN33-01**: Lựa chọn là của từng máy, không gửi lên máy chủ; trong một phòng mỗi người một hình cũng chơi được. (nguồn: YC-121, YC-122)

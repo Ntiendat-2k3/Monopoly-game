@@ -12,6 +12,7 @@
 | --- | --- | --- | --- |
 | AC-01 | Unit | P1.1 | apps/web/src/settings.test.ts |
 | AC-02 | E2E | P1.1 | apps/web/e2e/look.spec.ts |
+| AC-06 | E2E | P1.2 | apps/web/e2e/performance.spec.ts |
 
 ## Phạm vi ảnh hưởng
 Như mục 8 của spec.
@@ -24,6 +25,8 @@ Như mục 8 của spec.
 - [ ] `chosenLook`, `useLook`, nút "Hình ảnh", nạp gói theo lựa chọn, mức hình nhớ riêng.
 - [ ] Test AC-01, AC-02.
 
-### Task P1.2: Màu nút hợp cảnh mới
+### Task P1.2: Màu nút hợp cảnh mới, trần số lệnh vẽ
+**Phủ:** AC-06
 
 - [ ] Biến màu theo `data-look`, so ảnh hai khổ, cập nhật `docs/code.md`.
+- [ ] Test AC-06.

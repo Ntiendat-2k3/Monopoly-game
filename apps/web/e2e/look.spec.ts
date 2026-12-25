@@ -11,6 +11,7 @@ function watchNewLook(page: Page) {
 }
 
 test('CN-29/AC-01: máy đã chọn hình cũ thì là v1, không tải gói của v2', async ({ page }) => {
+  await page.goto('/?v2=0')
   const seen = watchNewLook(page)
   await createRoom(page, 'Kinh')
   await expect(page.locator('[data-look="v1"] canvas')).toBeVisible({ timeout: 30_000 })
@@ -29,6 +30,7 @@ test('CN-29/AC-02: Kính thấy v2, Mực thấy v1, cùng chơi một ván', as
   await a.getByTestId('create-room').click()
   const invite = (await a.getByTestId('invite-link').textContent())!
   expect(invite).not.toContain('v2')
+  await b.goto('/?v2=0')
   await b.goto(`${invite}&name=Muc`)
   await expect(a.getByTestId('player')).toHaveCount(2)
   await expect(a.locator('[data-look="v2"] canvas')).toBeVisible({ timeout: 40_000 })

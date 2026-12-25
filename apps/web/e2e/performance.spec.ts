@@ -154,42 +154,48 @@ test('CN-17/AC-16: vừa chờ máy chủ vừa chờ bàn 3D thì chỉ có m�
   await expect(page.getByTestId('board-notice')).toBeHidden()
 })
 
-test('CN-17/AC-17: bàn đủ nhà vẫn vẽ ít lệnh, đứng yên thì không vẽ', async ({ browser }) => {
-  const page = await (await browser.newContext()).newPage()
-  // Đếm lệnh vẽ của từng khung ngay ở WebGL.
-  await page.addInitScript(() => {
-    const frames: number[] = []
-    Object.assign(window, { frames })
-    let calls = 0
-    const proto = WebGL2RenderingContext.prototype as unknown as Record<string, (...args: unknown[]) => unknown>
-    for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
-      const draw = proto[name]!
-      proto[name] = function (this: unknown, ...args: unknown[]) {
-        if (calls++ === 0) {
-          queueMicrotask(() => {
-            frames.push(calls)
-            calls = 0
-          })
+/** Hình cũ: nhà con 8 khu, mỗi khu một lệnh, mỗi khách sạn một lệnh; bàn, đảo, thị trấn, chữ, quân thêm chừng 25. Hình mới nhiều chất liệu hơn. */
+const DRAWS = [
+  { title: 'CN-17/AC-17: bàn đủ nhà vẫn vẽ ít lệnh, đứng yên thì không vẽ', v2: 0, most: 60 },
+  { title: 'CN-33/AC-06: hình mới, bàn đủ nhà vẽ dưới 130 lệnh, đứng yên thì không vẽ', v2: 1, most: 130 },
+]
+for (const { title, v2, most } of DRAWS) {
+  test(title, async ({ browser }) => {
+    const page = await (await browser.newContext()).newPage()
+    // Đếm lệnh vẽ của từng khung ngay ở WebGL.
+    await page.addInitScript(() => {
+      const frames: number[] = []
+      Object.assign(window, { frames })
+      let calls = 0
+      const proto = WebGL2RenderingContext.prototype as unknown as Record<string, (...args: unknown[]) => unknown>
+      for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
+        const draw = proto[name]!
+        proto[name] = function (this: unknown, ...args: unknown[]) {
+          if (calls++ === 0) {
+            queueMicrotask(() => {
+              frames.push(calls)
+              calls = 0
+            })
+          }
+          return draw.apply(this, args)
         }
-        return draw.apply(this, args)
       }
-    }
+    })
+    const frames = () => page.evaluate(() => (window as unknown as { frames: number[] }).frames)
+    // `?do=1`: bàn trống được thay bằng bàn đủ nhà ở cả 22 ô đất.
+    await page.goto(`/?do=1&name=Kinh&v2=${v2}`)
+    await page.getByTestId('create-room').click()
+    await expect(page.getByTestId('invite-link').first()).toBeAttached()
+    await expect(notice(page)).toHaveCount(0, { timeout: 20_000 })
+    await expect
+      .poll(async () => {
+        const before = (await frames()).length
+        await page.waitForTimeout(700)
+        return (await frames()).length - before
+      }, { timeout: 20_000 })
+      .toBe(0)
+    const last = (await frames()).at(-1)!
+    expect(last).toBeGreaterThan(20)
+    expect(last).toBeLessThan(most)
   })
-  const frames = () => page.evaluate(() => (window as unknown as { frames: number[] }).frames)
-  // `?do=1`: bàn trống được thay bằng bàn đủ nhà ở cả 22 ô đất.
-  await page.goto('/?do=1&name=Kinh')
-  await page.getByTestId('create-room').click()
-  await expect(page.getByTestId('invite-link').first()).toBeAttached()
-  await expect(notice(page)).toHaveCount(0, { timeout: 20_000 })
-  await expect
-    .poll(async () => {
-      const before = (await frames()).length
-      await page.waitForTimeout(700)
-      return (await frames()).length - before
-    }, { timeout: 20_000 })
-    .toBe(0)
-  const last = (await frames()).at(-1)!
-  // Nhà con 8 khu, mỗi khu một lệnh, mỗi khách sạn một lệnh; bàn, đảo, thị trấn, chữ, quân thêm chừng 25.
-  expect(last).toBeGreaterThan(20)
-  expect(last).toBeLessThan(60)
-})
+}
