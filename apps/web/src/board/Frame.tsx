@@ -99,15 +99,15 @@ function drawsOnCpu() {
 const ON_CPU = drawsOnCpu()
 
 /** Tên mới từ DY-19: bàn sáng vẽ nhẹ hơn cảnh đêm có quầng sáng, mức đã nhớ trước đó không còn đúng. */
-const QUALITY_KEY = 'chaytui.hinh'
+const QUALITY_KEY = { v1: 'chaytui.hinh', v2: 'chaytui.hinh.v2' }
 /** Nhớ mức đã hạ chừng này rồi thử lại mức cao: có khi lần trước máy chỉ đang bận. */
 const REMEMBER_MS = 7 * 24 * 3600_000
 
-/** Mức hình bắt đầu: mức đã phải hạ lần trước trên máy này. */
-function firstQuality(): Quality {
+/** Mức hình bắt đầu: mức đã phải hạ lần trước trên máy này, nhớ riêng từng bộ hình. */
+function firstQuality(look: Look['name']): Quality {
   if (ON_CPU) return 0
   try {
-    const saved = JSON.parse(localStorage.getItem(QUALITY_KEY) ?? 'null') as { level: number; at: number } | null
+    const saved = JSON.parse(localStorage.getItem(QUALITY_KEY[look]) ?? 'null') as { level: number; at: number } | null
     if (saved && (saved.level === 0 || saved.level === 1) && Date.now() - saved.at < REMEMBER_MS) return saved.level
   } catch {
     // Trình duyệt chặn lưu: coi như chưa nhớ gì.
@@ -115,15 +115,13 @@ function firstQuality(): Quality {
   return 2
 }
 
-function rememberQuality(level: Quality) {
+function rememberQuality(look: Look['name'], level: Quality) {
   try {
-    localStorage.setItem(QUALITY_KEY, JSON.stringify({ level, at: Date.now() }))
+    localStorage.setItem(QUALITY_KEY[look], JSON.stringify({ level, at: Date.now() }))
   } catch {
     // Không lưu được thì chỉ giữ trong lần mở trang này.
   }
 }
-
-level.now = firstQuality()
 
 /** Bàn chỉ nghe chạm và bấm. Mặc định R3F còn dò từng tam giác ở mỗi lần ngón tay hay chuột nhích. */
 const tapsOnly: typeof pointerEvents = (store) => {
@@ -201,7 +199,7 @@ export function Frame({
   // Chỗ quân đang đứng do `Tokens` ghi mỗi khung vẽ, cả lúc đang đi.
   const seatCount = Object.keys(snapshot?.players ?? {}).length
   const tokens = useMemo(() => Array.from({ length: seatCount }, () => new Vector3()), [seatCount])
-  const [quality, setQuality] = useState<Quality>(level.now)
+  const [quality, setQuality] = useState<Quality>(() => (level.now = firstQuality(look.name)))
   const [warm, setWarm] = useState(false)
   const warmed = useCallback(() => setWarm(true), [])
   const [lit, setLit] = useState(false)
@@ -211,11 +209,11 @@ export function Frame({
     const next = lowerQuality(level.now)
     if (next === level.now) return
     level.now = next
-    rememberQuality(level.now)
+    rememberQuality(look.name, level.now)
     setQuality(level.now)
     // Chỉ mức thấp nhất mới đổi ánh sáng, tức đổi chương trình vẽ.
     if (level.now === 0) setWarm(false)
-  }, [])
+  }, [look])
   // Ảnh phản chiếu nằm trên GPU: mất ngữ cảnh thì phải dựng lại.
   const [restores, setRestores] = useState(0)
   const restored = useCallback(() => {

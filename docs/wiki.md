@@ -210,7 +210,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-30 | v2: thị trấn, cây, thuyền, hải đăng | YC-117, YC-123 | CN-29 | G | chuc-nang/CN-30-v2-thi-tran-cay-thuyen-hai-dang/spec.md |
 | CN-31 | v2: nhà, khách sạn và mô hình ở ô | YC-117, YC-123 | CN-16, CN-18, CN-29 | G | chuc-nang/CN-31-v2-nha-khach-san-va-mo-hinh-o-o/spec.md |
 | CN-32 | v2: rồng quanh đảo | YC-119, YC-120, YC-123 | CN-19, CN-28, CN-29 | G | chuc-nang/CN-32-v2-rong-quanh-dao/spec.md |
-| CN-33 | v2 thành mặc định, chọn hình cũ hay mới | YC-122, YC-123, YC-124 | CN-25, CN-30, CN-31, CN-32 | G |  |
+| CN-33 | v2 thành mặc định, chọn hình cũ hay mới | YC-122, YC-123, YC-124 | CN-25, CN-30, CN-31, CN-32 | G | chuc-nang/CN-33-v2-thanh-mac-dinh-chon-hinh-cu-hay-moi/spec.md |
 
 ## 5. Quy tắc chung
 Chỉ ghi quy tắc dùng cho nhiều chức năng. Quy tắc riêng của một chức năng nằm trong spec của chức năng đó.

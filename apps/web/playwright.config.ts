@@ -13,8 +13,9 @@ export default defineConfig({
     baseURL: 'http://localhost:5173',
     // Trình duyệt thử vẽ bằng CPU: bỏ hoạt ảnh cho khỏi quá giờ. CN-02/AC-07 vẫn chạy đủ hoạt ảnh.
     contextOptions: { reducedMotion: 'reduce' },
+    // Trình duyệt thử vẽ bằng CPU nên chơi bằng hình cũ cho nhanh; `E2E_LOOK=v2` chạy cả bộ bằng hình mới. look.spec.ts kiểm mặc định.
     // Bài thử tự bấm Kết thúc lượt, không cần mẹo ván đầu; CN-28/AC-10, AC-17 bật lại để kiểm riêng.
-    storageState: { cookies: [], origins: [{ origin: 'http://localhost:5173', localStorage: [{ name: 'benden.autoEnd', value: '0' }, { name: 'benden.tips', value: 'all' }] }] },
+    storageState: { cookies: [], origins: [{ origin: 'http://localhost:5173', localStorage: [{ name: 'benden.autoEnd', value: '0' }, { name: 'benden.tips', value: 'all' }, { name: 'chaytui.v2', value: process.env.E2E_LOOK === 'v2' ? '1' : '0' }] }] },
     channel: process.env.PW_CHANNEL ?? 'msedge',
     launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
   },

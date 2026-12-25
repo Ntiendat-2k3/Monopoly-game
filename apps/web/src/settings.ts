@@ -42,22 +42,57 @@ export function useReduceMotion(): [boolean, (value: boolean) => void] {
   return [chosen ?? system, choose]
 }
 
+export type LookName = 'v1' | 'v2'
 const LOOK_KEY = 'chaytui.v2'
 
 /**
- * Bộ hình mới (YC-121): mở `?v2` một lần là máy này nhớ, `?v2=0` thì thôi. Đăng nhập xong quay về mất `?v2` cũng không sao.
+ * Bộ hình của máy này (YC-122): mặc định là hình mới, đã chọn hình cũ thì nhớ. Link `?v2=0` hay `?v2` cũng chọn hộ và nhớ.
  * `store` là null khi trình duyệt chặn lưu.
  */
-export function newLook(search: string, store: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null): boolean {
+export function chosenLook(search: string, store: Pick<Storage, 'getItem' | 'setItem'> | null): LookName {
   const asked = new URLSearchParams(search).get('v2')
   try {
-    if (asked === null) return store?.getItem(LOOK_KEY) === '1'
-    if (asked === '0') store?.removeItem(LOOK_KEY)
-    else store?.setItem(LOOK_KEY, '1')
+    if (asked === null) return store?.getItem(LOOK_KEY) === '0' ? 'v1' : 'v2'
+    store?.setItem(LOOK_KEY, asked === '0' ? '0' : '1')
   } catch {
-    // Không lưu được thì chỉ theo link đang mở.
+    // Không đọc, không lưu được thì chỉ theo link đang mở.
   }
-  return asked !== null && asked !== '0'
+  return asked === '0' ? 'v1' : 'v2'
+}
+
+function storage(): Storage | null {
+  try {
+    return localStorage
+  } catch {
+    return null
+  }
+}
+
+let look: LookName | null = null
+/** Gọi lần đầu lúc mở trang: vào phòng là địa chỉ đổi, mất `?v2`. */
+export function currentLook(): LookName {
+  if (!look) paint((look = chosenLook(location.search, storage())))
+  return look
+}
+/** Màu nút theo bộ hình (index.css). */
+const paint = (name: LookName) => {
+  document.documentElement.dataset.look = name
+}
+
+/** Hình mới hay hình cũ, đổi được giữa ván. */
+export function useLook(): [LookName, (name: LookName) => void] {
+  const [name, setName] = useState(currentLook)
+  const choose = (next: LookName) => {
+    look = next
+    paint(next)
+    setName(next)
+    try {
+      localStorage.setItem(LOOK_KEY, next === 'v2' ? '1' : '0')
+    } catch {
+      // Không lưu được thì chỉ giữ trong lần mở trang này.
+    }
+  }
+  return [name, choose]
 }
 
 /** Âm thanh (YC-38): mặc định bật. */
