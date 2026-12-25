@@ -7,7 +7,8 @@ import { ISLETS, landHeight, rayTo, shore } from './shore'
  */
 
 export type Spot = { x: number; y: number; z: number; turn: number; size: number }
-export type Put = Spot & { model: string; tilt?: readonly [number, number] }
+/** `paint`: màu nhuộm lên nước sơn của mẫu. */
+export type Put = Spot & { model: string; tilt?: readonly [number, number]; paint?: string }
 /** Cây, cỏ vẽ gộp: `tint` lệch màu, âm là xanh hơn, dương là vàng hơn. */
 export type Plant = Spot & { tint: number }
 
@@ -80,7 +81,7 @@ export function town() {
 
   // Đá: quanh hải đăng, vài cụm và sỏi dọc bờ. Hòn nhỏ dùng mẫu ít tam giác.
   const rock = (x: number, z: number, size: number, y = landHeight(shore(x, z))) =>
-    put(`da${next() < 0.5 ? 0 : 1}${size < 0.38 ? '_nho' : ''}`, x, y - size * 0.16, z, next() * 6, size)
+    put(`da${next() < 0.5 ? 0 : 1}${size < 0.5 ? '_nho' : ''}`, x, y - size * 0.16, z, next() * 6, size)
   for (const [x, z, size] of [[-7.5, -6.5, 0.75], [-6.7, -7.45, 0.7], [-7.65, -7.35, 0.85], [-7.0, -7.8, 0.5], [-7.95, -6.9, 0.45], [-6.4, -7.6, 0.4], [7.9, 6.2, 0.6], [8.2, 5.7, 0.4], [7.6, 6.7, 0.35], [-7.9, 6.6, 0.6], [-8.2, 6.1, 0.4], [-8.2, -1.4, 0.55], [-8.35, -0.9, 0.35], [2.2, -8.2, 0.6], [2.75, -8.35, 0.4], [8.3, -4.4, 0.6], [8.55, -3.9, 0.45], [8.6, -4.9, 0.3], [-0.2, 8.2, 0.35], [-3.0, -8.15, 0.45], [5.4, -8.2, 0.5], [-8.4, 3.9, 0.35]] as const) rock(x, z, size)
   for (let i = 0; i < 30; i++) {
     const a = next() * TAU

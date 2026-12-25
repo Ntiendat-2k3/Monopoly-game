@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import packed from '../assets/v2/pho.bin?inline'
 import { TILE_DEPTH } from '../board/layout'
 import { ROAD, ROAD_WIDTH } from '../board/ride'
 import { MATERIALS } from './materials'
-import { readModels } from './models'
-import { gunzip, openPack } from './pack'
+import { packModels } from './readPack.testing'
 import { landHeight, shore } from './shore'
 import { BOATS, CARS, town } from './townLayout'
 
-const bytes = Uint8Array.from(atob(packed.slice(packed.indexOf(',') + 1)), (c) => c.charCodeAt(0))
-const models = readModels(await gunzip(openPack(bytes.buffer).mau!))
+const models = await packModels()
 
 const layout = town()
 const plants = [...layout.palms, ...layout.trees, ...layout.grass, ...layout.flowers, ...layout.bushes]

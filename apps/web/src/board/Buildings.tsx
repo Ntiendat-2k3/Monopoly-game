@@ -1,14 +1,15 @@
 import { memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
-import { InstancedBufferAttribute, Object3D, type InstancedMesh, type Mesh, type Vector3 } from 'three'
+import { InstancedBufferAttribute, MeshStandardMaterial, Object3D, type InstancedMesh, type Mesh, type Vector3 } from 'three'
 import { BOARD, HOTEL_LEVEL, MAX_HOUSES_PER_LOT, type DistrictId } from '@benden/rules'
 import { hides } from './fade'
+import { GROW_MS, growth, stepRow, syncRows, useShown, type RowState, type Shown } from './growing'
 import { Fallback } from './Fallback'
 import { DISTRICT_COLOR } from './layout'
 import { FADED, FADED_ROW, ROW_SHADOW, SOLID, SOLID_ROW, useModel } from './parts'
 import { moved } from './rest'
-import { HOUSE_GAP, houseShift, placeBuildings, type Levels, type PlacedBuilding } from './placement'
+import { HOUSE_GAP, placeBuildings, type Levels } from './placement'
 
 // Vite trả đường dẫn có mã băm nội dung (CN-21); khoá là đường dẫn nguồn.
 const URLS = import.meta.glob<string>('../assets/models/nha/*.glb', { query: '?url', import: 'default', eager: true })
@@ -19,55 +20,8 @@ function urlOf(tile: number, level: number) {
   return URLS[`../assets/models/nha/${name}.glb`]!
 }
 
-/** Nhà cũ thu lại, rồi nhà mới bật lên. */
-const SHRINK_MS = 160
-const GROW_MS = 420
 /** Phần trên tầng trệt, theo đơn vị của mẫu; chỉ phần này mờ đi khi che quân (AC-07). */
 const FADE_FROM = 1.05
-
-type Mode = 'still' | 'in' | 'out'
-type Shown = { item: PlacedBuilding; mode: Mode; start: number }
-
-/** Cỡ lúc `now`: [ngang, cao]. Nhà mới bật quá một chút rồi lún về đúng cỡ. */
-function growth(mode: Mode, start: number, now: number): [number, number] {
-  if (mode === 'still') return [1, 1]
-  const t = Math.min(1, Math.max(0, (now - start) / (mode === 'in' ? GROW_MS : SHRINK_MS)))
-  if (mode === 'out') return [1 - t * 0.3, 1 - t]
-  const back = 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2
-  return [0.7 + 0.3 * Math.min(1, t * 2), back]
-}
-
-/**
- * Nhà đang hiện, gồm cả nhà đang thu lại. Chỉ có hiệu ứng khi ván đang chạy từ trước (`live`):
- * vào lại ván thì nhà có sẵn hiện ngay.
- */
-function useShown(placed: PlacedBuilding[], live: boolean, reduced: boolean): Shown[] {
-  const [shown, setShown] = useState<Shown[]>(() => placed.map((item) => ({ item, mode: 'still', start: 0 })))
-  const last = useRef({ placed, live })
-  useEffect(() => {
-    const before = last.current
-    last.current = { placed, live }
-    if (before.placed === placed) return
-    if (!live || !before.live || reduced) {
-      setShown(placed.map((item) => ({ item, mode: 'still', start: 0 })))
-      return
-    }
-    const now = performance.now()
-    const keep = new Set(placed.map((b) => b.key))
-    const had = new Set(before.placed.map((b) => b.key))
-    const gone = before.placed.filter((b) => !keep.has(b.key))
-    const changing = new Set(gone.map((b) => b.tile))
-    setShown((current) => [
-      ...placed.map((item): Shown => {
-        // Dãy nhà thêm hay bớt nhà thì vẫn là dãy đó: nhận số nhà mới, `Row` tự diễn.
-        if (had.has(item.key)) return { ...(current.find((s) => s.item.key === item.key && s.mode !== 'out') ?? { mode: 'still', start: 0 }), item }
-        return { item, mode: 'in', start: now + (changing.has(item.tile) ? SHRINK_MS : 0) }
-      }),
-      ...gone.map((item): Shown => ({ item, mode: 'out', start: now })),
-    ])
-  }, [placed, live, reduced])
-  return shown
-}
 
 type HouseProps = Shown & {
   /** Vị trí các quân, để nhà không che */
@@ -113,17 +67,10 @@ const Hotel = memo(function Hotel({ item, mode, start: planned, tokens, onPick }
   )
 })
 
-/** Một nhà trong dãy: cỡ (0 là chưa có) và chỗ dọc theo dải màu. */
-type Slot = { size: number; x: number }
-const target = (count: number, now: Slot[]): Slot[] =>
-  now.map((slot, i) => (i < count ? { size: 1, x: houseShift(i, count) } : { size: 0, x: slot.x }))
-const EMPTY: Slot[] = Array.from({ length: MAX_HOUSES_PER_LOT }, () => ({ size: 0, x: 0 }))
 const at = new Object3D()
 
 /** Các ô đất của một khu: chỗ của mỗi ô trong lệnh vẽ gộp. */
 const lotsOf = (district: DistrictId) => BOARD.filter((t) => t.kind === 'lot' && t.district === district).map((t) => t.id)
-type RowState = { slots: Slot[]; from: Slot[]; to: Slot[]; start: number; done: boolean; count: number; seen: Shown }
-
 /** Mọi nhà con của một khu, mỗi ô một dãy 1–4 nhà trên dải màu (YC-63), vẽ trong một lệnh. Thêm nhà thì nhà cũ dịch sang, nhà mới bật lên. */
 const Rows = memo(function Rows({ district, rows, reduced, tokens, onPick }: Pick<HouseProps, 'tokens' | 'onPick'> & { reduced: boolean; district: DistrictId; rows: Shown[] }) {
   const lots = useMemo(() => lotsOf(district), [district])
@@ -136,24 +83,7 @@ const Rows = memo(function Rows({ district, rows, reduced, tokens, onPick }: Pic
     geometry.setAttribute('aFade', fades)
   }, [geometry, fades])
   useLayoutEffect(() => {
-    const known = states.current
-    const now = performance.now()
-    for (const row of rows) {
-      const { item, mode } = row
-      const old = known.get(item.tile)
-      const count = mode === 'out' ? 0 : item.level
-      if (old && old.count === count && old.seen.mode === mode && old.seen.start === row.start) continue
-      // Vào lại ván hay bật giảm chuyển động: hiện ngay.
-      const snap = reduced || (!old && mode !== 'in')
-      const from = old?.slots ?? EMPTY.map((_, i) => ({ size: 0, x: houseShift(i, count) }))
-      const to = target(count, from)
-      known.set(item.tile, { slots: from, from: snap ? to : from, to, start: snap ? -Infinity : Math.max(row.start, now), done: false, count, seen: row })
-    }
-    for (const [tile, state] of known) {
-      if (rows.some((r) => r.item.tile === tile)) continue
-      if (state.count === 0 && state.done) known.delete(tile)
-      else if (state.count > 0) Object.assign(state, { count: 0, from: state.slots, to: target(0, state.slots), start: -Infinity, done: false })
-    }
+    syncRows(states.current, rows, reduced)
     invalidate()
   }, [rows, reduced, geometry, invalidate])
   useFrame(({ camera }) => {
@@ -165,14 +95,7 @@ const Rows = memo(function Rows({ district, rows, reduced, tokens, onPick }: Pic
       const { item } = r.seen
       const base = lots.indexOf(tile) * MAX_HOUSES_PER_LOT
       if (!r.done) {
-        const past = performance.now() - r.start
-        const grow = Math.min(1, Math.max(0, past / GROW_MS))
-        const slide = 1 - (1 - grow) ** 3
-        r.slots = r.from.map((a, i) => {
-          const b = r.to[i]!
-          const rate = b.size > a.size ? 1 + 2.4 * (grow - 1) ** 3 + 1.4 * (grow - 1) ** 2 : Math.min(1, Math.max(0, past / SHRINK_MS))
-          return { size: a.size + (b.size - a.size) * rate, x: a.size === 0 ? b.x : a.x + (b.x - a.x) * slide }
-        })
+        const moving = stepRow(r)
         r.slots.forEach((slot, i) => {
           at.position.set(item.x + slot.x * Math.cos(item.yaw), 0.04, item.z - slot.x * Math.sin(item.yaw))
           at.rotation.set(0, item.yaw, 0)
@@ -182,10 +105,10 @@ const Rows = memo(function Rows({ district, rows, reduced, tokens, onPick }: Pic
           m.setMatrixAt(base + i, at.matrix)
         })
         changed = true
-        if (grow < 1) {
+        if (moving) {
           moved()
           invalidate()
-        } else r.done = true
+        }
       }
       shown ||= r.slots.some((slot) => slot.size > 0.01)
       const wide = ((item.level - 1) * HOUSE_GAP) / 2 / item.scale + 0.9
@@ -231,8 +154,16 @@ const Rows = memo(function Rows({ district, rows, reduced, tokens, onPick }: Pic
 /** Mẫu thường tới trong chớp mắt: chờ lâu hơn mức này mới hiện khối, để khối không nháy lên rồi mất. */
 const BLOCK_AFTER_MS = 700
 
+/** Dùng chung và không huỷ: huỷ một vật liệu đang biên dịch ngầm thì three chờ nó mãi, bàn hiện chậm. */
+const PLAIN = new Map<string, MeshStandardMaterial>()
+function plain(color: string) {
+  let material = PLAIN.get(color)
+  if (!material) PLAIN.set(color, (material = new MeshStandardMaterial({ color })))
+  return material
+}
+
 /** Khối thay thế khi mẫu tải lâu hoặc tải lỗi (BR-12). */
-function Block({ item, onPick }: Pick<HouseProps, 'item' | 'onPick'>) {
+export function Block({ item, onPick }: Pick<HouseProps, 'item' | 'onPick'>) {
   const [late, setLate] = useState(false)
   useEffect(() => {
     const timer = setTimeout(() => setLate(true), BLOCK_AFTER_MS)
@@ -243,22 +174,13 @@ function Block({ item, onPick }: Pick<HouseProps, 'item' | 'onPick'>) {
   const wide = hotel ? 0.36 : 0.17 + (item.level - 1) * HOUSE_GAP
   if (!late) return null
   return (
-    <mesh position={[item.x, height / 2, item.z]} rotation={[0, item.yaw, 0]} onClick={(e) => onPick(e, item.tile)}>
+    <mesh material={plain(DISTRICT_COLOR[item.district])} position={[item.x, height / 2, item.z]} rotation={[0, item.yaw, 0]} onClick={(e) => onPick(e, item.tile)}>
       <boxGeometry args={[wide, height, 0.2]} />
-      <meshStandardMaterial color={DISTRICT_COLOR[item.district]} />
     </mesh>
   )
 }
 
-/** Nhà trên cả bàn (CN-16). Ô nào có nhà mới tải mẫu của ô đó; bàn không chờ mẫu. */
-export function Buildings({
-  levels,
-  next,
-  live,
-  reduced,
-  tokens,
-  onPick,
-}: {
+export type BuildingsProps = {
   levels: Levels
   /** Ô đang được chào mua hay xây: tải trước mẫu để bấm là có hình */
   next: number | null
@@ -266,7 +188,10 @@ export function Buildings({
   reduced: boolean
   tokens: readonly Vector3[]
   onPick: HouseProps['onPick']
-}) {
+}
+
+/** Nhà trên cả bàn (CN-16). Ô nào có nhà mới tải mẫu của ô đó; bàn không chờ mẫu. */
+export function Buildings({ levels, next, live, reduced, tokens, onPick }: BuildingsProps) {
   // `levels` là đối tượng mới ở mỗi lần nhận state: chỉ xếp lại khi cấp thật sự đổi.
   const key = JSON.stringify(levels)
   const placed = useMemo(() => placeBuildings(JSON.parse(key) as Levels), [key])

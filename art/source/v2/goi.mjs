@@ -8,7 +8,8 @@ const PACKS = {
   'pho.bin': {
     images: 'vua_d vua_n ngoi_d ngoi_n go_d go_n ton_d ton_n betong_d betong_n la_d la_n dua_d than_d da0_d da0_n da1_d da1_n phao_d tau_hull_d tau_sails_d tau_rigging_d',
     models: {
-      pho: 'ong0 ong1 ong2 ong3 ong4 ngoi0 ngoi1 chanquay duquay cabin rap0 rap1 sap0 sap1 odu0 odu1 odu2 den caugo sen thung haidang cautau bar tauca buom0 buom1 xe0 xe1 xe2',
+      pho: 'ong0 ong1 ong2 ong3 ong4 ngoi0 ngoi1 chanquay duquay cabin rap0 rap1 sap0 sap1 odu0 odu1 odu2 den caugo sen thung haidang cautau bar tauca buom0 buom1 xe0 xe1 xe2 xecs tu ngua',
+      o: 'con0 con1 con2 khachsan luong buyt benxe phatnguoi damcuoi tramdien thapnuoc hopqua dongbao bantai',
       cay: 'cay0_than co hoa bui da0 da1 phao',
       nhe: 'da0_nho da1_nho tauco_nhe dua_nhe',
     },

@@ -163,3 +163,4 @@ Phạm vi ảnh hưởng
   - Còn lại: lúc dựng bàn và vài giây đầu ván vẫn có nhịp dài 0,3–0,9 giây ở mức CPU chậm 4 lần, không phải do biên dịch. Tổng thời gian nhịp dài trong ván chưa giảm rõ so với trước. Chưa đo trên điện thoại thật (AC-07).
 - 23-12-2026: Tạo spec.
 - 23-12-2026: Đo sau khi làm: JS trước màn đầu 136 KB sau nén (AC-05); bàn đầy 70 lệnh vẽ (AC-06); máy tính phát triển 93 FPS, p95 15,9 ms (AC-08). AC-07 chờ chủ dự án đo trên điện thoại.
+- 25-12-2026: Hạ xuống mức thấp nhất không còn làm bàn trắng trong lúc biên dịch: giữ khung cũ, biên dịch xong mới đổi độ nét (AC-18). Máy chậm vẫn dựng bóng cách khung. Thấy khi làm CN-31.

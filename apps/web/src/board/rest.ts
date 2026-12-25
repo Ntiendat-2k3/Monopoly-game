@@ -29,6 +29,8 @@ export function ShadowCache() {
   const last = useRef(new Matrix4())
   const timer = useRef(0)
   const drawn = useRef(0)
+  /** Khung ngay trước đã dựng bóng */
+  const fresh = useRef(false)
   useEffect(() => {
     gl.shadowMap.autoUpdate = false
     gl.shadowMap.needsUpdate = true
@@ -43,9 +45,13 @@ export function ShadowCache() {
     last.current.copy(camera.matrixWorld)
     const now = performance.now()
     const quiet = idle.tick && !flying && now - movedAt >= REST_MS
+    const again = fresh.current
+    fresh.current = false
     if (quiet && now - drawn.current < IDLE_SHADOW_MS) return
-    if ((!flying || now - movedAt < REST_MS) && now - drawn.current >= MOVING_SHADOW_MS) {
+    // Máy chậm thì khoảng cách theo giờ không đủ: luôn chừa ít nhất một khung không dựng bóng.
+    if ((!flying || now - movedAt < REST_MS) && !again && now - drawn.current >= MOVING_SHADOW_MS) {
       drawn.current = now
+      fresh.current = true
       gl.shadowMap.needsUpdate = true
       return
     }

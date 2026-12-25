@@ -1,7 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { BufferGeometry, Color, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, Quaternion, Vector3 } from 'three'
-import townPack from '../assets/v2/pho.bin?url'
 import type { Playing } from '../board/Dice'
 import type { Quality } from '../board/look'
 import { ROW_SHADOW } from '../board/parts'
@@ -10,13 +9,13 @@ import { useCompiled } from '../board/warm'
 import { contactShadow } from './contact'
 import { crown } from './crown'
 import { materialOf } from './materials'
-import { merge, readModels, toGeometry, type Models, type Part } from './models'
-import { gunzip } from './pack'
-import { WHITE, pack, shared } from './shared'
+import { loadModels } from './loadModels'
+import { merge, toGeometry, type Models, type Part } from './models'
+import { WHITE, shared } from './shared'
 import { WATER_Y, waveHeight } from './shore'
+import { tileModels } from './tileLayout'
 import { BOATS, CARS, WHEEL, town, type Plant, type Put } from './townLayout'
 
-const loadTown = pack(townPack)
 /** Nhường luồng chính cho cú chạm đang chờ. */
 const pause = () => new Promise<void>((resolve) => setTimeout(resolve))
 
@@ -109,21 +108,22 @@ function gulls(): InstancedMesh {
 const CABINS = ['#E8B13A', '#2F8AB8', '#5FAE5A', '#D8572A']
 
 /** Chi tiết nhỏ hay nằm lọt trong khối khác: bỏ khỏi lượt vẽ bóng mà mắt không nhận ra. */
-const NO_SHADOW = new Set(['kinh', 'den', 'kim', 'hoa', 'cay', 'ngoi1', 'dendo', 'phao'])
+const NO_SHADOW = new Set(['kinh', 'den', 'kim', 'hoa', 'cay', 'ngoi1', 'dendo', 'denxanh', 'phao', 'son', 'vang', 'nuocxanh', 'ton', 'la'])
 
 async function build() {
-  const { mau } = await loadTown()
-  const models = readModels(await gunzip(mau!))
+  const models = await loadModels()
   await pause()
   const layout = town()
 
-  const byMaterial = new Map<string, [Part, Matrix4][]>()
-  for (const put of layout.still) {
+  const byMaterial = new Map<string, [Part, Matrix4, Color?][]>()
+  for (const put of [...layout.still, ...tileModels()]) {
     const place = placed(put)
+    const paint = put.paint ? new Color(put.paint) : undefined
     for (const part of models[put.model]!) {
       const items = byMaterial.get(part.material) ?? []
       byMaterial.set(part.material, items)
-      items.push([part, place])
+      // Chỉ nhuộm nước sơn, kính và lốp giữ nguyên.
+      items.push([part, place, part.material === 'xe' ? paint : undefined])
     }
   }
   const still = new Group()
@@ -135,7 +135,7 @@ async function build() {
     still.add(mesh)
   }
   await pause()
-  const trees = new Group().add(row(models.dua_nhe!, layout.palms, true), row(models.cay0_than!, layout.trees, true), row([crown()], layout.trees, true))
+  const trees = new Group().add(row(models.dua_nhe!, layout.palms, true), row(models.cay0_than!, layout.trees, false), row([crown()], layout.trees, true))
   /** Thứ nhỏ, mức hình thấp thì bỏ. */
   const small = new Group().add(row(models.co!, layout.grass, false), row(models.hoa!, layout.flowers, false), row(models.bui!, layout.bushes, false))
   await pause()
