@@ -200,6 +200,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-150 | "rồng bay chui lại xuống mặt nước làm thật và tự nhiên giúp tôi tạo cảm giác chân thật" | Rồng tung mình lên, bổ đầu xuống hồ; vòng thân đổ thấp dần theo, thân lượn sóng, nước toé quanh thân, đuôi quật nước rồi mới khuất | Giao diện | Rõ | DY-41 · 26-12-2026 | Hiệu lực |
 | YC-151 | "Tất cả text trên trang k cho sao chép và k cho F12 để tăng trải nghiệm vì lắm lúc tôi ấn giữ lại thành bôi đen text" | Ấn giữ không bôi đen chữ, không bật bảng chọn; phím F12 và các phím mở công cụ trình duyệt không ăn. Ô nhập vẫn chọn, dán được | Giao diện | Rõ | DY-42 · 26-12-2026 | Hiệu lực |
 | YC-152 | "Tối ưu tốc độ: liệt kê những phần cần tối ưu"; "Ok làm lần lượt" | Mở bàn không đứng hình, gói hình nhẹ hơn mà hình không xấu đi; rồi bớt việc mỗi khung cho máy yếu, hạ mức hình cho đúng lúc | Phi chức năng | Rõ | DY-43 · 26-12-2026 | Hiệu lực |
+| YC-153 | "Có làm thành tệp APK để tải về máy k ?"; "Ok" (với đề xuất cài từ trang web trước) | Cài game vào máy ngay từ trang web, có biểu tượng riêng, mở ra không còn thanh địa chỉ; màn đầu có nút cài. Chưa làm tệp APK | Giao diện | Rõ | DY-44 · 26-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -230,7 +231,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-22 | Mô phỏng cân bằng kinh tế | YC-49 | CN-02, CN-03, CN-04, CN-05, CN-06, CN-07, CN-08, CN-09, CN-13 | D | chuc-nang/CN-22-mo-phong-can-bang-kinh-te/spec.md |
 | CN-23 | Gợi ý giao dịch | YC-50 | CN-09, CN-05 | D | chuc-nang/CN-23-goi-y-giao-dich/spec.md |
 | CN-24 | Thuê tăng theo vòng | YC-98 | CN-04, CN-05, CN-10, CN-15, CN-17, CN-22 | D | chuc-nang/CN-24-thue-gap-doi-tu-vong-30/spec.md |
-| CN-25 | Giao diện Cháy Túi | YC-53, YC-54, YC-55, YC-61, YC-85, YC-92, YC-93, YC-101, YC-115, YC-146, YC-151 | CN-11, CN-14, CN-15, CN-16, CN-17, CN-18, CN-19, CN-20, CN-23, CN-24 | D | chuc-nang/CN-25-giao-dien-chay-tui/spec.md |
+| CN-25 | Giao diện Cháy Túi | YC-53, YC-54, YC-55, YC-61, YC-85, YC-92, YC-93, YC-101, YC-115, YC-146, YC-151, YC-153 | CN-11, CN-14, CN-15, CN-16, CN-17, CN-18, CN-19, CN-20, CN-23, CN-24 | D | chuc-nang/CN-25-giao-dien-chay-tui/spec.md |
 | CN-26 | Bàn 40 ô, địa danh Cháy Túi, công ty và Hội Chợ Quẩy | YC-67, YC-72, YC-76, YC-83, YC-99, YC-102 | CN-02, CN-04, CN-07, CN-10, CN-15, CN-16, CN-18, CN-25 | E | chuc-nang/CN-26-ban-40-o-dia-danh-chay-tui-cong-ty-va-hoi-cho-quay/spec.md |
 | CN-27 | Mua lại đất của người khác | YC-70 | CN-03, CN-04, CN-05, CN-08, CN-10 | E | chuc-nang/CN-27-mua-lai-dat-cua-nguoi-khac/spec.md |
 | CN-28 | Nhịp chơi: đồng hồ, báo lượt, trêu nhau, mẹo ván đầu | YC-103, YC-104, YC-105, YC-106, YC-107, YC-108, YC-109, YC-110, YC-111, YC-112, YC-113, YC-114 | CN-02, CN-08, CN-09, CN-11, CN-12, CN-13, CN-19, CN-25 | F | chuc-nang/CN-28-nhip-choi/spec.md |
@@ -393,6 +394,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 26-12-2026: DY-41 thêm YC-149 (rồng lên rồi mới góp cống), YC-150 (lao xuống nước cho thật). Sửa spec CN-37, CN-38.
 - 26-12-2026: DY-42 thêm YC-151 (chữ không bôi đen, chặn F12). Sửa spec CN-25.
 - 26-12-2026: DY-43 thêm YC-152 (tối ưu tốc độ, làm lần lượt). Sửa spec CN-17.
+- 26-12-2026: DY-44 thêm YC-153 (cài game vào máy). Sửa spec CN-25.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -442,3 +444,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-41 | 26-12-2026 | "lúc thu tiền thì lúc rồng hiện lên mọi ng mới bắt đầu đưa tiền khi xog làm giúp tôi rồng bay chui lại xuống mặt nước làm thật và tự nhiên" | thêm YC-149, YC-150 | CN-37, CN-38 · đã merge | CN-37: sửa AC-08, thêm AC-17; CN-38: sửa AC-15, thêm AC-27, AC-28 | Làn Vừa, làm trong cùng nhánh |
 | DY-42 | 26-12-2026 | "Tất cả text trên trang k cho sao chép và k cho F12 … lắm lúc tôi ấn giữ lại thành bôi đen text" | thêm YC-151 | CN-25 · đã merge | CN-25: thêm AC-26, AC-27 | Làn Vừa, làm trong cùng nhánh |
 | DY-43 | 26-12-2026 | "Tối ưu tốc độ: liệt kê những phần cần tối ưu"; "Ok làm lần lượt" | thêm YC-152 | CN-17 · đã merge | CN-17: thêm AC-23, AC-24, AC-25, AC-26, sửa AC-15 | Làn Vừa, làm trong cùng nhánh; bớt tam giác và bớt nóng máy chờ số đo trên điện thoại |
+| DY-44 | 26-12-2026 | "Có làm thành tệp APK để tải về máy k ?"; "Ok" | thêm YC-153 | CN-25 · đã merge | CN-25: thêm AC-28, AC-29 | Làn Vừa, làm trong cùng nhánh; tệp APK để sau, khi chủ dự án cần |
