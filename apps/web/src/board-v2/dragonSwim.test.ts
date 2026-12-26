@@ -281,6 +281,23 @@ describe('CN-37: rồng giữa hồ', () => {
     expect(crest()).toBeLessThan(0.3)
   })
 
+  it('CN-32/AC-13: nằm yên thì cảnh nền được nghỉ, có chuyện thì chạy tới khi nằm lại mới nghỉ', () => {
+    const swim = createSwim(half)
+    expect(swim.awake()).toBe(true)
+    run(swim, 6)
+    expect(swim.awake()).toBe(false)
+    expect(swim.state.visible).toBe(true)
+    for (const act of [() => swim.fountain('spray'), () => swim.roar(), () => swim.dive()]) {
+      act()
+      run(swim, 2, () => expect(swim.awake()).toBe(true))
+      run(swim, 25)
+      expect(swim.awake()).toBe(false)
+      expect(swim.state.visible).toBe(true)
+    }
+    swim.fountain('demand')
+    run(swim, 40, () => expect(swim.awake()).toBe(true))
+  })
+
   it('CN-37/AC-11: đĩa khuất trước khi rồng lên, rồng lặn hết mới nổi lại đủ chỗ', () => {
     for (const kind of ['spray', 'snatch'] as const) {
       const swim = createSwim(half)

@@ -49,7 +49,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-23 | Ngoại lệ | Thị trấn chưa dựng xong hoặc lỗi | Mở bàn | Bàn, quân, nút vẫn dùng được; giữa bàn là nền cỏ và mặt hồ phẳng | YC-83, BR-12 | Không (Demo) | |
 | AC-24 | Ngoại lệ | Bản lưu 8 trở về trước (bàn 24 ô) | Máy chủ mới khởi động | Không dựng lại ván đó, không hiện ở "Chơi tiếp"; dòng lưu vẫn còn trong PostgreSQL | YC-67 | Không (Demo) | |
 | AC-25 | Trạng thái | Đã tải đủ bàn | Nhìn quanh bàn | Không còn khung gỗ: cả 40 ô nằm trên đảo, cách mép nước ít nhất 1 đơn vị; cây và đồ trên bãi không lấn lên ô; đảo tối đa 16.000 tam giác | YC-102 | Unit | Pass (25-12-2026) |
-| AC-26 | Trạng thái | Đã tải đủ bàn, không ai làm gì | Nhìn bàn | Sóng, thuyền, mây, vòng quay, xe con chuyển động liên tục, chừng 30 khung mỗi giây, và nhịp này không làm hạ mức hình. Giảm chuyển động hoặc mức hình thấp nhất thì cảnh đứng yên. Xe cảnh sát đang chở người thì xe con ẩn đi | YC-102 | Không (Demo) | |
+| AC-26 | Trạng thái | Đã tải đủ bàn, không ai làm gì | Nhìn bàn | Sóng, thuyền, mây, vòng quay, xe con chuyển động liên tục, chừng 30 khung mỗi giây, và nhịp này không làm hạ mức hình. Giảm chuyển động hoặc mức hình thấp nhất thì cảnh đứng yên (trừ lúc rồng có việc, CN-32/AC-13). Xe cảnh sát đang chở người thì xe con ẩn đi | YC-102 | Không (Demo) | |
 
 ## 4. Quy tắc riêng
 - **BR-CN26-01**: Bảng "Bàn 40 ô" của wiki là nguồn của tên, giá, thuê, phí xây. Đổi giá thì chạy `pnpm mo-phong` trước. (nguồn: YC-67)

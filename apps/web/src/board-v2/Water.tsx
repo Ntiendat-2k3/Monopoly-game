@@ -1,6 +1,7 @@
 import { memo, useMemo, useState } from 'react'
 import { AddEquation, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial } from 'three'
 import { useAmbient } from '../board/ambient'
+import { lake as show } from '../board/lake'
 import { surf, swell } from '../board/surf'
 import { once } from '../steps'
 import { along, circle, ringMesh, type Ring } from './rings'
@@ -160,7 +161,7 @@ export const Water = memo(function Water({ alive, lite }: { alive: boolean; lite
     shared.uTime.value = t
     const { off, force, run } = swell(alive ? (performance.now() - surf.at) / 1000 : -1)
     shared.uSwell.value.set(off, force, run)
-  })
+  }, () => show.busy)
   return (
     <>
       <mesh geometry={shape} material={sea} position={[0, WATER_Y, 0]} renderOrder={5} frustumCulled={false} raycast={() => null} />

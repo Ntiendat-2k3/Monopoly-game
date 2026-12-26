@@ -306,6 +306,8 @@ export function createSwim(random: () => number = Math.random) {
   return {
     state,
     place,
+    /** Đang có việc: lặn, trồi, gầm, diễn ở hồ, bò lên hải đăng. Nằm yên hay quấn xong thì không. */
+    awake: () => lake < Infinity || diving > 0 || sinking || mode === 'lake' || roar < ROAR_SECONDS || state.clear > 0 || (mode === 'rest' ? under > 0 : climbed < COIL.length),
     /** Màn dọc hay ngang: chỗ nằm khác nhau. */
     face(portrait: boolean) {
       rest = portrait ? REST.portrait : REST.landscape

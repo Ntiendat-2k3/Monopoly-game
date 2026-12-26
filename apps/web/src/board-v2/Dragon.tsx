@@ -69,19 +69,25 @@ const DEEP = new Color(SEA_DEEP)
 const SUNLIGHT = new Color(SUN.color).multiplyScalar(SUN.power)
 /** Có người cháy túi thì trời biển tối đi chừng này giây. */
 const GLOOM_SECONDS = 7
+/** Có chuyện thì cảnh nền chạy ít nhất chừng này, đủ cho viên ngọc bay tới nơi và nước lặng lại. */
+const STIR_MS = 6000
 
 function Life({ built }: { built: Built }) {
   const holder = useRef<Group>(null)
   const gl = useThree((s) => s.gl)
+  const invalidate = useThree((s) => s.invalidate)
   const portrait = useThree((s) => s.size.width < s.size.height)
   const [swim] = useState(() => createSwim())
-  const clock = useRef({ last: shared.uTime.value, gloom: Infinity, dim: false })
+  const clock = useRef({ last: shared.uTime.value, gloom: Infinity, dim: false, until: 0 })
   useCompiled(holder)
   useEffect(() => swim.face(portrait), [swim, portrait])
 
   useEffect(
     () =>
       omens.listen((omen) => {
+        clock.current.until = performance.now() + STIR_MS
+        lake.busy = true
+        invalidate()
         if (omen.kind === 'roar') swim.roar()
         else if (omen.kind === 'dive') {
           swim.dive()
@@ -100,12 +106,12 @@ function Life({ built }: { built: Built }) {
         else swim.calm()
         return true
       }),
-    [swim, built],
+    [swim, built, invalidate],
   )
   // Bỏ rồng giữa lúc trời đang tối thì trả lại ánh sáng.
   useEffect(
     () => () => {
-      Object.assign(lake, { clear: 0, quake: 0, rising: 0, wanted: false })
+      Object.assign(lake, { clear: 0, quake: 0, rising: 0, wanted: false, busy: false })
       gl.toneMappingExposure = EXPOSURE
       shared.uDeep.value.copy(DEEP)
       shared.uSunLight.value.copy(SUNLIGHT)
@@ -121,6 +127,10 @@ function Life({ built }: { built: Built }) {
     if (lake.wanted) swim.yield()
     lake.wanted = false
     swim.step(dt)
+    const busy = swim.awake() || c.gloom <= GLOOM_SECONDS || performance.now() < c.until
+    // Vừa có việc mà cảnh nền đang nghỉ thì gọi nó chạy lại.
+    if (busy && !lake.busy) invalidate()
+    lake.busy = busy
     const { visible, jaw, mode, clear, rage, size, stir } = swim.state
     lake.clear = clear
     built.beast.visible = visible
