@@ -110,6 +110,8 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `apps/web/src/App.tsx`, `load.ts`, `index.html` | CN-11, CN-17 | Chọn màn và thứ tự tải các gói. `App.tsx`, `Home.tsx`, `net/auth.ts` nằm trong gói đầu: không import `Game.tsx`, SDK Colyseus hay three từ đây |
 | `apps/web/src/Game.tsx`, `Hud.tsx`, `index.css` | CN-01, CN-02, CN-03, CN-04, CN-11, CN-25 | px trong `index.css` là px của bản mẫu (dọc 390 × 844, ngang 1440 × 900), cả khung phóng theo `--k` do `useScreen` đặt |
 | `apps/web/src/Tribute.tsx`, `board/acts.ts`, `board/Happenings.tsx` | CN-38 | Bảng góp cống; hàng đợi cảnh lúc sang vòng (thêm chuyện mới thì thêm vào `actsOf`); trộm, vali, bão trên bàn |
+| `apps/web/src/stage.ts` | CN-19 | Ván đang cho người chơi thấy: đi sau máy chủ tới khi quân dừng (`stagedOf`), tiền theo từng cảnh (`purseAfter`). Trong `Game.tsx` đọc `snapshot`; chỉ quân, xúc xắc, đồng hồ, lá vừa lật đọc `live` |
+| `apps/server/src/limits.ts`, `random.ts` | CN-21 | Giới hạn số lần gọi theo địa chỉ mạng, cửa vào phòng; số ngẫu nhiên an toàn (luật nhận qua `GameRoom.random`, test thay ở đó) |
 | `apps/web/src/Social.tsx` | CN-36 | Bảng chỉ mặt (lá mới), bảng Lì xì; câu lì xì ở `says.ts` |
 | `apps/web/src/Loans.tsx` | CN-35 | Bảng Vay nợ (sổ nợ, hỏi vay), thẻ trả lời lời hỏi vay, xin khất, năn nỉ |
 | `apps/web/src/voice.ts`, `text.ts`, `Trade.tsx` | CN-25, CN-09, CN-23 | Lời đùa chỉ ở `lines.ts`, sửa lời thì chạy lại `pnpm thu-giong` (cần `uv`, đọc bằng VieNeu-TTS ngay trên máy, lần đầu tải chừng 1 GB; giọng từng người ở `scripts/giong-noi/giong.ts`; thêm `--kiem` để chỉ kể câu thiếu); nút, số tiền, lý do ghi thẳng ở `text.ts` (BR-CN25-01) |

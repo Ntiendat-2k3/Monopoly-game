@@ -94,7 +94,7 @@ const sender =
 
 /** Lần tung kế tiếp ra đúng hai mặt này. */
 function dice(a: number, b: number) {
-  vi.spyOn(Math, 'random').mockReturnValueOnce((a - 0.5) / 6).mockReturnValueOnce((b - 0.5) / 6)
+  vi.spyOn(GameRoom, 'random').mockReturnValueOnce((a - 0.5) / 6).mockReturnValueOnce((b - 0.5) / 6)
 }
 
 const refused = (reason: string) => expect.objectContaining({ ok: false, reason })
@@ -662,9 +662,8 @@ it('CN-11/AC-07: máy chủ có Supabase thì thiếu token, hay chỉ có tên,
   const old = GameRoom.verifier
   GameRoom.verifier = createVerifier({ SUPABASE_URL: 'https://example.supabase.co' })
   try {
-    const { game } = open()
     for (const options of [{}, { name: 'Kinh' }]) {
-      await expect(game.onAuth({} as never, options, {} as never)).rejects.toMatchObject({ code: 4401, message: 'auth-failed' })
+      await expect(GameRoom.onAuth(undefined as never, options, {} as never)).rejects.toMatchObject({ code: 4401, message: 'auth-failed' })
     }
   } finally {
     GameRoom.verifier = old
@@ -672,14 +671,10 @@ it('CN-11/AC-07: máy chủ có Supabase thì thiếu token, hay chỉ có tên,
 })
 
 it('CN-11/AC-12: tài khoản khác đặt trùng tên không lấy được ghế', async () => {
-  const old = GameRoom.verifier
-  GameRoom.verifier = { dev: false, verify: async () => ({ uid: 'tom' }) }
-  try {
-    const { game } = open()
-    await expect(game.onAuth({} as never, { name: 'Kinh' }, {} as never)).rejects.toMatchObject({ message: 'no-seat' })
-  } finally {
-    GameRoom.verifier = old
-  }
+  const { game, state } = open()
+  const client = { sessionId: 'T', auth: { uid: 'tom' }, send: () => {} }
+  await expect(game.onJoin(client as never, { name: 'Kinh' })).rejects.toMatchObject({ code: 4404, message: 'no-seat' })
+  expect(state.players.has('T')).toBe(false)
 })
 
 it('CN-13/AC-13: người phá sản, hay ván chưa chơi, không mở được phiếu bot', async () => {
@@ -1220,7 +1215,7 @@ it('CN-38/AC-16: người đang phải góp bỏ cuộc thì các nhà còn lạ
 it('CN-38/AC-17: hết vòng trộm chạy, móc 20 CR của quân trên đường vào bao; người ở tù thì không mất', async () => {
   const t = await rollOver(3, { K: { position: 8 }, M: { position: 10, signalLost: true } }, (x) => {
     Object.assign(x.state.thief, { tile: 2, bag: 50, back: 0 })
-    vi.spyOn(Math, 'random').mockReturnValueOnce(0)
+    vi.spyOn(GameRoom, 'random').mockReturnValueOnce(0)
   })
   expect(t.state.thief.toJSON()).toEqual({ tile: 12, bag: 70, back: 0 })
   expect([t.K.credits, t.M.credits]).toEqual([1980, 2000])
@@ -1247,7 +1242,7 @@ it('CN-38/AC-19: vali nằm trên đường đi thì nhặt được, tiền và
   const t = table({ K: { position: 0, credits: 0 }, owners: { 6: 'M' } })
   t.state.drift = 4
   // Hai mặt xúc xắc, rồi món trong vali.
-  vi.spyOn(Math, 'random').mockReturnValueOnce(0.1).mockReturnValueOnce(0.7).mockReturnValueOnce(0.3)
+  vi.spyOn(GameRoom, 'random').mockReturnValueOnce(0.1).mockReturnValueOnce(0.7).mockReturnValueOnce(0.3)
   await t.send('K', 'roll')
   expect([t.K.position, t.K.credits, t.M.credits, t.state.drift]).toEqual([6, 24, 2006, -1])
   expect(t.state.lastLuck).toMatchObject({ kind: 'drift', player: 'K', item: '1' })
@@ -1272,4 +1267,33 @@ it('CN-38/AC-21: vòng 7 người ít của nhất được dúi một lá cho t
   await t.send('M', 'endTurn')
   expect(t.state.drift).toBeGreaterThan(0)
   expect(t.state.log.at(-1)).toMatchObject({ reason: 'drift-in', tile: t.state.drift })
+})
+
+// ---------- CN-21 chống phá ----------
+
+it('CN-21/AC-15: mã lệnh giả làm mã của máy chủ thì bị từ chối, hẹn giờ của ván không bị chặn', async () => {
+  const t = table()
+  for (const commandId of ['timer:trade:t1', 'join:K', 'drop:M:12', 'a b', 'x'.repeat(65), '']) {
+    expect(await t.send('K', 'surrender', { commandId })).toEqual(refused('bad-command'))
+  }
+  expect(t.state.phase).toBe('playing')
+  expect(await t.send('K', 'surrender', { commandId: crypto.randomUUID() })).toEqual(ok)
+})
+
+it('CN-21/AC-16: tên không phải chữ, hay chèn ký tự ẩn, không làm hỏng phòng', async () => {
+  const { game, room, state } = open('lobby')
+  const join = (id: string, name: unknown) => game.onJoin({ sessionId: id, auth: { uid: id }, send: () => {} } as never, { name } as never)
+  await join('A', ['x', { y: 1 }])
+  await join('B', '  \u202EKính\u200B\n  ')
+  await room.queue
+  expect([state.players.get('A')?.name, state.players.get('B')?.name]).toEqual(['Ẩn danh', 'Kính'])
+  expect([...room.accounts.keys()].sort()).toEqual([...state.players.keys()].sort())
+})
+
+it('CN-21/AC-17: mỗi kết nối tối đa 20 tin một giây; xúc xắc và bộ bài lấy số ngẫu nhiên an toàn', () => {
+  expect(new GameRoom().maxMessagesPerSecond).toBe(20)
+  const guess = vi.spyOn(Math, 'random')
+  const rolls = Array.from({ length: 6000 }, () => 1 + Math.floor(GameRoom.random() * 6))
+  expect(guess).not.toHaveBeenCalled()
+  for (const face of [1, 2, 3, 4, 5, 6]) expect(Math.abs(rolls.filter((r) => r === face).length - 1000)).toBeLessThan(200)
 })

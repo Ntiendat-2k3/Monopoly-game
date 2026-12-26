@@ -33,6 +33,8 @@ export type SceneProps = {
   reduced: boolean
   onSelect: (tile: number) => void
   snapshot: GameSnapshot | null
+  /** Ván đang cho người chơi thấy: chủ ô, hội chợ đi sau `snapshot` tới khi quân tới nơi (CN-19/AC-12) */
+  shown: GameSnapshot | null
   me: string | null
   /** Trộm, vali, bão đang thấy trên bàn (CN-38); null là chưa vào ván */
   extras: Extras | null
@@ -185,6 +187,7 @@ function ContextWatch({ onReady, onLost, onRestored }: Omit<Events, 'onFail'>) {
 export function Frame({
   look,
   snapshot,
+  shown,
   me,
   extras,
   playing,
@@ -256,13 +259,14 @@ export function Frame({
       <Backdrop quality={quality} alive={quality > 0 && !board.reduced} playing={playing} restores={restores} onLit={onLit} />
       <Board {...board} tokens={tokens} slab={look.slab} Homes={look.Homes} />
       <TileFaces numbers={compact} finish={look.faces} />
-      {snapshot && <Owners snapshot={snapshot} />}
-      {snapshot && snapshot.festival >= 0 && <Festival tile={snapshot.festival} />}
+      {shown && <Owners snapshot={shown} />}
+      {shown && shown.festival >= 0 && <Festival tile={shown.festival} />}
       {snapshot && <Tokens snapshot={snapshot} me={me} playing={playing} points={tokens} Police={look.Police} />}
       {extras && <Happenings extras={extras} still={board.reduced} />}
       {snapshot && <Dice values={snapshot.lastRoll} playing={playing} tossing={tossing} />}
       <Spares />
       <Invalidate deps={snapshot} />
+      <Invalidate deps={shown} />
       <Invalidate deps={warm} />
       <LabelTracker layer={labels} />
       <View fitKey={fitKey} focus={focus} reduced={board.reduced} onZoom={onZoom} />

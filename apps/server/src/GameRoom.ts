@@ -2,12 +2,13 @@ import { Room, ServerError, type AuthContext, type Client, type Delayed, type De
 import { AuthError, createVerifier, type Verifier } from './auth'
 import { decideJoin, type JoinDecision } from './seats'
 import { ArraySchema, MapSchema } from '@colyseus/schema'
-import { newPlayer, resetToLobby } from './lobby'
+import { cleanName, newPlayer, resetToLobby } from './lobby'
 import { LoanState, newGameState, type PlayerState, type AfterDebt, type GameState } from './state'
 import { trackEconomy, type EconomyLog } from './economy'
 import { applySnapshot, encodeSave, type SaveData } from './save'
 import { addLog } from './log'
 import { newRoomCode } from './roomCode'
+import { secureRandom } from './random'
 import { MemoryStore, type GameStore } from './store'
 import {
   BOARD,
@@ -175,14 +176,16 @@ type Actor = Pick<Client, 'sessionId'>
 /** Khoản bắt buộc trả, thiếu thì thành nợ (CN-08). */
 type DebtReason = Extract<LogReason, 'rent' | 'card' | 'fee' | 'signal' | 'repay'>
 
+/** Không có dấu hai chấm: mã của máy chủ (`timer:…`, `join:…`) có, nên không ai gửi trước được để chặn hẹn giờ của ván (CN-21/AC-15). */
+const COMMAND_ID = /^[\w-]{1,64}$/
+
 function hasBase(x: unknown, type: Command['type']): x is Command {
   const c = x as Partial<Command> | null
   return (
     !!c &&
     c.type === type &&
     typeof c.commandId === 'string' &&
-    c.commandId.length > 0 &&
-    c.commandId.length <= 64 &&
+    COMMAND_ID.test(c.commandId) &&
     typeof c.stateVersion === 'number'
   )
 }
@@ -323,7 +326,7 @@ function isAnswerVote(x: unknown): x is AnswerVoteCommand {
 }
 
 function rollDie(): number {
-  return 1 + Math.floor(Math.random() * 6)
+  return 1 + Math.floor(GameRoom.random() * 6)
 }
 
 /**
@@ -333,6 +336,10 @@ function rollDie(): number {
 export class GameRoom extends Room<{ state: GameState }> {
   /** Nhiều hơn số ghế: chuyển thiết bị thì hai kết nối cùng có mặt trong chốc lát (CN-12). Giới hạn 4 ghế ở `decideJoin`. */
   maxClients = 8
+  /** Người bấm nhanh nhất cũng không tới; máy gửi dồn dập thì bị ngắt (CN-21/AC-17). */
+  maxMessagesPerSecond = 20
+  /** Nguồn ngẫu nhiên của xúc xắc và bộ bài: không đoán trước được từ các lần tung đã thấy (CN-21/AC-17). */
+  static random: () => number = secureRandom
   state = newGameState()
 
   /** Kết quả của các lệnh đã xử lý, theo mã lệnh (BR-02). */
@@ -340,7 +347,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   /** Quyết định ở ô xong (mua, xây, mua lại, mở hội chợ, trả nợ) thì tung tiếp hay chờ Kết thúc lượt. */
   private rollAgainAfterDecision = false
   /** Hai bộ thẻ; chỉ ở máy chủ, không vào state công khai (BR-07). Xáo lại khi vào ván. */
-  private decks: Decks = newDecks(Math.random)
+  private decks: Decks = newDecks(GameRoom.random)
   /** Phần góp cống đã chọn, giữ kín tới lúc lật (CN-38, BR-07). */
   private offers = new Map<string, number>()
   /** Việc còn lại khi đang nợ; null là không nợ (CN-08). */
@@ -404,19 +411,16 @@ export class GameRoom extends Room<{ state: GameState }> {
   }
 
   /**
-   * Xác minh tài khoản rồi xét ghế (BR-CN11-01, BR-CN11-02). Ghế thật được chốt lại trong `onJoin`,
-   * trong hàng đợi, vì hai lần vào cùng lúc có thể cùng qua bước này.
+   * Xác minh tài khoản (BR-CN11-01) trước khi Colyseus tạo phòng hay giữ chỗ: để ở mức lớp, không thì người chưa
+   * đăng nhập vẫn tạo được phòng và chiếm chỗ (CN-21/AC-14). Ghế xét trong `onJoin`. Gọi rời, không dùng `this`.
    */
-  async onAuth(_client: Client, options: Partial<JoinOptions> | undefined, context: AuthContext) {
-    let uid: string
+  static async onAuth(token: string, options: Partial<JoinOptions> | undefined, _context: AuthContext) {
     try {
-      uid = (await GameRoom.verifier.verify(context.token, options?.name)).uid
+      return { uid: (await GameRoom.verifier.verify(token || undefined, options?.name)).uid }
     } catch (err) {
       if (err instanceof AuthError) throw new ServerError(JOIN_ERROR_CODES['auth-failed'], 'auth-failed')
       throw err
     }
-    this.rejectIfRefused(this.decide(uid))
-    return { uid }
   }
 
   private decide(uid: string): JoinDecision {
@@ -426,10 +430,6 @@ export class GameRoom extends Room<{ state: GameState }> {
       seatCount: this.state.players.size,
       uid,
     })
-  }
-
-  private rejectIfRefused(d: JoinDecision) {
-    if (d.kind === 'reject') throw new ServerError(JOIN_ERROR_CODES[d.reason], d.reason)
   }
 
   /** Ván chưa kết thúc mà tài khoản có ghế, cho `GET /games/mine` (CN-11). */
@@ -851,7 +851,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.state.round = 1
     this.state.turnStep = 'roll' satisfies TurnStep
     this.state.phase = 'playing' satisfies GamePhase
-    this.decks = newDecks(Math.random)
+    this.decks = newDecks(GameRoom.random)
     this.newRound()
     // Mọi người rời thì ván vẫn còn để vào lại (CN-12, AC-11); ghế đang rớt thì bắt đầu tính giờ vắng.
     this.autoDispose = false
@@ -1177,7 +1177,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (!player) return { ok: false, reason: 'no-seat' }
     const t = BOARD[player.position]
     if (t?.kind !== 'event') return { ok: false, reason: 'no-card-offer' }
-    const { card, offer, decks } = pickCard(this.decks, t.deck, cmd.index, Math.random)
+    const { card, offer, decks } = pickCard(this.decks, t.deck, cmd.index, GameRoom.random)
     this.decks = isPass(card) ? decks : returnCard(decks, card)
     this.state.stateVersion++
     const last = this.state.lastCard
@@ -1529,12 +1529,12 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.log('', '', gift, 'spray')
     }
     this.landStorm()
-    const side = stormWarning(round, this.holdings(), Math.random)
+    const side = stormWarning(round, this.holdings(), GameRoom.random)
     if (side >= 0) {
       this.state.storm = side
       this.log('', '', 0, 'storm-warn', stormLots(side, this.holdings())[0])
     }
-    const tile = driftAt(round, this.state.drift, left.map(([, p]) => p.position), Math.random)
+    const tile = driftAt(round, this.state.drift, left.map(([, p]) => p.position), GameRoom.random)
     if (tile >= 0) {
       this.state.drift = tile
       this.log('', '', 0, 'drift-in', tile)
@@ -1558,7 +1558,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const { thief, round } = this.state
     const free = left.filter(([, p]) => !p.signalLost).map(([id, p]) => ({ id, position: p.position, credits: p.credits }))
     const was = { tile: thief.tile, bag: thief.bag, back: thief.back }
-    const r = thiefMove(was, round, free, Math.random)
+    const r = thiefMove(was, round, free, GameRoom.random)
     if (r.thief === was) return
     Object.assign(thief, r.thief)
     this.log('', '', 0, 'thief', r.thief.tile)
@@ -1586,7 +1586,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const player = this.state.players.get(seat)!
     const { drift, thief, round } = this.state
     if (passes(player.position, steps, drift)) {
-      const item = openDrift(Math.random)
+      const item = openDrift(GameRoom.random)
       const { amount } = DRIFTS[item]!
       this.state.drift = -1
       player.credits += amount
@@ -1628,7 +1628,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const { seats, chosen } = this.state.tribute
     if (seats.length === 0 || seats.some((id) => !chosen.includes(id))) return
     const { players } = this.state
-    const r = settleTribute(Object.fromEntries(seats.map((id) => [id, this.offers.get(id)!])), Object.fromEntries([...players].map(([id, p]) => [id, p.credits])), Math.random)
+    const r = settleTribute(Object.fromEntries(seats.map((id) => [id, this.offers.get(id)!])), Object.fromEntries([...players].map(([id, p]) => [id, p.credits])), GameRoom.random)
     const last = this.state.lastTribute
     Object.assign(last, { seq: this.state.stateVersion, need: r.need, total: r.total, victim: r.victim })
     last.seats.clear()
@@ -2654,7 +2654,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       const taken = [...this.state.players.values()].map((p) => p.character)
       this.state.players.set(
         client.sessionId,
-        newPlayer({ name: options?.name?.slice(0, 24) || 'Ẩn danh', character: firstFree(taken) ?? '', connected: true }),
+        newPlayer({ name: cleanName(options?.name), character: firstFree(taken) ?? '', connected: true }),
       )
       this.state.stateVersion++
       client.send(SEAT, { seat: client.sessionId } satisfies SeatMessage)

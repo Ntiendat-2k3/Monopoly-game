@@ -29,12 +29,12 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-04 | Chính | Lần tung trước là 1 + 2 | Tung lại ra đúng 1 + 2: khi đi, khi thử thoát Mất tín hiệu, khi chọn người đi trước | Vẫn nhận ra là một lần tung mới. Vào lại ván, sang ván mới hay nối lại sau khi lỡ nhiều lệnh thì không diễn lại | YC-37 | E2E | Pass (22-12-2026) |
 | AC-05 | Chính | Đang trong ván | Tung và đi; mua, mua lại; thu thuê; phá sản hoặc rời ván; có người thắng; đi theo cai ngục | Có đúng các tiếng `roll`, `step` mỗi ô, `siren` suốt quãng xe chạy (tắt chuyển động thì không), `buy`, `rent`, `bankrupt`, `win`; tiếng thu thuê phát sau khi quân tới nơi | YC-38, Q-18 | E2E | Pass (24-12-2026) |
 | AC-06 | Trạng thái | Đang nhìn bàn, lượt của mình (người khác tung thì ngắn hơn, CN-28/AC-09) | Tung ra 12 | Cốc úp xuống đĩa ngay trên mặt hồ, xóc tới giây thứ 3, mở ra trong 0,5 giây, giây 3,9 quân bắt đầu đi, 0,16 giây mỗi ô; quân dừng đúng ô máy chủ gửi; điện thoại dọc phóng vào hồ lúc xóc; xong thì bàn ngừng vẽ | YC-37, YC-58, YC-83 | Không (Demo) | |
-| AC-07 | Trạng thái | Cốc đã mở, quân đang đi | Bấm Mua hay Kết thúc lượt; người kia tung tiếp | Lệnh gửi được ngay; lần tung mới thì quân trước về đích ngay, cốc úp xuống lần mới | BR-12 | Không (Demo) | |
+| AC-07 | Trạng thái | Quân đang đi trên máy mình, máy khác đã xong | Người kia tung tiếp | Nút chơi trên máy mình tắt tới khi quân dừng; lần tung mới tới thì quân trước về đích ngay, cốc úp xuống lần mới | BR-12 | Không (Demo) | |
 | AC-08 | Trạng thái | Bật giảm chuyển động | Tung | Xúc xắc hiện mặt, quân ở ô đích ngay; vẫn có tiếng tung, không có tiếng từng ô | BR-10 | Không (Demo) | Pass (22-12-2026) |
 | AC-09 | Trạng thái | Nút Âm thanh đang bật (mặc định) | Bấm tắt, tải lại trang, tung | Không có tiếng; nút vẫn ở trạng thái tắt | YC-38, Q-18 | Không (Demo) | Pass (22-12-2026) |
 | AC-10 | Ngoại lệ | Trình duyệt chặn âm thanh khi chưa chạm trang, hoặc không có Web Audio | Có việc cần phát tiếng | Không báo lỗi, ván chơi bình thường | BR-12 | Không (Demo) | Pass (22-12-2026) |
 | AC-11 | Trạng thái | Tab đang ẩn | Người kia tung, rồi mở lại tab | Tab ẩn không phát tiếng; mở lại thấy ngay quân ở ô đích | YC-37 | Không (Demo) | Pass (22-12-2026) |
-| AC-12 | Chính | Máy chủ đã trả kết quả, cốc đang xóc | Nhìn bảng ở cả hai máy | Chưa hiện số vừa tung, chỗ đứng mới hay nút mua; nút là "Đang xóc…"; tới khi mở cốc mới hiện | YC-58 | E2E | Pass (23-12-2026) |
+| AC-12 | Chính | Máy chủ đã trả kết quả, cốc đang xóc | Nhìn bảng ở cả hai máy | Chưa hiện số vừa tung, chỗ đứng mới hay nút mua; nút là "Đang xóc…"; cốc mở hẳn thì hiện số | YC-58 | E2E | Pass (26-12-2026) |
 | AC-13 | Chính | Tới lượt bot | Bot tung | Bot tung sau 2 giây; việc kế tiếp chỉ làm sau lần tung ít nhất 6 giây, khi các máy đã xóc và đi xong | YC-58 | Unit | Pass (23-12-2026) |
 | AC-14 | Trạng thái | Cốc vừa mở ra 5 và 3 | Nhìn màn hình | Có "5 + 3 = 8" như mẫu "Mở cốc, xem kết quả"; nút chính ghi "Đi 8 ô" | YC-58, YC-85 | Không (Demo) | |
 | AC-15 | Trạng thái | Thẻ đưa quân sang ô khác (CN-07) | Lật thẻ | Quân đi tới ô thẻ trước; lá lật ra cho đọc xong, quân mới chuyển thẳng tới ô mới, không xóc lại | YC-37, YC-89 | Không (Demo) | |
@@ -42,11 +42,14 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-17 | Trạng thái | Quân đang được chở đi | Nhìn hai trang, điện thoại dọc và máy tính | Cả hai trang thấy xe chạy; điện thoại lùi ra xem cả bàn; tới nơi xe biến mất. Cây, nhà không mọc trên đường. Bật giảm chuyển động thì quân tới ngay, không có xe | YC-91, BR-12 | Không (Demo) | |
 | AC-18 | Chính | Đang ở bàn, không ai làm gì | Chờ | Con sóng to đầu tiên sau 8 đến 15 giây, các con sau cách nhau 20 đến 45 giây; sóng tiến dần vào, chạm bờ ở giây 2,6 rồi tràn lên cát, không tới cỏ, giây 7,5 rút hết, không giật cục | YC-136 | Unit | Pass (26-12-2026) |
 | AC-19 | Trạng thái | Âm thanh bật; rồi tắt; rồi bật giảm chuyển động hay dùng hình cũ | Sóng to vào bờ | Nghe ầm ì từ xa, ầm một tiếng đúng lúc bọt chạm bờ, rồi rì rào; tắt âm thanh thì chỉ có bọt; giảm chuyển động hay hình cũ thì chỉ có tiếng. Rồng đang diễn thì sóng to đợi | YC-136, BR-10 | Không (Demo) | |
+| AC-20 | Chính | Vừa tung, cốc đã mở, quân đang đi tới ô phải trả thuê, hay ô làm mình mắc nợ | Nhìn bảng và bàn ở cả hai máy | Chỉ thấy số vừa tung và "Đi N ô". Tiền, dòng nợ, "phá sản", chủ ô, nhà, nhật ký, chuông tới lượt vẫn như trước lần tung; quân dừng thì mọi thứ đổi cùng lúc. Tạm dừng, rớt mạng thì thấy ngay | YC-144 | E2E | Pass (26-12-2026) |
+| AC-21 | Chính | Mỗi người 1.000; sang vòng có trộm móc 20, rồng phun 80, bà con cho Mực 100 | Các cảnh diễn lần lượt | Tiền và thẻ báo đổi giữa từng cảnh, đúng lúc chuyện xảy ra: 980, 980; rồi 1.060, 1.060; rồi Mực 1.160. Còn ít nhất 2,4 giây để đọc thẻ | YC-144 | Unit | Pass (26-12-2026) |
+| AC-22 | Trạng thái | Quân đang đi | Người khác lì xì, trả giá | Quân đi tiếp cho xong, báo chuyện của ô trước rồi mới báo chuyện kia | YC-144 | Không (Demo) | |
 
 ## 4. Quy tắc riêng
-- **BR-CN19-01**: Chữ, số và nút theo trạng thái máy chủ ngay lập tức; hoạt ảnh chỉ diễn ra trên bàn 3D. (nguồn: BR-12) Riêng lúc xóc thì theo BR-CN19-03.
+- **BR-CN19-01**: Chữ, số và nút theo trạng thái máy chủ ngay lập tức; hoạt ảnh chỉ diễn ra trên bàn 3D. (nguồn: BR-12) Riêng lúc xóc, đi, lật lá thì theo BR-CN19-03.
 - **BR-CN19-02**: Âm thanh tổng hợp bằng Web Audio trong code, không dùng file ngoài. (nguồn: BR-14)
-- **BR-CN19-03**: Từ lúc có kết quả tới khi mở cốc (3 giây), bảng giữ trạng thái trước lần tung và mọi nút chơi tắt; bật giảm chuyển động thì không giữ. Bot chờ 4,5 giây sau lần tung mới làm việc kế tiếp. (nguồn: YC-58, thời lượng là quyết định của Claude)
+- **BR-CN19-03**: Từ lúc có kết quả tới khi quân dừng (hay lá lật xong 3,2 giây), màn hình giữ trạng thái trước đó và nút chơi tắt; cốc mở hẳn ở giây 3,5 thì thêm đúng số vừa tung. Bật giảm chuyển động thì xúc xắc không giữ, lá vẫn giữ. Bot chờ 4,5 giây sau lần tung mới làm việc kế tiếp. (nguồn: YC-58, YC-144, thời lượng là quyết định của Claude)
 
 ### 4.1 Luật mới (DY-17, DY-19)
 Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng nghiệm thu thì theo mục này.
@@ -122,3 +125,4 @@ Phạm vi ảnh hưởng
 - 24-12-2026 · DY-23: sửa AC-02, AC-05 (tiếng còi); thêm AC-16, AC-17, BR-CN19-L2 (đường và xe chở ra tù).
 - 25-12-2026 · DY-28: sửa AC-06 (lần của người khác xóc ngắn hơn).
 - 26-12-2026 · DY-35: thêm AC-18, AC-19, BR-CN19-L3 (tiếng sóng to vỗ bờ).
+- 26-12-2026 · DY-38: sửa AC-07, AC-12, BR-CN19-01, BR-CN19-03, thêm AC-20 → AC-22 (quân tới nơi, cảnh diễn tới lúc mới đổi tiền).

@@ -49,6 +49,12 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-10 | Quyền | Bản thật | Trang mở bằng địa chỉ Vercel gọi `GET /games/mine` với token | HTTP 200 kèm `Access-Control-Allow-Origin`; không có token thì 401 `auth-failed` | YC-26 | Không (Demo) | Pass (22-12-2026) |
 | AC-11 | Trạng thái | Bản thật | Mở link mời khi chưa đăng nhập trên thiết bị mới | Màn đăng nhập; sau Google hay link email quay về `https://<tên>.vercel.app/?room=<mã>`, không về `localhost` | YC-26 | Không (Demo) | |
 | AC-12 | Ngoại lệ | Bản thật | Mở trang trong lúc máy chủ không chạy | Màn đầu vẫn hiện; tạo phòng hay mở link mời thì `status` "Không kết nối được máy chủ" | [Suy luận] | Không (Demo) | |
+| AC-13 | Quyền | Một địa chỉ mạng | Trong một phút gọi tạo phòng quá 20 lần, cửa vào phòng quá 90 lần, hay `/games/mine` quá 60 lần | Lần vượt nhận 429 `too-many`; trang báo "Bạn vào phòng dồn dập quá, chờ một phút rồi thử lại"; hết phút thì được lại; địa chỉ khác không bị ảnh hưởng | YC-145 | Unit | Pass (26-12-2026) |
+| AC-14 | Quyền | Chưa đăng nhập, hay không có mã phòng | Gọi `create`, `joinOrCreate`, `join` | Thiếu token thì bị từ chối `auth-failed` trước khi phòng được tạo; `join`, `joinOrCreate` không còn, không vào được phòng của người lạ | YC-145 | Unit | Pass (26-12-2026) |
+| AC-15 | Quyền | Đang trong ván | Gửi lệnh có `commandId` giả mã của máy chủ (`timer:trade:…`, `join:…`), có dấu cách, rỗng hay dài quá 64 | `bad-command`, ván không đổi; hẹn giờ của ván vẫn chạy | YC-145 | Unit | Pass (26-12-2026) |
+| AC-16 | Ngoại lệ | Phòng chờ | Vào với tên không phải chữ, hay có ký tự ẩn, ký tự đảo chiều | Tên thành "Ẩn danh", hay bỏ các ký tự đó; người khác trong phòng không bị ảnh hưởng | YC-145 | Unit | Pass (26-12-2026) |
+| AC-17 | Quyền | Đang trong ván | Một kết nối gửi quá 20 tin một giây; hay ghi lại nhiều lần tung để đoán lần sau | Kết nối bị ngắt; xúc xắc, bộ bài, trộm, bão lấy số từ bộ sinh mật mã nên không đoán được | YC-145 | Unit | Pass (26-12-2026) |
+| AC-18 | Quyền | Bản web thật | Đọc tiêu đề phản hồi; nhúng trang vào khung của trang khác | Có `Content-Security-Policy` chỉ cho mã của chính trang và gọi tới máy chủ game, Supabase; có `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`; trang khác không nhúng được | YC-145 | Không (Demo) | Pass (26-12-2026) |
 
 **Kiểm tay** (chỉ AC có "Kiểm bằng" là `Tay`):
 - AC-03: hai người, một máy tính (Edge, mạng nhà) và một điện thoại (4G). Các bước: 1. Mở `https://<tên>.vercel.app`, đăng nhập Google. 2. Tạo phòng, chép link mời, gửi qua tin nhắn. 3. Điện thoại mở link, nhập email, mở link trong thư. 4. Hai bên tung chọn thứ tự, người tới lượt tung và Kết thúc lượt. Bằng chứng: ảnh chụp hai màn hình; tab Network của Edge thấy `wss://…up.railway.app`.
@@ -59,6 +65,8 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 - **BR-CN21-02**: Web bản thật luôn được build với `VITE_SERVER_URL` (HTTPS của Railway) và `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`. (nguồn: YC-40, [Suy luận])
 - **BR-CN21-03**: Bí mật (`DATABASE_URL`, mật khẩu Postgres, khoá OAuth Google) chỉ nằm trong biến môi trường của Railway, Supabase, Google Cloud; không vào repo, không vào bundle web. (nguồn: BR-07, `CLAUDE.md` về `.env`)
 - **BR-CN21-04**: Triển khai lại khi merge vào `main`; bản mới chỉ nhận lưu lượng khi `GET /health` trả 200. (nguồn: người dùng chọn khi lập spec, mục 7)
+- **BR-CN21-05**: Đăng nhập bằng token trong tiêu đề, không dùng cookie, nên trang lạ không giả lệnh được (CSRF). Thêm cookie đăng nhập thì phải xét lại, và phải thôi trả `Access-Control-Allow-Origin` cho mọi trang. (nguồn: YC-145)
+- **BR-CN21-06**: Địa chỉ mạng lấy từ `X-Real-IP` do Railway đặt, không tin `X-Forwarded-For`. Đổi địa chỉ máy chủ hay Supabase thì sửa `connect-src` trong `vercel.json`. (nguồn: YC-145)
 
 ## 5. Màn hình
 | Màn / vùng | Ai thấy | Nội dung chính | Hành động | Case |
@@ -165,3 +173,4 @@ Phạm vi ảnh hưởng
 - 22-12-2026: Tạo spec. Người dùng chốt 4 quyết định ở mục 7 (Q-17 phương án A: Vercel và Railway; Railway Postgres; bắt buộc Supabase; tự triển khai khi `main` đổi).
 - 22-12-2026: Pass AC-01, 02 (Unit; `/health` của bản thật trả đúng), 06 (build thiếu biến thì dừng), 08, 09 (GLB có mã băm và `immutable`; bundle không có bí mật), 10 (log Railway: `/games/mine` 200 khi có token, 401 khi không). Đăng nhập Google trên bản thật quay về đúng địa chỉ Vercel. Chưa kiểm: AC-03, AC-04 (cần hai thiết bị); AC-05 (tiến trình thoát đúng lỗi khi chạy ở máy, chưa thử trên Railway); AC-07, AC-11 (chưa thử với `?room=`), AC-12.
 - 22-12-2026: AC-02 so với `PROTOCOL_VERSION` hiện hành thay cho số 11 (CN-20 tăng lên 12).
+- 26-12-2026 · DY-38: thêm AC-13 → AC-18, BR-CN21-05, BR-CN21-06 (rà bảo mật).

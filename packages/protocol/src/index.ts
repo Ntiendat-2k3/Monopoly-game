@@ -105,11 +105,13 @@ export type JoinOptions = { name: string }
  * - `room-full`: phòng đã đủ 4 ghế (4410);
  * - `not-found`: không có phòng mang mã đó (lỗi của Colyseus).
  */
-export type JoinError = 'auth-failed' | 'no-seat' | 'room-full' | 'not-found'
+export type JoinError = 'auth-failed' | 'no-seat' | 'room-full' | 'not-found' | 'too-many'
 export const JOIN_ERROR_CODES: Record<Exclude<JoinError, 'not-found'>, number> = {
   'auth-failed': 4401,
   'no-seat': 4404,
   'room-full': 4410,
+  // Gọi dồn dập từ một địa chỉ (CN-21); cũng là mã HTTP.
+  'too-many': 429,
 }
 
 /** Mã đóng kết nối khi ghế đã sang kết nối khác của cùng tài khoản (CN-12); trang không tự nối lại. */

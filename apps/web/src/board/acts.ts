@@ -1,4 +1,5 @@
 import type { GameSnapshot, LogEntry, LogReason } from '@benden/protocol'
+import { CLIMB, EMERGE } from './lake'
 import { SHOW_MS, type Omen } from './omens'
 import type { Sound } from './motion'
 
@@ -6,7 +7,7 @@ import type { Sound } from './motion'
  * Chuyện bất ngờ diễn lần lượt (CN-38): một lần sang vòng có thể có mấy chuyện, mỗi chuyện một cảnh và một thẻ báo.
  * Chuyện xảy ra khi quân tới nơi thì `block`: thẻ mua, nút Tung chờ diễn xong.
  */
-export type Act = { line: LogEntry; ms: number; sound?: Sound; omen?: Omen; block?: true; /** Chỉ diễn trên bàn, không có thẻ báo */ quiet?: true }
+export type Act = { line: LogEntry; ms: number; sound?: Sound; omen?: Omen; block?: true; /** Chỉ diễn trên bàn, không có thẻ báo */ quiet?: true; /** Bao lâu sau khi cảnh bắt đầu thì chuyện xảy ra: tiền, nhà đổi lúc này; không có là ngay (CN-19/AC-21) */ hit?: number; /** Thẻ báo hiện ngay đầu cảnh, không chờ `hit` */ open?: true }
 
 /** Bộ hình không có rồng thì cảnh rồng chỉ còn thẻ báo, giữ chừng này. */
 export const CARD_ONLY_MS = 2600
@@ -15,6 +16,9 @@ export const RUN_MS = 1400
 export const TOSS_MS = [2100, 3000] as const
 export const STRIKE_MS = 1700
 export const STORM_MS = 5200
+/** Rồng vươn hết cổ thì quắp; phun nước thì chờ mưa rơi xuống đảo. */
+const GRAB_MS = (EMERGE + CLIMB) * 1000
+const RAIN_MS = GRAB_MS + 600
 
 export const ACT_REASONS: ReadonlySet<LogReason> = new Set(['thief', 'rob', 'catch', 'spray', 'storm', 'storm-warn', 'drift-in', 'drift', 'kin', 'tribute', 'snatch'])
 
@@ -34,20 +38,20 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
         const robbed = fresh.filter((e) => e.reason === 'rob')
         const mine = robbed.find((e) => e.from === me)
         const told = prev.thief.tile < 0 || robbed.length > 0
-        acts.push({ line: mine ? { ...line, from: mine.from, amount: mine.amount } : line, ms: told ? 2900 : RUN_MS + 200, sound: 'sneak', ...(!told && { quiet: true as const }) })
+        acts.push({ line: mine ? { ...line, from: mine.from, amount: mine.amount } : line, ms: RUN_MS + (told ? 2600 : 200), hit: RUN_MS, sound: 'sneak', ...(!told && { quiet: true as const }) })
         break
       }
       case 'spray':
-        acts.push({ line, ms: SHOW_MS.spray, omen: { kind: 'spray' } })
+        acts.push({ line, ms: SHOW_MS.spray, hit: RAIN_MS, omen: { kind: 'spray' } })
         break
       case 'storm':
-        acts.push({ line, ms: STORM_MS, sound: 'thunder', omen: { kind: 'storm' } })
+        acts.push({ line, ms: STORM_MS, hit: STRIKE_MS, sound: 'thunder', omen: { kind: 'storm' } })
         break
       case 'storm-warn':
         acts.push({ line, ms: 2900, sound: 'thunder' })
         break
       case 'drift-in':
-        acts.push({ line, ms: 4400, sound: 'wave' })
+        acts.push({ line, ms: TOSS_MS[1] + 2400, hit: TOSS_MS[1], sound: 'wave' })
         break
       case 'kin':
         acts.push({ line, ms: 3000, sound: 'rent' })
@@ -60,7 +64,7 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
         acts.push({ line, ms: 3400, sound: 'cheer', block: true })
         break
       case 'snatch':
-        acts.push({ line, ms: SHOW_MS.snatch, omen: { kind: 'snatch' }, block: true })
+        acts.push({ line, ms: SHOW_MS.snatch, hit: GRAB_MS, open: true, omen: { kind: 'snatch' }, block: true })
         break
     }
   }
