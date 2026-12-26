@@ -1,8 +1,9 @@
 import { EMERGE, SWIRL } from './board/lake'
 import { COVER_MS, type Cue, type Sound } from './board/motion'
 import { CRASH_SECONDS, SURF_SECONDS } from './board/surf'
+import roarUrl from './assets/am-thanh/rong-gam.mp3?url'
 
-/** Âm thanh tổng hợp bằng Web Audio (BR-CN19-02). Mọi lỗi đều bỏ qua: không có tiếng thì ván vẫn chơi (BR-12). */
+/** Âm thanh tổng hợp bằng Web Audio, riêng tiếng rồng gầm là tiếng thu (BR-CN19-02, YC-158). Mọi lỗi đều bỏ qua: không có tiếng thì ván vẫn chơi (BR-12). */
 
 let context: AudioContext | null = null
 /** Đầu ra của tiếng dài đang phát (xóc cốc, còi xe), để lần sau hay nút tắt tiếng cắt phần còn lại. */
@@ -15,6 +16,7 @@ function unlock() {
   try {
     context ??= new AudioContext()
     if (context.state === 'suspended') void context.resume().catch(() => {})
+    void loadRoar(context)
   } catch {
     // Không có Web Audio.
   }
@@ -22,6 +24,22 @@ function unlock() {
 if (typeof window !== 'undefined') {
   window.addEventListener('pointerdown', unlock)
   window.addEventListener('keydown', unlock)
+}
+
+/** Tiếng rồng gầm đã giải mã. Tải từ lần chạm đầu tiên; chưa tải xong hay lỗi thì gầm bằng tiếng tổng hợp. */
+let recorded: AudioBuffer | null = null
+let loading = false
+async function loadRoar(ctx: BaseAudioContext) {
+  if (recorded || loading) return
+  loading = true
+  try {
+    const answer = await fetch(roarUrl)
+    if (answer.ok) recorded = await ctx.decodeAudioData(await answer.arrayBuffer())
+  } catch {
+    // Mất mạng hay máy không đọc được MP3.
+  }
+  // Lần chạm sau thử lại.
+  loading = false
 }
 
 /** Đầu phát đã được phép kêu, dùng chung với tiếng nói; chưa được thì null. */
@@ -107,7 +125,10 @@ function rush(ctx: BaseAudioContext, out: AudioNode, at: number, seconds: number
   source.start(at)
 }
 
-/** Rồng gầm: ba giọng trầm rung cổ họng, qua lọc mở ra rồi khép lại, kèm hơi thở và tiếng nước. */
+/** Tiếng thu vốn rất to: hạ xuống cho ngang tiếng nước nổ. */
+const ROAR_VOLUME = 0.6
+
+/** Rồng gầm khi chưa có tiếng thu: ba giọng trầm rung cổ họng, qua lọc mở ra rồi khép lại, kèm hơi thở và tiếng nước. */
 function roar(ctx: BaseAudioContext, out: AudioNode, at: number, seconds: number) {
   const throat = ctx.createBiquadFilter()
   throat.type = 'lowpass'
@@ -199,7 +220,14 @@ export function schedule(ctx: BaseAudioContext, out: AudioNode, sound: Sound, at
       ;[392, 330, 262, 165].forEach((f, i) => tone(ctx, out, at + i * 0.17, f, f * 0.94, 0.26, 'triangle', 0.32))
       break
     case 'roar':
-      roar(ctx, out, at, 3)
+      if (recorded) {
+        const source = ctx.createBufferSource()
+        const gain = ctx.createGain()
+        source.buffer = recorded
+        gain.gain.value = ROAR_VOLUME
+        source.connect(gain).connect(out)
+        source.start(at)
+      } else roar(ctx, out, at, 3)
       break
     case 'erupt':
       // Rồng lặn ào xuống, đất rung ầm ì mỗi lúc một to, nước hồ sôi; rồi nước nổ tung kèm tiếng sét.

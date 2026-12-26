@@ -9,7 +9,7 @@ import { SHORE_GLSL, WATER_Y, mix, smooth } from './shore'
 
 /** Bọt, nước bắn, nước phun, sương tím, viên ngọc và tiền vỡ ra từ ngọc: mọi thứ quanh con rồng (CN-32). */
 
-const { sin, cos, min, max, hypot, random } = Math
+const { sin, min, max, hypot, random } = Math
 
 /** Nhiều nhất chừng này chỗ thân xuyên mặt nước; mỗi chỗ bấy nhiêu giọt. */
 const SLOTS = 14
@@ -225,7 +225,7 @@ const mist = () =>
     void main() {
       float r = length(gl_PointCoord - 0.5) * 2.0;
       float n = texture2D(tFoam, gl_PointCoord * 0.22 + uTime * 0.012 + vFade).g;
-      gl_FragColor = vec4(mix(vec3(0.16, 0.07, 0.42), vec3(0.10, 0.42, 0.50), n) * 1.25, vFade * smoothstep(1.0, 0.1, r) * smoothstep(0.2, 0.75, n));
+      gl_FragColor = vec4(mix(vec3(0.10, 0.16, 0.36), vec3(0.22, 0.40, 0.58), n) * 1.25, vFade * smoothstep(1.0, 0.1, r) * smoothstep(0.2, 0.75, n));
       ${OUTPUT}
     }`,
   )
@@ -339,8 +339,8 @@ export function createSpray() {
   haze.renderOrder = 7
   const gold = coins()
   const pearl = new Group()
-  const ball = new Mesh(new SphereGeometry(0.13, 24, 16), new MeshStandardMaterial({ color: '#5a2bd0', roughness: 0.08, emissive: '#7a3cff', emissiveIntensity: 0.35 }))
-  const halo = new Sprite(new SpriteMaterial({ map: glow(), color: new Color('#8f6bff'), blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.5 }))
+  const ball = new Mesh(new SphereGeometry(0.13, 24, 16), new MeshStandardMaterial({ color: '#2a63c8', roughness: 0.08, emissive: '#3c8cff', emissiveIntensity: 0.35 }))
+  const halo = new Sprite(new SpriteMaterial({ map: glow(), color: new Color('#7db4ff'), blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.5 }))
   halo.scale.setScalar(1.4)
   pearl.add(ball, halo)
   const shower = rain()
@@ -352,8 +352,7 @@ export function createSpray() {
   const [a, b, neck, start] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()]
   const target = new Vector3()
   let thrown = Infinity
-  /** Ngọc vỡ rồi thì hiện lại dần trước mặt rồng. */
-  let size = 1
+  let size = 0
 
   return {
     group,
@@ -380,6 +379,8 @@ export function createSpray() {
       paid.visible = own.uPaid.value > 0 && own.uPaid.value < PAY_SECONDS
       const { visible, spray, mode, size: large, stir } = swim.state
       around.visible = visible
+      // Đang ngủ thì trời quang; lên hồ hay quấn hải đăng mới có sương quanh thân.
+      haze.visible = mode !== 'rest'
       const place = (s: number, out: Point) => swim.place(s, out)
 
       if (visible) {
@@ -408,11 +409,10 @@ export function createSpray() {
         own.uRain.value = swim.state.rain
         own.uGush.value = mode === 'lake' ? 1 : 0
         shower.visible = swim.state.rain > 0.01
+        // Ngọc bay ra từ trước mõm rồng.
         if (thrown >= FLY + HOVER) {
-          size = min(1, size + dt * 0.8)
           pearl.position.copy(a).addScaledVector(aim, 2 * large)
-          pearl.position.y = max(pearl.position.y + 0.35 + 0.15 * sin(time * 1.7), WATER_Y + 0.32)
-          pearl.position.x += 0.18 * cos(time * 1.1)
+          pearl.position.y = max(pearl.position.y + 0.35, WATER_Y + 0.32)
         }
         aim.setY(aim.y + 0.35).normalize()
 
@@ -452,9 +452,8 @@ export function createSpray() {
         pearl.position.lerpVectors(start, target, t)
         pearl.position.y += 2.4 * t * (1 - t)
         size = min(1, 0.4 + thrown * 2) * (1 + 0.35 * smooth(FLY, FLY + HOVER, thrown))
-        if (thrown + dt >= FLY + HOVER) size = 0
       }
-      pearl.visible = flying || (visible && mode !== 'coil' && mode !== 'lake' && size > 0.02)
+      pearl.visible = flying
       pearl.scale.setScalar(max(0.001, size))
       const burst = thrown - FLY - HOVER
       gold.visible = burst >= 0 && burst < FALL

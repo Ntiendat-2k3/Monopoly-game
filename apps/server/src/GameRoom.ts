@@ -87,9 +87,7 @@ import {
   rentFactor,
   startCredits,
   DRIFTS,
-  TRIBUTE_CHOICES,
   TRIBUTE_MS,
-  TRIBUTE_SHARE,
   catchThief,
   driftAt,
   kindCard,
@@ -102,7 +100,9 @@ import {
   stormLots,
   stormWarning,
   thiefMove,
+  tributeChoices,
   tributeSeats,
+  tributeShare,
   startsNewRound,
   turnOrder,
   thinkingMs,
@@ -242,7 +242,7 @@ function isGiveGift(x: unknown): x is GiveGiftCommand {
 }
 
 function isOfferTribute(x: unknown): x is OfferTributeCommand {
-  return hasBase(x, 'offerTribute') && (TRIBUTE_CHOICES as readonly unknown[]).includes((x as Partial<OfferTributeCommand>).amount)
+  return hasBase(x, 'offerTribute') && Number.isInteger((x as Partial<OfferTributeCommand>).amount)
 }
 
 function isPayDebt(x: unknown): x is PayDebtCommand {
@@ -1617,6 +1617,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const { seats, chosen } = this.state.tribute
     if (!seats.includes(seat)) return { ok: false, reason: 'no-tribute' }
     if (chosen.includes(seat)) return { ok: false, reason: 'already-offered' }
+    if (!tributeChoices(this.state.round).includes(cmd.amount)) return { ok: false, reason: 'bad-command' }
     if (cmd.amount > this.state.players.get(seat)!.credits) return { ok: false, reason: 'not-enough-credits' }
     this.offer(seat, cmd.amount)
     this.state.stateVersion++
@@ -1634,7 +1635,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const { seats, chosen } = this.state.tribute
     if (seats.length === 0 || seats.some((id) => !chosen.includes(id))) return
     const { players } = this.state
-    const r = settleTribute(Object.fromEntries(seats.map((id) => [id, this.offers.get(id)!])), Object.fromEntries([...players].map(([id, p]) => [id, p.credits])), GameRoom.random)
+    const r = settleTribute(Object.fromEntries(seats.map((id) => [id, this.offers.get(id)!])), Object.fromEntries([...players].map(([id, p]) => [id, p.credits])), tributeShare(this.state.round), GameRoom.random)
     const last = this.state.lastTribute
     Object.assign(last, { seq: this.state.stateVersion, need: r.need, total: r.total, victim: r.victim })
     last.seats.clear()
@@ -2423,7 +2424,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (phase !== 'playing' || pause.reason || ![...order].some((id) => players.get(id)?.connected)) return null
     if (turnStep === 'tribute') {
       const seat = this.awaited().find((id) => players.get(id)?.bot)
-      return seat ? { seat, move: { type: 'offerTribute', amount: TRIBUTE_SHARE } } : null
+      return seat ? { seat, move: { type: 'offerTribute', amount: tributeShare(this.state.round) } } : null
     }
     for (const seat of order) {
       const p = players.get(seat)
@@ -2585,7 +2586,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const { phase, turn, turnStep, debt, players } = this.state
     if (turnStep === 'tribute') {
       // Góp phần đều, để mất mạng hay chậm tay không bị rồng quắp (BR-CN38-03).
-      for (const seat of this.awaited()) this.offer(seat, TRIBUTE_SHARE)
+      for (const seat of this.awaited()) this.offer(seat, tributeShare(this.state.round))
       this.state.stateVersion++
       this.revealTribute()
       return

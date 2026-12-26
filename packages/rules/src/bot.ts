@@ -10,7 +10,7 @@ export type BotMove =
   | { type: 'pickCard'; index: number }
   | { type: 'pickFestival'; tile: number }
   | { type: 'pointAt'; to: string }
-  | { type: 'offerTribute'; amount: 50 }
+  | { type: 'offerTribute'; amount: number }
   | { type: 'payDebt'; sales: Sale[] }
 
 /** Chỉ bật bot cho người đã vắng quá hạn, còn trong ván và chưa có bot (BR-CN13-01). */

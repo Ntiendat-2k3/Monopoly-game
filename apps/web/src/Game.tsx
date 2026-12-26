@@ -145,7 +145,8 @@ const collectCues = (wait: number): Cue[] => [...(wait >= POSED ? RISE_CUES : wa
 const cueOf = (omen: Omen): Cue[] =>
   omen.kind === 'calm' || omen.kind === 'storm' ? [] : omen.kind === 'snatch' ? collectCues(lake.rising) : omen.kind === 'spray' && omen.stay ? RISE_CUES : omen.kind === 'demand' && lake.rising === 0 ? [{ sound: 'roar', at: 0 }] : OMEN_CUE[omen.kind]
 const OMEN_CUE: Record<Exclude<Omen['kind'], 'calm' | 'storm' | 'snatch'>, Cue[]> = {
-  roar: [{ sound: 'roar', at: 300 }],
+  // Mở mắt, dựng cổ lên rồi mới gầm.
+  roar: [{ sound: 'roar', at: 900 }],
   dive: [{ sound: 'dive', at: 0 }],
   pearl: [{ sound: 'pearl', at: 0 }],
   coil: [{ sound: 'roar', at: 3000 }],

@@ -23,7 +23,7 @@
 | `tau_*` | dutch_ship_medium |
 | `troi` | kloofendal_48d_partly_cloudy_puresky (HDR nén bằng `sqrt(x / (1 + x))`) |
 | `song`, `bot` | tự tính: phổ sóng gió, vệt nắng dưới đáy, bọt |
-| `vay_*`, `rong_*` | tự tính: vảy rồng; đầu và chân rồng nướng từ `dung/rong.py` |
+| `vay_*`, `rong_*` | tự tính: vảy rồng; đầu và chân rồng nướng từ `dung/rong.py`. `rong2_*`: con rồng đang dùng (DY-48), nướng từ `dung/rong2.py` rồi nén lại WebP (màu 70, pháp tuyến 88) |
 
 `_d` là màu, `_n` là pháp tuyến.
 

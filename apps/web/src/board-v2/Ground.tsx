@@ -1,10 +1,9 @@
 import { memo, useState } from 'react'
 import { BufferGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, MeshStandardMaterial, type WebGLProgramParametersWithUniforms } from 'three'
-import { coast } from '../board/islandShape'
 import { once } from '../steps'
 import { CONTACT_SPAN } from './contact'
 import { along, circle, ringMesh, square } from './rings'
-import { SHORE_GLSL, ISLETS, WATER_Y, landHeight, mix, seabedHeight } from './shore'
+import { SHORE_GLSL, ISLETS, WATER_Y, coast, landHeight, mix, seabedHeight } from './shore'
 import { UNDERWATER_GLSL, shared, texture } from './shared'
 
 const { sin, cos, hypot } = Math
@@ -106,6 +105,8 @@ function groundMaterial(seabed: boolean): MeshStandardMaterial {
         offshore = shore(p);
         float wide = texture2D(tFoam, p * 0.09).g, fine = texture2D(tFoam, p * 0.31).g;
         sandy = smoothstep(-1.22, -0.98, offshore + (fine - 0.5) * 0.7);
+        // Mỏm cát chỗ rồng ngủ thì không mọc cỏ.
+        sandy = max(sandy, smoothstep(0.35, -0.35, cape(p) + (fine - 0.5) * 1.1 + (wide - 0.5) * 0.9));
         vec3 sand = texture2D(tSand, p * 0.33).rgb * vec3(2.65, 2.55, 2.25) * (0.86 + 0.28 * wide);
         vec3 grass = texture2D(tGrass, p * 0.62).rgb * mix(vec3(0.30, 0.78, 0.26), vec3(0.62, 1.05, 0.36), wide) * (0.75 + 0.5 * fine);
         vec3 land = mix(grass, sand, sandy);

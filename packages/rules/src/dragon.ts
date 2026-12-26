@@ -1,35 +1,38 @@
+import { rentFactor } from './rent'
+
 /*
- * Rồng giữa hồ (CN-37, CN-38): đầu ván và cứ 3 vòng thì phun nước tặng tiền cả bàn, càng về sau càng nhiều;
- * cứ 5 vòng thì đòi cống. Tính lúc sang vòng mới.
+ * Rồng giữa hồ (CN-37, CN-38): đầu ván và cứ 5 vòng thì phun nước tặng tiền cả bàn; cứ 6 vòng thì đòi cống.
+ * Tiền thuê nhân mấy thì rồng tặng và đòi nhân bấy nhiêu, nên lúc nào cũng cỡ một lượt trả thuê. Tính lúc sang vòng mới.
  */
 
-/** Tặng mỗi người ở vòng 1. */
+/** Tặng mỗi người ở vòng 1 và lần kế tiếp, lúc cả bàn còn nhiều tiền. */
 export const SPRAY_FIRST = 50
-export const SPRAY_EVERY = 3
-/** Từ vòng 3: tặng số vòng nhân chừng này, tới trần thì thôi. Không có trần thì 30% ván 4 người không dứt;
- * trần 80 thì cộng cả các chuyện khác lúc sang vòng (CN-38) ván vẫn dài như trước (mô phỏng 26-12-2026). */
-export const SPRAY_PER_ROUND = 10
-export const SPRAY_MAX = 80
+export const SPRAY_EVERY = 5
+/** Từ vòng 10, trước khi nhân hệ số thuê. Mô phỏng 26-12-2026: ván dài gần như bản trước. */
+export const SPRAY_GIFT = 100
 
-export const TRIBUTE_EVERY = 5
-/** Phần đều của mỗi nhà (BR-CN38-01). */
-export const TRIBUTE_SHARE = 50
-export const TRIBUTE_CHOICES = [0, 50, 100] as const
-export type TributeChoice = (typeof TRIBUTE_CHOICES)[number]
+export const TRIBUTE_EVERY = 6
+/** Phần đều của mỗi nhà, trước khi nhân hệ số thuê (BR-CN38-01). */
+export const TRIBUTE_SHARE = 100
+
+/** Phần đều của mỗi nhà ở vòng này. */
+export const tributeShare = (round: number): number => TRIBUTE_SHARE * rentFactor(round)
+/** Ăn ké, góp đủ phần, gánh thêm một phần. */
+export const tributeChoices = (round: number): readonly number[] => [0, 1, 2].map((n) => n * tributeShare(round))
 
 /** Cả bàn có chừng này để chọn, tính cả lúc rồng còn đang diễn; hết giờ thì góp phần đều. */
 export const TRIBUTE_MS = 30_000
 
 /** Mỗi người còn trong ván được bao nhiêu ở vòng này; 0 là rồng không phun. */
 export function sprayAt(round: number): number {
-  if (round === 1) return SPRAY_FIRST
-  return round > 0 && round % SPRAY_EVERY === 0 ? Math.min(SPRAY_MAX, round * SPRAY_PER_ROUND) : 0
+  if (round === 1 || round === SPRAY_EVERY) return SPRAY_FIRST
+  return round > 0 && round % SPRAY_EVERY === 0 ? SPRAY_GIFT * rentFactor(round) : 0
 }
 
 /** Những nhà phải góp ở vòng này; nhà không đủ một phần đều thì rồng tha. Dưới hai nhà thì thôi, không ai để mà nhìn nhau. */
 export function tributeSeats(round: number, credits: Readonly<Record<string, number>>): string[] {
   if (round <= 0 || round % TRIBUTE_EVERY !== 0) return []
-  const seats = Object.keys(credits).filter((id) => credits[id]! >= TRIBUTE_SHARE)
+  const seats = Object.keys(credits).filter((id) => credits[id]! >= tributeShare(round))
   return seats.length > 1 ? seats : []
 }
 
@@ -45,13 +48,13 @@ export type TributeOutcome = {
 }
 
 /**
- * Lật các phần góp (BR-CN38-02): đủ thì ai góp nấy trả; thiếu thì trả lại hết, rồng quắp đủ số cống của người góp ít nhất,
+ * Lật các phần góp, `share` là phần đều của mỗi nhà (BR-CN38-02): đủ thì ai góp nấy trả; thiếu thì trả lại hết, rồng quắp đủ số cống của người góp ít nhất,
  * bằng nhau thì bốc một người, có ít hơn thì lấy phần đang có.
  */
-export function settleTribute(choices: Readonly<Record<string, number>>, credits: Readonly<Record<string, number>>, random: () => number): TributeOutcome {
+export function settleTribute(choices: Readonly<Record<string, number>>, credits: Readonly<Record<string, number>>, share: number, random: () => number): TributeOutcome {
   const seats = Object.keys(choices)
   const gave = Object.fromEntries(seats.map((id) => [id, Math.min(choices[id]!, credits[id] ?? 0)]))
-  const need = seats.length * TRIBUTE_SHARE
+  const need = seats.length * share
   const total = seats.reduce((n, id) => n + gave[id]!, 0)
   if (total >= need) return { need, total, gave, paid: gave, victim: '' }
   const least = Math.min(...seats.map((id) => gave[id]!))

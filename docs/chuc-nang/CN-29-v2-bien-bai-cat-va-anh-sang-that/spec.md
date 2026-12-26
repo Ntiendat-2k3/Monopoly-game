@@ -22,7 +22,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-01 | Chính | Máy đã chọn hình cũ (CN-33) | Mở link thường, vào phòng, bàn hiện | Khung bàn ghi `data-look="v1"`; không có yêu cầu mạng nào tới gói cảnh mới hay gói chất liệu | YC-121 | E2E | Pass (25-12-2026) |
 | AC-02 | Chính | Kính mở `?v2`, Mực đã chọn hình cũ, mở link mời thường | Hai người vào ván, Kính chạm ô 39 | Máy Kính `data-look="v2"`, máy Mực `v1`; bảng thông tin ô 39 mở ở máy Kính; ván chạy bình thường | YC-121, YC-117 | E2E | Pass (25-12-2026) |
 | AC-03 | Chính | Đã mở `?v2=0` một lần | Mở lại link thường; rồi mở `?v2` | Lần đầu vẫn là v1; sau `?v2` là v2, và nhớ như vậy | YC-121 | Unit | Pass (25-12-2026) |
-| AC-04 | Chính | Mọi điểm trên đường bờ, quanh cả đảo | So đường bờ dùng cho lưới với hàm bờ của v1 | Đảo lớn trùng đường bờ v1; ba đảo nhỏ có bờ riêng; mặt đất cao hơn mặt nước ở trong bờ, thấp hơn ở ngoài bờ | YC-117, YC-118 | Unit | Pass (25-12-2026) |
+| AC-04 | Chính | Mọi điểm trên đường bờ, quanh cả đảo | So đường bờ dùng cho lưới với hàm bờ của v1 | Đảo lớn trùng đường bờ v1, trừ mỏm cát phía sau (AC-12); ba đảo nhỏ có bờ riêng; mặt đất cao hơn mặt nước ở trong bờ, thấp hơn ở ngoài bờ | YC-117, YC-118 | Unit | Pass (25-12-2026) |
 | AC-05 | Ngoại lệ | Gói chất liệu hay gói cảnh mới tải lỗi | Vào phòng với `?v2` | Bàn hiện bằng v1, không báo lỗi, ván chơi được | BR-12 | Không (Demo) | |
 | AC-06 | Trạng thái | Cùng góc nhìn với góc "Trong ván" của bản mẫu, ngang 1440 × 900 và dọc 390 × 844 | Đặt hai ảnh cạnh nhau | Cát, bãi ướt, bọt sóng, màu nước nông tới sâu, cỏ, đường, hồ, nắng và bóng giống bản mẫu | YC-117 | Không (Demo) | |
 | AC-07 | Trạng thái | Không ai làm gì, mức hình 1 hoặc 2 | Nhìn biển | Sóng, bọt chạy liên tục đúng nhịp nền 30 khung mỗi giây; bật giảm chuyển động hoặc mức 0 thì đứng yên, không vẽ khung nào | YC-118, BR-10 | Không (Demo) | |
@@ -30,6 +30,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-09 | Trạng thái | Đang trong ván | Người chơi hạ đồ họa | Mức 1 bớt điểm ảnh, mức 0 bỏ bóng và dùng biển bản nhẹ; không biên dịch lại giữa lúc đang vẽ | YC-123 | Không (Demo) | |
 | AC-10 | Trạng thái | Redmi Note 13, `?v2&do=1` | Đo 10 giây trong ván | Từ 30 khung mỗi giây | YC-123 | Không (Demo) | |
 | AC-11 | Trạng thái | Trình duyệt lấy mất ngữ cảnh WebGL rồi trả lại | Đang ở v2 | Bàn vẽ lại đúng, còn nguyên chất liệu và phản chiếu | BR-12 | Không (Demo) | |
+| AC-12 | Chính | Phía sau đảo | Đo bờ | Mỏm cát liền với đảo, nhô ra quá bờ cũ, đủ chỗ cho rồng gác đầu và một tay | YC-157 | Unit | Pass (26-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN29-01**: v2 chỉ đổi phần nhìn. Toạ độ ô, đường quân đi, cốc xóc, luật, máy chủ, giao thức dùng chung với v1. (nguồn: YC-121)
@@ -96,6 +97,7 @@ Phạm vi ảnh hưởng
 | Biển vẽ nặng hơn v1 | cả khung hình | Cao trên điện thoại | Mức hình có sẵn, bản nhẹ ở mức 0, đo ở Redmi Note 13 trước khi làm mặc định |
 
 ## 9. Lịch sử thay đổi
+- 26-12-2026 · DY-48: sửa AC-04, thêm AC-12 (mỏm cát cho rồng ngủ).
 - 26-12-2026 · DY-47: sửa AC-09 (người chơi tự hạ đồ họa).
 - 25-12-2026: Tạo spec (DY-32).
 - 25-12-2026: Làm xong. `?v2` đọc ngay lúc mở trang, vì vào phòng là địa chỉ đổi. Đã xem trên máy tính: AC-05, 06, 07, 08, 11. Chưa đo trên Redmi Note 13 (AC-10).

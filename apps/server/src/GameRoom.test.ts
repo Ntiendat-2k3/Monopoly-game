@@ -1126,17 +1126,17 @@ async function rollOver(round: number, setup: Setup = {}, before: (t: ReturnType
   return t
 }
 
-it('CN-37/AC-03: sang vòng 6 rồng tặng mỗi người 60, một dòng nhật ký; vòng 7 thì không', async () => {
-  const t = await rollOver(5)
-  expect([t.state.round, t.state.turn, t.K.credits, t.M.credits]).toEqual([6, 'K', 2060, 2060])
-  expect(t.state.log.map((e) => [e.from, e.to, e.amount, e.reason])).toEqual([['', '', 60, 'spray']])
-  const quiet = await rollOver(6)
+it('CN-37/AC-03: sang vòng 10 rồng tặng mỗi người 100, một dòng nhật ký; vòng 11 thì không', async () => {
+  const t = await rollOver(9)
+  expect([t.state.round, t.state.turn, t.K.credits, t.M.credits]).toEqual([10, 'K', 2100, 2100])
+  expect(t.state.log.map((e) => [e.from, e.to, e.amount, e.reason])).toEqual([['', '', 100, 'spray']])
+  const quiet = await rollOver(10)
   expect([quiet.K.credits, quiet.M.credits, quiet.state.log.length]).toEqual([2000, 2000, 0])
 })
 
 it('CN-37/AC-16: rồng vừa phun nước thì bot chờ diễn xong mới tung', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'performance'] })
-  const t = await rollOver(5, {}, (x) => (x.K.bot = true))
+  const t = await rollOver(9, {}, (x) => (x.K.bot = true))
   const later = clockOf(t.room)
   expect([t.state.turn, t.state.turnStep]).toEqual(['K', 'roll'])
   dice(1, 2)
@@ -1147,8 +1147,8 @@ it('CN-37/AC-16: rồng vừa phun nước thì bot chờ diễn xong mới tung
 })
 
 it('CN-37/AC-06: nợ tới hạn đúng vòng rồng phun thì được tặng trước, trả nợ sau', async () => {
-  const t = await rollOver(5, { K: { credits: 200 } }, (x) => x.state.loans.push(new LoanState({ id: 'l0', lender: 'M', borrower: 'K', amount: 240, due: 6, tile: -1, extended: false })))
-  expect([t.K.credits, t.M.credits, t.state.turnStep, t.state.loans.length]).toEqual([20, 2300, 'roll', 0])
+  const t = await rollOver(9, { K: { credits: 200 } }, (x) => x.state.loans.push(new LoanState({ id: 'l0', lender: 'M', borrower: 'K', amount: 240, due: 10, tile: -1, extended: false })))
+  expect([t.K.credits, t.M.credits, t.state.turnStep, t.state.loans.length]).toEqual([60, 2340, 'roll', 0])
 })
 
 // ---------- CN-38 chuyện bất ngờ trong ván ----------
@@ -1160,74 +1160,84 @@ const songInside = (t: ReturnType<typeof table>, credits = 2000) => {
   t.state.order.splice(0, 3, 'K', 'S', 'M')
 }
 
-it('CN-38/AC-12: sang vòng 5 rồng đòi cống, cả bàn chọn xong mới lật và mới được đi; đang chọn thì không ai biết ai góp bao nhiêu', async () => {
-  const t = await rollOver(4)
+it('CN-38/AC-12: sang vòng 6 rồng đòi cống, cả bàn chọn xong mới lật và mới được đi; đang chọn thì không ai biết ai góp bao nhiêu', async () => {
+  const t = await rollOver(5)
   expect([t.state.turnStep, t.state.turn, [...t.state.tribute.seats]]).toEqual(['tribute', 'K', ['K', 'M']])
   expect(await t.send('K', 'roll')).toEqual(refused('must-offer'))
-  expect(await t.send('M', 'offerTribute', offer(50))).toEqual(ok)
+  expect(await t.send('M', 'offerTribute', offer(100))).toEqual(ok)
   expect([[...t.state.tribute.chosen], t.M.credits, t.state.lastTribute.seq]).toEqual([['M'], 2000, 0])
   expect(JSON.stringify(t.state.toJSON())).not.toContain('offers')
-  expect(saved.at(-1)!.save.offers).toEqual({ M: 50 })
-  expect(await t.send('K', 'offerTribute', offer(50))).toEqual(ok)
-  expect([t.K.credits, t.M.credits, t.state.turnStep, t.state.tribute.seats.length]).toEqual([1950, 1950, 'roll', 0])
-  expect(t.state.lastTribute.toJSON()).toMatchObject({ need: 100, total: 100, victim: '', seats: ['K', 'M'], gave: [50, 50] })
-  expect(t.state.log.map((e) => [e.from, e.amount, e.reason])).toEqual([['K', 50, 'tribute'], ['M', 50, 'tribute']])
-  expect([t.K.given, t.M.given]).toEqual([50, 50])
+  expect(saved.at(-1)!.save.offers).toEqual({ M: 100 })
+  expect(await t.send('K', 'offerTribute', offer(100))).toEqual(ok)
+  expect([t.K.credits, t.M.credits, t.state.turnStep, t.state.tribute.seats.length]).toEqual([1900, 1900, 'roll', 0])
+  expect(t.state.lastTribute.toJSON()).toMatchObject({ need: 200, total: 200, victim: '', seats: ['K', 'M'], gave: [100, 100] })
+  expect(t.state.log.map((e) => [e.from, e.amount, e.reason])).toEqual([['K', 100, 'tribute'], ['M', 100, 'tribute']])
+  expect([t.K.given, t.M.given]).toEqual([100, 100])
 })
 
-it('CN-38/AC-13: bốn nhà góp thiếu 200 thì trả lại hết, quắp 200 của người góp ít nhất', async () => {
-  const t = await rollOver(4, {}, (x) => {
+it('CN-38/AC-13: bốn nhà góp thiếu 400 thì trả lại hết, quắp 400 của người góp ít nhất', async () => {
+  const t = await rollOver(5, {}, (x) => {
     withSong(x)
     x.state.players.set('L', newPlayer({ name: 'Lua', character: '', connected: true }))
     x.state.players.get('L')!.credits = 2000
     x.state.order.splice(0, 3, 'K', 'S', 'L', 'M')
   })
   const send = t.send as (who: string, type: string, extra: object) => Promise<CommandResult>
-  for (const [who, amount] of [['K', 50], ['M', 50], ['L', 50], ['S', 0]] as const) await send(who, 'offerTribute', offer(amount))
-  expect([...t.state.players.values()].map((p) => p.credits)).toEqual([2000, 2000, 1800, 2000])
-  expect(t.state.log.map((e) => [e.from, e.amount, e.reason])).toEqual([['S', 200, 'snatch']])
+  for (const [who, amount] of [['K', 100], ['M', 100], ['L', 100], ['S', 0]] as const) await send(who, 'offerTribute', offer(amount))
+  expect([...t.state.players.values()].map((p) => p.credits)).toEqual([2000, 2000, 1600, 2000])
+  expect(t.state.log.map((e) => [e.from, e.amount, e.reason])).toEqual([['S', 400, 'snatch']])
 })
 
-it('CN-38/AC-14: nhà không đủ 50 thì được tha; chọn hai lần, chọn số lạ, quá túi thì bị từ chối', async () => {
-  const t = await rollOver(4, { K: { credits: 60 } }, (x) => songInside(x, 40))
+it('CN-38/AC-14: nhà không đủ 100 thì được tha; chọn hai lần, chọn số lạ, quá túi thì bị từ chối', async () => {
+  const t = await rollOver(5, { K: { credits: 160 } }, (x) => songInside(x, 90))
   expect([...t.state.tribute.seats]).toEqual(['K', 'M'])
   const send = t.send as (who: string, type: string, extra: object) => Promise<CommandResult>
   expect(await send('S', 'offerTribute', offer(0))).toEqual(refused('no-tribute'))
-  expect(await t.send('K', 'offerTribute', offer(100))).toEqual(refused('not-enough-credits'))
+  expect(await t.send('K', 'offerTribute', offer(200))).toEqual(refused('not-enough-credits'))
   expect(await t.send('K', 'offerTribute', offer(70))).toEqual(refused('bad-command'))
-  expect(await t.send('K', 'offerTribute', offer(50))).toEqual(ok)
+  expect(await t.send('K', 'offerTribute', offer(100))).toEqual(ok)
   expect(await t.send('K', 'offerTribute', offer(0))).toEqual(refused('already-offered'))
 })
 
-it('CN-38/AC-15: rồng lên rồi còn đủ 30 giây, hết giờ thì ai chưa chọn tính là góp 50; bot góp 50', async () => {
+it('CN-38/AC-15: rồng lên rồi còn đủ 30 giây, hết giờ thì ai chưa chọn tính là góp đủ phần; bot cũng vậy', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'performance'] })
-  const t = await rollOver(4)
+  const t = await rollOver(5)
   // 4 giây đầu các máy còn diễn rồng chui lên giữa hồ.
   expect(t.state.turnMs).toBe(34_000)
-  await t.send('K', 'offerTribute', offer(100))
+  await t.send('K', 'offerTribute', offer(200))
   const { stateVersion } = t.state
   await clockOf(t.room)(33_800)
   expect(t.state.turnStep).toBe('tribute')
   await clockOf(t.room)(300)
-  expect([t.K.credits, t.M.credits, t.state.turnStep, t.state.stateVersion, t.M.idle]).toEqual([1900, 1950, 'roll', stateVersion + 1, false])
+  expect([t.K.credits, t.M.credits, t.state.turnStep, t.state.stateVersion, t.M.idle]).toEqual([1800, 1900, 'roll', stateVersion + 1, false])
 
-  const b = await rollOver(4, {}, (x) => (x.M.bot = true))
-  await b.send('K', 'offerTribute', offer(50))
+  const b = await rollOver(5, {}, (x) => (x.M.bot = true))
+  await b.send('K', 'offerTribute', offer(100))
   await clockOf(b.room)(6_600)
-  expect([b.K.credits, b.M.credits]).toEqual([1950, 1950])
+  expect([b.K.credits, b.M.credits]).toEqual([1900, 1900])
 
-  // Vòng 15 rồng phun nước trước rồi mới đòi.
-  expect((await rollOver(14)).state.turnMs).toBe(36_500)
+  // Vòng 30 rồng phun nước trước rồi mới đòi.
+  expect((await rollOver(29)).state.turnMs).toBe(36_500)
 })
 
 it('CN-38/AC-16: người đang phải góp bỏ cuộc thì các nhà còn lại góp tiếp, kể cả khi người đó mở vòng', async () => {
-  const t = await rollOver(4, {}, (x) => songInside(x))
-  await t.send('M', 'offerTribute', offer(50))
+  const t = await rollOver(5, {}, (x) => songInside(x))
+  await t.send('M', 'offerTribute', offer(100))
   expect(await t.send('K', 'surrender')).toEqual(ok)
   expect([t.state.turnStep, t.state.turn, [...t.state.tribute.seats]]).toEqual(['tribute', 'S', ['M', 'S']])
   const send = t.send as (who: string, type: string, extra: object) => Promise<CommandResult>
-  await send('S', 'offerTribute', offer(50))
-  expect([t.state.turnStep, t.M.credits, t.state.players.get('S')!.credits]).toEqual(['roll', 1950, 1950])
+  await send('S', 'offerTribute', offer(100))
+  expect([t.state.turnStep, t.M.credits, t.state.players.get('S')!.credits]).toEqual(['roll', 1900, 1900])
+})
+
+it('CN-38/AC-30: vòng 42 thuê ×5 thì phần cống là 500; nhận 0, 500, 1.000, không nhận số của vòng trước; hết giờ tính góp 500', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'performance'] })
+  const t = await rollOver(41, {}, (x) => songInside(x, 499))
+  expect([...t.state.tribute.seats]).toEqual(['K', 'M'])
+  expect(await t.send('K', 'offerTribute', offer(100))).toEqual(refused('bad-command'))
+  expect(await t.send('K', 'offerTribute', offer(1000))).toEqual(ok)
+  await clockOf(t.room)(34_100)
+  expect([t.K.credits, t.M.credits, t.state.lastTribute.need]).toEqual([1000, 1500, 1000])
 })
 
 it('CN-38/AC-17: hết vòng trộm chạy, móc 20 CR của quân trên đường vào bao; người ở tù thì không mất', async () => {

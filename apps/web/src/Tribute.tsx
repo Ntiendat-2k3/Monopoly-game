@@ -1,4 +1,4 @@
-import { TRIBUTE_CHOICES, TRIBUTE_SHARE } from '@benden/rules'
+import { tributeChoices, tributeShare } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import rong from './assets/nhan-vat/rong.svg?url'
 import { Portrait } from './Portrait'
@@ -6,9 +6,10 @@ import { cr, playerName } from './text'
 
 // Rồng đòi cống (CN-38): cả bàn cùng chọn trong bụng, rồi lật một lượt.
 
-const SAYS: Record<(typeof TRIBUTE_CHOICES)[number], string> = { 0: 'Ăn ké', 50: 'Góp đủ phần', 100: 'Gánh cả xóm' }
+/** Theo thứ tự của `tributeChoices`. */
+const SAYS = ['Ăn ké', 'Góp đủ phần', 'Gánh cả xóm']
 
-export const tributeNeed = (s: GameSnapshot) => s.tribute.seats.length * TRIBUTE_SHARE
+export const tributeNeed = (s: GameSnapshot) => s.tribute.seats.length * tributeShare(s.round)
 
 /** Đang góp: người phải góp thấy ba nút, ai cũng thấy đã có mấy nhà chọn xong. */
 export function TributePanel({ snapshot, me, busy, onOffer }: { snapshot: GameSnapshot; me: string | null; busy: boolean; onOffer: (amount: number) => void }) {
@@ -29,10 +30,10 @@ export function TributePanel({ snapshot, me, busy, onOffer }: { snapshot: GameSn
       </header>
       {choosing && (
         <div className="offers" role="group" aria-label="Bạn góp bao nhiêu">
-          {TRIBUTE_CHOICES.map((n) => (
+          {tributeChoices(snapshot.round).map((n, i) => (
             <button key={n} disabled={busy || n > credits} onClick={() => onOffer(n)} data-testid={`offer-${n}`}>
               <strong>{n === 0 ? '0 CR' : cr(n)}</strong>
-              <small>{n > credits ? 'Không đủ tiền' : SAYS[n]}</small>
+              <small>{n > credits ? 'Không đủ tiền' : SAYS[i]}</small>
             </button>
           ))}
         </div>
@@ -69,7 +70,7 @@ export function TributeReveal({ snapshot, me }: { snapshot: GameSnapshot; me: st
       <ul className="payers">
         {seats.map((id, i) => (
           <li key={id} className={id === victim ? 'caught' : ''}>
-            <Portrait character={snapshot.players[id]?.character ?? ''} mood={id === victim ? 'trouble' : gave[i]! >= 100 ? 'win' : 'idle'} size={34} />
+            <Portrait character={snapshot.players[id]?.character ?? ''} mood={id === victim ? 'trouble' : gave[i]! * seats.length > need ? 'win' : 'idle'} size={34} />
             <span>
               {id === me ? 'Bạn' : playerName(snapshot, id)}
               <small>Góp {cr(gave[i]!)}</small>
