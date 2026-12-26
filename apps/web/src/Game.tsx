@@ -605,16 +605,22 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   // Camera (BR-CN25-02): việc đang diễn ra ở một ô thì phóng vào đó; nút góc phải đổi tay, tới việc kế tiếp thì về tự động.
   const deciding = playing && !moving && (snapshot.turnStep === 'buy' || snapshot.turnStep === 'build' || snapshot.turnStep === 'takeover')
   const spot = deciding ? offerTile : telling && news && AT_TILE.has(news.reason) ? news.tile : null
-  const event = portrait && playing && (!moving || staging) ? spot : null
+  // Màn ngang đã thấy rõ cả đảo: chỉ phóng khi có người đang mua, xây, mua lại.
+  const event = playing && (!moving || staging) && (portrait || deciding) ? spot : null
   const [shot, setShot] = useState<'near' | 'far' | null>(null)
   useEffect(() => {
     // Quân dừng mà không có việc gì thì giữ góc người chơi vừa chọn.
     if (moving || event !== null) setShot(null)
   }, [event, moving])
   // Đang xóc thì điện thoại phóng vào đĩa, mở cốc xong lùi ra xem quân đi.
-  const focus = portrait && (sent || watching) && !reduced && !lobby ? DICE_SPOT : show === 'coil' ? LIGHTHOUSE_SPOT : show === 'spray' || show === 'snatch' ? LAKE_SPOT : riding || show === 'roar' || show === 'dive' || show === 'storm' || shot === 'far' ? null : shot === 'near' ? (mine?.position ?? 0) : event
+  const focus = (sent || watching) && !reduced && !lobby ? (portrait ? DICE_SPOT : null) : show === 'coil' ? LIGHTHOUSE_SPOT : show === 'spray' || show === 'snatch' ? LAKE_SPOT : riding || show === 'roar' || show === 'dive' || show === 'storm' || shot === 'far' ? null : shot === 'near' ? (mine?.position ?? 0) : event
   const switchView = () => {
-    if (portrait) setShot(focus === null ? 'near' : 'far')
+    setShot(focus === null ? 'near' : 'far')
+    setFitKey((n) => n + 1)
+  }
+  /** Máy tính hay tự xoay bàn: đưa về toàn bàn, góc ban đầu. */
+  const resetView = () => {
+    setShot('far')
     setFitKey((n) => n + 1)
   }
 
@@ -871,7 +877,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
           <button className="tool menu-button" aria-label="Tuỳ chọn" aria-pressed={panel === 'menu'} onClick={() => toggle('menu')} data-testid="tab-menu">
             <Icon name="menu" size={22} />
           </button>
-          {portrait && !spinning && (
+          {!spinning && (
             <button className="tool zoom-button" aria-label={focus === null ? 'Về ô đang đứng' : 'Xem toàn bàn'} onClick={switchView} data-testid="fit-board">
               <Icon name={focus === null ? 'zoomIn' : 'view'} size={22} />
             </button>
@@ -1039,7 +1045,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
                 <RulesButton className="" />
                 {switches}
                 {!portrait && (
-                  <button onClick={switchView} data-testid="fit-board">
+                  <button onClick={resetView} data-testid="reset-view">
                     Xem toàn bàn
                   </button>
                 )}

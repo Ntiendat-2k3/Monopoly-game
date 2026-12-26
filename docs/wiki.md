@@ -193,6 +193,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-143 | "Con rồng ngoi lên giữa hồ thì lúc ý bỏ xóc đĩa ra khi rồng chui xuống thì hiện lại, rồng ngoi lên làm thật ngầu" | Rồng trồi lên giữa hồ thì cốc đĩa chìm xuống nhường chỗ, rồng lặn xong mới nổi lại; màn trồi lên có nước nổ, sấm chớp, rung màn hình, camera hạ thấp lại gần | Giao diện | Rõ | DY-37 · 26-12-2026 | Hiệu lực |
 | YC-144 | "các hành động sau như xúc xắc, bốc trời ơi, hên xui, phải xog thì mới hiện kết quả" | Tiền, nợ, đất, thẻ báo chỉ đổi khi việc trên bàn đã xong: cốc mở, lá lật hẳn, quân tới nơi, cảnh diễn tới lúc | Chức năng | Rõ | DY-38 · 26-12-2026 | Hiệu lực |
 | YC-145 | "xem xét lại các vấn đề về bảo mật như: xss, cfrs, injection, call API liên rục" | Rà và chặn: chèn mã, giả lệnh, chèn dữ liệu, gọi dồn dập | Phi chức năng | Rõ | DY-38 · 26-12-2026 | Hiệu lực |
+| YC-146 | "trải nghiệm có giống mobile về tính năng, đồ hoạ k" | Máy tính cũng phóng nhẹ tới ô đang mua hoặc xây, có nút gần xa để đọc tên ô | Giao diện | Rõ | DY-39 · 26-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -223,7 +224,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-22 | Mô phỏng cân bằng kinh tế | YC-49 | CN-02, CN-03, CN-04, CN-05, CN-06, CN-07, CN-08, CN-09, CN-13 | D | chuc-nang/CN-22-mo-phong-can-bang-kinh-te/spec.md |
 | CN-23 | Gợi ý giao dịch | YC-50 | CN-09, CN-05 | D | chuc-nang/CN-23-goi-y-giao-dich/spec.md |
 | CN-24 | Thuê tăng theo vòng | YC-98 | CN-04, CN-05, CN-10, CN-15, CN-17, CN-22 | D | chuc-nang/CN-24-thue-gap-doi-tu-vong-30/spec.md |
-| CN-25 | Giao diện Cháy Túi | YC-53, YC-54, YC-55, YC-61, YC-85, YC-92, YC-93, YC-101, YC-115 | CN-11, CN-14, CN-15, CN-16, CN-17, CN-18, CN-19, CN-20, CN-23, CN-24 | D | chuc-nang/CN-25-giao-dien-chay-tui/spec.md |
+| CN-25 | Giao diện Cháy Túi | YC-53, YC-54, YC-55, YC-61, YC-85, YC-92, YC-93, YC-101, YC-115, YC-146 | CN-11, CN-14, CN-15, CN-16, CN-17, CN-18, CN-19, CN-20, CN-23, CN-24 | D | chuc-nang/CN-25-giao-dien-chay-tui/spec.md |
 | CN-26 | Bàn 40 ô, địa danh Cháy Túi, công ty và Hội Chợ Quẩy | YC-67, YC-72, YC-76, YC-83, YC-99, YC-102 | CN-02, CN-04, CN-07, CN-10, CN-15, CN-16, CN-18, CN-25 | E | chuc-nang/CN-26-ban-40-o-dia-danh-chay-tui-cong-ty-va-hoi-cho-quay/spec.md |
 | CN-27 | Mua lại đất của người khác | YC-70 | CN-03, CN-04, CN-05, CN-08, CN-10 | E | chuc-nang/CN-27-mua-lai-dat-cua-nguoi-khac/spec.md |
 | CN-28 | Nhịp chơi: đồng hồ, báo lượt, trêu nhau, mẹo ván đầu | YC-103, YC-104, YC-105, YC-106, YC-107, YC-108, YC-109, YC-110, YC-111, YC-112, YC-113, YC-114 | CN-02, CN-08, CN-09, CN-11, CN-12, CN-13, CN-19, CN-25 | F | chuc-nang/CN-28-nhip-choi/spec.md |
@@ -381,6 +382,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 26-12-2026: DY-36 thêm YC-137 → YC-142, CN-38 (rồng đòi cống, tên trộm, vali dạt bờ, bão, bà con thương). Sửa spec CN-37.
 - 26-12-2026: DY-37 thêm YC-143 (rồng trồi lên giữa hồ thật ngầu, đĩa nhường chỗ). Sửa spec CN-37. Chuyển dòng DY-36 đang nằm nhầm trong bảng YC về mục 10.
 - 26-12-2026: DY-38 thêm YC-144 (xong việc trên bàn mới hiện kết quả), YC-145 (rà bảo mật). Sửa spec CN-19, CN-21, CN-07.
+- 26-12-2026: DY-39 thêm YC-146 (máy tính phóng nhẹ, nút gần xa). Sửa spec CN-25.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -425,3 +427,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-36 | 26-12-2026 | "làm case rồng 3 vòng tặng cấp số của ván 5 vòng thì thu đủ 200 …"; "case trộm nhưng chỉ trộm 20CR thôi, của trôi dạt bờ là khi có tiếng sóng, bão đổ bộ, bà con thương" | sửa YC-135 → YC-137; thêm YC-138 → YC-142 | CN-37 · đã merge; CN-38 · đã spec | CN-37: sửa AC-01, AC-09, bỏ AC-02, AC-04, AC-05 | Spec, plan CN-38 trong cùng nhánh |
 | DY-37 | 26-12-2026 | "Con rồng ngoi lên giữa hồ thì lúc ý bỏ xóc đĩa ra khi rồng chui xuống thì hiện lại, rồng ngoi lên làm thật ngầu" | thêm YC-143 | CN-37 · đã merge | CN-37: sửa AC-08, thêm AC-11 → AC-14 | Plan CN-37 phase 2 |
 | DY-38 | 26-12-2026 | "xúc xắc, bốc trời ơi, hên xui, phải xog thì mới hiện kết quả"; "xem xét lại các vấn đề về bảo mật như: xss, cfrs, injection, call API liên rục" | thêm YC-144, YC-145 | CN-19, CN-07, CN-21 · đã merge | CN-19: sửa AC-07, AC-12, thêm AC-20 → AC-22; CN-07: sửa AC-27; CN-21: thêm AC-13 → AC-18 | Plan CN-19 phase 6, plan CN-21 phase 4 |
+| DY-39 | 26-12-2026 | "Chơi thử trên destop … trải nghiệm có giống mobile về tính năng, đồ hoạ k"; đồng ý đề xuất tự phóng và nút gần xa | thêm YC-146 | CN-25 · đã merge | CN-25: thêm AC-24, AC-25 | Làn Vừa, làm trong cùng nhánh |

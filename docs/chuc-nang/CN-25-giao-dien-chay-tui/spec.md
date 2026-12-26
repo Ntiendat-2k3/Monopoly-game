@@ -36,10 +36,12 @@ Game mang tên Cháy Túi, có bốn cô gái kiểu anime nói năng hài hư�
 | AC-21 | Chính | Màn tạo phòng, rồi phòng chờ, 390 × 844 | Bấm Luật chơi, bấm mục Bảng giá, bấm Đóng | Màn luật phủ kín màn hình, không tràn ngang; sơ đồ đủ 40 ô, bảng đủ 22 ô đất; vốn, lương, mốc thuê, giá đúng số của `packages/rules`; bấm mục thì cuộn tới mục đó; đóng thì về đúng màn cũ | YC-101 | E2E | |
 | AC-22 | Chính | Ván hai người, cả hai máy đang để Ngồi cạnh nhau | Một người bấm một câu trêu; người kia chuyển sang Chơi từ xa rồi câu trêu tới lần nữa | Lần đầu chỉ máy người trêu phát tiếng, máy kia chỉ hiện chữ; lần sau máy kia cũng phát bằng giọng nhân vật của người trêu | YC-109, YC-115 | E2E | |
 | AC-23 | Chính | Để Ngồi cạnh nhau, là mặc định | Lần lượt: tới lượt, trả thuê, mua lại đất, ra đôi vào nhà người khác, thuê tăng, hết lượt, đang xóc, chọn người đi trước, tạm dừng | Mỗi việc nhiều nhất một máy nói: máy của người đang tới lượt, riêng ra đôi là máy chủ nhà; hết lượt, đang xóc, chọn người đi trước, tạm dừng thì không máy nào nói. Chơi từ xa thì mỗi máy vẫn nói câu của mình | YC-115 | E2E | |
+| AC-24 | Chính | Đang chơi, 1366 × 768 | Có người đứng ở ô đang mua, xây hay mua lại | Bàn phóng nhẹ 1,8 lần vào ô đó, thẻ mua không che ô; quyết định xong thì về toàn bàn; thu thuê thì đứng yên | YC-146 | E2E | Pass (26-12-2026) |
+| AC-25 | Chính | Đang chơi, 1366 × 768, bàn đang ở toàn cảnh | Bấm nút gần xa ở góc phải trên hai lần | Lần đầu phóng vào ô mình đứng, đọc được tên ô; lần sau về toàn bàn. Đang xóc thì luôn về toàn bàn, không có nút | YC-146 | E2E | Pass (26-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN25-01**: Lời hài hước chỉ ở lời nhân vật, giới thiệu và câu dẫn. Nút bấm, số tiền, lý do, nhật ký và cảnh báo ghi thẳng nghĩa. (nguồn: YC-53)
-- **BR-CN25-02**: Camera tự phóng chỉ trên điện thoại dọc, khi có việc ở một ô: đang chào mua, đấu giá, vừa thu thuê. Người chơi tự xoay hay phóng thì thôi tự động tới việc kế tiếp. (nguồn: YC-55)
+- **BR-CN25-02**: Camera tự phóng khi có việc ở một ô. Điện thoại dọc: đang chào mua, xây, mua lại, vừa thu thuê. Máy tính: chỉ khi đang chào mua, xây, mua lại, và phóng nhẹ hơn. Người chơi tự xoay hay phóng thì thôi tự động tới việc kế tiếp. (nguồn: YC-55, YC-146)
 - **BR-CN25-03**: Việc đang chờ người chơi bấm (nút của lượt, đấu giá, trả lời giao dịch, phiếu, nợ) luôn thấy, dù đang mở bảng nào; giữ BR-CN15-03.
 - **BR-CN25-04**: Huy hiệu hình của chủ lô vẫn còn trên bàn, để không chỉ dựa vào màu; giữ YC-32, YC-44.
 - **BR-CN25-05**: Danh sách "Xem thử nhà" (công cụ thử của CN-16) bỏ khỏi trang; soi mẫu nhà bằng `?do=1`. (quyết định của Claude)
@@ -78,6 +80,7 @@ Bảng Xây nhà, Nhật ký, Tuỳ chọn mở trên hàng nút của lượt, 
 | Ảnh nhân vật làm nặng màn đầu | Vừa | Tải theo màn; chân dung nhỏ tách tệp |
 
 ## 9. Lịch sử thay đổi
+- 26-12-2026 · DY-39: thêm AC-24, AC-25, sửa BR-CN25-02 (máy tính phóng nhẹ, có nút gần xa).
 - 25-12-2026 · DY-30: thêm AC-23, sửa AC-22, BR-CN25-L6 (ngồi cạnh nhau thì mỗi lúc một máy nói).
 - 25-12-2026: thêm AC-22, giọng cho câu trêu, câu ra đôi và màn kết thúc; thu bằng VieNeu-TTS thay cho Gemini ("TTS hay hơn gemini"), sửa BR-CN25-L5, L6.
 - 24-12-2026 · DY-26: thêm AC-21 (màn Luật chơi). Mức phạt khi không chịu đi theo cai ngục không ghi trong luật, vì chủ dự án muốn giữ bất ngờ (YC-88).
