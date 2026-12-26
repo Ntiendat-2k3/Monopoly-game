@@ -203,6 +203,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-153 | "Có làm thành tệp APK để tải về máy k ?"; "Ok" (với đề xuất cài từ trang web trước) | Cài game vào máy ngay từ trang web, có biểu tượng riêng, mở ra không còn thanh địa chỉ; màn đầu có nút cài. Chưa làm tệp APK | Giao diện | Rõ | DY-44 · 26-12-2026 | Hiệu lực |
 | YC-154 | "Thêm input nhập id phòng vì có thể vào phòng khác, thiết kế cho gọn nhé" | Ở phòng chờ có ô nhập mã để sang phòng khác, nằm gọn trong thẻ Mã phòng | Chức năng | Rõ | DY-45 · 26-12-2026 | Hiệu lực |
 | YC-155 | "sao tôi k thấy rồng v?" | Rồng luôn có mặt quanh đảo, kể cả khi máy yếu bị hạ xuống mức hình thấp nhất | Giao diện | Rõ | DY-46 · 26-12-2026 | Hiệu lực |
+| YC-156 | "mặc định là max setting nếu máy nào yếu quá có thể vào cài đặt và hạ đồ họa xuống … cái tối thiểu là đủ UI" | Ai mở game cũng ở đồ họa cao nhất, game không tự hạ; người chơi tự hạ trong Tuỳ chọn; mức thấp nhất vẫn đủ mọi thứ trên bàn | Giao diện | Rõ | DY-47 · 26-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -241,7 +242,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-30 | v2: thị trấn, cây, thuyền, hải đăng | YC-117, YC-123 | CN-29 | G | chuc-nang/CN-30-v2-thi-tran-cay-thuyen-hai-dang/spec.md |
 | CN-31 | v2: nhà, khách sạn và mô hình ở ô | YC-117, YC-123 | CN-16, CN-18, CN-29 | G | chuc-nang/CN-31-v2-nha-khach-san-va-mo-hinh-o-o/spec.md |
 | CN-32 | v2: rồng quanh đảo | YC-120, YC-123, YC-147, YC-155 | CN-19, CN-28, CN-29 | G | chuc-nang/CN-32-v2-rong-quanh-dao/spec.md |
-| CN-33 | v2 thành mặc định, chọn hình cũ hay mới | YC-122, YC-123, YC-124 | CN-25, CN-30, CN-31, CN-32 | G | chuc-nang/CN-33-v2-thanh-mac-dinh-chon-hinh-cu-hay-moi/spec.md |
+| CN-33 | v2 thành mặc định, chọn hình cũ hay mới | YC-122, YC-123, YC-124, YC-156 | CN-25, CN-30, CN-31, CN-32 | G | chuc-nang/CN-33-v2-thanh-mac-dinh-chon-hinh-cu-hay-moi/spec.md |
 | CN-34 | Giá từng ô khi giao dịch và trả giá | YC-125, YC-126 | CN-08, CN-09, CN-23 | H | chuc-nang/CN-34-gia-tung-o-khi-giao-dich-va-tra-gia/spec.md |
 | CN-35 | Vay bạn bè và ngân hàng | YC-127, YC-128, YC-129 | CN-08, CN-10, CN-13, CN-34 | H | chuc-nang/CN-35-vay-ban-be-va-ngan-hang/spec.md |
 | CN-36 | Lì xì, lá chỉ mặt, danh hiệu đối xử | YC-130, YC-131, YC-132 | CN-07, CN-28, CN-35 | H | chuc-nang/CN-36-li-xi-la-chi-mat-danh-hieu-doi-xu/spec.md |
@@ -399,6 +400,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 26-12-2026: DY-44 thêm YC-153 (cài game vào máy). Sửa spec CN-25.
 - 26-12-2026: DY-45 thêm YC-154 (sang phòng khác từ phòng chờ). Sửa spec CN-20.
 - 26-12-2026: DY-46 thêm YC-155 (rồng có ở mọi mức hình). Sửa spec CN-32, CN-37, CN-26.
+- 26-12-2026: DY-47 thêm YC-156 (tự chọn đồ họa, mặc định cao nhất). Sửa spec CN-33, CN-17, CN-29, CN-26.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -451,3 +453,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-44 | 26-12-2026 | "Có làm thành tệp APK để tải về máy k ?"; "Ok" | thêm YC-153 | CN-25 · đã merge | CN-25: thêm AC-28, AC-29 | Làn Vừa, làm trong cùng nhánh; tệp APK để sau, khi chủ dự án cần |
 | DY-45 | 26-12-2026 | "Thêm input nhập id phòng vì có thể vào phòng khác, thiết kế cho gọn nhé" | thêm YC-154 | CN-20 · đã merge | CN-20: thêm AC-20, AC-21 | Làn Vừa, làm trong cùng nhánh |
 | DY-46 | 26-12-2026 | "sao tôi k thấy rồng v?" | thêm YC-155 | CN-32, CN-37, CN-26 · đã merge | CN-32: thêm AC-13, sửa AC-11; CN-37: sửa AC-13; CN-26: sửa AC-26 | Làn Vừa, làm trong cùng nhánh |
+| DY-47 | 26-12-2026 | "mặc định là max setting nếu máy nào yếu quá có thể vào cài đặt và hạ đồ họa xuống" | thêm YC-156; phần tự hạ mức của YC-116, YC-152 không còn | CN-33, CN-17, CN-29, CN-26 · đã merge | CN-33: thêm AC-07, AC-08, AC-09, sửa AC-04; CN-17: sửa AC-15, AC-18, AC-19, AC-22, AC-26; CN-29: sửa AC-09; CN-26: sửa AC-26 | Làn Vừa, làm trong cùng nhánh |

@@ -27,7 +27,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-06 | Trạng thái | Cùng góc nhìn với góc "Trong ván" của bản mẫu, ngang 1440 × 900 và dọc 390 × 844 | Đặt hai ảnh cạnh nhau | Cát, bãi ướt, bọt sóng, màu nước nông tới sâu, cỏ, đường, hồ, nắng và bóng giống bản mẫu | YC-117 | Không (Demo) | |
 | AC-07 | Trạng thái | Không ai làm gì, mức hình 1 hoặc 2 | Nhìn biển | Sóng, bọt chạy liên tục đúng nhịp nền 30 khung mỗi giây; bật giảm chuyển động hoặc mức 0 thì đứng yên, không vẽ khung nào | YC-118, BR-10 | Không (Demo) | |
 | AC-08 | Trạng thái | Đang trong ván v2 | Tung, đi, mua, xây, mở hội chợ, phóng vào ô | Quân, cốc xóc, dấu chủ, huy hiệu, viền chọn đều thấy rõ trên nền mới, không chìm vào đất, không ngả màu | YC-117 | Không (Demo) | |
-| AC-09 | Trạng thái | Máy vẽ không kịp | Watchdog hạ mức | Mức 1 bớt điểm ảnh, mức 0 bỏ bóng và dùng biển bản nhẹ; không biên dịch lại giữa lúc đang vẽ | YC-123 | Không (Demo) | |
+| AC-09 | Trạng thái | Đang trong ván | Người chơi hạ đồ họa | Mức 1 bớt điểm ảnh, mức 0 bỏ bóng và dùng biển bản nhẹ; không biên dịch lại giữa lúc đang vẽ | YC-123 | Không (Demo) | |
 | AC-10 | Trạng thái | Redmi Note 13, `?v2&do=1` | Đo 10 giây trong ván | Từ 30 khung mỗi giây | YC-123 | Không (Demo) | |
 | AC-11 | Trạng thái | Trình duyệt lấy mất ngữ cảnh WebGL rồi trả lại | Đang ở v2 | Bàn vẽ lại đúng, còn nguyên chất liệu và phản chiếu | BR-12 | Không (Demo) | |
 
@@ -96,6 +96,7 @@ Phạm vi ảnh hưởng
 | Biển vẽ nặng hơn v1 | cả khung hình | Cao trên điện thoại | Mức hình có sẵn, bản nhẹ ở mức 0, đo ở Redmi Note 13 trước khi làm mặc định |
 
 ## 9. Lịch sử thay đổi
+- 26-12-2026 · DY-47: sửa AC-09 (người chơi tự hạ đồ họa).
 - 25-12-2026: Tạo spec (DY-32).
 - 25-12-2026: Làm xong. `?v2` đọc ngay lúc mở trang, vì vào phòng là địa chỉ đổi. Đã xem trên máy tính: AC-05, 06, 07, 08, 11. Chưa đo trên Redmi Note 13 (AC-10).
 - 25-12-2026: CN-33 cho v2 thành mặc định; sửa AC-01, AC-02, AC-03 theo mặc định mới.

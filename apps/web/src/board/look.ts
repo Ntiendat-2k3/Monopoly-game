@@ -1,6 +1,6 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 
-/** Mức hình: 2 đủ nét, đủ bóng; 1 bớt điểm ảnh; 0 bỏ cả bóng (máy vẽ bằng CPU). */
+/** Mức đồ họa: 2 đủ nét, đủ bóng; 1 bớt điểm ảnh; 0 bỏ cả bóng, cảnh nền đứng yên (máy vẽ bằng CPU luôn ở mức này). Mức nào cũng đủ mọi vật trên bàn. */
 export type Quality = 0 | 1 | 2
 
 /** Biển khơi quanh đảo. */

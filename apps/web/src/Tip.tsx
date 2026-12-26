@@ -9,6 +9,7 @@ const TIPS = {
   takeover: 'Trả gấp đôi vốn là lấy được ô này, trừ khi nó đã có khách sạn.',
   debt: 'Bấm Bán ở từng món tới khi đủ, rồi bấm nút vàng để trả.',
   look: 'Trong lúc chờ, chạm một ô trên bàn để xem giá thuê.',
+  slow: 'Máy vẽ hơi chậm. Vào Tuỳ chọn, hạ Đồ họa xuống cho mượt.',
 } as const
 export type TipId = keyof typeof TIPS
 
@@ -20,9 +21,10 @@ function read(): string[] {
   }
 }
 
-/** Mẹo của việc đang chờ; đã xem hay bấm Đã hiểu thì thôi. */
-export function Tip({ id }: { id: TipId | null }) {
+/** Mẹo của việc đang chờ; đã xem hay bấm Đã hiểu thì thôi. `slow`: máy vẽ chậm, nhắc chuyện đó trước. */
+export function Tip({ id: task, slow }: { id: TipId | null; slow: boolean }) {
   const [seen, setSeen] = useState(read)
+  const id = slow && !seen.includes('slow') ? 'slow' : task
   const mark = (done: string) =>
     setSeen((was) => {
       const next = was.includes(done) ? was : [...was, done]
