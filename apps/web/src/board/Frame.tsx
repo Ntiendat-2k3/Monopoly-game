@@ -9,7 +9,9 @@ import type { BuildingsProps } from './Buildings'
 import { Dice, type Playing } from './Dice'
 import { LabelTracker } from './LabelTracker'
 import { Watchdog } from './Watchdog'
+import type { Extras } from './acts'
 import { Festival } from './Festival'
+import { Happenings } from './Happenings'
 import { EYE, type Quality } from './look'
 import { Meter } from './Meter'
 import { Owners } from './Owners'
@@ -32,6 +34,8 @@ export type SceneProps = {
   onSelect: (tile: number) => void
   snapshot: GameSnapshot | null
   me: string | null
+  /** Trộm, vali, bão đang thấy trên bàn (CN-38); null là chưa vào ván */
+  extras: Extras | null
   playing: RefObject<Playing | null>
   /** Đã bấm tung, chờ máy chủ */
   tossing: boolean
@@ -182,6 +186,7 @@ export function Frame({
   look,
   snapshot,
   me,
+  extras,
   playing,
   tossing,
   labels,
@@ -254,6 +259,7 @@ export function Frame({
       {snapshot && <Owners snapshot={snapshot} />}
       {snapshot && snapshot.festival >= 0 && <Festival tile={snapshot.festival} />}
       {snapshot && <Tokens snapshot={snapshot} me={me} playing={playing} points={tokens} Police={look.Police} />}
+      {extras && <Happenings extras={extras} still={board.reduced} />}
       {snapshot && <Dice values={snapshot.lastRoll} playing={playing} tossing={tossing} />}
       <Spares />
       <Invalidate deps={snapshot} />

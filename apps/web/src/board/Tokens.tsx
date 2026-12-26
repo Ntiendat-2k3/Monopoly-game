@@ -12,20 +12,16 @@ import { PoliceCar } from './PoliceCar'
 import { placeMoving, placeRiding } from './pose'
 import { moved } from './rest'
 import { carAt, rideMs } from './ride'
+import { CARD, eyeOf, stand } from './stand'
 import { useCompiled } from './warm'
 
 const ART = import.meta.glob<string>('../assets/nhan-vat/quan/*.webp', { query: '?url', import: 'default', eager: true })
 
-/** Khổ tấm hình; đứng chung ô thì nhỏ lại cho khỏi đè nhau. */
-const CARD = [0.62, 0.775] as const
+/** Đứng chung ô thì nhỏ lại cho khỏi đè nhau. */
 const CROWDED = 0.72
-/** Nhìn cả bàn thì quân to lên cho dễ thấy: độ phóng 30 gấp rưỡi, từ 80 trở đi đúng cỡ (số của bản mẫu). */
-const sizeAt = (zoom: number) => MathUtils.clamp(1.8 - zoom * 0.01, 1, 1.5)
 /** Quân ngồi trên xe thì nhỏ lại cho vừa thùng; nhìn từ trên xuống thì xe to thêm, quân nhỏ thêm, không thì quân che mất xe. */
 const SEATED = [0.8, 0.6] as const
 const CAR = [1, 1.35] as const
-/** Nhìn gần thẳng từ trên xuống thì tấm hình ngả ra và nhấc lên, không thì chỉ thấy mép giấy. */
-const HOVER = 0.9
 
 /** Tấm đứng in hình nhân vật; mất kết nối thì mờ đi. */
 function Card({ url, dim }: { url: string; dim: boolean }) {
@@ -69,11 +65,8 @@ export function Tokens({
   useFrame(({ invalidate, camera }) => {
     const move = playing.current?.move
     const elapsed = playing.current ? performance.now() - playing.current.start : 0
-    const eye = camera.matrixWorld.elements
-    const facing = Math.atan2(eye[8]!, eye[10]!)
-    const steep = Math.asin(MathUtils.clamp(eye[9]!, -1, 1))
-    const lean = MathUtils.smoothstep(steep, 0.8, 1.1)
-    const size = sizeAt(camera.zoom)
+    const eye = eyeOf(camera)
+    const { lean, size } = eye
     const t = elapsed - DICE_MS
     const carSize = size * MathUtils.lerp(...CAR, lean)
     const riding = !!move?.ride && t < rideMs(move.from)
@@ -103,9 +96,7 @@ export function Tokens({
       } else group.position.set(end.x, 0, end.z)
       if (!walking) origins.current[i] = end
       const k = size * (walking && move?.ride ? MathUtils.lerp(...SEATED, lean) : !walking && here.length > 1 ? CROWDED : 1)
-      group.position.y += MathUtils.lerp(0.04 + (CARD[1] / 2) * k, HOVER, lean)
-      group.scale.setScalar(k)
-      group.rotation.set(-steep * lean, facing, 0, 'YXZ')
+      stand(group, eye, k)
       points[i]?.copy(group.position)
     })
   }, -1)

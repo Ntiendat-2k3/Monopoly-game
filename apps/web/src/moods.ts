@@ -28,7 +28,9 @@ export function restingMood(s: GameSnapshot, id: string): Mood {
   return s.phase === 'playing' && s.turn === id ? 'turn' : 'idle'
 }
 
-const PAYER_MOOD: Partial<Record<LogReason, Mood>> = { buy: 'buy', takeover: 'buy', rent: 'pay', fee: 'pay', card: 'pay', signal: 'pay', refuse: 'pay', spared: 'collect', gift: 'win', snatch: 'trouble' }
+const PAYER_MOOD: Partial<Record<LogReason, Mood>> = { buy: 'buy', takeover: 'buy', rent: 'pay', fee: 'pay', card: 'pay', signal: 'pay', refuse: 'pay', spared: 'collect', gift: 'win', snatch: 'trouble', tribute: 'pay', rob: 'trouble', storm: 'trouble' }
+/** Của trời cho: người nhận vui, không có ai trả (CN-38). */
+const LUCKY_MOOD: Partial<Record<LogReason, Mood>> = { catch: 'win', drift: 'collect', kin: 'collect' }
 
 /** Phản ứng cho một lần đổi trạng thái; null là không ai đổi nét. */
 export function reactions(prev: GameSnapshot, next: GameSnapshot, roll: Roll | null, reduced: boolean): Reaction | null {
@@ -38,6 +40,11 @@ export function reactions(prev: GameSnapshot, next: GameSnapshot, roll: Roll | n
   let lead = ''
   for (const e of next.log) {
     const mood = PAYER_MOOD[e.reason]
+    const lucky = LUCKY_MOOD[e.reason]
+    if (e.seq > seen && lucky && next.players[e.to]) {
+      moods[e.to] = lucky
+      lead = e.to
+    }
     if (e.seq <= seen || !mood || !next.players[e.from]) continue
     moods[e.from] = mood
     lead = e.from

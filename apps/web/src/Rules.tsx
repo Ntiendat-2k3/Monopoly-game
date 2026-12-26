@@ -21,8 +21,14 @@ import {
   BANK_RATE,
   BANK_TERM,
   EXTRA_ROUNDS,
-  SNATCH,
-  SNATCH_EVERY,
+  STORM_FROM,
+  STORM_HITS,
+  THIEF_FROM,
+  THIEF_REST,
+  THIEF_TAKE,
+  TRIBUTE_CHOICES,
+  TRIBUTE_EVERY,
+  TRIBUTE_SHARE,
   SPRAY_EVERY,
   SPRAY_FIRST,
   SPRAY_MAX,
@@ -301,7 +307,23 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
         <p>Vài lá bắt bạn chỉ mặt một người: đòi tiền, bắt nộp phạt hay rủ chia đôi hoá đơn. Người bị chỉ có bao nhiêu trả bấy nhiêu, không ai phá sản vì lá này.</p>
         <h3>Rồng giữa hồ</h3>
         <p>Vòng 1 rồng phun nước tặng mỗi nhà {cr(SPRAY_FIRST)}. Từ đó cứ {SPRAY_EVERY} vòng tặng một lần, mỗi nhà được số vòng nhân {SPRAY_PER_ROUND}, nhiều nhất {cr(SPRAY_MAX)}.</p>
-        <p>Cứ {SNATCH_EVERY} vòng rồng đói, quắp {cr(SNATCH)} của một nhà bất kỳ. Nhà nào hết tiền thì thôi, không thành nợ.</p>
+        <p>Cứ {TRIBUTE_EVERY} vòng rồng đòi cống, tính mỗi nhà {cr(TRIBUTE_SHARE)}: bốn nhà là {cr(4 * TRIBUTE_SHARE)}. Ai cũng chọn trong bụng góp {TRIBUTE_CHOICES.join(', ')} CR, rồi lật cùng lúc.</p>
+        <p>Đủ thì rồng tha. Thiếu thì trả lại tiền góp, rồng quắp cả phần cống của người góp ít nhất. Túi còn dưới {cr(TRIBUTE_SHARE)} thì được miễn, không kịp chọn thì tính là góp đủ phần.</p>
+        <h3>Chuyện bất ngờ</h3>
+        <ul>
+          <li>
+            <b>Tên trộm:</b> từ vòng {THIEF_FROM}, cứ hết vòng hắn chạy một quãng, móc {cr(THIEF_TAKE)} của mỗi quân trên đường. Dừng đúng ô hắn đứng là tóm được, lấy cả bao; hắn trốn biệt {THIEF_REST} vòng.
+          </li>
+          <li>
+            <b>Vali dạt bờ:</b> sóng to đánh vali lên một ô. Ai đi tới hay đi ngang trước thì được.
+          </li>
+          <li>
+            <b>Bão:</b> từ vòng {STORM_FROM}, có tin bão trước một vòng. Bão vào thì {STORM_HITS} ô nhà cao nhất cạnh đó mất một cấp.
+          </li>
+          <li>
+            <b>Bà con thương:</b> lâu lâu người nghèo nhất xóm được dúi cho một lá Hên Xui có tiền.
+          </li>
+        </ul>
       </>
     ),
   },

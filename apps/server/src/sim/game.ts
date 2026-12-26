@@ -26,8 +26,20 @@ import {
   checkSales,
   checkTrade,
   dueLoan,
-  snatchAt,
+  catchThief,
+  DRIFTS,
+  driftAt,
+  kindCard,
+  NO_THIEF,
+  openDrift,
+  passes,
+  poorestAt,
+  settleTribute,
   sprayAt,
+  stormHits,
+  stormWarning,
+  thiefMove,
+  tributeSeats,
   festivalAfter,
   freeHoldings,
   houseSaleValue,
@@ -57,6 +69,7 @@ import {
   type DistrictId,
   type Holdings,
   type Loan,
+  type Thief,
 } from '@benden/rules'
 
 /** CR mỗi kiểu chơi giữ lại khi mua, xây, giao dịch (BR-CN22-02). */
@@ -84,11 +97,14 @@ export type SimOptions = {
   rentFrom?: readonly FromRound[]
   /** Cho vay (CN-35): ngân hàng, bạn bè, năn nỉ tiền thuê; bỏ trống thì có cả ba */
   loans?: { bank: boolean; friends: boolean; beg: boolean }
-  /** false: không có rồng phun nước, quắp tiền (CN-37) */
-  dragon?: boolean
+  /** Tắt bớt chuyện lúc sang vòng (CN-37, CN-38) để đo riêng từng thứ */
+  without?: readonly Happening[]
   /** Gọi sau mỗi lượt, để test kiểm sổ tiền */
   onTurn?: (g: SimView) => void
 }
+export const HAPPENINGS = ['rong', 'cong', 'trom', 'cua-troi', 'bao', 'ba-con'] as const
+/** Rồng phun nước, rồng đòi cống, tên trộm, của trôi dạt, bão, bà con thương. */
+export type Happening = (typeof HAPPENINGS)[number]
 export type SimView = { credits: number[]; bankNet: number; holdings: Holdings }
 
 export type DistrictStats = {
@@ -118,6 +134,12 @@ export type SimResult = {
   trades: number
   /** Số lần vay ngân hàng, vay bạn, ghi nợ và giảm nửa tiền thuê, ô làm tin về chủ nợ (CN-35) */
   loaned: { bank: number; friends: number; owed: number; halved: number; seized: number }
+  /** Chuyện lúc sang vòng (CN-38): số lần và số CR đổi tay của từng thứ */
+  events: Record<Happening, { times: number; moved: number }>
+  /** Số lần bắt được trộm, số CR lấy lại */
+  caught: { times: number; loot: number }
+  /** Số lần đòi cống mà góp thiếu */
+  shortTributes: number
   /** Số lần mua lại đất (CN-27), chọn chỗ mở hội chợ (CN-26) */
   takeOvers: number
   festivals: number
@@ -185,7 +207,12 @@ class Sim {
   loaned = { bank: 0, friends: 0, owed: 0, halved: 0, seized: 0 }
   readonly salaryFrom: readonly FromRound[]
   readonly rentFrom: readonly FromRound[]
-  readonly dragonLess: boolean
+  readonly without: ReadonlySet<Happening>
+  thief: Thief = NO_THIEF
+  drift = -1
+  storm = -1
+  shortTributes = 0
+  readonly events = Object.fromEntries(HAPPENINGS.map((h) => [h, { times: 0, moved: 0 }])) as Record<Happening, { times: number; moved: number }>
 
   constructor(o: SimOptions) {
     this.random = seeded(o.seed)
@@ -193,7 +220,7 @@ class Sim {
     this.lending = o.loans ?? { bank: true, friends: true, beg: true }
     this.salaryFrom = o.salaryFrom ?? []
     this.rentFrom = o.rentFrom ?? []
-    this.dragonLess = o.dragon === false
+    this.without = new Set(o.without)
     const names = Object.keys(STYLES) as Style[]
     this.seats = Array.from({ length: o.players }, (_, i) => ({
       id: String(i),
@@ -222,13 +249,81 @@ class Sim {
     this.bankNet += amount
   }
 
-  /** Rồng phun nước, rồng quắp tiền lúc sang vòng (CN-37). */
-  dragon() {
-    const gift = this.dragonLess ? 0 : sprayAt(this.round)
-    if (gift) for (const s of this.active()) this.bank(s, gift)
-    const prey = this.dragonLess ? null : snatchAt(this.round, Object.fromEntries(this.active().map((s) => [s.id, s.credits])), this.random)
-    if (prey) this.bank(this.seats[Number(prey.from)]!, -prey.amount)
+  private mark(h: Happening, moved: number) {
+    this.events[h].times++
+    this.events[h].moved += moved
   }
+
+  private purses() {
+    return Object.fromEntries(this.active().map((s) => [s.id, s.credits]))
+  }
+
+  /** Chuyện lúc sang vòng, theo đúng thứ tự của `GameRoom` (CN-37, CN-38). */
+  newRound() {
+    const on = (h: Happening) => !this.without.has(h)
+    const { round, random } = this
+    if (on('trom')) {
+      const r = thiefMove(this.thief, round, this.active().filter((s) => !s.signalLost), random)
+      for (const x of r.robbed) this.bank(this.seats[Number(x.id)]!, -x.amount)
+      if (r.from >= 0) this.mark('trom', r.robbed.reduce((n, x) => n + x.amount, 0))
+      this.thief = r.thief
+    }
+    const gift = on('rong') ? sprayAt(round) : 0
+    if (gift) {
+      for (const s of this.active()) this.bank(s, gift)
+      this.mark('rong', gift * this.active().length)
+    }
+    if (this.storm >= 0) {
+      const hit = stormHits(this.storm, this.h)
+      for (const tile of hit) {
+        const level = levelOf(this.h.levels, tile) - 1
+        if (level > 0) this.h.levels[tile] = level
+        else delete this.h.levels[tile]
+      }
+      this.mark('bao', hit.reduce((n, tile) => n + buildCostOf(tile), 0))
+    }
+    this.storm = on('bao') ? stormWarning(round, this.h, random) : -1
+    if (on('cua-troi')) this.drift = Math.max(this.drift, driftAt(round, this.drift, this.active().map((s) => s.position), random))
+    const poor = on('ba-con') ? poorestAt(round, this.purses(), this.h) : ''
+    if (poor) {
+      const { card, decks } = kindCard(this.decks)
+      this.decks = decks
+      this.bank(this.seats[Number(poor)]!, cardAmount(card, []))
+      this.mark('ba-con', cardAmount(card, []))
+    }
+    const payers = on('cong') ? tributeSeats(round, this.purses()) : []
+    if (!payers.length) return
+    const r = settleTribute(Object.fromEntries(payers.map((id) => [id, this.offering(this.seats[Number(id)]!)])), this.purses(), random)
+    for (const id of payers) this.bank(this.seats[Number(id)]!, -r.paid[id]!)
+    this.mark('cong', Object.values(r.paid).reduce((a, b) => a + b, 0))
+    if (r.victim) this.shortTributes++
+  }
+
+  /** Người chơi máy góp cống: cẩn thận luôn góp phần đều, hai kiểu kia thỉnh thoảng ăn ké. */
+  private offering(s: Seat): number {
+    const x = this.random()
+    const cheat = { 'can-than': 0, 'vua-phai': 0.2, lieu: 0.45 }[s.style]
+    if (x < cheat) return 0
+    return x > 0.92 && s.credits >= 400 ? 100 : 50
+  }
+
+  /** Vừa đi `steps` ô tới chỗ đang đứng: nhặt vali trên đường, bắt trộm ở đúng ô đó. */
+  private arrive(s: Seat, steps: number) {
+    if (passes(s.position, steps, this.drift)) {
+      this.drift = -1
+      const { amount } = DRIFTS[openDrift(this.random)]!
+      this.bank(s, amount)
+      this.mark('cua-troi', amount)
+    }
+    const caught = catchThief(this.thief, s.position, this.round)
+    if (!caught) return
+    this.thief = caught.thief
+    this.caught++
+    this.loot += caught.bag
+    this.bank(s, caught.bag)
+  }
+  caught = 0
+  loot = 0
 
   private salary(s: Seat) {
     this.bank(s, s.firstSalary ?? this.now(this.salaryFrom, SALARY))
@@ -286,6 +381,7 @@ class Sim {
     const r = takeRoll(s, dice)
     s.position = r.position
     s.doubles = r.doubles
+    if (!r.signalLost) this.arrive(s, dice[0] + dice[1])
     // `takeRoll` chỉ đổi CR khi có lương; trả qua `salary` để thử được mức lương lần đầu.
     if (r.passedSalary) this.salary(s)
     if (r.signalLost) {
@@ -304,6 +400,7 @@ class Sim {
     if (!r.released) return false
     s.signalLost = false
     s.position = r.position
+    this.arrive(s, dice[0] + dice[1])
     if (r.passedSalary) this.salary(s)
     // Trượt lần thứ ba: nợ đủ 50 rồi mới xử lý ô (BR-CN08-05).
     if (r.reason === 'forced' && !this.charge(s, null, SIGNAL_FEE)) return false
@@ -353,7 +450,9 @@ class Sim {
     this.decks = returnCard(decks, card)
     const move = cardMove(card, s.position)
     if (move) {
+      const steps = kind === 'back' ? 1 : (move.position - s.position + BOARD.length) % BOARD.length
       s.position = move.position
+      this.arrive(s, steps)
       if (move.passedSalary) this.salary(s)
       this.land(s)
     } else if (kind === 'lost') {
@@ -474,7 +573,7 @@ class Sim {
       this.loans = this.loans.filter((x) => x !== l)
       const lender = l.lender === '' ? null : this.seats[Number(l.lender)]!
       if (l.tile >= 0 && this.worth(s) - landSaleValue(l.tile) - levelOf(this.h.levels, l.tile) * houseSaleValue(l.tile) < l.amount) {
-        this.h.owners[l.tile] = l.lender
+        this.seize(l)
         this.loaned.seized++
         this.ownersChanged()
       } else if (!this.charge(s, lender, l.amount)) return false
@@ -482,8 +581,17 @@ class Sim {
     return true
   }
 
+  /** Ô làm tin về người cho vay; người đó đã ra khỏi ván thì ô thành vô chủ. */
+  private seize(l: Loan) {
+    if (l.lender) this.h.owners[l.tile] = l.lender
+    else {
+      delete this.h.owners[l.tile]
+      delete this.h.levels[l.tile]
+    }
+  }
+
   private goBankrupt(s: Seat, to: Seat | null) {
-    for (const l of this.loans) if (l.borrower === s.id && l.tile >= 0) this.h.owners[l.tile] = l.lender
+    for (const l of this.loans) if (l.borrower === s.id && l.tile >= 0) this.seize(l)
     this.loans = loansAfterExit(s.id, to?.id ?? '', this.loans)
     const r = bankrupt(s.id, to?.id ?? '', s.credits, this.h)
     this.h = r.holdings
@@ -613,7 +721,7 @@ export function simulate(o: SimOptions): SimResult {
   const maxRounds = o.maxRounds ?? MAX_ROUNDS
   const total = () => g.seats.reduce((n, s) => n + s.credits, 0)
   g.money.push(total())
-  g.dragon()
+  g.newRound()
   while (g.active().length > 1 && g.round <= maxRounds) {
     for (const s of g.seats) {
       if (s.out || g.active().length < 2) continue
@@ -623,7 +731,7 @@ export function simulate(o: SimOptions): SimResult {
     }
     if (g.active().length > 1) {
       g.round++
-      g.dragon()
+      g.newRound()
       g.money.push(total())
     }
   }
@@ -640,6 +748,9 @@ export function simulate(o: SimOptions): SimResult {
     trades: g.trades,
     takeOvers: g.takeOvers,
     loaned: g.loaned,
+    events: g.events,
+    shortTributes: g.shortTributes,
+    caught: { times: g.caught, loot: g.loot },
     festivals: g.festivals,
     draws: g.draws,
     builds: g.builds,

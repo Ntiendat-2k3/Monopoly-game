@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+<defs>
+<linearGradient id="vay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2FC7B4"/><stop offset=".6" stop-color="#128E93"/><stop offset="1" stop-color="#0B5F78"/></linearGradient>
+<linearGradient id="mom" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5BE0C6"/><stop offset="1" stop-color="#1A9C9A"/></linearGradient>
+<linearGradient id="sung" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#E39A1C"/><stop offset="1" stop-color="#FFF0AE"/></linearGradient>
+<linearGradient id="bom" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8E5BE8"/><stop offset="1" stop-color="#4A2AA0"/></linearGradient>
+<radialGradient id="mat"><stop offset="0" stop-color="#FFF6B0"/><stop offset=".6" stop-color="#FFC42E"/><stop offset="1" stop-color="#F08A12"/></radialGradient>
+</defs>
+<g stroke="#1B1537" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+<!-- bờm -->
+<path d="M300 90C200 60 120 110 96 190L36 176 70 246 14 276 66 316 28 380 92 384 78 456 140 440 156 512 210 474H390L444 512 460 440 522 456 508 384 572 380 534 316 586 276 530 246 564 176 504 190C480 110 400 60 300 90Z" fill="url(#bom)"/>
+<path d="M100 220L62 210M84 288L44 284M100 350L62 362M500 220L538 210M516 288L556 284M500 350L538 362" fill="none" stroke="#B998FF" stroke-width="8" opacity=".8"/>
+<!-- sừng -->
+<path d="M214 150C190 120 188 84 160 66C132 50 128 20 140 4C152 30 176 32 192 50C196 34 190 22 196 6C214 26 214 48 212 66C232 84 250 112 254 142ZM386 150C410 120 412 84 440 66C468 50 472 20 460 4C448 30 424 32 408 50C404 34 410 22 404 6C386 26 386 48 388 66C368 84 350 112 346 142Z" fill="url(#sung)"/>
+<!-- tai -->
+<path d="M146 226C96 206 70 220 58 250C82 282 118 290 152 276ZM454 226C504 206 530 220 542 250C518 282 482 290 448 276Z" fill="#1AA7A2"/>
+<path d="M140 244C112 236 92 240 80 250C98 264 120 268 142 262ZM460 244C488 236 508 240 520 250C502 264 480 268 458 262Z" fill="#FF9BB0" stroke="none"/>
+<!-- đầu -->
+<path d="M300 118C200 118 142 180 142 262C142 316 156 344 176 372C182 440 230 486 300 486C370 486 418 440 424 372C444 344 458 316 458 262C458 180 400 118 300 118Z" fill="url(#vay)"/>
+<path d="M268 128L300 88 332 128 318 200H282Z" fill="url(#sung)"/>
+<path d="M176 190C190 164 214 148 240 142M210 206C190 214 176 230 170 250" fill="none" stroke="#8CF3DF" stroke-width="9" opacity=".75"/>
+<path d="M352 150C364 166 384 166 392 158M372 178C386 192 404 190 412 180M400 208C412 220 428 216 434 208" fill="none" stroke="#0A5870" stroke-width="6" opacity=".7"/>
+<!-- mắt -->
+<path d="M176 266C190 228 248 226 274 268C258 300 196 304 176 266ZM424 266C410 228 352 226 326 268C342 300 404 304 424 266Z" fill="url(#mat)"/>
+<ellipse cx="232" cy="266" rx="10" ry="23" fill="#1B1537" stroke="none"/><ellipse cx="368" cy="266" rx="10" ry="23" fill="#1B1537" stroke="none"/>
+<circle cx="224" cy="256" r="7" fill="#fff" stroke="none"/><circle cx="360" cy="256" r="7" fill="#fff" stroke="none"/>
+<path d="M160 244C186 208 244 208 282 252L276 266C244 236 196 232 168 260ZM440 244C414 208 356 208 318 252L324 266C356 236 404 232 432 260Z" fill="url(#bom)" stroke-width="6"/>
+<!-- mõm -->
+<path d="M300 300C236 292 178 326 172 376C168 420 214 436 300 436C386 436 432 420 428 376C422 326 364 292 300 300Z" fill="url(#mom)"/>
+<path d="M238 340C224 322 252 310 270 330C276 346 252 354 238 340ZM362 340C376 322 348 310 330 330C324 346 348 354 362 340Z" fill="#0A4A5E" stroke-width="6"/>
+<path d="M214 334C222 318 238 310 254 308" fill="none" stroke="#C6FFF0" stroke-width="8" opacity=".8"/>
+<!-- miệng há -->
+<path d="M190 396C240 420 360 420 410 396C406 462 360 512 300 512C240 512 194 462 190 396Z" fill="#7A1530"/>
+<path d="M238 474C262 452 338 452 362 474C344 498 322 510 300 510C278 510 256 498 238 474Z" fill="#FF6F86" stroke-width="5"/>
+<path d="M206 402L222 446 246 412ZM394 402L378 446 354 412ZM262 414L274 438 288 416ZM338 414L326 438 312 416Z" fill="#FFFBEF" stroke-width="5"/>
+<!-- râu -->
+<path d="M186 372C120 372 96 420 40 404M414 372C480 372 504 420 560 404" fill="none" stroke="#1B1537" stroke-width="20"/>
+<path d="M186 372C120 372 96 420 40 404M414 372C480 372 504 420 560 404" fill="none" stroke="#FFD25C" stroke-width="9"/>
+<path d="M262 508L300 580 338 508C318 520 282 520 262 508Z" fill="url(#bom)"/>
+</g>
+</svg>

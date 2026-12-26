@@ -18,11 +18,14 @@ export type Tally = {
   kind: number
   /** Số lần trả giá, ra điều kiện khác */
   haggled: number
+  /** CR đã góp cống cho rồng, số lần bắt được trộm (CN-38) */
+  given: number
+  busted: number
   /** Thứ hạng lúc ra khỏi ván; 0 là còn trong ván */
   place: number
 }
 
-export type TitleId = 'lender' | 'borrower' | 'saint' | 'haggler' | 'landlord' | 'payer' | 'prisoner' | 'builder' | 'grabber' | 'last' | 'early' | 'tourist'
+export type TitleId = 'lender' | 'borrower' | 'saint' | 'haggler' | 'hunter' | 'bearer' | 'landlord' | 'payer' | 'prisoner' | 'builder' | 'grabber' | 'last' | 'early' | 'tourist'
 export type Title = { id: TitleId; value: number }
 
 /** Tổng tài sản: tiền mặt, giá mua đất và tiền xây đã bỏ ra (BR-CN28-07). */
@@ -43,6 +46,8 @@ const RECORDS = [
   ['borrower', 'borrowed', 100],
   ['saint', 'kind', 50],
   ['haggler', 'haggled', 2],
+  ['hunter', 'busted', 1],
+  ['bearer', 'given', 100],
   ['landlord', 'rentIn', 1],
   ['payer', 'rentOut', 1],
   ['prisoner', 'jailed', 2],

@@ -16,6 +16,11 @@ export function addLog(state: GameState, entry: Omit<LogEntry, 'seq'>) {
 /** Cộng số liệu cả ván cho màn kết thúc (CN-28): nhật ký chỉ giữ 100 dòng nên không đếm lại được từ đó. */
 function tally(state: GameState, { from, to, amount, reason, tile }: Omit<LogEntry, 'seq'>) {
   const p = state.players.get(from)
+  if (reason === 'catch') {
+    const hunter = state.players.get(to)
+    if (hunter) hunter.busted++
+    return
+  }
   if (reason === 'loan') {
     if (p) p.lent += amount
     const borrower = state.players.get(to)
@@ -30,5 +35,6 @@ function tally(state: GameState, { from, to, amount, reason, tile }: Omit<LogEnt
   } else if (reason === 'build') p.built += amount / buildCostOf(tile)
   else if (reason === 'takeover') p.taken++
   else if (reason === 'gift') p.kind += amount
+  else if (reason === 'tribute') p.given += amount
   else if (reason === 'transfer' || reason === 'triple-double' || reason === 'lost-card') p.jailed++
 }

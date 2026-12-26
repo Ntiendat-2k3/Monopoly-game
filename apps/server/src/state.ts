@@ -1,4 +1,5 @@
 import { ArraySchema, MapSchema, schema, t, type SchemaType } from '@colyseus/schema'
+import { NO_THIEF } from '@benden/rules'
 import { PROTOCOL_VERSION, type GamePhase, type TurnStep } from '@benden/protocol'
 
 /**
@@ -36,6 +37,8 @@ export const PlayerState = schema(
     borrowed: t.uint32(),
     kind: t.uint32(),
     haggled: t.uint16(),
+    given: t.uint32(),
+    busted: t.uint16(),
     place: t.uint8(),
     outRound: t.uint16(),
     outBy: t.string(),
@@ -44,7 +47,7 @@ export const PlayerState = schema(
 )
 export type PlayerState = SchemaType<typeof PlayerState>
 
-export const NO_TALLY = { rentIn: 0, rentOut: 0, jailed: 0, built: 0, taken: 0, lent: 0, borrowed: 0, kind: 0, haggled: 0, place: 0, outRound: 0, outBy: '' as const }
+export const NO_TALLY = { rentIn: 0, rentOut: 0, jailed: 0, built: 0, taken: 0, lent: 0, borrowed: 0, kind: 0, haggled: 0, given: 0, busted: 0, place: 0, outRound: 0, outBy: '' as const }
 
 /** Lần thu thuê gần nhất (CN-04); `tile` -1 là chưa có. */
 export const RentState = schema(
@@ -166,6 +169,15 @@ export const LogState = schema(
 )
 export type LogState = SchemaType<typeof LogState>
 
+/** Chuyện bất ngờ trong ván (CN-38). */
+export const ThiefState = schema({ tile: t.int16(), bag: t.uint32(), back: t.uint16() }, 'ThiefState')
+export const TributeState = schema({ seats: t.array('string'), chosen: t.array('string') }, 'TributeState')
+export const LastTributeState = schema(
+  { seq: t.uint32(), need: t.uint32(), total: t.uint32(), victim: t.string(), seats: t.array('string'), gave: t.array('uint32') },
+  'LastTributeState',
+)
+export const LuckState = schema({ seq: t.uint32(), kind: t.string(), player: t.string(), item: t.string() }, 'LuckState')
+
 export const GameState = schema(
   {
     protocolVersion: t.uint16(),
@@ -186,6 +198,13 @@ export const GameState = schema(
     levels: t.map('uint8'),
     /** Ô đang có hội chợ, -1 là chưa có (CN-26). */
     festival: t.int16(),
+    thief: t.ref(ThiefState),
+    /** Ô có vali dạt vào, cạnh bão sắp vào; -1 là không (CN-38). */
+    drift: t.int16(),
+    storm: t.int8(),
+    tribute: t.ref(TributeState),
+    lastTribute: t.ref(LastTributeState),
+    lastLuck: t.ref(LuckState),
     /** Vì sao bị cai ngục bắt (CN-06); rỗng là không. */
     arrest: t.string(),
     lastSignal: t.ref(SignalState),
@@ -226,6 +245,12 @@ export function newGameState(): GameState {
     lastRent: new RentState({ tile: -1, payer: '', owner: '', rent: 0, paid: 0, doubled: false, festival: false, stations: 0, utilities: 0, level: 0, late: false }),
     levels: new MapSchema<number>(),
     festival: -1,
+    thief: new ThiefState({ ...NO_THIEF }),
+    drift: -1,
+    storm: -1,
+    tribute: new TributeState(),
+    lastTribute: new LastTributeState({ seq: 0, need: 0, total: 0, victim: '' }),
+    lastLuck: new LuckState({ seq: 0, kind: '', player: '', item: '' }),
     arrest: '',
     lastSignal: new SignalState({ player: '', reason: '', tries: 0, paid: 0, fee: 0 }),
     lastCard: new CardState({ seq: 0, player: '', card: '', amount: 0, paid: 0, index: 0, tile: -1, target: '' }),

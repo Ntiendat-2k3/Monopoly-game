@@ -45,6 +45,8 @@ export function situation(s: GameSnapshot, me: string, news: LogEntry | null, to
   if (s.trade.id && s.trade.kind) return null
   if (s.trade.id && s.trade.to === me) return { kind: 'tradeIn', key: s.trade.id, who: s.trade.from }
   if (s.trade.id && s.trade.from === me) return { kind: 'tradeOut', key: s.trade.id, who: s.trade.to }
+  // Cả xóm đang góp cống: bảng góp đã nói đủ (CN-38).
+  if (s.turnStep === 'tribute') return null
   // Đang chọn mua, xây: thẻ đã nói đủ, nhân vật im cho dễ nghĩ.
   if (s.turn === me && DECIDING.has(s.turnStep)) return null
   const fresh = news && aboutNews(s, news, me)
@@ -107,6 +109,8 @@ const TITLES: Record<TitleId, (n: string) => { title: string; why: string }> = {
   prisoner: (n) => ({ title: 'Khách quen ra đảo', why: `đi tù ${n} lần` }),
   builder: (n) => ({ title: 'Thầu xây dựng', why: `cất ${n} căn nhà` }),
   grabber: (n) => ({ title: 'Trùm hớt tay trên', why: `mua lại đất ${n} lần` }),
+  hunter: (n) => ({ title: 'Thợ săn trộm', why: `tóm trộm ${n} lần` }),
+  bearer: (n) => ({ title: 'Người gánh cả xóm', why: `góp cống ${n}` }),
   last: () => ({ title: 'Trùm cuối', why: 'còn tiền tới phút chót' }),
   early: () => ({ title: 'Về sớm nghỉ khoẻ', why: 'ra khỏi ván sớm nhất' }),
   tourist: () => ({ title: 'Khách du lịch', why: 'đi dạo quanh đảo là chính' }),

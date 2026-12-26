@@ -210,6 +210,22 @@ export function schedule(ctx: BaseAudioContext, out: AudioNode, sound: Sound, at
     case 'wave':
       wave(ctx, out, at)
       break
+    case 'sneak':
+      // Bước chân rón rén chạy nhanh dần, rồi tiếng xu leng keng trong bao.
+      for (let i = 0, s = 0; i < 9; i++, s += 0.17 - i * 0.006) tone(ctx, out, at + s, i % 2 ? 330 : 262, i % 2 ? 247 : 196, 0.08, 'triangle', 0.2)
+      ;[1760, 2093, 1568].forEach((f, i) => tone(ctx, out, at + 1.35 + i * 0.06, f, f, 0.14, 'sine', 0.14))
+      break
+    case 'thunder':
+      rush(ctx, out, at, 1.9, 240, 700, 0.22)
+      for (const [s, volume] of [[1.7, 0.4], [2.3, 0.28], [3.2, 0.2]] as const) {
+        knock(ctx, out, at + s, 900, volume * 1.6)
+        tone(ctx, out, at + s, 110, 32, 1.3, 'sawtooth', volume)
+        rush(ctx, out, at + s, 1.4, 320, 70, volume * 1.3)
+      }
+      break
+    case 'cheer':
+      ;[659, 784, 988, 1319].forEach((f, i) => tone(ctx, out, at + i * 0.08, f, f, i === 3 ? 0.4 : 0.14, 'triangle', 0.26))
+      break
     case 'win':
       ;[523, 659, 784, 1047].forEach((f, i) => tone(ctx, out, at + i * 0.13, f, f, i === 3 ? 0.7 : 0.2, 'triangle', 0.3))
       break
