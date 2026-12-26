@@ -28,6 +28,29 @@ test('CN-25/AC-01: màn đăng nhập trên điện thoại đủ tên game và 
   expect(await fitsWidth(page)).toBe(true)
 })
 
+test('CN-25/AC-26: chữ không bôi đen được, không có bảng chuột phải; ô nhập vẫn chọn chữ được, nút chép link vẫn chép', async ({ browser }) => {
+  const { a } = await openTwoPlayers(browser)
+  const marked = () => a.evaluate(() => getSelection()!.toString().trim())
+  await a.keyboard.press('Control+A')
+  expect(await marked()).toBe('')
+  const code = (await a.getByTestId('player').first().boundingBox())!
+  await a.mouse.dblclick(code.x + code.width / 2, code.y + code.height / 2)
+  expect(await marked()).toBe('')
+  const blocked = (html: string) =>
+    a.evaluate((html) => {
+      const el = document.body.appendChild(document.createElement(html))
+      const stopped = !el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+      const select = getComputedStyle(el).userSelect
+      el.remove()
+      return [stopped, select]
+    }, html)
+  expect(await blocked('p')).toEqual([true, 'none'])
+  expect(await blocked('input')).toEqual([false, 'text'])
+  await a.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await a.getByRole('button', { name: /chép/i }).first().click()
+  await expect.poll(() => a.evaluate(() => navigator.clipboard.readText())).toContain('/?room=')
+})
+
 test('CN-25/AC-02: phòng chờ trên điện thoại hiện biệt danh, nút Sẵn sàng trong tầm ngón cái', async ({ browser }) => {
   const { a, b } = await openTwoPlayers(browser, ['M1', 'M2'], PHONE)
   await expect(a.getByTestId('chosen-name')).toHaveText('Kính Coong')

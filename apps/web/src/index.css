@@ -33,6 +33,9 @@
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; overflow: hidden; }
 body { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+/* Ấn giữ không bôi đen chữ, không bật bảng sao chép; ô nhập thì vẫn chọn được. */
+* { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 h1, h2, h3, strong, b { font-weight: 600; }
