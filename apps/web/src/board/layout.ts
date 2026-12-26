@@ -108,6 +108,8 @@ export function tileGroup(tile: Tile): { name: string; color: string; ink: strin
 export const DICE_SPOT = -1
 /** Góc nhìn đặc biệt: hải đăng ở góc đảo, lúc ăn mừng cuối ván (CN-32). */
 export const LIGHTHOUSE_SPOT = -2
+/** Hạ thấp máy nhìn rồng trồi lên giữa hồ (CN-37). */
+export const LAKE_SPOT = -3
 
 export const OWNER_BADGE_RADIUS = 0.17
 /** Huy hiệu của chủ ô: cạnh dòng giá, chỗ không có chữ, nhà hay quân. */

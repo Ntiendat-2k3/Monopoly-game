@@ -20,6 +20,7 @@
 | AC-07 | E2E | P1.2 | apps/web/e2e/dragon.spec.ts |
 | AC-08, AC-10 | Unit | P1.3 | apps/web/src/board-v2/dragonSwim.test.ts, apps/web/src/board/omens.test.ts |
 | AC-09 | E2E | P1.3 | apps/web/e2e/dragon.spec.ts |
+| AC-11, AC-12 | Unit | P2.1 | apps/web/src/board-v2/dragonSwim.test.ts |
 
 ## Phạm vi ảnh hưởng
 - Điểm sửa: `dragon.ts`, `protocol/index.ts`, `GameRoom.ts`, `sim/`, `Trade.tsx`, `Hud.tsx`, `omens.ts`, `dragonSwim.ts`, `dragonSpray.ts`
@@ -45,3 +46,19 @@
 **Phủ:** AC-08, AC-09, AC-10
 
 - [x] Rồng cuộn quanh cốc, cột nước, mưa; xem ảnh điện thoại và máy tính.
+
+## Phase 2 · Rồng trồi lên thật ngầu (DY-37)
+
+### Task P2.1: Đĩa nhường chỗ, màn trồi lên mới
+**Phủ:** AC-08, AC-11, AC-12
+
+**Files:**
+- Mới: `apps/web/src/board/lake.ts`, `apps/web/src/board-v2/dragonRise.ts`
+- Sửa: `board-v2/dragonSwim.ts`, `dragonSkin.ts`, `dragonSpray.ts`, `Dragon.tsx`; `board/Dice.tsx`, `View.tsx`, `layout.ts`, `omens.ts`, `acts.ts`, `motion.ts`; `sound.ts`, `Game.tsx`
+- Test: `apps/web/src/board-v2/dragonSwim.test.ts`
+
+**Interfaces:**
+- Tạo ra: `lake.clear`, `lake.wanted`, `lake.quake`, `LAKE_SECONDS`, `LAKE_SPOT`, tiếng `erupt`, `swim.yield()`.
+
+- [x] **Bước 1:** Viết code, chụp từng khoảnh khắc ở điện thoại dọc và máy tính, đo nhịp vẽ và độ to của tiếng.
+- [x] **Bước 2:** Viết test theo Then của spec, chạy cả bộ, commit.

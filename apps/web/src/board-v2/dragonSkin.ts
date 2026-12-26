@@ -23,6 +23,8 @@ export const skin = {
   /** Màu người thắng, và mức nhuộm từ 0 tới 1. */
   uCrown: { value: new Color('#ffffff') },
   uCrowned: { value: 0 },
+  /** Nổi giận: vảy rực lên từng đợt, mắt sáng quắc (DY-37). */
+  uRage: { value: 0 },
 }
 
 const ahead = new Vector3()
@@ -30,14 +32,18 @@ const behind = new Vector3()
 const along = new Vector3()
 const up = new Vector3()
 
-/** Uốn thân theo `place`: chỗ của thân ở quãng `s`. */
-export function bend(place: (s: number, out: Point) => void) {
+/**
+ * Uốn thân theo `place`: chỗ của thân ở quãng `s`. Thân dựng đứng thì lưng không thể quay lên trời: `lean` là hướng rồng nhìn,
+ * lưng ngả về phía ngược lại.
+ */
+export function bend(place: (s: number, out: Point) => void, lean: { x: number; z: number } | null = null) {
   for (let i = 0; i < BENDS; i++) {
     const s = (i / (BENDS - 1)) * LENGTH
     place(s - 0.12, ahead)
     place(s + 0.12, behind)
     along.subVectors(ahead, behind).normalize()
-    up.set(0, 1, 0).addScaledVector(along, -along.y).normalize()
+    up.set(lean ? -0.4 * lean.x : 0, 1, lean ? -0.4 * lean.z : 0)
+    up.addScaledVector(along, -along.dot(up)).normalize()
     place(s, ahead)
     ahead.toArray(data, i * 4)
     along.toArray(data, (BENDS + i) * 4)
@@ -84,7 +90,7 @@ varying vec4 vTrait;
 varying vec3 vWorld;
 varying float vAlong, vUpward;
 uniform vec3 uBack, uSide, uEdge, uBelly, uCrown;
-uniform float uTime, uCrowned;
+uniform float uTime, uCrowned, uRage;
 ${UNDERWATER_GLSL}
 // Ánh tím chuyển ngọc theo góc nhìn, và một luồng sáng chạy dọc thân.
 vec3 sheen(vec3 n, vec3 view, float s, float gap) {
@@ -92,7 +98,7 @@ vec3 sheen(vec3 n, vec3 view, float s, float gap) {
   vec3 c = mix(vec3(0.34, 0.05, 0.95), vec3(0.02, 0.72, 0.62), smoothstep(0.25, 0.85, f + 0.28 * sin(s * 1.1 + 0.6)));
   c = mix(c, uCrown * 0.75, uCrowned);
   float run = pow(0.5 + 0.5 * sin(s * 0.75 - uTime * 1.7), 10.0);
-  return c * (0.5 * f * f * f + gap * (0.09 + 1.5 * run)) * (1.0 + 0.3 * uCrowned);
+  return c * (0.5 * f * f * f + gap * (0.09 + 1.5 * run + uRage * (0.35 + 2.4 * pow(0.5 + 0.5 * sin(s * 1.3 + uTime * 9.0), 4.0)))) * (1.0 + 0.3 * uCrowned + 0.9 * uRage);
 }`
 
 type Kind = 'body' | 'carved' | 'hair' | 'mouth'
@@ -133,7 +139,7 @@ const PIECES: Record<Kind, readonly (readonly [string, string])[]> = {
   ],
   mouth: [
     ['color_fragment', '#include <color_fragment>\nif (diffuseColor.b > 0.3 && vTrait.w > 0.001) diffuseColor.rgb *= vec3(0.03, 0.10, 0.10);'],
-    ['emissivemap_fragment', 'if (vTrait.w > 0.01) totalEmissiveRadiance += vec3(0.05, 1.0, 0.72) * smoothstep(0.02, 0.45, vColor.g) * (1.0 - smoothstep(0.2, 0.5, vColor.b)) * vTrait.w * 1.15;'],
+    ['emissivemap_fragment', 'if (vTrait.w > 0.01) totalEmissiveRadiance += vec3(0.05, 1.0, 0.72) * smoothstep(0.02, 0.45, vColor.g) * (1.0 - smoothstep(0.2, 0.5, vColor.b)) * vTrait.w * (1.15 + 2.6 * uRage);'],
   ],
 }
 
