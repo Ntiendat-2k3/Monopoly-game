@@ -3,8 +3,10 @@
   "short_name": "Cháy Túi",
   "description": "Cờ tỷ phú 3D chơi với bạn bè.",
   "lang": "vi",
+  "id": "/",
   "start_url": "/",
-  "display": "browser",
+  "scope": "/",
+  "display": "standalone",
   "background_color": "#10244D",
   "theme_color": "#10244D",
   "icons": [

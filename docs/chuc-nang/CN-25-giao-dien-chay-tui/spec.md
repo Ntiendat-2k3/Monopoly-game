@@ -40,6 +40,8 @@ Game mang tên Cháy Túi, có bốn cô gái kiểu anime nói năng hài hư�
 | AC-25 | Chính | Đang chơi, 1366 × 768, bàn đang ở toàn cảnh | Bấm nút gần xa ở góc phải trên hai lần | Lần đầu phóng vào ô mình đứng, đọc được tên ô; lần sau về toàn bàn. Đang xóc thì luôn về toàn bàn, không có nút | YC-146 | E2E | Pass (26-12-2026) |
 | AC-26 | Chính | Bất kỳ màn nào | Ấn giữ, bấm đúp, Ctrl+A, chuột phải | Không chữ nào bị bôi đen, không có bảng chọn; ô nhập (email, tên, giá, số tiền vay) vẫn chọn và dán được; nút chép link mời vẫn chép | YC-151 | E2E | Pass (26-12-2026) |
 | AC-27 | Chính | Máy tính | F12, Ctrl+Shift+I, J, C, K, Ctrl+U (Mac: Cmd+Option) | Không mở gì; sao chép, dán, tải lại, toàn màn hình vẫn như thường. Vẫn mở được từ thực đơn trình duyệt: đây là để đỡ bấm nhầm, không phải lớp bảo mật | YC-151 | Unit | Pass (26-12-2026) |
+| AC-28 | Chính | Đã thêm game vào màn hình chính | Mở từ biểu tượng | Mở như ứng dụng, không có thanh địa chỉ; link trong game vẫn ở trong ứng dụng | YC-153 | Unit | Pass (26-12-2026); chưa thử trên điện thoại thật |
+| AC-29 | Chính | Màn đầu | Trình duyệt cho cài; hoặc đang dùng iPhone, iPad | Có nút "Cài game vào máy" (`install`): bấm thì trình duyệt hỏi cài, hỏi xong nút ẩn; iPhone thì hiện cách thêm từ nút Chia sẻ (`install-guide`). Đã cài hay trình duyệt không cài được thì không có nút | YC-153 | Unit, E2E | Pass (26-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN25-01**: Lời hài hước chỉ ở lời nhân vật, giới thiệu và câu dẫn. Nút bấm, số tiền, lý do, nhật ký và cảnh báo ghi thẳng nghĩa. (nguồn: YC-53)
@@ -82,6 +84,7 @@ Bảng Xây nhà, Nhật ký, Tuỳ chọn mở trên hàng nút của lượt, 
 | Ảnh nhân vật làm nặng màn đầu | Vừa | Tải theo màn; chân dung nhỏ tách tệp |
 
 ## 9. Lịch sử thay đổi
+- 26-12-2026 · DY-44: thêm AC-28, AC-29 (cài game vào máy từ trang web; chưa làm APK).
 - 26-12-2026 · DY-39: thêm AC-24, AC-25, sửa BR-CN25-02 (máy tính phóng nhẹ, có nút gần xa).
 - 26-12-2026 · DY-42: thêm AC-26, AC-27 (chữ không bôi đen, chặn phím mở công cụ trình duyệt).
 - 25-12-2026 · DY-30: thêm AC-23, sửa AC-22, BR-CN25-L6 (ngồi cạnh nhau thì mỗi lúc một máy nói).

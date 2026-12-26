@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Waiting } from './Waiting'
 import { MY_GAMES_PATH, type JoinError, type MyGamesResponse } from '@benden/protocol'
+import { askInstall, useInstallWay } from './install'
 import { AUTH_DEV, getToken, mailLinkFailed, saveDisplayName, sendEmailLink, signInWithGoogle, signOut, urlName, type SessionUser } from './net/auth'
 import { sendFailure } from './net/mailLink'
 import { SERVER_URL } from './net/server'
@@ -212,6 +213,24 @@ async function myGames(): Promise<MyGamesResponse['games']> {
   return ((await res.json()) as MyGamesResponse).games
 }
 
+/** Cài game thành ứng dụng trên máy (CN-25/AC-29); máy không cài được hay đã cài rồi thì không hiện. */
+function InstallButton() {
+  const way = useInstallWay()
+  const [guiding, setGuiding] = useState(false)
+  if (!way) return null
+  if (way === 'guide' && guiding)
+    return (
+      <p className="about" data-testid="install-guide" role="status">
+        Mở trang này bằng Safari, bấm nút <b>Chia sẻ</b>, rồi chọn <b>Thêm vào MH chính</b>.
+      </p>
+    )
+  return (
+    <button className="plain" data-testid="install" onClick={() => (way === 'ask' ? askInstall() : setGuiding(true))}>
+      Cài game vào máy
+    </button>
+  )
+}
+
 /** Màn đầu khi không có mã phòng: Chơi tiếp (nếu có ghế), Tạo phòng mới, nhập mã phòng, tên hiển thị, Đăng xuất. */
 export function Home({ user, name, onCreate, onJoin }: { user: SessionUser; name: string; onCreate: (name: string) => void; onJoin: (name: string, code: string) => void }) {
   const [games, setGames] = useState<MyGamesResponse['games'] | null>(null)
@@ -254,6 +273,7 @@ export function Home({ user, name, onCreate, onJoin }: { user: SessionUser; name
         Tên bạn bè sẽ thấy
         <input data-testid="display-name" maxLength={24} value={draft} readOnly={AUTH_DEV} onChange={(e) => setDraft(e.target.value)} />
       </label>
+      <InstallButton />
     </Gate>
   )
 }
