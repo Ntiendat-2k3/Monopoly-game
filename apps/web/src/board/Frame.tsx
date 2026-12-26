@@ -20,7 +20,7 @@ import type { Levels } from './placement'
 import { TileFaces, type Finish } from './TileFaces'
 import { Tokens } from './Tokens'
 import { View } from './View'
-import { lowerQuality, sharpness } from './pace'
+import { firstLevel, lowerQuality, rememberLower, sharpness, type Lowered } from './pace'
 import { ShadowCache } from './rest'
 import { compileAhead, level } from './warm'
 
@@ -106,24 +106,22 @@ const ON_CPU = drawsOnCpu()
 
 /** Tên mới từ DY-19: bàn sáng vẽ nhẹ hơn cảnh đêm có quầng sáng, mức đã nhớ trước đó không còn đúng. */
 const QUALITY_KEY = { v1: 'chaytui.hinh', v2: 'chaytui.hinh.v2' }
-/** Nhớ mức đã hạ chừng này rồi thử lại mức cao: có khi lần trước máy chỉ đang bận. */
-const REMEMBER_MS = 7 * 24 * 3600_000
+const savedQuality = (look: Look['name']) => JSON.parse(localStorage.getItem(QUALITY_KEY[look]) ?? 'null') as Lowered | null
 
 /** Mức hình bắt đầu: mức đã phải hạ lần trước trên máy này, nhớ riêng từng bộ hình. */
 function firstQuality(look: Look['name']): Quality {
   if (ON_CPU) return 0
   try {
-    const saved = JSON.parse(localStorage.getItem(QUALITY_KEY[look]) ?? 'null') as { level: number; at: number } | null
-    if (saved && (saved.level === 0 || saved.level === 1) && Date.now() - saved.at < REMEMBER_MS) return saved.level
+    return firstLevel(savedQuality(look), Date.now())
   } catch {
     // Trình duyệt chặn lưu: coi như chưa nhớ gì.
+    return 2
   }
-  return 2
 }
 
 function rememberQuality(look: Look['name'], level: Quality) {
   try {
-    localStorage.setItem(QUALITY_KEY[look], JSON.stringify({ level, at: Date.now() }))
+    localStorage.setItem(QUALITY_KEY[look], JSON.stringify(rememberLower(savedQuality(look), level, Date.now())))
   } catch {
     // Không lưu được thì chỉ giữ trong lần mở trang này.
   }
@@ -272,7 +270,7 @@ export function Frame({
       <View fitKey={fitKey} focus={focus} reduced={board.reduced} onZoom={onZoom} />
       <ContextWatch onReady={onReady} onLost={onLost} onRestored={restored} />
       <ShadowCache />
-      <Watchdog onSlow={lower} />
+      <Watchdog key={String(warm)} onSlow={lower} />
       {!warm && <Warm ready={lit || quality === 0} onWarm={warmed} />}
       {measuring && <Meter key={measuring.id} measuring={measuring} />}
     </Canvas>

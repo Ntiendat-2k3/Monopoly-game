@@ -7,6 +7,7 @@ import { ROW_SHADOW } from '../board/parts'
 import { onLoop } from '../board/ride'
 import { useCompiled } from '../board/warm'
 import { pause } from '../steps'
+import { blend, dress } from './blend'
 import { contactShadow } from './contact'
 import { crown } from './crown'
 import { materialOf } from './materials'
@@ -48,7 +49,7 @@ function row(parts: readonly Part[], plants: readonly Plant[], shadow: boolean):
 /** Một mẫu đứng riêng để còn chuyển động. */
 function single(models: Models, name: string, size: number, shadow = false): Group {
   const group = new Group()
-  for (const part of models[name]!) {
+  for (const part of blend(models[name]!)) {
     const mesh = new Mesh(toGeometry(part), materialOf(part.material))
     mesh.castShadow = shadow
     mesh.receiveShadow = true
@@ -118,17 +119,19 @@ async function build() {
     const place = placed(put)
     const paint = put.paint ? new Color(put.paint) : undefined
     for (const part of models[put.model]!) {
-      const items = byMaterial.get(part.material) ?? []
-      byMaterial.set(part.material, items)
+      const worn = dress(part)
+      const key = NO_SHADOW.has(part.material) ? `${worn.material}:nhạt` : worn.material
+      const items = byMaterial.get(key) ?? []
+      byMaterial.set(key, items)
       // Chỉ nhuộm nước sơn, kính và lốp giữ nguyên.
-      items.push([part, place, part.material === 'xe' ? paint : undefined])
+      items.push([worn, place, part.material === 'xe' ? paint : undefined])
     }
   }
   const still = new Group()
-  for (const [name, items] of byMaterial) {
+  for (const [key, items] of byMaterial) {
     await pause()
-    const mesh = new Mesh(merge(items), materialOf(name))
-    mesh.castShadow = !NO_SHADOW.has(name)
+    const mesh = new Mesh(merge(items), materialOf(items[0]![0].material))
+    mesh.castShadow = !key.endsWith(':nhạt')
     mesh.receiveShadow = true
     still.add(mesh)
   }

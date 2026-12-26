@@ -9,6 +9,10 @@ export type Part = {
   uv: Float32Array
   /** Màu đỉnh, tuyến tính */
   color: Float32Array
+  /** Của mảnh đã `dress`: độ nhám, ánh kim */
+  gloss?: Float32Array
+  /** Của mảnh đã `dress`: màu tự sáng */
+  glow?: Float32Array
   index: Uint16Array | Uint32Array
 }
 export type Models = Record<string, Part[]>
@@ -79,6 +83,8 @@ export function toGeometry(part: Omit<Part, 'material'>): BufferGeometry {
   shape.setAttribute('normal', new BufferAttribute(part.normal, 3))
   shape.setAttribute('uv', new BufferAttribute(part.uv, 2))
   shape.setAttribute('color', new BufferAttribute(part.color, 3))
+  if (part.gloss) shape.setAttribute('aGloss', new BufferAttribute(part.gloss, 2))
+  if (part.glow) shape.setAttribute('aGlow', new BufferAttribute(part.glow, 3))
   shape.setIndex(new BufferAttribute(part.index, 1))
   return shape
 }
@@ -91,6 +97,8 @@ export function merge(items: readonly (readonly [Part, Matrix4, Color?])[]): Buf
     normal: new Float32Array(count * 3),
     uv: new Float32Array(count * 2),
     color: new Float32Array(count * 3),
+    // Các mảnh gộp chung cùng một vật liệu nên cùng có hoặc cùng không.
+    ...(items[0]?.[0].gloss && { gloss: new Float32Array(count * 2), glow: new Float32Array(count * 3) }),
     index: new Uint32Array(items.reduce((sum, [p]) => sum + p.index.length, 0)),
   }
   const v = new Vector3()
@@ -104,6 +112,8 @@ export function merge(items: readonly (readonly [Part, Matrix4, Color?])[]): Buf
     }
     whole.uv.set(part.uv, at * 2)
     whole.color.set(part.color, at * 3)
+    if (part.gloss) whole.gloss?.set(part.gloss, at * 2)
+    if (part.glow) whole.glow?.set(part.glow, at * 3)
     if (paint) for (let i = 0; i < n; i++) paint.toArray().forEach((c, e) => (whole.color[(at + i) * 3 + e]! *= c))
     for (let i = 0; i < part.index.length; i++) whole.index[next + i] = part.index[i]! + at
     at += n
