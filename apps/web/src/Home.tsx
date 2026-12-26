@@ -26,6 +26,7 @@ export function pageUrl(params: { room?: string; create?: boolean }): string {
 export const JOIN_ERROR_TEXT: Record<Exclude<JoinError, 'auth-failed'>, string> = {
   'not-found': 'Không tìm thấy phòng',
   'room-full': 'Phòng đã đủ 4 người',
+  'too-many': 'Bạn vào phòng dồn dập quá, chờ một phút rồi thử lại',
   'no-seat': 'Ván đã bắt đầu, bạn không có ghế trong phòng này',
 }
 

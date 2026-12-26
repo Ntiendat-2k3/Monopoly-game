@@ -25,7 +25,7 @@ export function createVerifier(env: { SUPABASE_URL?: string }, jwks?: JWTVerifyG
     return {
       dev: true,
       async verify(_token, name) {
-        const n = name?.trim().slice(0, 24)
+        const n = typeof name === 'string' ? name.trim().slice(0, 24) : ''
         if (!n) throw new AuthError()
         return { uid: `dev:${n}` }
       },

@@ -3,6 +3,7 @@ import { MY_GAMES_PATH, ROOM_NAME, type MyGamesResponse } from '@benden/protocol
 import { GameRoom } from './GameRoom'
 import { AuthError } from './auth'
 import { checkProductionEnv, healthBody } from './env'
+import { LIMITS, RateLimit, clientIp, guardMatchmaking } from './limits'
 import { createStore } from './store'
 
 // Bản thật thiếu biến thì dừng ngay, không chạy thử, không chạy không lưu (CN-21).
@@ -26,8 +27,11 @@ async function gamesOf(uid: string): Promise<MyGamesResponse> {
   return { games: found.map(({ gameId, phase }) => ({ gameId, phase })) }
 }
 
+guardMatchmaking(matchMaker.controller)
+const myGames = new RateLimit(LIMITS.myGames)
+
 /** Phần của Express mà đường HTTP dùng (máy chủ không cài `@types/express`). */
-type Req = { headers: { authorization?: string }; query: Record<string, unknown> }
+type Req = { headers: Record<string, string | undefined>; query: Record<string, unknown> }
 type Res = {
   set(name: string, value: string): Res
   status(code: number): Res
@@ -40,10 +44,13 @@ const server = defineServer({
     [ROOM_NAME]: defineRoom(GameRoom),
   },
   express: (app) => {
+    app.disable('x-powered-by')
     app.get('/health', (_req: Req, res: Res) => res.json(healthBody()))
     app.get(MY_GAMES_PATH, async (req: Req, res: Res) => {
       // Web chạy ở cổng hay tên miền khác máy chủ.
       res.set('Access-Control-Allow-Origin', '*')
+      const ip = clientIp(req.headers)
+      if (ip && !myGames.take(ip)) return res.status(429).json({ error: 'too-many' })
       try {
         const token = req.headers.authorization ? getBearerToken(req.headers.authorization) : undefined
         const name = typeof req.query.name === 'string' ? req.query.name : undefined

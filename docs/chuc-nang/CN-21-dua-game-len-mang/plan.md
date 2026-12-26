@@ -34,6 +34,8 @@ Chế độ Demo: các mục dưới đây có AC `Không (Demo)`; kiểm khi tr
 | AC-02 | Unit | P1.1 | apps/server/src/env.test.ts |
 | AC-03 | Tay | P3.2 | kiểm tay cuối CN |
 | AC-04 | Tay | P3.2 | kiểm tay cuối CN |
+| AC-13, AC-14 | Unit | P4.1 | apps/server/src/limits.test.ts |
+| AC-15, AC-16, AC-17 | Unit | P4.1 | apps/server/src/GameRoom.test.ts |
 
 ## Phase 1 · Máy chủ sẵn sàng chạy thật
 
@@ -136,3 +138,19 @@ Phạm vi ảnh hưởng
 | Railway không tìm thấy gói workspace hay `tsx` | Cài ở gốc, `tsx` ở `dependencies`; xem log build lần đầu |
 | Chuyển GLB làm hỏng nạp mô hình | e2e ở P2.1; ảnh chụp bàn trên bản thật ở P3.1 |
 | Chưa có tài khoản dịch vụ khi tới Phase 3 | Phase 1, 2 không cần tài khoản; dừng trước Phase 3 để người dùng chuẩn bị |
+
+## Phase 4 · Rà bảo mật (DY-38)
+
+### Task P4.1: Chặn gọi dồn, giả lệnh, chèn mã
+**Phủ:** AC-13, AC-14, AC-15, AC-16, AC-17
+
+**Files:**
+- Mới: `apps/server/src/limits.ts`, `random.ts`
+- Sửa: `apps/server/src/GameRoom.ts`, `index.ts`, `lobby.ts`, `auth.ts`, `packages/protocol/src/index.ts`, `apps/web/src/Home.tsx`, `vercel.json`
+- Test: `apps/server/src/limits.test.ts`, `GameRoom.test.ts`
+
+**Interfaces:**
+- Tạo ra: `RateLimit`, `guardMatchmaking(controller)`, `clientIp(headers)`, `secureRandom()`, `cleanName(raw)`, `GameRoom.random`, lỗi vào phòng `too-many`.
+
+- [x] **Bước 1:** Viết test tái hiện từng lỗ, thấy fail.
+- [x] **Bước 2:** Vá, gửi dồn thử vào máy chủ thử, mở bản build với đúng tiêu đề của `vercel.json`, commit.
