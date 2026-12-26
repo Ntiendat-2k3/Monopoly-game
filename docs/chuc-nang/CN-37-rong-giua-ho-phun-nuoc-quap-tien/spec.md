@@ -26,7 +26,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-05 | Chính | Vòng 14 | Sang vòng 15, trúng Kính | Cả hai +100 rồi Kính −100; nhật ký `spray` rồi `snatch` | YC-134 | Không (bỏ, DY-36) | |
 | AC-06 | Chính | Kính 200 CR nợ Mực 240, hạn vòng 6 | Sang vòng 6 | Được tặng 60 trước, trả nợ sau: Kính còn 20, bước `roll` | YC-134 | Unit | Pass (26-12-2026) |
 | AC-07 | Chính | Mực có Thẻ thông hành | Kính mở Giao dịch, chọn thẻ, để giá 80; Mực trả giá 90; Kính nhận | Màn không có dòng tiền mặt; bên chưa có gì thì "Chưa có gì để đổi"; Kính −90, Mực +90 | YC-133 | E2E | Pass (26-12-2026) |
-| AC-08 | Chính | Rồng đang nằm hay còn đang ẩn; hay lần trước còn chưa xong | Phun nước, thu tiền | Trước giây 3,8 rồng cao hơn 4 đơn vị giữa hồ; chỗ sát mặt nước nằm gọn trong lòng hồ (bán kính 2,3); đường đi liền mạch; lần nào cũng phun nước, chỉ lúc tặng mới có mưa tiền; hết màn (9,3 và 8,6 giây) thì rời hồ. Gọi lần nữa khi chưa xong thì diễn lại từ đầu | YC-134, YC-143, YC-148 | Unit | Pass (26-12-2026) |
+| AC-08 | Chính | Rồng đang nằm hay còn đang ẩn; hay lần trước còn chưa xong | Phun nước, thu tiền | Trước giây 3,8 rồng cao hơn 4 đơn vị giữa hồ; chỗ sát mặt nước nằm gọn trong lòng hồ (bán kính 2,3); đường đi liền mạch; lần nào cũng phun nước, chỉ lúc tặng mới có mưa tiền; hết màn (9,6 và 8,9 giây) thì rời hồ. Gọi lần nữa khi chưa xong thì diễn lại từ đầu | YC-134, YC-143, YC-148 | Unit | Pass (26-12-2026) |
 | AC-09 | Chính | Hai trang, vòng 5 | Người cuối hết lượt | Cả hai trang thấy thẻ báo rồng phun nước, mỗi nhà thêm 60, có dòng nhật ký | YC-134 | E2E | Pass (26-12-2026) |
 | AC-10 | Chính | Hai trạng thái liền nhau | Có `spray`, `snatch`, `tribute` (đủ cống), hai thứ một lúc, hay cùng lúc có người cháy túi | Cảnh phun nước; cảnh thu; cảnh thu; phun nước; rồng lặn | YC-134, YC-148 | Unit | Pass (26-12-2026) |
 | AC-11 | Chính | Đĩa đang nằm giữa hồ | Rồng trồi lên giữa hồ | Đĩa, cốc, xúc xắc khuất hẳn trước khi rồng lên; suốt lúc rồng ở hồ không thấy đĩa; hết màn thì đĩa nằm lại đúng chỗ, giữ nguyên mặt xúc xắc | YC-143 | Unit | Pass (26-12-2026) |
@@ -35,6 +35,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-14 | Trạng thái | Điện thoại dọc và máy tính | Rồng trồi lên | Máy hạ thấp lại gần, thấy trọn con rồng, không bị thẻ báo che; sấm chớp không quá ba lần cả màn; hết màn máy về chỗ cũ | YC-143 | Không (Demo) | |
 | AC-15 | Chính | Rồng đang nằm quanh đảo | Rồng tặng hay thu tiền | Đầu lặn trước, đuôi lặn sau, 2 giây thì khuất hẳn; đảo rung mỗi lúc một mạnh, sóng vỗ quanh bờ; rồi mới phá nước lên giữa hồ, gầm một tiếng; xong màn thì trồi lên nằm lại chỗ cũ | YC-148 | Unit | Pass (26-12-2026) |
 | AC-16 | Chính | Tới lượt bot, rồng vừa tặng tiền | Chờ | 10 giây đầu bot chưa tung, không cắt ngang cảnh rồng; sau 11,2 giây thì tung | YC-148 | Unit | Pass (26-12-2026) |
+| AC-17 | Chính | Rồng vừa gầm xong giữa hồ | Lao xuống | Vọt cao hơn lúc gầm, 1,35 giây thì đầu bổ xuống nước trong lòng hồ; sau đó chỗ cao nhất của thân thấp dần, đuôi khuất sau cùng ở giây thứ 3 | YC-150 | Unit | Pass (26-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN37-01**: Vòng 1 mỗi nhà 50 CR. Vòng chia hết cho 3: mỗi nhà số vòng × 10, tối đa 80 CR. (nguồn: YC-134; trần hạ theo CN-38)
@@ -81,3 +82,4 @@ Mô phỏng 1.500 ván mỗi cột, số vòng 10% / giữa / 90%:
 - 26-12-2026 · DY-36: sửa AC-01, AC-09, bỏ AC-02, AC-04, AC-05 (rồng đòi cống ở CN-38; trần tặng còn 80).
 - 26-12-2026 · DY-37: sửa AC-08, thêm AC-11 → AC-14, BR-CN37-05 (đĩa nhường chỗ, màn trồi lên mới).
 - 26-12-2026 · DY-40: sửa AC-08, AC-10, AC-12, thêm AC-15, AC-16 (rồng lặn, đảo rung rồi mới chui lên hồ; đủ cống cũng có cảnh; quắp tiền cũng phun nước; bot chờ hết cảnh).
+- 26-12-2026 · DY-41: sửa AC-08, thêm AC-17 (lao xuống nước cho thật, màn dài thêm 0,3 giây; máy lùi ra rồi rồng mới trồi lên quanh đảo).

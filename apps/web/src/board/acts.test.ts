@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { GameSnapshot, LogEntry, LogReason } from '@benden/protocol'
 import { actExtras, actsOf, extrasOf } from './acts'
+import { SHOW_MS } from './omens'
 
 const line = (seq: number, reason: LogReason, from = '', amount = 0, tile = -1): LogEntry => ({ seq, from, to: '', amount, reason, tile })
 const game = (over: Partial<GameSnapshot> = {}) => ({ stateVersion: 7, thief: { tile: 2, bag: 50, back: 0 }, drift: -1, storm: -1, log: [], ...over }) as unknown as GameSnapshot
@@ -20,6 +21,29 @@ describe('CN-38: chuyện bất ngờ diễn lần lượt', () => {
     expect(actsOf(game(), next({ log: [run, line(2, 'rob', 'b', 20)] }), 'a')[0]).toMatchObject({ line: run })
     expect(actsOf(game(), next({ log: [run] }), 'a')[0]!.quiet).toBe(true)
     expect(actsOf(game({ thief: { tile: -1, bag: 0, back: 3 } }), next({ log: [run] }), 'a')[0]!.quiet).toBeUndefined()
+  })
+
+  it('CN-38/AC-27: tới lúc góp cống thì rồng lên trước, không có thẻ báo; góp xong thì thu, tiền bay từ ô của nhà phải trả', () => {
+    const paying = { turnStep: 'tribute' } as Partial<GameSnapshot>
+    const [rise, ...none] = actsOf(game({ turnStep: 'end' }), next(paying), 'a')
+    expect(none).toEqual([])
+    expect(rise).toMatchObject({ omen: { kind: 'demand' }, quiet: true })
+    // Thêm một người chọn xong: rồng vẫn đứng đó, không diễn lại.
+    expect(actsOf(game(paying), next(paying), 'a')).toEqual([])
+    const players = { a: { position: 7 }, b: { position: 31 } } as unknown as GameSnapshot['players']
+    const all = [line(1, 'tribute', 'a', 50), line(2, 'tribute', 'b', 50)]
+    expect(actsOf(game(paying), next({ turnStep: 'roll', players, log: all }), 'a').map((x) => x.omen)).toEqual([{ kind: 'snatch', from: [7, 31] }])
+    expect(actsOf(game(paying), next({ turnStep: 'roll', players, log: [line(1, 'snatch', 'b', 100)] }), 'a').map((x) => x.omen)).toEqual([{ kind: 'snatch', from: [31] }])
+  })
+
+  it('CN-38/AC-28: vừa tặng vừa đòi thì phun nước xong đứng lại đòi luôn; có chuyện khác xen giữa thì lặn rồi lên lại', () => {
+    const paying = { turnStep: 'tribute' } as Partial<GameSnapshot>
+    const gift = line(1, 'spray', '', 80)
+    const [spray, demand] = actsOf(game(), next({ ...paying, log: [gift] }), 'a')
+    expect(spray).toMatchObject({ omen: { kind: 'spray', stay: true } })
+    expect(spray!.ms).toBeLessThan(SHOW_MS.spray - 3000)
+    expect(demand!.omen).toEqual({ kind: 'demand' })
+    expect(actsOf(game(), next({ ...paying, log: [gift, line(2, 'kin', '', 50)] }), 'a').map((x) => x.omen)).toEqual([{ kind: 'spray' }, undefined, { kind: 'demand' }])
   })
 
   it('CN-38/AC-25: lỡ trạng thái thì không diễn; bàn đứng ở cảnh cũ tới khi cảnh mới bắt đầu', () => {

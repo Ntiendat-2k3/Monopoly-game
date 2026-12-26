@@ -1,6 +1,6 @@
 import type { GameSnapshot, LogEntry, LogReason } from '@benden/protocol'
-import { CLIMB, EMERGE } from './lake'
-import { SHOW_MS, type Omen } from './omens'
+import { POSED } from './lake'
+import { SHOW_MS, STAY_MS, type Omen } from './omens'
 import type { Sound } from './motion'
 
 /**
@@ -16,9 +16,9 @@ export const RUN_MS = 1400
 export const TOSS_MS = [2100, 3000] as const
 export const STRIKE_MS = 1700
 export const STORM_MS = 5200
-/** Rồng vươn hết cổ thì quắp; phun nước thì chờ mưa rơi xuống đảo. */
-const GRAB_MS = (EMERGE + CLIMB) * 1000
-const RAIN_MS = GRAB_MS + 600
+/** Tiền góp bay khỏi túi sau khi rồng gầm chừng này; phun nước thì chờ mưa rơi xuống đảo. */
+const GRAB_MS = 450
+const RAIN_MS = POSED * 1000 + 600
 
 export const ACT_REASONS: ReadonlySet<LogReason> = new Set(['thief', 'rob', 'catch', 'spray', 'storm', 'storm-warn', 'drift-in', 'drift', 'kin', 'tribute', 'snatch'])
 
@@ -28,6 +28,8 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
   const seen = prev.log[prev.log.length - 1]?.seq ?? 0
   const fresh = next.log.filter((e) => e.seq > seen)
   const acts: Act[] = []
+  /** Tiền cống bay ra từ ô của từng nhà phải trả. */
+  const payers = (reason: LogReason) => fresh.flatMap((e) => (e.reason === reason ? [next.players[e.from]?.position ?? 0] : []))
   const done = new Set<LogReason>()
   for (const line of fresh) {
     // Bão quật nhiều ô, cống thu nhiều nhà: một cảnh cho cả lượt.
@@ -61,12 +63,18 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
         acts.push({ line, ms: 2600, sound: 'cheer', block: true })
         break
       case 'tribute':
-        acts.push({ line, ms: SHOW_MS.snatch, hit: GRAB_MS, open: true, sound: 'cheer', omen: { kind: 'snatch' }, block: true })
+        acts.push({ line, ms: SHOW_MS.snatch, hit: GRAB_MS, open: true, sound: 'cheer', omen: { kind: 'snatch', from: payers('tribute') }, block: true })
         break
       case 'snatch':
-        acts.push({ line, ms: SHOW_MS.snatch, hit: GRAB_MS, open: true, omen: { kind: 'snatch' }, block: true })
+        acts.push({ line, ms: SHOW_MS.snatch, hit: GRAB_MS, open: true, omen: { kind: 'snatch', from: payers('snatch') }, block: true })
         break
     }
+  }
+  // Tới lúc góp cống: rồng chui lên đứng giữa hồ rồi cả bàn mới góp. Vừa phun nước xong thì đứng lại luôn, khỏi lặn.
+  if (next.turnStep === 'tribute' && prev.turnStep !== 'tribute') {
+    const before = acts[acts.length - 1]
+    if (before?.omen?.kind === 'spray') acts[acts.length - 1] = { ...before, ms: STAY_MS, omen: { kind: 'spray', stay: true } }
+    acts.push({ line: { seq: next.stateVersion, from: '', to: '', amount: 0, reason: 'tribute', tile: -1 }, ms: SHOW_MS.demand, quiet: true, omen: { kind: 'demand' } })
   }
   return acts
 }

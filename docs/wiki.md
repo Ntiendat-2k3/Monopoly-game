@@ -196,6 +196,8 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-146 | "trải nghiệm có giống mobile về tính năng, đồ hoạ k" | Máy tính cũng phóng nhẹ tới ô đang mua hoặc xây, có nút gần xa để đọc tên ô | Giao diện | Rõ | DY-39 · 26-12-2026 | Hiệu lực |
 | YC-147 | "tôi k muốn nó di chuyển liên tục, tăng độ dài và to của nó lên để nó nằm quán quanh đảo" | Rồng dài gần trọn một vòng và to hơn, nằm yên quấn quanh đảo, chỉ phập phồng thở. Màu như cũ: vảy đen ánh tím và ngọc, mắt sáng, bờm khói, sương tím, ngọc tím | Giao diện | Rõ | DY-40 · 26-12-2026 | Hiệu lực |
 | YC-148 | "chỉ mỗi khi có sự kiện như: rồng thu, tặng tiền thì nó chuyển động lặn xuống lúc đó đảo rung rung rồi nó chui ra từ giữa hồ nước phun nước và có tiếng gầm 1 cái" | Rồng tặng tiền, thu đủ cống hay quắp tiền: rồng lặn, đảo rung, chui lên giữa hồ, phun nước, gầm một tiếng, xong về nằm quanh đảo | Giao diện | Rõ | DY-40 · 26-12-2026 | Hiệu lực |
+| YC-149 | "lúc thu tiền thì lúc rồng hiện lên mọi ng mới bắt đầu đưa tiền" | Vòng đòi cống: rồng chui lên đứng giữa hồ trước, cả bàn mới góp; góp xong tiền bay vào miệng rồng, rồng mới lao xuống | Chức năng | Rõ | DY-41 · 26-12-2026 | Hiệu lực |
+| YC-150 | "rồng bay chui lại xuống mặt nước làm thật và tự nhiên giúp tôi tạo cảm giác chân thật" | Rồng tung mình lên, bổ đầu xuống hồ; vòng thân đổ thấp dần theo, thân lượn sóng, nước toé quanh thân, đuôi quật nước rồi mới khuất | Giao diện | Rõ | DY-41 · 26-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -238,8 +240,8 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-34 | Giá từng ô khi giao dịch và trả giá | YC-125, YC-126 | CN-08, CN-09, CN-23 | H | chuc-nang/CN-34-gia-tung-o-khi-giao-dich-va-tra-gia/spec.md |
 | CN-35 | Vay bạn bè và ngân hàng | YC-127, YC-128, YC-129 | CN-08, CN-10, CN-13, CN-34 | H | chuc-nang/CN-35-vay-ban-be-va-ngan-hang/spec.md |
 | CN-36 | Lì xì, lá chỉ mặt, danh hiệu đối xử | YC-130, YC-131, YC-132 | CN-07, CN-28, CN-35 | H | chuc-nang/CN-36-li-xi-la-chi-mat-danh-hieu-doi-xu/spec.md |
-| CN-37 | Rồng giữa hồ phun nước, quắp tiền | YC-133, YC-134, YC-143, YC-148 | CN-24, CN-32, CN-34, CN-35, CN-36 | H | chuc-nang/CN-37-rong-giua-ho-phun-nuoc-quap-tien/spec.md |
-| CN-38 | Chuyện bất ngờ trong ván | YC-137, YC-138, YC-139, YC-140, YC-141, YC-142 | CN-07, CN-19, CN-28, CN-32, CN-37 | H | chuc-nang/CN-38-chuyen-bat-ngo-trong-van/spec.md |
+| CN-37 | Rồng giữa hồ phun nước, quắp tiền | YC-133, YC-134, YC-143, YC-148, YC-150 | CN-24, CN-32, CN-34, CN-35, CN-36 | H | chuc-nang/CN-37-rong-giua-ho-phun-nuoc-quap-tien/spec.md |
+| CN-38 | Chuyện bất ngờ trong ván | YC-137, YC-138, YC-139, YC-140, YC-141, YC-142, YC-149 | CN-07, CN-19, CN-28, CN-32, CN-37 | H | chuc-nang/CN-38-chuyen-bat-ngo-trong-van/spec.md |
 
 ## 5. Quy tắc chung
 Chỉ ghi quy tắc dùng cho nhiều chức năng. Quy tắc riêng của một chức năng nằm trong spec của chức năng đó.
@@ -386,6 +388,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 26-12-2026: DY-38 thêm YC-144 (xong việc trên bàn mới hiện kết quả), YC-145 (rà bảo mật). Sửa spec CN-19, CN-21, CN-07.
 - 26-12-2026: DY-39 thêm YC-146 (máy tính phóng nhẹ, nút gần xa). Sửa spec CN-25.
 - 26-12-2026: DY-40 thêm YC-147 (thay YC-119: rồng nằm yên quấn quanh đảo), YC-148 (có chuyện tiền thì rồng lặn, đảo rung, chui lên giữa hồ). Sửa spec CN-32, CN-37.
+- 26-12-2026: DY-41 thêm YC-149 (rồng lên rồi mới góp cống), YC-150 (lao xuống nước cho thật). Sửa spec CN-37, CN-38.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -432,3 +435,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-38 | 26-12-2026 | "xúc xắc, bốc trời ơi, hên xui, phải xog thì mới hiện kết quả"; "xem xét lại các vấn đề về bảo mật như: xss, cfrs, injection, call API liên rục" | thêm YC-144, YC-145 | CN-19, CN-07, CN-21 · đã merge | CN-19: sửa AC-07, AC-12, thêm AC-20 → AC-22; CN-07: sửa AC-27; CN-21: thêm AC-13 → AC-18 | Plan CN-19 phase 6, plan CN-21 phase 4 |
 | DY-39 | 26-12-2026 | "Chơi thử trên destop … trải nghiệm có giống mobile về tính năng, đồ hoạ k"; đồng ý đề xuất tự phóng và nút gần xa | thêm YC-146 | CN-25 · đã merge | CN-25: thêm AC-24, AC-25 | Làn Vừa, làm trong cùng nhánh |
 | DY-40 | 26-12-2026 | "tôi k muốn nó di chuyển liên tục, tăng độ dài và to … nằm quán quanh đảo, chỉ mỗi khi có sự kiện như: rồng thu, tặng tiền thì nó … lặn xuống lúc đó đảo rung rung rồi nó chui ra từ giữa hồ nước phun nước và có tiếng gầm 1 cái" | sửa YC-119 → YC-147; thêm YC-148 | CN-32, CN-37 · đã merge | CN-32: sửa AC-01, AC-02, AC-04, AC-06, AC-07; CN-37: sửa AC-08, AC-10, AC-12, thêm AC-15, AC-16 | Làm trong cùng nhánh |
+| DY-41 | 26-12-2026 | "lúc thu tiền thì lúc rồng hiện lên mọi ng mới bắt đầu đưa tiền khi xog làm giúp tôi rồng bay chui lại xuống mặt nước làm thật và tự nhiên" | thêm YC-149, YC-150 | CN-37, CN-38 · đã merge | CN-37: sửa AC-08, thêm AC-17; CN-38: sửa AC-15, thêm AC-27, AC-28 | Làn Vừa, làm trong cùng nhánh |

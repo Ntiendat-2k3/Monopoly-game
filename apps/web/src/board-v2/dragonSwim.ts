@@ -1,4 +1,4 @@
-import { CLIMB, DISH, DIVE, EMERGE, LAKE_SECONDS, PLUNGE, SWIRL, leaveAt, type LakeShow } from '../board/lake'
+import { CLIMB, DISH, DIVE, EMERGE, PLUNGE, POSED, REIGN, SPLASH, SWIRL, type LakeShow } from '../board/lake'
 import { WATER_Y, mix, rayTo, smooth } from './shore'
 
 /*
@@ -118,8 +118,8 @@ function curve(knots: readonly Knot[]): Point[] {
   return out
 }
 /**
- * Giữa hồ (CN-37): phóng từ đáy lên, cuộn một vòng, vươn cổ ra trước mà gầm; rồi lộn một vòng trên cao và lao thẳng xuống
- * giữa vòng thân của chính mình. Cả màn chỉ là đi hết con đường này, không đi lùi.
+ * Giữa hồ (CN-37): phóng từ đáy lên, cuộn một vòng, vươn cổ ra trước mà gầm; rồi tung mình lên cao, đổ xuống giữa vòng thân
+ * của chính mình, xuống nước thì hơi chếch và uốn tiếp. Cả màn chỉ là đi hết con đường này, không đi lùi.
  */
 const LOOP = (() => {
   const turns = 1.15
@@ -132,7 +132,7 @@ const LOOP = (() => {
   const [x, , z] = coil[0]!
   const rise = [-9, -6, -3, -1.2].map((y): Knot => [x, y, z])
   const neck: Knot[] = [[0.95, 3.7, -1.15], [1, 4.5, -0.5], [0.45, 5, 0.4], [0, 4.95, 1.5]]
-  const over: Knot[] = [[-0.9, 5.2, 2.7], [-2.6, 5.7, 2.4], [-3.3, 6.2, 0.5], [-2.3, 6.5, -1], [-0.7, 5.9, -0.8], [0, 4.3, -0.1], [0, 2.4, 0], [0, 0, 0], [0, -3, 0], [0, -8, 0]]
+  const over: Knot[] = [[-0.8, 5.3, 2.5], [-2.2, 5.9, 2.3], [-3.1, 6.5, 0.9], [-2.6, 6.8, -0.5], [-1.2, 6.3, -0.9], [-0.15, 4.6, -0.55], [0.2, 2.5, -0.1], [0.1, 0, 0.2], [-0.4, -3, 0.3], [-1.6, -8, 0]]
   const before = [...rise, ...coil, ...neck]
   const points = curve([...before, ...over])
   const upTo = (knot: number) => track(points.slice(0, knot * EACH + 1)).length
@@ -141,7 +141,22 @@ const LOOP = (() => {
 /** Gáy ở đâu trên đường: lúc bắt đầu phóng, lúc gầm, lúc cả đuôi đã xuống nước. */
 const DEPART = LOOP.from - 1.5
 const POSE = LOOP.pose - 1.3
-const GONE = LOOP.water + LENGTH * 0.85
+/** Nửa sau của thân dồn ngắn lại lúc ở hồ: đỡ phải kéo cả con dài qua một vòng nhỏ, lao xuống mới có sức nặng. */
+const squeeze = (s: number) => (s < 14 ? s : 14 + (s - 14) * 0.66)
+const GONE = LOOP.water + squeeze(LENGTH) + 0.4
+/** Lao xuống: lấy đà trên cao chừng này giây rồi rơi đều. */
+const GATHER = 1.15
+/** Đi được bao nhiêu phần đường sau `t` giây. */
+const fallen = (t: number) => {
+  const u = min(PLUNGE + 0.1, max(0, t))
+  return (u < GATHER ? (u * u) / (2 * GATHER) : u - GATHER / 2) / (PLUNGE - GATHER / 2)
+}
+/** Chỗ rồng lao xuống nước. */
+export const ENTRY = (() => {
+  const at: Point = { x: 0, y: 0, z: 0 }
+  LOOP.path.at(LOOP.water, at)
+  return at
+})()
 
 /** Cả con lặn sâu chừng này là nước che hết. */
 const DEEP = 6
@@ -155,6 +170,9 @@ const LAG = 1.5
 const SURFACE = 2.6
 const HURRY = 0.8
 const ROAR_SECONDS = 6.6
+
+/** Mốc chưa hẹn: xa tới mức không bao giờ tới, mà vẫn là số để tính tiếp được. */
+const NEVER = 1e6
 
 type Mode = 'rest' | 'coil' | 'lake'
 
@@ -185,13 +203,18 @@ export function createSwim(random: () => number = Math.random) {
   /** Màn giữa hồ diễn được bao lâu; vô cực là không diễn. */
   let lake = Infinity
   let show: LakeShow = 'spray'
+  /** Lúc bắt đầu lao xuống; `NEVER` là còn đứng chờ cả bàn góp cống. */
+  let leave = NEVER
+  /** Gầm từ lúc nào tới lúc nào, phun nước từ lúc nào. */
+  let call = { from: NEVER, to: NEVER, wet: NEVER }
+  let raining = false
   /** Ngửa cổ tới đâu, để phun nước. */
   let rear = 0
   /**
    * `size`: cả con to gấp mấy. `stir`: thân khuấy nước mạnh tới đâu, nằm yên thì gần như không. `rain`: nước phun rơi xuống cả đảo.
-   * `lake`: màn giữa hồ đang ở giây thứ mấy. `clear`: đĩa đã nhường chỗ tới đâu. `rage`: vảy và mắt rực lên tới đâu.
+   * `lake`: màn giữa hồ đang ở giây thứ mấy. `fall`: lao xuống được mấy giây, âm là chưa. `clear`: đĩa đã nhường chỗ tới đâu. `rage`: vảy và mắt rực lên tới đâu.
    */
-  const state = { visible: false, size: SIZE, stir: 0, jaw: 0.1, spray: 0, rain: 0, mode: 'rest' as Mode, lake: Infinity, show: 'spray' as LakeShow, clear: 0, rage: 0 }
+  const state = { visible: false, size: SIZE, stir: 0, jaw: 0.1, spray: 0, rain: 0, mode: 'rest' as Mode, lake: Infinity, fall: -Infinity, clear: 0, rage: 0 }
 
   const rise = () => (roar > ROAR_SECONDS ? 0 : smooth(0, 1.1, roar) * (1 - smooth(4.6, ROAR_SECONDS, roar)))
 
@@ -212,6 +235,16 @@ export function createSwim(random: () => number = Math.random) {
     if (mode === 'rest') diving = seconds
     else sinking = true
   }
+  /** Bắt đầu màn giữa hồ từ lúc lặn; `stay` thì xong không lao xuống mà đứng chờ. */
+  const begin = (kind: LakeShow, stay: boolean) => {
+    show = kind
+    lake = 0
+    leave = stay ? NEVER : POSED + REIGN[kind]
+    call = { from: EMERGE + 0.55, to: POSED + REIGN[kind], wet: kind === 'demand' ? NEVER : POSED + 0.1 }
+    raining = kind === 'spray'
+  }
+  /** Còn đang ở hồ hay đang lặn để sang hồ, và chưa có ý xuống. */
+  const holding = () => lake < Infinity && leave === NEVER && !sinking
   const vanished = () => {
     const then = next
     next = null
@@ -230,15 +263,26 @@ export function createSwim(random: () => number = Math.random) {
       return
     }
     if (mode === 'lake') {
-      LOOP.path.at(climbed - s, out)
+      LOOP.path.at(climbed - squeeze(s), out)
       // Lúc đứng gầm: cổ đung đưa, đầu rung theo tiếng gầm; phun nước thì ngửa cổ lên trời.
-      const off = leaveAt(show)
-      const pose = smooth(EMERGE + CLIMB * 0.7, EMERGE + CLIMB, lake) * (1 - smooth(off - 0.15, off + 0.35, lake))
+      const pose = smooth(EMERGE + CLIMB * 0.7, POSED, lake) * (1 - smooth(leave - 0.15, leave + 0.45, lake))
       const up = pose * smooth(0, 1, (6 - s) / 6)
       const back = pose * rear * max(0, 3.6 - s) ** 2 * 0.085
-      const sway = (0.22 * sin(time * 1.7) + 0.04 * sin(time * 27)) * up
+      const loud = smooth(call.from, call.from + 0.7, lake) * (1 - smooth(call.to - 0.1, call.to + 0.3, lake))
+      let sway = (0.22 * sin(time * 1.7) + 0.045 * loud * sin(time * 27)) * up
+      let lift = 0.1 * sin(time * 2.3 + s) * up + back
+      const t = lake - leave
+      if (t > 0) {
+        // Đầu đã xuống nước thì vòng thân trên cao mất đà, đổ thấp dần theo; thân lượn sóng, chót đuôi quật mạnh.
+        const over = smooth(0, 1.6, out.y)
+        out.y *= out.y > 0 ? 1 - 0.55 * smooth(SPLASH - 0.1, PLUNGE - 0.2, t) : 1
+        const live = smooth(0.25, 1, t) * over
+        const tail = smooth(0.7, 1, s / LENGTH) ** 2 * live
+        sway += 0.26 * live * sin(s * 0.62 + time * 5) + 0.75 * tail * sin(s * 0.3 - time * 9)
+        lift += 0.16 * live * cos(s * 0.62 + time * 5)
+      }
       out.x += sway * FACING.z - back * FACING.x
-      out.y += 0.1 * sin(time * 2.3 + s) * up + back - TALL * sunk
+      out.y += lift - TALL * sunk
       out.z -= sway * FACING.x + back * FACING.z
       return
     }
@@ -292,35 +336,34 @@ export function createSwim(random: () => number = Math.random) {
         next = null
       }
       // Đang lặn để diễn lại hay để trả hồ thì việc đó lo phần kết.
-      if (lake < Infinity && !sinking && lake >= LAKE_SECONDS[show] - DISH) {
+      if (lake < Infinity && !sinking && lake >= leave + PLUNGE) {
         lake = Infinity
-        home(0)
+        // Máy lùi ra cho thấy cả đảo rồi mới trồi lên nằm lại.
+        home(DISH + 0.7)
       }
       const taken = lake < Infinity && lake >= SWIRL && !(mode === 'lake' && sinking)
       state.clear = min(1, max(0, state.clear + (taken ? dt : -dt) / DISH))
-      const off = leaveAt(show)
       if (mode === 'coil') climbed = min(COIL.length, climbed + dt * (0.8 + 6 * smooth(0, 5, COIL.length - climbed)))
       else if (mode === 'lake') {
         // Bung lên thật nhanh rồi chậm dần; đứng gầm vẫn trườn tới một chút; lấy đà rồi lao xuống.
         const burst = 1 - (1 - min(1, max(0, (lake - EMERGE) / CLIMB))) ** 2.6
-        climbed = mix(DEPART, POSE, burst) + 0.22 * max(0, min(lake, off) - EMERGE - CLIMB) + (GONE - POSE) * min(1.1, max(0, (lake - off) / PLUNGE)) ** 1.7
+        climbed = mix(DEPART, POSE, burst) + 0.45 * (1 - exp(-0.5 * max(0, min(lake, leave) - POSED))) + (GONE - POSE) * fallen(lake - leave)
       }
       const loud = roar > ROAR_SECONDS ? 0 : smooth(0.5, 1.2, roar) * (1 - smooth(3.4, 4.4, roar))
       const boast = mode === 'coil' ? 0.55 * smooth(0.85, 1, climbed / COIL.length) : 0
-      const posed = EMERGE + CLIMB
       const inLake = mode === 'lake' && !sinking
-      const shout = inLake ? smooth(EMERGE + 0.55, posed, lake) * (1 - smooth(off - 0.1, off + 0.3, lake)) : 0
-      rear = inLake ? smooth(posed + 0.1, posed + 0.6, lake) : 0
+      const shout = inLake ? smooth(call.from, call.from + 0.7, lake) * (1 - smooth(call.to - 0.1, call.to + 0.3, lake)) : 0
+      rear = inLake ? smooth(call.wet, call.wet + 0.5, lake) * (1 - smooth(call.to, call.to + 0.7, lake)) : 0
       state.jaw = 0.1 + 0.02 * sin(time * 0.9) + max(0.5 * loud, 0.62 * shout, boast)
-      state.rage = inLake ? smooth(EMERGE, EMERGE + 0.3, lake) * (1 - 0.6 * smooth(off, off + 1, lake)) : 0.6 * loud
-      state.spray = mode === 'lake' ? rear * (1 - smooth(off - 0.25, off + 0.1, lake)) : roar > ROAR_SECONDS ? 0 : smooth(1.4, 2, roar) * (1 - smooth(4, 4.8, roar))
+      state.rage = inLake ? smooth(EMERGE, EMERGE + 0.3, lake) * (1 - 0.6 * smooth(leave, leave + 1, lake)) : 0.6 * loud
+      state.spray = mode === 'lake' ? rear * (1 - smooth(call.to - 0.25, call.to + 0.1, lake)) : roar > ROAR_SECONDS ? 0 : smooth(1.4, 2, roar) * (1 - smooth(4, 4.8, roar))
       // Nước lên tới đỉnh rồi mới rơi, và rơi thêm một lúc sau khi rồng ngậm miệng. Đòi cống thì không có tiền rơi xuống.
-      state.rain = inLake && show === 'spray' ? smooth(posed + 0.6, posed + 1.3, lake) * (1 - smooth(off + 1, off + 2, lake)) : 0
+      state.rain = inLake && raining ? smooth(POSED + 0.6, POSED + 1.3, lake) * (1 - smooth(POSED + REIGN.spray + 1, POSED + REIGN.spray + 2, lake)) : 0
       const wanted = mode === 'rest' && under === was ? 0 : 1
       state.stir += (wanted - state.stir) * min(1, dt * 3)
       state.size = mode === 'rest' ? SIZE : 1
       state.lake = lake
-      state.show = show
+      state.fall = lake < Infinity && leave < NEVER ? lake - leave : -Infinity
       state.visible = mode !== 'rest' || under < 1
       state.mode = mode
     },
@@ -334,7 +377,8 @@ export function createSwim(random: () => number = Math.random) {
     },
     /** Lặn mất, một lúc sau mới lên nằm lại. */
     dive() {
-      if (mode === 'coil') return
+      // Đang đứng đòi cống thì ai cháy túi cũng mặc.
+      if (mode === 'coil' || holding()) return
       roar = Infinity
       if (mode === 'rest') lake = Infinity
       vanish(() => {
@@ -342,23 +386,32 @@ export function createSwim(random: () => number = Math.random) {
         home(7 + random() * 3)
       }, DIVE)
     },
-    /** Lặn xuống, đảo rung, rồi chui lên giữa hồ gầm và phun nước: `spray` là tặng tiền, `snatch` là thu tiền. */
-    fountain(kind: LakeShow) {
-      if (mode === 'coil') return
+    /**
+     * Lặn xuống, đảo rung, rồi chui lên giữa hồ mà gầm: `spray` là phun nước tặng tiền, `demand` là đứng đó đòi cống,
+     * `snatch` là thu tiền. Đang đứng chờ sẵn thì làm luôn tại chỗ. Trả về còn mấy giây nữa mới đứng hẳn giữa hồ.
+     */
+    fountain(kind: LakeShow, stay = kind === 'demand'): number {
+      if (mode === 'coil') return 0
       roar = Infinity
-      const begin = () => {
-        show = kind
-        lake = 0
+      if (holding()) {
+        const from = max(lake, POSED)
+        if (kind !== show || kind === 'snatch') {
+          show = kind
+          call = { from, to: from + REIGN[kind], wet: kind === 'demand' ? NEVER : from + 0.1 }
+          if (!stay) leave = from + REIGN[kind]
+        }
+        return from - lake
       }
       if (mode === 'lake')
         vanish(() => {
           home(0)
-          begin()
+          begin(kind, stay)
         })
       else {
-        begin()
+        begin(kind, stay)
         vanish(() => {}, DIVE)
       }
+      return POSED
     },
     /** Có người xóc giữa chừng: trả hồ cho cái đĩa ngay, về nằm quanh đảo. */
     yield() {
@@ -384,8 +437,10 @@ export function createSwim(random: () => number = Math.random) {
         roar = Infinity
       })
     },
+    /** Thôi ăn mừng; đang đứng đòi cống mà chuyện đó đã xong rồi thì lao xuống. */
     calm() {
       if (mode === 'coil') vanish(() => home(1))
+      else if (holding()) leave = max(lake, POSED)
     },
   }
 }

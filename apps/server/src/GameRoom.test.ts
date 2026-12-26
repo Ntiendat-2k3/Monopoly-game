@@ -1199,19 +1199,25 @@ it('CN-38/AC-14: nhà không đủ 50 thì được tha; chọn hai lần, chọ
   expect(await t.send('K', 'offerTribute', offer(0))).toEqual(refused('already-offered'))
 })
 
-it('CN-38/AC-15: hết 30 giây thì ai chưa chọn tính là góp 50; bot góp 50', async () => {
+it('CN-38/AC-15: rồng lên rồi còn đủ 30 giây, hết giờ thì ai chưa chọn tính là góp 50; bot góp 50', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'performance'] })
   const t = await rollOver(4)
-  expect(t.state.turnMs).toBe(30_000)
+  // 4 giây đầu các máy còn diễn rồng chui lên giữa hồ.
+  expect(t.state.turnMs).toBe(34_000)
   await t.send('K', 'offerTribute', offer(100))
   const { stateVersion } = t.state
-  await clockOf(t.room)(30_100)
+  await clockOf(t.room)(33_800)
+  expect(t.state.turnStep).toBe('tribute')
+  await clockOf(t.room)(300)
   expect([t.K.credits, t.M.credits, t.state.turnStep, t.state.stateVersion, t.M.idle]).toEqual([1900, 1950, 'roll', stateVersion + 1, false])
 
   const b = await rollOver(4, {}, (x) => (x.M.bot = true))
   await b.send('K', 'offerTribute', offer(50))
   await clockOf(b.room)(6_600)
   expect([b.K.credits, b.M.credits]).toEqual([1950, 1950])
+
+  // Vòng 15 rồng phun nước trước rồi mới đòi.
+  expect((await rollOver(14)).state.turnMs).toBe(36_500)
 })
 
 it('CN-38/AC-16: người đang phải góp bỏ cuộc thì các nhà còn lại góp tiếp, kể cả khi người đó mở vòng', async () => {
