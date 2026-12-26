@@ -1,11 +1,12 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { BufferGeometry, Color, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, Quaternion, Vector3 } from 'three'
+import { BufferGeometry, Color, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, Quaternion, Vector3, type WebGLRenderTarget } from 'three'
 import type { Playing } from '../board/Dice'
 import type { Quality } from '../board/look'
 import { ROW_SHADOW } from '../board/parts'
 import { onLoop } from '../board/ride'
 import { useCompiled } from '../board/warm'
+import { pause } from '../steps'
 import { contactShadow } from './contact'
 import { crown } from './crown'
 import { materialOf } from './materials'
@@ -15,9 +16,6 @@ import { WHITE, shared } from './shared'
 import { WATER_Y, waveHeight } from './shore'
 import { tileModels } from './tileLayout'
 import { BOATS, CARS, WHEEL, town, type Plant, type Put } from './townLayout'
-
-/** Nhường luồng chính cho cú chạm đang chờ. */
-const pause = () => new Promise<void>((resolve) => setTimeout(resolve))
 
 const matrix = new Matrix4()
 const at = new Vector3()
@@ -212,12 +210,19 @@ function Life({ built, quality, playing, restores }: { built: Built; quality: Qu
   }, [built, quality, invalidate])
   useEffect(() => {
     if (quality === 0) return
-    const shadow = contactShadow(gl, built.still)
-    shared.tContact.value = shadow.texture
-    invalidate()
+    let alive = true
+    let shadow: WebGLRenderTarget | null = null
+    void contactShadow(gl, built.still, () => alive).then((made) => {
+      if (!made) return
+      if (!alive) return made.dispose()
+      shadow = made
+      shared.tContact.value = made.texture
+      invalidate()
+    })
     return () => {
+      alive = false
       shared.tContact.value = WHITE
-      shadow.dispose()
+      shadow?.dispose()
     }
   }, [gl, built, quality, restores, invalidate])
 

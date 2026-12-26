@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect } from 'react'
 import { useThree } from '@react-three/fiber'
-import { BackSide, Mesh, PMREMGenerator, PerspectiveCamera, Scene, ShaderMaterial, SphereGeometry, type WebGLRenderTarget } from 'three'
+import { BackSide, Mesh, Scene, ShaderMaterial, SphereGeometry, type WebGLRenderTarget } from 'three'
 import type { Quality } from '../board/look'
-import { compileAhead } from '../board/warm'
+import { reflect } from '../board/reflect'
 import { shine } from './materials'
 import { SKY_GLSL, SUN, shared } from './shared'
 
@@ -28,11 +28,8 @@ function Sky({ onReady }: { onReady: () => void }) {
     )
     room.add(dome)
     const timer = setTimeout(async () => {
-      await compileAhead(gl, room, new PerspectiveCamera(90, 1), room)
-      if (!alive) return
-      const maker = new PMREMGenerator(gl)
-      target = maker.fromScene(room, 0.01, 0.1, 100)
-      maker.dispose()
+      target = await reflect(gl, room, 0.01, () => alive)
+      if (!target) return
       scene.environment = target.texture
       scene.environmentIntensity = 0.78
       invalidate()

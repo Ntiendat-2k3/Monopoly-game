@@ -1,5 +1,6 @@
 import type SceneType from './board/Scene'
 import type GameType from './Game'
+import { pause } from './steps'
 import { currentLook, type LookName } from './settings'
 
 /** Các gói tải sau màn đầu (CN-17). Gọi nhiều lần chỉ tải một lần; lỗi thì lần gọi sau tải lại. */
@@ -17,9 +18,6 @@ function once<T>(load: () => Promise<T>): () => Promise<T> {
 
 // Đọc ngay lúc mở trang: vào phòng là địa chỉ đổi, mất `?v2`.
 currentLook()
-
-/** Nhường luồng chính cho cú chạm đang chờ. */
-const pause = () => new Promise<void>((resolve) => setTimeout(resolve))
 
 export const loadGame = once<GameComponent>(() => import('./Game').then((m) => m.default))
 export const loadSdk = once(() => import('@colyseus/sdk'))

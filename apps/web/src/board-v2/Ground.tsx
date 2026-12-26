@@ -1,6 +1,7 @@
 import { memo, useState } from 'react'
 import { BufferGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, MeshStandardMaterial, type WebGLProgramParametersWithUniforms } from 'three'
 import { coast } from '../board/islandShape'
+import { once } from '../steps'
 import { CONTACT_SPAN } from './contact'
 import { along, circle, ringMesh, square } from './rings'
 import { SHORE_GLSL, ISLETS, WATER_Y, landHeight, mix, seabedHeight } from './shore'
@@ -18,7 +19,7 @@ const PARK_Y = -0.012
 /** Gò nhấp nhô nhẹ của cát và cỏ, 0 tới 1. */
 const bumps = (x: number, z: number) => 0.5 + 0.5 * sin(x * 1.9 + sin(z * 1.3) * 1.5) * cos(z * 2.1 + sin(x * 0.9))
 
-function islandShape(): BufferGeometry {
+export const islandShape = once((): BufferGeometry => {
   const plaza = square(PLAZA)
   const lawn = along(-1.15)
   const rings = [circle(LAKE), square(4.4), plaza, (a: number) => mix(plaza(a), lawn(a), 0.5), lawn, ...[-0.95, -0.75, -0.5, -0.3, -0.12, 0.05, 0.3].map(along)]
@@ -27,9 +28,9 @@ function islandShape(): BufferGeometry {
     if (ring === 3) return 0.03 + 0.05 * bumps(x, z)
     return landHeight(coast(x, z)) + 0.03 * (bumps(x * 2, z * 2) - 0.5)
   })
-}
+})
 
-const seabedShape = () => ringMesh([...[0.02, 0.3, 0.7, 1.2, 1.9, 2.8, 4.2, 6.5].map(along), circle(26), circle(78)], (x, z) => seabedHeight(coast(x, z)))
+export const seabedShape = once(() => ringMesh([...[0.02, 0.3, 0.7, 1.2, 1.9, 2.8, 4.2, 6.5].map(along), circle(26), circle(78)], (x, z) => seabedHeight(coast(x, z))))
 
 /** Đảo nhỏ: chóp cát tròn, chân thoải xuống nước. */
 function isletShape(r: number): BufferGeometry {

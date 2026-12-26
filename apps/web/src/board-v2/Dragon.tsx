@@ -7,6 +7,7 @@ import { tilePlacement } from '../board/layout'
 import { lake } from '../board/lake'
 import { omens } from '../board/omens'
 import { useCompiled } from '../board/warm'
+import { pause } from '../steps'
 import { createRise } from './dragonRise'
 import { dragonShapes } from './dragonShape'
 import { bend, dragonSkins, skin } from './dragonSkin'
@@ -21,7 +22,7 @@ const loadDragon = pack(dragonPack)
 
 async function build() {
   const { mau } = await loadDragon()
-  const shapes = await dragonShapes(readModels(await gunzip(mau!)))
+  const shapes = await dragonShapes(await readModels(await gunzip(mau!)))
   const skins = dragonSkins()
   const beast = new Group()
   for (const part of ['body', 'carved', 'hair', 'mouth'] as const) {
@@ -31,7 +32,9 @@ async function build() {
     mesh.renderOrder = 3
     beast.add(mesh)
   }
+  await pause()
   const spray = createSpray()
+  await pause()
   const rise = createRise()
   const all = new Group().add(beast, spray.group, rise.group)
   all.traverse((o) => void (o.raycast = () => {}))

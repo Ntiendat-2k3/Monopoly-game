@@ -1,12 +1,13 @@
 import { Frame, type BackdropProps, type Events, type Look, type SceneProps } from '../board/Frame'
+import { pause } from '../steps'
 import { Buildings } from './Buildings'
 import { Dragon } from './Dragon'
-import { Ground } from './Ground'
+import { Ground, islandShape, seabedShape } from './Ground'
 import { PoliceCar } from './PoliceCar'
 import { SEA_DEEP, loadGround } from './shared'
 import { Stage } from './Stage'
 import { Town } from './Town'
-import { Water } from './Water'
+import { Water, seaShape } from './Water'
 
 function Backdrop({ quality, alive, playing, restores, onLit }: BackdropProps) {
   return (
@@ -31,8 +32,14 @@ const LOOK: Look = {
   Backdrop,
 }
 
-/** Tải chất liệu trước khi dựng cảnh; lỗi thì `load.ts` dùng hình cũ. */
-export const prepare = loadGround
+/** Tải chất liệu, dựng sẵn các lưới nặng từng cái một trước khi mở cảnh; lỗi thì `load.ts` dùng hình cũ. */
+export async function prepare() {
+  await loadGround()
+  for (const shape of [islandShape, seabedShape, seaShape]) {
+    await pause()
+    shape()
+  }
+}
 
 /** Bộ hình mới, giống bản mẫu "Đảo thật và rồng" (CN-29 → CN-33). */
 export default function Scene(props: SceneProps & Events) {

@@ -18,13 +18,22 @@ const TAU = Math.PI * 2
 /** Đảo nhỏ ngoài khơi: x, z, bán kính bờ. */
 export const ISLETS = [[-10.6, -6.4, 1.15], [9.4, -9.6, 1.35], [-9.8, 9.3, 0.95]] as const
 
-/** Cách bờ bao xa: âm là trên đảo, dương là ngoài nước. */
-export function coast(x: number, z: number): number {
+/** Khung vuông bo góc của đảo, chưa có chỗ lồi lõm. */
+function frame(x: number, z: number): number {
   const qx = Math.abs(x) - (HALF - ROUND)
   const qz = Math.abs(z) - (HALF - ROUND)
-  const box = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - ROUND
-  const a = Math.atan2(z, x)
-  return box - 0.2 * Math.sin(a * 3 + 1) - 0.14 * Math.sin(a * 5 + 2.3) - 0.07 * Math.sin(a * 11)
+  return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - ROUND
+}
+/** Bờ lồi ra bao nhiêu ở mỗi góc. */
+const bulge = (a: number) => 0.2 * Math.sin(a * 3 + 1) + 0.14 * Math.sin(a * 5 + 2.3) + 0.07 * Math.sin(a * 11)
+
+/** Cách bờ bao xa: âm là trên đảo, dương là ngoài nước. */
+export const coast = (x: number, z: number): number => frame(x, z) - bulge(Math.atan2(z, x))
+
+/** Như `coast` cho nhiều điểm trên cùng một tia: chỗ lồi lõm chỉ phụ thuộc góc nên tính một lần. */
+export function coastAlong(angle: number): (r: number) => number {
+  const [x, z, out] = [Math.cos(angle), Math.sin(angle), bulge(angle)]
+  return (r) => frame(x * r, z * r) - out
 }
 
 export const COAST_GLSL = /* glsl */ `
