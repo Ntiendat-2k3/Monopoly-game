@@ -181,10 +181,10 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-131 | "ok theo đề xuất, làm luôn đi" (duyệt plan ba đợt) | Vài lá thẻ mới cho người rút chọn một người trong bàn | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
 | YC-132 | "ok theo đề xuất, làm luôn đi" (duyệt plan ba đợt) | Danh hiệu cuối ván theo cách đối xử với nhau: chủ nợ, chúa chổm, ép giá, người tốt | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
 | YC-133 | "đã có vay nợ rồi thì ở tab giao dịch xóa mục giao dịch tiền đi đang bị trùng" | Màn Giao dịch không còn dòng tiền mặt; mỗi ô, mỗi thẻ có giá trên dòng của nó | Chức năng | Rõ | DY-34 · 26-12-2026 | Hiệu lực |
-| YC-134 | "cứ 3 vòng sẽ có con rồng ở giữa phun nước lên và mỗi nhà sẽ đc số CR tương ứng vòng đó … vòng 1 mặc định rồng phun ... CR mỗi nhà(con số tùy bạn)" | Vòng 1 mỗi người 50 CR; cứ 3 vòng mỗi người được số vòng × 10, tối đa 100 CR; rồng trồi lên giữa hồ phun nước | Chức năng | Rõ | DY-34 · 26-12-2026 | Hiệu lực |
+| YC-134 | "cứ 3 vòng sẽ có con rồng ở giữa phun nước lên và mỗi nhà sẽ đc số CR tương ứng vòng đó … vòng 1 mặc định rồng phun ... CR mỗi nhà(con số tùy bạn)" | Vòng 1 mỗi người 50 CR; cứ 3 vòng mỗi người được số vòng × 10, tối đa 100 CR; rồng trồi lên giữa hồ phun nước | Chức năng | Rõ | DY-34 · 26-12-2026 | Thay bởi YC-159 (DY-48) |
 | YC-135 | "5 vòng là lấy tiền ngãu nhiên của 1 nhà cố định 100CR" | Cứ 5 vòng rồng lấy 100 CR của một người bất kỳ | Chức năng | Rõ | DY-34 · 26-12-2026 | Thay bởi YC-137 (DY-36) |
 | YC-136 | "làm thêm hướng ứng thỉnh thoảng nghe tiếng sóng to vỗ vào bờ nữa" | Lâu lâu có một con sóng to: nghe tiếng ầm, thấy bọt tràn lên bãi cát | Giao diện | Rõ | DY-35 · 26-12-2026 | Hiệu lực |
-| YC-137 | "cứ … 5 vòng thì thu đủ 200 nghĩa là mỗi ng 50 nếu k đủ lấy 200 của ng góp ít nhất còn đủ thì thôi" | Cứ 5 vòng rồng đòi cống 50 CR mỗi nhà. Mỗi người chọn kín 0, 50 hay 100. Đủ thì thôi; thiếu thì rồng lấy cả phần cống của người góp ít nhất | Chức năng | Rõ | DY-36 · 26-12-2026 | Hiệu lực |
+| YC-137 | "cứ … 5 vòng thì thu đủ 200 nghĩa là mỗi ng 50 nếu k đủ lấy 200 của ng góp ít nhất còn đủ thì thôi" | Cứ 5 vòng rồng đòi cống 50 CR mỗi nhà. Mỗi người chọn kín 0, 50 hay 100. Đủ thì thôi; thiếu thì rồng lấy cả phần cống của người góp ít nhất | Chức năng | Rõ | DY-36 · 26-12-2026 | Thay bởi YC-159 (DY-48) |
 | YC-138 | "case trộm nhưng chỉ trộm 20CR thôi" | Tên trộm chạy quanh bàn sau mỗi vòng, móc 20 CR của mỗi quân trên đường; dừng đúng ô hắn đứng thì lấy cả bao | Chức năng | Rõ | DY-36 · 26-12-2026 | Hiệu lực |
 | YC-139 | "của trôi dạt bờ là khi có tiếng sóng" | Có tiếng sóng to thì một vali dạt lên một ô; ai đi tới hay đi ngang trước thì được | Chức năng | Rõ | DY-36 · 26-12-2026 | Hiệu lực |
 | YC-140 | "bão đổ bộ" | Bão báo trước một vòng rồi vào một cạnh bàn, vài ô có nhà mất một cấp | Chức năng | Rõ | DY-36 · 26-12-2026 | Hiệu lực |
@@ -194,7 +194,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-144 | "các hành động sau như xúc xắc, bốc trời ơi, hên xui, phải xog thì mới hiện kết quả" | Tiền, nợ, đất, thẻ báo chỉ đổi khi việc trên bàn đã xong: cốc mở, lá lật hẳn, quân tới nơi, cảnh diễn tới lúc | Chức năng | Rõ | DY-38 · 26-12-2026 | Hiệu lực |
 | YC-145 | "xem xét lại các vấn đề về bảo mật như: xss, cfrs, injection, call API liên rục" | Rà và chặn: chèn mã, giả lệnh, chèn dữ liệu, gọi dồn dập | Phi chức năng | Rõ | DY-38 · 26-12-2026 | Hiệu lực |
 | YC-146 | "trải nghiệm có giống mobile về tính năng, đồ hoạ k" | Máy tính cũng phóng nhẹ tới ô đang mua hoặc xây, có nút gần xa để đọc tên ô | Giao diện | Rõ | DY-39 · 26-12-2026 | Hiệu lực |
-| YC-147 | "tôi k muốn nó di chuyển liên tục, tăng độ dài và to của nó lên để nó nằm quán quanh đảo" | Rồng dài gần trọn một vòng và to hơn, nằm yên quấn quanh đảo, chỉ phập phồng thở. Màu như cũ: vảy đen ánh tím và ngọc, mắt sáng, bờm khói, sương tím, ngọc tím | Giao diện | Rõ | DY-40 · 26-12-2026 | Hiệu lực |
+| YC-147 | "tôi k muốn nó di chuyển liên tục, tăng độ dài và to của nó lên để nó nằm quán quanh đảo" | Rồng dài gần trọn một vòng và to hơn, nằm yên quấn quanh đảo, chỉ phập phồng thở. Màu như cũ: vảy đen ánh tím và ngọc, mắt sáng, bờm khói, sương tím, ngọc tím | Giao diện | Rõ | DY-40 · 26-12-2026 | Thay bởi YC-157 (DY-48) |
 | YC-148 | "chỉ mỗi khi có sự kiện như: rồng thu, tặng tiền thì nó chuyển động lặn xuống lúc đó đảo rung rung rồi nó chui ra từ giữa hồ nước phun nước và có tiếng gầm 1 cái" | Rồng tặng tiền, thu đủ cống hay quắp tiền: rồng lặn, đảo rung, chui lên giữa hồ, phun nước, gầm một tiếng, xong về nằm quanh đảo | Giao diện | Rõ | DY-40 · 26-12-2026 | Hiệu lực |
 | YC-149 | "lúc thu tiền thì lúc rồng hiện lên mọi ng mới bắt đầu đưa tiền" | Vòng đòi cống: rồng chui lên đứng giữa hồ trước, cả bàn mới góp; góp xong tiền bay vào miệng rồng, rồng mới lao xuống | Chức năng | Rõ | DY-41 · 26-12-2026 | Hiệu lực |
 | YC-150 | "rồng bay chui lại xuống mặt nước làm thật và tự nhiên giúp tôi tạo cảm giác chân thật" | Rồng tung mình lên, bổ đầu xuống hồ; vòng thân đổ thấp dần theo, thân lượn sóng, nước toé quanh thân, đuôi quật nước rồi mới khuất | Giao diện | Rõ | DY-41 · 26-12-2026 | Hiệu lực |
@@ -204,6 +204,9 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-154 | "Thêm input nhập id phòng vì có thể vào phòng khác, thiết kế cho gọn nhé" | Ở phòng chờ có ô nhập mã để sang phòng khác, nằm gọn trong thẻ Mã phòng | Chức năng | Rõ | DY-45 · 26-12-2026 | Hiệu lực |
 | YC-155 | "sao tôi k thấy rồng v?" | Rồng luôn có mặt quanh đảo, kể cả khi máy yếu bị hạ xuống mức hình thấp nhất | Giao diện | Rõ | DY-46 · 26-12-2026 | Hiệu lực |
 | YC-156 | "mặc định là max setting nếu máy nào yếu quá có thể vào cài đặt và hạ đồ họa xuống … cái tối thiểu là đủ UI" | Ai mở game cũng ở đồ họa cao nhất, game không tự hạ; người chơi tự hạ trong Tuỳ chọn; mức thấp nhất vẫn đủ mọi thứ trên bàn | Giao diện | Rõ | DY-47 · 26-12-2026 | Hiệu lực |
+| YC-157 | "cho rồng trạng thái ngủ đi và dài hơn chút nữa vì chưa ôm trọn đảo, ngủ thì đầu vs 1 chân đặt lên đảo tự nhiên nhất có thể"; "thay UI bằng con rồng này" | Rồng giáp xanh thép sẫm, sừng và bờm gai, thân ôm trọn vòng đảo; không có chuyện gì thì nhắm mắt ngủ, đầu và một tay gác lên mỏm cát phía sau đảo, thở đều | Giao diện | Rõ (đã duyệt bản mẫu) | DY-48 · 26-12-2026 | Hiệu lực |
+| YC-158 | "thay tiếng gầm" | Rồng gầm bằng tệp ghi âm người dùng đưa | Giao diện | Rõ | DY-48 · 26-12-2026 | Hiệu lực |
+| YC-159 | "giảm tần suất rồng xuất hiện 1 chút nhưng lại đổi lại sẽ thưởng, thu nhiều hơn … phù hợp vs chi tiêu của vòng" | Vòng 1 và 5 rồng tặng mỗi nhà 50 CR; từ vòng 10 cứ 5 vòng tặng 100 CR, nhân theo mức thuê của vòng (tới 500). Cứ 6 vòng đòi cống mỗi nhà 100 CR, cũng nhân theo mức thuê; chọn kín 0, một phần hay hai phần; thiếu thì rồng lấy cả phần cống của người góp ít nhất | Chức năng | Rõ (con số do Claude chọn theo mô phỏng) | DY-48 · 26-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -238,16 +241,16 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-26 | Bàn 40 ô, địa danh Cháy Túi, công ty và Hội Chợ Quẩy | YC-67, YC-72, YC-76, YC-83, YC-99, YC-102 | CN-02, CN-04, CN-07, CN-10, CN-15, CN-16, CN-18, CN-25 | E | chuc-nang/CN-26-ban-40-o-dia-danh-chay-tui-cong-ty-va-hoi-cho-quay/spec.md |
 | CN-27 | Mua lại đất của người khác | YC-70 | CN-03, CN-04, CN-05, CN-08, CN-10 | E | chuc-nang/CN-27-mua-lai-dat-cua-nguoi-khac/spec.md |
 | CN-28 | Nhịp chơi: đồng hồ, báo lượt, trêu nhau, mẹo ván đầu | YC-103, YC-104, YC-105, YC-106, YC-107, YC-108, YC-109, YC-110, YC-111, YC-112, YC-113, YC-114 | CN-02, CN-08, CN-09, CN-11, CN-12, CN-13, CN-19, CN-25 | F | chuc-nang/CN-28-nhip-choi/spec.md |
-| CN-29 | v2: biển, bãi cát và ánh sáng thật | YC-117, YC-118, YC-121, YC-123 | CN-17, CN-26 | G | chuc-nang/CN-29-v2-bien-bai-cat-va-anh-sang-that/spec.md |
+| CN-29 | v2: biển, bãi cát và ánh sáng thật | YC-117, YC-118, YC-121, YC-123, YC-157 | CN-17, CN-26 | G | chuc-nang/CN-29-v2-bien-bai-cat-va-anh-sang-that/spec.md |
 | CN-30 | v2: thị trấn, cây, thuyền, hải đăng | YC-117, YC-123 | CN-29 | G | chuc-nang/CN-30-v2-thi-tran-cay-thuyen-hai-dang/spec.md |
 | CN-31 | v2: nhà, khách sạn và mô hình ở ô | YC-117, YC-123 | CN-16, CN-18, CN-29 | G | chuc-nang/CN-31-v2-nha-khach-san-va-mo-hinh-o-o/spec.md |
-| CN-32 | v2: rồng quanh đảo | YC-120, YC-123, YC-147, YC-155 | CN-19, CN-28, CN-29 | G | chuc-nang/CN-32-v2-rong-quanh-dao/spec.md |
+| CN-32 | v2: rồng quanh đảo | YC-120, YC-123, YC-155, YC-157, YC-158 | CN-19, CN-28, CN-29 | G | chuc-nang/CN-32-v2-rong-quanh-dao/spec.md |
 | CN-33 | v2 thành mặc định, chọn hình cũ hay mới | YC-122, YC-123, YC-124, YC-156 | CN-25, CN-30, CN-31, CN-32 | G | chuc-nang/CN-33-v2-thanh-mac-dinh-chon-hinh-cu-hay-moi/spec.md |
 | CN-34 | Giá từng ô khi giao dịch và trả giá | YC-125, YC-126 | CN-08, CN-09, CN-23 | H | chuc-nang/CN-34-gia-tung-o-khi-giao-dich-va-tra-gia/spec.md |
 | CN-35 | Vay bạn bè và ngân hàng | YC-127, YC-128, YC-129 | CN-08, CN-10, CN-13, CN-34 | H | chuc-nang/CN-35-vay-ban-be-va-ngan-hang/spec.md |
 | CN-36 | Lì xì, lá chỉ mặt, danh hiệu đối xử | YC-130, YC-131, YC-132 | CN-07, CN-28, CN-35 | H | chuc-nang/CN-36-li-xi-la-chi-mat-danh-hieu-doi-xu/spec.md |
-| CN-37 | Rồng giữa hồ phun nước, quắp tiền | YC-133, YC-134, YC-143, YC-148, YC-150 | CN-24, CN-32, CN-34, CN-35, CN-36 | H | chuc-nang/CN-37-rong-giua-ho-phun-nuoc-quap-tien/spec.md |
-| CN-38 | Chuyện bất ngờ trong ván | YC-137, YC-138, YC-139, YC-140, YC-141, YC-142, YC-149 | CN-07, CN-19, CN-28, CN-32, CN-37 | H | chuc-nang/CN-38-chuyen-bat-ngo-trong-van/spec.md |
+| CN-37 | Rồng giữa hồ phun nước, quắp tiền | YC-133, YC-143, YC-148, YC-150, YC-159 | CN-24, CN-32, CN-34, CN-35, CN-36 | H | chuc-nang/CN-37-rong-giua-ho-phun-nuoc-quap-tien/spec.md |
+| CN-38 | Chuyện bất ngờ trong ván | YC-138, YC-139, YC-140, YC-141, YC-142, YC-149, YC-159 | CN-07, CN-19, CN-28, CN-32, CN-37 | H | chuc-nang/CN-38-chuyen-bat-ngo-trong-van/spec.md |
 
 ## 5. Quy tắc chung
 Chỉ ghi quy tắc dùng cho nhiều chức năng. Quy tắc riêng của một chức năng nằm trong spec của chức năng đó.
@@ -401,6 +404,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 26-12-2026: DY-45 thêm YC-154 (sang phòng khác từ phòng chờ). Sửa spec CN-20.
 - 26-12-2026: DY-46 thêm YC-155 (rồng có ở mọi mức hình). Sửa spec CN-32, CN-37, CN-26.
 - 26-12-2026: DY-47 thêm YC-156 (tự chọn đồ họa, mặc định cao nhất). Sửa spec CN-33, CN-17, CN-29, CN-26.
+- 26-12-2026: DY-48 thêm YC-157 (thay YC-147: rồng mới, ngủ gác đầu lên đảo), YC-158 (tiếng gầm ghi âm), YC-159 (thay YC-134, YC-137: rồng thưa hơn, tiền theo mức thuê). Sửa spec CN-32, CN-37, CN-38, CN-29.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -454,3 +458,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-45 | 26-12-2026 | "Thêm input nhập id phòng vì có thể vào phòng khác, thiết kế cho gọn nhé" | thêm YC-154 | CN-20 · đã merge | CN-20: thêm AC-20, AC-21 | Làn Vừa, làm trong cùng nhánh |
 | DY-46 | 26-12-2026 | "sao tôi k thấy rồng v?" | thêm YC-155 | CN-32, CN-37, CN-26 · đã merge | CN-32: thêm AC-13, sửa AC-11; CN-37: sửa AC-13; CN-26: sửa AC-26 | Làn Vừa, làm trong cùng nhánh |
 | DY-47 | 26-12-2026 | "mặc định là max setting nếu máy nào yếu quá có thể vào cài đặt và hạ đồ họa xuống" | thêm YC-156; phần tự hạ mức của YC-116, YC-152 không còn | CN-33, CN-17, CN-29, CN-26 · đã merge | CN-33: thêm AC-07, AC-08, AC-09, sửa AC-04; CN-17: sửa AC-15, AC-18, AC-19, AC-22, AC-26; CN-29: sửa AC-09; CN-26: sửa AC-26 | Làn Vừa, làm trong cùng nhánh |
+| DY-48 | 26-12-2026 | "thay UI bằng con rồng này và thay tiếng gầm và giảm tần suất rồng xuất hiện 1 chút nhưng lại đổi lại sẽ thưởng, thu nhiều hơn … phải phù hợp vs chi tiêu của vòng … cân đối vs dòng tiền chung của cả game" | sửa YC-147 → YC-157, YC-134 và YC-137 → YC-159; thêm YC-158 | CN-32, CN-37, CN-38, CN-29 · đã merge | CN-32: sửa AC-01, AC-02, AC-04, AC-05, AC-06, thêm AC-14, AC-15, AC-16; CN-37: sửa AC-01, AC-03, AC-06, AC-08, AC-09, AC-10; CN-38: sửa AC-01, AC-02, AC-03, AC-12 → AC-16, AC-22, AC-26 → AC-28, thêm AC-29, AC-30; CN-29: sửa AC-04, thêm AC-12 | Làm trong cùng nhánh, theo bản mẫu đã duyệt |

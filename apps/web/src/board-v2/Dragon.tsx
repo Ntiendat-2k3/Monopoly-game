@@ -1,16 +1,18 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Color, Group, Mesh, type OrthographicCamera } from 'three'
+import { Color, Group, Mesh, Vector3, type OrthographicCamera } from 'three'
 import dragonPack from '../assets/v2/rong.bin?url'
 import { characterStyle } from '../characters'
 import { tilePlacement } from '../board/layout'
 import { lake } from '../board/lake'
 import { omens } from '../board/omens'
+import { moved } from '../board/rest'
 import { useCompiled } from '../board/warm'
 import { pause } from '../steps'
+import { createBreath } from './dragonBreath'
 import { createRise } from './dragonRise'
 import { dragonShapes } from './dragonShape'
-import { bend, dragonSkins, skin } from './dragonSkin'
+import { bend, plantArm, shadowMaterial, skin, skinMaterial } from './dragonSkin'
 import { createSpray } from './dragonSpray'
 import { FACING, createSwim } from './dragonSwim'
 import { readModels } from './models'
@@ -23,10 +25,11 @@ const loadDragon = pack(dragonPack)
 async function build() {
   const { mau } = await loadDragon()
   const shapes = await dragonShapes(await readModels(await gunzip(mau!)))
-  const skins = dragonSkins()
   const beast = new Group()
-  for (const part of ['body', 'carved', 'hair', 'mouth'] as const) {
-    const mesh = new Mesh(shapes[part], skins[part])
+  for (const part of ['body', 'carved', 'spikes', 'mouth'] as const) {
+    const mesh = new Mesh(shapes[part], skinMaterial(part))
+    mesh.customDepthMaterial = shadowMaterial(part)
+    mesh.receiveShadow = true
     mesh.frustumCulled = false
     // Sau đất và đáy biển, trước mặt nước.
     mesh.renderOrder = 3
@@ -36,15 +39,17 @@ async function build() {
   const spray = createSpray()
   await pause()
   const rise = createRise()
-  const all = new Group().add(beast, spray.group, rise.group)
+  const breath = createBreath()
+  plantArm()
+  const all = new Group().add(beast, breath.points, spray.group, rise.group)
   all.traverse((o) => void (o.raycast = () => {}))
-  return { all, beast, spray, rise }
+  return { all, beast, breath, spray, rise }
 }
 
 type Built = Awaited<ReturnType<typeof build>>
 let building: Promise<Built> | null = null
 
-/** Rồng nằm quấn quanh đảo (CN-32). Tải sau cùng, lỗi thì không có rồng, ván vẫn chơi được. */
+/** Rồng ngủ quanh đảo, đầu gác lên mỏm cát (CN-32). Tải sau cùng, lỗi thì không có rồng, ván vẫn chơi được. */
 export const Dragon = memo(function Dragon() {
   const [built, setBuilt] = useState<Built | null>(null)
   useEffect(() => {
@@ -71,16 +76,19 @@ const SUNLIGHT = new Color(SUN.color).multiplyScalar(SUN.power)
 const GLOOM_SECONDS = 7
 /** Có chuyện thì cảnh nền chạy ít nhất chừng này, đủ cho viên ngọc bay tới nơi và nước lặng lại. */
 const STIR_MS = 6000
+/** Lưng ngả về đâu khi thân dựng đứng: ở hồ thì cả con, trên mỏm cát thì chỉ khúc cổ đang ngẩng. */
+const LAKE_LEAN = { x: -0.4 * FACING.x, z: -0.4 * FACING.z }
+const NECK_LEAN = { x: 0, z: 0 }
+const NECK = 4
+const [nape, snout] = [new Vector3(), new Vector3()]
 
 function Life({ built }: { built: Built }) {
   const holder = useRef<Group>(null)
   const gl = useThree((s) => s.gl)
   const invalidate = useThree((s) => s.invalidate)
-  const portrait = useThree((s) => s.size.width < s.size.height)
   const [swim] = useState(() => createSwim())
   const clock = useRef({ last: shared.uTime.value, gloom: Infinity, dim: false, until: 0 })
   useCompiled(holder)
-  useEffect(() => swim.face(portrait), [swim, portrait])
 
   useEffect(
     () =>
@@ -131,19 +139,37 @@ function Life({ built }: { built: Built }) {
     // Vừa có việc mà cảnh nền đang nghỉ thì gọi nó chạy lại.
     if (busy && !lake.busy) invalidate()
     lake.busy = busy
-    const { visible, jaw, mode, clear, rage, size, stir } = swim.state
+    const { visible, jaw, mode, clear, rage, size, lid, breath, wake, adrift } = swim.state
     lake.clear = clear
     built.beast.visible = visible
     if (visible) {
-      bend(swim.place, mode === 'lake' ? FACING : null)
+      const resting = mode === 'rest'
+      Object.assign(NECK_LEAN, { x: -0.55 * wake, z: -0.75 * wake })
+      if (mode === 'lake') bend(swim.place, LAKE_LEAN)
+      else bend(swim.place, NECK_LEAN, resting ? NECK : 0)
       skin.uRage.value = rage
       skin.uSize.value = size
-      // Nằm yên thì luồng sáng dọc thân trôi thật chậm.
-      skin.uFlow.value += dt * (0.35 + 1.4 * stir)
+      skin.uLid.value = lid
+      skin.uBreath.value = breath
+      skin.uPlant.value = 1 - adrift
+      // Nằm trên cát thì có bóng; giữa hồ thì thôi, khỏi vẽ cả con lần thứ hai ở mỗi khung.
+      for (const part of built.beast.children) part.castShadow = resting && adrift < 1
+      if (resting && (wake > 0 || (adrift > 0 && adrift < 1))) moved()
       skin.uJaw.value = jaw
       skin.uCrowned.value = mode === 'coil' ? Math.min(1, skin.uCrowned.value + dt * 0.6) : 0
     }
     const pixels = (camera as OrthographicCamera).zoom * gl.getPixelRatio()
+    // Ngủ thì hơi thở phả ra từ hai lỗ mũi.
+    built.breath.points.visible = visible && mode === 'rest' && lid > 0.5
+    if (built.breath.points.visible) {
+      const { uFrom, uDir, uPixels } = built.breath.uniforms
+      swim.place(0.9, nape)
+      swim.place(1.3, snout)
+      uDir.value.subVectors(nape, snout).normalize()
+      uFrom.value.copy(nape).addScaledVector(uDir.value, 2.55)
+      uFrom.value.y += 0.12
+      uPixels.value = pixels
+    }
     built.spray.update(dt, time, swim, pixels)
     built.rise.update(dt, swim, pixels)
     const rise = built.rise.state

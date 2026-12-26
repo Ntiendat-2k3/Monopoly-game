@@ -70,7 +70,7 @@ export function Stage({ quality, onLit }: { quality: Quality; onLit: () => void 
         shadow-bias={-0.0004}
         shadow-normalBias={0.018}
       >
-        <orthographicCamera attach="shadow-camera" args={[-10, 10, 10, -10, 1, 50]} />
+        <orthographicCamera attach="shadow-camera" args={[-12.5, 12.5, 12.5, -12.5, 1, 50]} />
       </directionalLight>
     </>
   )

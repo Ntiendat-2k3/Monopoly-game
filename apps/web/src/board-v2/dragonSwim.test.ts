@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import dragonPack from '../assets/v2/rong.bin?inline'
 import { CLIMB, COLLECT_SECONDS, DISH, DIVE, EMERGE, LAKE_SECONDS, PLUNGE, POSED, REIGN, SPLASH } from '../board/lake'
-import { LAP_LENGTH, LENGTH, LIGHTHOUSE, SIZE, createSwim, girth, lapAt } from './dragonSwim'
+import { LENGTH, LIGHTHOUSE, SIZE, createSwim, girth } from './dragonSwim'
 import { dragonShapes } from './dragonShape'
 import { bytes, packModels } from './readPack.testing'
 import { WATER_Y, shore } from './shore'
@@ -21,25 +21,71 @@ const head = (swim: ReturnType<typeof createSwim>) => {
 }
 
 describe('CN-32: rồng', () => {
-  it('CN-32/AC-01: nằm quấn gần trọn vòng đảo, không chạm bờ, đảo nhỏ hay thuyền, đầu không đụng đuôi', () => {
+  it('CN-32/AC-01: thân ôm trọn vòng đảo, đầu gác trên mỏm cát, thân không chạm bờ, đảo nhỏ hay thuyền, đầu không đụng đuôi', () => {
     const swim = createSwim(half)
     run(swim, 6)
-    for (const portrait of [true, false]) {
-      swim.face(portrait)
-      for (let s = 0; s < LENGTH; s += 0.1) {
-        swim.place(s, at)
-        const wide = girth(s) * SIZE
-        expect(shore(at.x, at.z), `${at.x.toFixed(1)}; ${at.z.toFixed(1)}`).toBeGreaterThan(wide + 0.15)
-        for (const b of BOATS) expect(Math.hypot(at.x - b.x, at.z - b.z), `${b.model} ${at.x.toFixed(1)}; ${at.z.toFixed(1)}`).toBeGreaterThan(wide + 0.6)
+    const spots: { x: number; y: number; z: number; s: number }[] = []
+    let turned = 0
+    for (let s = -1; s < LENGTH; s += 0.1) {
+      swim.place(s, at)
+      const was = spots.at(-1)
+      if (was) turned += Math.atan2(was.x * at.z - was.z * at.x, was.x * at.x + was.z * at.z)
+      spots.push({ ...at, s })
+      // Đầu và cổ nằm trên cát, không lún.
+      if (s < 1.5) {
+        expect(shore(at.x, at.z)).toBeLessThan(-0.4)
+        expect(at.y).toBeGreaterThan(0.2)
       }
+      if (s < 5) continue
+      const wide = girth(s) * SIZE
+      expect(shore(at.x, at.z), `${at.x.toFixed(1)}; ${at.z.toFixed(1)}`).toBeGreaterThan(wide + 0.1)
+      for (const b of BOATS) expect(Math.hypot(at.x - b.x, at.z - b.z), `${b.model} ${at.x.toFixed(1)}; ${at.z.toFixed(1)}`).toBeGreaterThan(wide + 0.6)
     }
-    expect(LENGTH * SIZE).toBeGreaterThan(LAP_LENGTH * 0.88)
-    // Từ gáy tới mũi dài chừng 2,6 lần cỡ thường.
-    expect(LAP_LENGTH - LENGTH * SIZE).toBeGreaterThan(2.6 * SIZE)
-    const end = { x: 0, y: 0, z: 0 }
-    lapAt(0, at)
-    lapAt(LAP_LENGTH - 0.001, end)
-    expect(Math.hypot(at.x - end.x, at.z - end.z)).toBeLessThan(0.01)
+    // Quay hết một vòng quanh tâm đảo, chót đuôi còn vòng qua sau gáy.
+    expect(Math.abs(turned)).toBeGreaterThan(Math.PI * 2)
+    for (const head of spots.filter((p) => p.s < 3)) for (const tail of spots.filter((p) => p.s > LENGTH - 8)) expect(Math.hypot(head.x - tail.x, head.z - tail.z)).toBeGreaterThan((girth(tail.s) + 0.8) * SIZE)
+  })
+
+  it('CN-32/AC-14: nằm yên thì nhắm mắt ngủ; có chuyện thì mở mắt trước rồi mới ngẩng đầu, xong đặt đầu xuống mới nhắm lại', () => {
+    const swim = createSwim(half)
+    run(swim, 6)
+    expect(swim.state).toMatchObject({ lid: 1, wake: 0, adrift: 0 })
+    expect(swim.state.jaw).toBeLessThan(0.05)
+    swim.roar()
+    run(swim, 0.35)
+    expect(swim.state.lid).toBe(0)
+    expect(swim.state.wake).toBeLessThan(0.2)
+    run(swim, 2)
+    expect(swim.state.wake).toBe(1)
+    run(swim, 3.6)
+    expect([swim.state.lid, swim.state.wake < 0.3]).toEqual([0, true])
+    run(swim, 2)
+    expect(swim.state).toMatchObject({ lid: 1, wake: 0 })
+  })
+
+  it('CN-32/AC-15: lặn thì trườn khỏi mỏm cát ra khơi rồi mới chìm, trồi lên thì bò lại lên cát; không lúc nào lún xuống cát, không giật', () => {
+    for (const act of ['fountain', 'dive', 'dive-while-roaring'] as const) {
+      const swim = createSwim(half)
+      run(swim, 8)
+      if (act === 'dive-while-roaring') {
+        swim.roar()
+        run(swim, 2)
+      }
+      if (act === 'fountain') swim.fountain('spray')
+      else swim.dive()
+      const was = new Map<number, typeof at>()
+      run(swim, 25, () => {
+        if (swim.state.mode !== 'rest' || !swim.state.visible) return void was.clear()
+        for (const s of [-0.5, 0.5, 2, 3.5, 5, 9]) {
+          swim.place(s, at)
+          if (shore(at.x, at.z) < 0) expect(at.y, `${act}: quãng ${s}`).toBeGreaterThan(0.1)
+          const before = was.get(s)
+          if (before) expect(Math.hypot(at.x - before.x, at.y - before.y, at.z - before.z), `${act}: quãng ${s}`).toBeLessThan(0.75)
+          was.set(s, { ...at })
+        }
+      })
+      expect(swim.state).toMatchObject({ mode: 'rest', lid: 1, adrift: 0, visible: true })
+    }
   })
 
   it('CN-32/AC-02: không có chuyện gì thì nằm yên một chỗ suốt mười phút, lưng nổi trên mặt nước', () => {
@@ -69,21 +115,18 @@ describe('CN-32: rồng', () => {
   })
 
   it('CN-32/AC-04: có khách sạn thì ngóc đầu lên gầm trong 2 giây ngay chỗ đang nằm, xong lại nằm xuống', () => {
-    for (const portrait of [true, false]) {
-      const swim = createSwim(half)
-      swim.face(portrait)
-      run(swim, 10)
-      const was = head(swim)
-      swim.roar()
-      run(swim, 2)
-      const h = head(swim)
-      expect(h.y - was.y).toBeGreaterThan(1.2)
-      expect(Math.hypot(h.x - was.x, h.z - was.z)).toBeLessThan(0.1)
-      expect(h.z).toBeLessThan(-7)
-      expect(swim.state.jaw).toBeGreaterThan(0.4)
-      run(swim, 6)
-      expect(Math.abs(head(swim).y - was.y)).toBeLessThan(0.25)
-    }
+    const swim = createSwim(half)
+    run(swim, 10)
+    const was = head(swim)
+    swim.roar()
+    run(swim, 2)
+    const h = head(swim)
+    expect(h.y - was.y).toBeGreaterThan(1.2)
+    // Đầu vẫn ở trên mỏm cát.
+    expect(shore(h.x, h.z)).toBeLessThan(0)
+    expect(swim.state.jaw).toBeGreaterThan(0.4)
+    run(swim, 6)
+    expect(Math.abs(head(swim).y - was.y)).toBeLessThan(0.25)
   })
 
   it('CN-32/AC-04: có người cháy túi thì lặn mất, một lúc sau lên nằm lại', () => {
@@ -121,9 +164,9 @@ describe('CN-32: rồng', () => {
     expect(swim.state.visible).toBe(true)
   })
 
-  it('CN-32/AC-05: gói có đủ đầu, hàm, chân; cả con trong trần tam giác', async () => {
+  it('CN-32/AC-05: gói có đủ đầu, hàm, tay; cả con trong trần tam giác', async () => {
     const models = await packModels(dragonPack)
-    expect(Object.keys(models).sort()).toEqual(['chan', 'dau', 'ham'])
+    expect(Object.keys(models).sort()).toEqual(['dau', 'ham', 'tay'])
     const shapes = await dragonShapes(models)
     const triangles = Object.values(shapes).reduce((sum, g) => sum + g.index!.count / 3, 0)
     expect(triangles).toBeLessThan(60_000)

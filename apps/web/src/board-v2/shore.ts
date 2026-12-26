@@ -1,8 +1,8 @@
-import { coast, coastAlong } from '../board/islandShape'
+import { coast as square, coastAlong as squareAlong } from '../board/islandShape'
 
 /*
  * Bờ, cao độ đất và sóng của đảo (CN-29). Mỗi thứ có một bản cho lưới (TypeScript) và một bản cho điểm ảnh (GLSL), sinh từ cùng
- * bảng số. Đảo lớn giữ nguyên đường bờ của v1 vì 40 ô, cầu tàu, bãi cát đều dựa vào đó.
+ * bảng số. Đảo lớn giữ nguyên đường bờ của v1 vì 40 ô, cầu tàu, bãi cát đều dựa vào đó; riêng phía sau có thêm mỏm cát cho rồng gác đầu.
  */
 
 export const WATER_Y = -0.3
@@ -17,6 +17,19 @@ export const smooth = (from: number, to: number, x: number) => {
   return t * t * (3 - 2 * t)
 }
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t
+
+/** Mỏm cát phía sau đảo, chỗ rồng gác đầu ngủ (YC-157): dải bo tròn từ `from` tới `to` theo x, nối mềm vào đảo. */
+export const CAPE = { from: 0.5, to: 4.5, z: -8.75, r: 2.25, blend: 1.7 }
+export const capeEdge = (x: number, z: number) => hypot(x - min(CAPE.to, max(CAPE.from, x)), z - CAPE.z) - CAPE.r
+const join = (a: number, b: number) => min(a, b) - max(CAPE.blend - Math.abs(a - b), 0) ** 2 / (4 * CAPE.blend)
+
+/** Cách bờ đảo lớn bao xa. */
+export const coast = (x: number, z: number) => join(square(x, z), capeEdge(x, z))
+function coastAlong(angle: number): (r: number) => number {
+  const off = squareAlong(angle)
+  const [x, z] = [Math.cos(angle), sin(angle)]
+  return (r) => join(off(r), capeEdge(x * r, z * r))
+}
 
 /** Cách bờ gần nhất bao xa, tính cả đảo nhỏ: âm là trên cạn. */
 export const shore = (x: number, z: number) => min(coast(x, z), ...ISLETS.map(([a, b, r]) => hypot(x - a, z - b) - r))
@@ -64,11 +77,14 @@ const f = (n: number, digits = 3) => n.toFixed(digits)
 /** Cần `uniform float uTime`. `wave()` trả độ dốc theo x, z và độ cao. */
 export const SHORE_GLSL = /* glsl */ `
 uniform float uTime;
+float cape(vec2 p) { return length(vec2(p.x - clamp(p.x, ${f(CAPE.from)}, ${f(CAPE.to)}), p.y - ${f(CAPE.z)})) - ${f(CAPE.r)}; }
 float shore(vec2 p) {
   vec2 q = abs(p) - vec2(4.85);
   float box = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 3.1;
   float a = atan(p.y, p.x);
   float d = box - 0.2 * sin(a * 3.0 + 1.0) - 0.14 * sin(a * 5.0 + 2.3) - 0.07 * sin(a * 11.0);
+  float c = cape(p), k = max(${f(CAPE.blend)} - abs(d - c), 0.0);
+  d = min(d, c) - k * k / ${f(4 * CAPE.blend)};
   ${ISLETS.map(([x, z, r]) => `d = min(d, length(p - vec2(${f(x)}, ${f(z)})) - ${f(r)});`).join('\n  ')}
   return d;
 }
