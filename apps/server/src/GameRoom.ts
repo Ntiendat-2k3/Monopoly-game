@@ -146,6 +146,9 @@ const SAY_GAP_MS = 1500
 const BOT_AFTER_ROLL_MS = 4500
 /** Chuyện bất ngờ có cảnh diễn trên bàn (CN-38); trộm chạy mà không móc được ai thì thôi. */
 const STAGED: ReadonlySet<LogReason> = new Set(['spray', 'rob', 'catch', 'storm-warn', 'storm', 'drift-in', 'drift', 'kin', 'tribute', 'snatch'])
+/** Rồng lặn, chui lên giữa hồ rồi về chỗ lâu hơn các chuyện khác chừng này: bot tung sớm thì cảnh bị cắt ngang (CN-37/AC-16). */
+const DRAGON_EXTRA_MS = 4500
+const DRAGON: ReadonlySet<LogReason> = new Set(['spray', 'tribute', 'snatch'])
 /** Lệnh vẫn nhận khi ván tạm dừng (BR-CN12-03). */
 const PAUSE_COMMANDS: ReadonlySet<Command['type']> = new Set(['requestPause', 'requestRemove', 'requestBot', 'answerVote', 'resume', 'surrender'])
 
@@ -379,6 +382,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   /** Nhịp của bot, mili giây (CN-13). */
   static botMs = BOT_MS
   static botAfterRollMs = BOT_AFTER_ROLL_MS
+  static botDragonMs = DRAGON_EXTRA_MS
   /** Mỗi việc được nghĩ bao lâu, mili giây (BR-CN28-01). */
   static turnMs = TURN_MS
   static idleTurnMs = IDLE_TURN_MS
@@ -1033,7 +1037,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   /** Ghi một dòng nhật ký (BR-08): `from` trả `to`, rỗng là ngân hàng. Gọi ở mọi chỗ đổi CR. */
   private log(from: string, to: string, amount: number, reason: LogReason, tile = -1) {
     addLog(this.state, { from, to, amount, reason, tile })
-    if (STAGED.has(reason)) this.stagedAt = Date.now()
+    if (STAGED.has(reason)) this.stagedAt = Math.max(this.stagedAt, Date.now() + (DRAGON.has(reason) ? GameRoom.botDragonMs : 0))
   }
 
   /** Ghi số đã trả lên dòng thuê, thẻ, phí hay Mất tín hiệu gần nhất. */

@@ -4,7 +4,7 @@ import { LAKE_SECONDS } from './lake'
 
 /**
  * Chuyện lớn trong ván, để cảnh nền hưởng ứng (CN-32): xây khách sạn, có người cháy túi, tiền về ô, hết ván;
- * rồng giữa hồ phun nước tặng tiền (`spray`), quắp tiền (`snatch`) lúc sang vòng (CN-37); bão vào bờ thì trời tối lại (`storm`, CN-38).
+ * rồng giữa hồ phun nước tặng tiền (`spray`), thu cống hay quắp tiền (`snatch`) (CN-37); bão vào bờ thì trời tối lại (`storm`, CN-38).
  * `calm`: ván mới, thôi ăn mừng.
  */
 export type Omen = { kind: 'roar' } | { kind: 'dive' } | { kind: 'pearl'; tile: number } | { kind: 'coil'; /** Nhân vật thắng */ winner: string } | { kind: 'spray' } | { kind: 'snatch' } | { kind: 'storm' } | { kind: 'calm' }
@@ -20,7 +20,7 @@ export function omenOf(prev: GameSnapshot, next: GameSnapshot): Exclude<Omen, { 
   const seen = prev.log[prev.log.length - 1]?.seq ?? 0
   const fresh = new Set(next.log.filter((e) => e.seq > seen).map((e) => e.reason))
   if (fresh.has('spray')) return { kind: 'spray' }
-  if (fresh.has('snatch')) return { kind: 'snatch' }
+  if (fresh.has('snatch') || fresh.has('tribute')) return { kind: 'snatch' }
   if (Object.entries(next.levels).some(([tile, level]) => level === HOTEL_LEVEL && (prev.levels[tile] ?? 0) < HOTEL_LEVEL)) return { kind: 'roar' }
   if (next.festival >= 0 && next.festival !== prev.festival) return { kind: 'pearl', tile: next.festival }
   if (fresh.has('salary')) return { kind: 'pearl', tile: 0 }

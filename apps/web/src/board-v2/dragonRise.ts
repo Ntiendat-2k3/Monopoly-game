@@ -2,7 +2,7 @@ import {
   AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Points,
   ShaderMaterial, Sprite, SpriteMaterial, TubeGeometry, Vector3, CatmullRomCurve3, type IUniform,
 } from 'three'
-import { CLIMB, EMERGE, LAKE_SECONDS, SPLASH, leaveAt } from '../board/lake'
+import { CLIMB, DIVE, EMERGE, LAKE_SECONDS, SPLASH, SWIRL, leaveAt } from '../board/lake'
 import type { Swim } from './dragonSwim'
 import { shared } from './shared'
 import { smooth } from './shore'
@@ -206,7 +206,9 @@ export function createRise() {
       const { lake, clear, show } = swim.state
       const on = clear > 0
       group.visible = on
-      Object.assign(state, { dark: 0, flash: 0, quake: 0 })
+      // Rồng luồn xuống dưới đảo: đảo rung mỗi lúc một mạnh, tới lúc nước nổ thì thôi.
+      const tremor = lake < EMERGE ? 0.5 * smooth(0.15, DIVE, lake) : 0
+      Object.assign(state, { dark: 0, flash: 0, quake: tremor })
       if (!on) return
       const t = lake === Infinity ? LAKE_SECONDS[show] : lake
       const rise = t - EMERGE
@@ -228,9 +230,9 @@ export function createRise() {
 
       STRIKES.forEach(([at]) => (state.flash = max(state.flash, flicker(rise - at))))
       bolts.forEach((b, i) => (b.visible = STRIKES.some(([at, which]) => which === i && flicker(rise - at) > 0.12)))
-      state.dark = smooth(0, EMERGE, t) * (1 - smooth(0.2, 1.2, dive)) * smooth(0, 0.6, clear)
+      state.dark = smooth(SWIRL, EMERGE, t) * (1 - smooth(0.2, 1.2, dive)) * smooth(0, 0.6, clear)
       const roar = smooth(CLIMB * 0.6, CLIMB, rise) * (1 - smooth(-0.2, 0.2, t - leaveAt(show)))
-      state.quake = max(0.25 * smooth(0, EMERGE, t) * (rise < 0 ? 1 : 0), rise > 0 ? exp(-rise * 2.4) : 0, 0.3 * roar * (show === 'spray' ? 0.6 : 1), second ? 0.8 * exp(-dive * 3) : 0)
+      state.quake = max(tremor, rise > 0 ? exp(-rise * 2.4) : 0, 0.2 * roar, second ? 0.8 * exp(-dive * 3) : 0)
       const material = glow.material as SpriteMaterial
       material.opacity = 0.85 * state.dark * smooth(0, 0.5, rise) * (0.85 + 0.15 * sin(t * 7)) + 0.5 * state.flash
       glow.position.x = -0.5 + 0.2 * cos(t)

@@ -84,7 +84,7 @@ export function Dice({ values, playing, tossing }: { values: readonly number[]; 
     const lift = roll ? clamp((now - roll.start - SHAKE_END_MS) / OPEN_MS) : 0
     if (!busy || down === 1) lying.current = values
     if (busy) {
-      lake.wanted = lake.clear > 0
+      lake.wanted = true
       moved()
       invalidate()
     }
