@@ -2,6 +2,7 @@ import { useState, type PointerEvent } from 'react'
 import { CHARACTERS, MIN_PLAYERS, canStart, holdsFirmly, hostOf } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { characterName, characterStyle } from './characters'
+import { JoinByCode } from './Home'
 import { LivingFigure, Portrait } from './Portrait'
 import { RulesButton } from './Rules'
 
@@ -28,6 +29,7 @@ export function Lobby({
   onReady,
   onStart,
   onLeave,
+  onHop,
 }: {
   snapshot: GameSnapshot
   me: string | null
@@ -44,7 +46,11 @@ export function Lobby({
   onReady: (ready: boolean) => void
   onStart: () => void
   onLeave: () => void
+  /** Sang phòng mang mã này; trả câu lỗi nếu không vào được, lúc đó vẫn ngồi phòng này */
+  onHop: (code: string) => Promise<string | null>
 }) {
+  const [hopping, setHopping] = useState(false)
+  const [hopError, setHopError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const seats = Object.entries(snapshot.players)
   const mine = me ? snapshot.players[me] : undefined
@@ -81,10 +87,28 @@ export function Lobby({
     </button>
   )
 
-  const roomCode = code && (
-    <p className="room-code">
-      Mã phòng <b data-testid="room-code">{code}</b>
-    </p>
+  const hop = (next: string) => {
+    setHopping(true)
+    setHopError(null)
+    void onHop(next).then((error) => {
+      setHopError(error)
+      setHopping(!error)
+    })
+  }
+  const roomCode = (
+    <div className="room-code">
+      {code && (
+        <p>
+          Mã phòng <b data-testid="room-code">{code}</b>
+        </p>
+      )}
+      <JoinByCode current={code} busy={hopping} onJoin={hop} />
+      {hopError && (
+        <p className="error" role="alert" data-testid="hop-error">
+          {hopError}
+        </p>
+      )}
+    </div>
   )
 
   return (

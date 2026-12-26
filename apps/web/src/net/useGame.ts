@@ -77,10 +77,12 @@ class GameConnection {
   said: Record<string, { line: number; at: number }> = {}
   private listeners = new Set<Listener>()
   private started = false
+  private name = ''
 
   start(target: GameTarget, name: string) {
     if (this.started) return
     this.started = true
+    this.name = name
     void this.connect(target, name)
   }
 
@@ -135,6 +137,26 @@ class GameConnection {
     await this.room?.leave(true).catch(() => {})
   }
 
+  /**
+   * Sang phòng khác (CN-20/AC-20): vào được phòng mới rồi mới rời phòng đang ngồi, nên sai mã hay phòng đầy thì vẫn còn ghế cũ.
+   * Vào được thì giữ sẵn token để trang mở lại đúng ghế mới; trả lỗi thì thôi.
+   */
+  async hop(roomId: string): Promise<JoinError | 'offline' | null> {
+    let next: Room
+    try {
+      const sdk = await loadSdk()
+      const client = new sdk.Client(SERVER_URL)
+      const authToken = await getToken()
+      if (authToken) client.auth.token = authToken
+      next = await client.joinById(roomId, { name: this.name } satisfies JoinOptions)
+    } catch (err) {
+      return toJoinError(err) ?? 'offline'
+    }
+    await this.leave()
+    saveToken(next)
+    return null
+  }
+
   /** Gửi một lệnh kèm trường riêng của nó (nếu có); máy chủ tự tính kết quả. */
   send<T extends Command['type']>(type: T, extra?: Omit<Extract<Command, { type: T }>, keyof CommandBase | 'type'>) {
     if (!this.room || !this.snapshot) return
@@ -181,6 +203,7 @@ export function useGame(target: GameTarget, name: string) {
 
   const say = useCallback((line: number) => connection.say(line), [])
   const leave = useCallback(() => connection.leave(), [])
+  const hop = useCallback((roomId: string) => connection.hop(roomId), [])
   const pickCharacter = useCallback((character: string) => connection.send('pickCharacter', { character }), [])
   const setReady = useCallback((ready: boolean) => connection.send('setReady', { ready }), [])
   const startGame = useCallback(() => connection.send('startGame'), [])
@@ -238,6 +261,7 @@ export function useGame(target: GameTarget, name: string) {
     say,
     roomId: connection.room?.roomId ?? null,
     leave,
+    hop,
     pickCharacter,
     setReady,
     startGame,

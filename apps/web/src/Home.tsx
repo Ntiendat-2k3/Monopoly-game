@@ -35,28 +35,37 @@ const CODE_LENGTH = 5
 /** Ván tạo trước khi có mã 5 số vẫn mang mã dài, chỉ vào được bằng link. */
 export const isRoomCode = (roomId: string) => /^\d{5}$/.test(roomId)
 
-/** Ô nhập mã phòng bạn đọc cho (BR-CN11-07); dán cả link mời cũng được. */
-export function JoinByCode({ onJoin }: { onJoin: (code: string) => void }) {
+/** Ô nhập mã phòng bạn đọc cho (BR-CN11-07); dán cả link mời cũng được. `current`: đang ngồi trong phòng này, ô nhập thu gọn để sang phòng khác. */
+export function JoinByCode({ onJoin, current, busy = false }: { onJoin: (code: string) => void; current?: string; busy?: boolean }) {
   const [code, setCode] = useState('')
+  const small = current !== undefined
+  const ready = isRoomCode(code) && code !== current && !busy
   return (
     <form
       className="join-code"
       onSubmit={(e) => {
         e.preventDefault()
-        if (isRoomCode(code)) onJoin(code)
+        if (ready) onJoin(code)
       }}
     >
       <input
         data-testid="room-code-input"
-        aria-label="Mã phòng 5 số"
-        placeholder="Mã phòng 5 số"
+        aria-label={small ? 'Mã phòng khác, 5 số' : 'Mã phòng 5 số'}
+        placeholder={small ? 'Mã khác' : 'Mã phòng 5 số'}
         inputMode="numeric"
+        enterKeyHint="go"
         autoComplete="off"
         value={code}
         onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH))}
       />
-      <button type="submit" className="soft" disabled={!isRoomCode(code)} data-testid="join-code">
-        Vào phòng
+      <button type="submit" className="soft" disabled={!ready} aria-label={small ? 'Vào phòng khác' : undefined} data-testid="join-code">
+        {small ? (
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 12h13M12 5.5l6.500 6.500-6.500 6.500" />
+          </svg>
+        ) : (
+          'Vào phòng'
+        )}
       </button>
     </form>
   )

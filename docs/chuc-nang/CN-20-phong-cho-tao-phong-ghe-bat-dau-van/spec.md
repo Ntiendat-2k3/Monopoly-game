@@ -53,6 +53,8 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-17 | Trạng thái | Phòng chờ có Kính (chủ phòng), Mực đã sẵn sàng, Sóng đã sẵn sàng | Kính rời phòng | Mực thành chủ phòng, không còn "sẵn sàng" nên đổi nhân vật được; ván chưa bắt đầu; Mực bấm Vào game được | YC-90, [Suy luận] | Unit | |
 | AC-18 | Quyền | Phòng chờ, Kính (chủ phòng) giữ `kinh`, Mực giữ `muc`, đều mới gán sẵn | Kính chọn `muc`; Mực chọn lại `muc`; Mực sẵn sàng rồi bỏ, Kính chọn `kinh`; Kính chọn `lua` | Hai bên đổi nhân vật; `character-taken`; `character-taken`; ok | YC-94, BR-01 | Unit | |
 | AC-19 | Chính | Hai trình duyệt ở phòng chờ, chưa ai chọn | Chủ phòng bấm Mực; khách sẵn sàng; chủ phòng bấm Lụa | Chủ phòng thành Mực, khách thành Kính, khách không bấm lại Mực được; khách sẵn sàng rồi chủ phòng vẫn đổi được sang nhân vật trống | YC-94 | E2E | |
+| AC-20 | Chính | Khách đang ngồi phòng chờ, có phòng khác cũng đang chờ | Nhập mã phòng kia vào ô "Mã khác" trong thẻ Mã phòng, bấm mũi tên | Vào phòng kia, phòng cũ bớt một người; nhập đúng mã phòng đang ngồi thì nút tắt | YC-154 | E2E | Pass (26-12-2026) |
+| AC-21 | Ngoại lệ | Đang ngồi phòng chờ | Nhập mã không có, phòng đã đủ người hay đã bắt đầu | Báo lỗi ngay dưới ô nhập, vẫn giữ ghế ở phòng cũ: vào được phòng mới rồi mới rời phòng cũ | YC-154 | E2E | Pass (26-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN20-01**: Ván bắt đầu ngay khi phòng có từ 2 ghế và mọi ghế đều sẵn sàng, đang kết nối. Không có chủ phòng. (nguồn: Q-16, YC-02)
@@ -160,6 +162,7 @@ Phạm vi ảnh hưởng
 | Màu theo nhân vật thay cho thứ tự ghế | `Tokens.tsx`, `Owners.tsx`, `App.tsx` | Thấp | Soi bằng ảnh chụp |
 
 ## 9. Lịch sử thay đổi
+- 26-12-2026 · DY-45: thêm AC-20, AC-21 (nhập mã sang phòng khác ngay ở phòng chờ).
 - 22-12-2026: Tạo spec. Người dùng chốt 3 quyết định ở mục 7 (Q-16 phương án B; chọn bí danh, màu, huy hiệu; ván mới ở cùng phòng).
 - 22-12-2026: Pass AC-01 → 14: Unit, e2e, và chạy thử hai, ba client với PostgreSQL (gồm ghi lỗi ngay lần đầu của ván mới và dựng lại ván từ bản lưu). AC-11: phần quá 90 giây chưa chờ thật, dùng chung đường `onLeave` với AC-10. AC-13: kiểm ở máy chủ, chưa xem nút trên trang vì cần chơi tới hết ván. AC-15: ảnh chụp cho thấy quân và huy hiệu đúng nhân vật; chưa xem vạch chủ lô nên chưa ghi Pass.
 - 22-12-2026: Pass AC-15 và nút Chơi ván mới của AC-13: thấy trên trang khi làm CN-12.
