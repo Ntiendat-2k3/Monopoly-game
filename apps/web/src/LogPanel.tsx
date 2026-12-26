@@ -76,7 +76,7 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
     case 'drift-in':
       return `Sóng đánh vali lên ${tile}`
     case 'drift':
-      return `${to} nhặt được vali ở ${tile}`
+      return e.from ? `${from} mở vali ở ${tile}, trúng ổ kiến lửa` : `${to} nhặt được vali ở ${tile}`
     case 'storm-warn':
       return `Có tin bão, vòng sau vào phía ${tile}`
     case 'storm':

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CARDS, newDecks } from './cards'
-import { DRIFTS, NO_THIEF, catchThief, driftAt, kindCard, openDrift, passes, poorestAt, stormHits, stormWarning, thiefMove } from './happenings'
+import { DRIFTS, NO_THIEF, catchThief, driftAmount, driftAt, kindCard, openDrift, passes, poorestAt, stormHits, stormWarning, takePass, thiefMove } from './happenings'
 
 const at = (id: string, position: number, credits = 500) => ({ id, position, credits })
 const none = { owners: {}, levels: {} }
@@ -37,9 +37,27 @@ describe('CN-38: chuyện bất ngờ lúc sang vòng', () => {
     expect(driftAt(8, 14, [], () => 0)).toBe(-1)
   })
 
-  it('CN-38/AC-09: tới hay đi ngang đều nhặt được, đứng trước đó thì không; món nào cũng cho tiền', () => {
+  it('CN-38/AC-09: tới hay đi ngang đều nhặt được, đứng trước đó thì không', () => {
     expect([passes(14, 7, 14), passes(14, 7, 8), passes(14, 7, 7), passes(14, 7, 15), passes(3, 6, 38), passes(3, 6, -1)]).toEqual([true, true, false, false, true, false])
-    expect([0, 0.21, 0.46, 0.71, 0.86, 0.999].map((x) => DRIFTS[openDrift(() => x)]!.amount)).toEqual([10, 30, 60, 80, 120, 200])
+  })
+
+  it('CN-38/AC-31: vali có sáu món tiền, Thẻ thông hành, thùng gạch, ổ kiến; hết thẻ hay không có ô để xây thì không ra món đó', () => {
+    const all = { pass: true, brick: true }
+    expect([0, 0.15, 0.33, 0.53, 0.67, 0.77, 0.83, 0.88, 0.999].map((x) => openDrift(() => x, all))).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8])
+    const items = Array.from({ length: 200 }, (_, i) => DRIFTS[openDrift(() => i / 200, { pass: false, brick: false })]!)
+    expect(items.some((d) => d.gift)).toBe(false)
+    expect(items.some((d) => d.amount < 0)).toBe(true)
+    const decks = newDecks(() => 0.5)
+    const one = takePass(decks)!
+    const two = takePass(one.decks)!
+    expect([one.card, two.card]).toEqual(['hen-xui-6', 'troi-oi-6'])
+    expect([two.decks.henXui.pile.length, two.decks.troiOi.pile.length, takePass(two.decks)]).toEqual([15, 15, null])
+  })
+
+  it('CN-38/AC-32: tiền trong vali nhân theo mức thuê của vòng; ổ kiến lúc nào cũng chỉ mất 20', () => {
+    expect([12, 32, 38, 42].map((round) => driftAmount(5, round, 0))).toEqual([200, 400, 600, 1000])
+    expect([driftAmount(8, 12, 500), driftAmount(8, 42, 500), driftAmount(8, 12, 7)]).toEqual([-20, -20, -7])
+    expect(driftAmount(6, 42, 500)).toBe(0)
   })
 
   it('CN-38/AC-10: bão báo trước ở vòng 13, 23…, chỉ vào cạnh có nhà; giật một cấp của tối đa 2 ô, nhà cao trước', () => {

@@ -44,15 +44,15 @@ export type TributeOutcome = {
   total: number
   /** Mỗi nhà đã góp bao nhiêu, lật ra cho cả bàn xem */
   gave: Record<string, number>
-  /** Mỗi nhà mất bao nhiêu; đủ cống thì là phần đã góp, thiếu thì chỉ người bị quắp mất */
+  /** Mỗi nhà mất bao nhiêu; là phần đã góp, riêng người bị quắp thì là cả phần cống */
   paid: Record<string, number>
   /** Người góp ít nhất, bị quắp cả phần cống; rỗng là đã đủ */
   victim: string
 }
 
 /**
- * Lật các phần góp, `share` là phần đều của mỗi nhà (BR-CN38-02): đủ thì ai góp nấy trả; thiếu thì trả lại hết, rồng quắp đủ số cống của người góp ít nhất,
- * bằng nhau thì bốc một người, có ít hơn thì lấy phần đang có.
+ * Lật các phần góp, `share` là phần đều của mỗi nhà (BR-CN38-02): ai góp bao nhiêu mất bấy nhiêu, đủ hay thiếu cũng vậy. Thiếu thì người góp ít nhất
+ * phải trả đủ số cống thay cho phần đã góp (YC-163); bằng nhau thì bốc một người, có ít hơn thì lấy phần đang có.
  */
 export function settleTribute(choices: Readonly<Record<string, number>>, credits: Readonly<Record<string, number>>, share: number, random: () => number): TributeOutcome {
   const seats = Object.keys(choices)
@@ -63,5 +63,5 @@ export function settleTribute(choices: Readonly<Record<string, number>>, credits
   const least = Math.min(...seats.map((id) => gave[id]!))
   const last = seats.filter((id) => gave[id] === least)
   const victim = last[Math.floor(random() * last.length)] ?? ''
-  return { need, total, gave, victim, paid: Object.fromEntries(seats.map((id) => [id, id === victim ? Math.min(need, credits[id] ?? 0) : 0])) }
+  return { need, total, gave, victim, paid: Object.fromEntries(seats.map((id) => [id, id === victim ? Math.min(need, credits[id] ?? 0) : gave[id]!])) }
 }

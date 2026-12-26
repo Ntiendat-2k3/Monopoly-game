@@ -28,6 +28,8 @@ import {
   dueLoan,
   catchThief,
   DRIFTS,
+  driftAmount,
+  takePass,
   driftAt,
   kindCard,
   NO_THIEF,
@@ -313,9 +315,17 @@ class Sim {
   private arrive(s: Seat, steps: number) {
     if (passes(s.position, steps, this.drift)) {
       this.drift = -1
-      const { amount } = DRIFTS[openDrift(this.random)]!
+      const pass = takePass(this.decks)
+      const lot = cardLot('raise', s.id, this.h)
+      const item = openDrift(this.random, { pass: !!pass, brick: lot !== null })
+      const amount = driftAmount(item, this.round, s.credits)
       this.bank(s, amount)
       this.mark('cua-troi', amount)
+      if (DRIFTS[item]!.gift === 'pass' && pass) {
+        this.decks = pass.decks
+        s.cards.push(pass.card)
+      }
+      if (DRIFTS[item]!.gift === 'brick' && lot !== null) this.h.levels[lot] = levelOf(this.h.levels, lot) + 1
     }
     const caught = catchThief(this.thief, s.position, this.round)
     if (!caught) return

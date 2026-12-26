@@ -180,8 +180,8 @@ export type ThiefSnapshot = { tile: number; bag: number; back: number }
 export type TributeSnapshot = { seats: string[]; chosen: string[] }
 /** Lần đòi cống gần nhất; `gave` xếp theo `seats`, `victim` rỗng là góp đủ. `seq` 0 là chưa có. */
 export type LastTributeSnapshot = { seq: number; need: number; total: number; victim: string; seats: string[]; gave: number[] }
-/** Của trời cho gần nhất (CN-38): `item` là số thứ tự món trong vali (`drift`), hay mã lá bà con dúi cho (`kin`). */
-export type LuckSnapshot = { seq: number; kind: '' | 'drift' | 'kin'; player: string; item: string }
+/** Của trời cho gần nhất (CN-38): `item` là số thứ tự món trong vali (`drift`), hay mã lá bà con dúi cho (`kin`); `tile` là ô được thêm nhà nhờ thùng gạch, -1 là không. */
+export type LuckSnapshot = { seq: number; kind: '' | 'drift' | 'kin'; player: string; item: string; tile: number }
 
 /** Phạt Nguội hay Mùa Cưới vừa trả (CN-07); `player` rỗng là chưa có. `fee − paid` là phần thiếu. */
 export type FeeSnapshot = { player: string; fee: number; paid: number }
@@ -213,7 +213,7 @@ export type VoteSnapshot = { id: string; kind: '' | 'pause' | 'remove' | 'bot'; 
 /** Vì sao có dòng nhật ký (CN-15). `transfer`, `triple-double`, `lost-card`: quân bị đưa ra ô 10, 0 CR; `festival`: chọn chỗ mở hội chợ, 0 CR; `refuse`: không chịu đi theo cai ngục; `spared`: `from` vừa ra đôi nên khỏi trả thuê cho `to`, 0 CR; `card-move`, `card-up`, `card-down`: lá đưa quân đi, thêm hay mất nhà, 0 CR.
  * `loan`: cho vay, `repay`: trả nợ vay; `seize`: ô làm tin của `from` về `to`; `extend`: `to` cho `from` khất; `owe`, `mercy`: `to` cho `from` ghi nợ hay giảm nửa tiền thuê; bốn việc sau 0 CR (CN-35).
  * `spray`: rồng phun nước, `amount` là phần của mỗi người còn trong ván, `from` và `to` đều rỗng; `snatch`: rồng quắp tiền của `from` (CN-37).
- * CN-38: `tribute`: `from` góp cống; `thief`: trộm tới hay chạy tới ô `tile`, 0 CR; `rob`: trộm móc của `from`; `catch`: `to` bắt được trộm; `drift-in`: vali dạt vào ô `tile`, 0 CR; `drift`: `to` mở vali; `storm-warn`: bão sắp vào cạnh có ô `tile`, 0 CR; `storm`: `from` mất một cấp ở ô `tile`, 0 CR; `kin`: bà con dúi cho `to`. */
+ * CN-38: `tribute`: `from` góp cống; `thief`: trộm tới hay chạy tới ô `tile`, 0 CR; `rob`: trộm móc của `from`; `catch`: `to` bắt được trộm; `drift-in`: vali dạt vào ô `tile`, 0 CR; `drift`: `to` mở vali, trúng ổ kiến thì `from` mất tiền; `storm-warn`: bão sắp vào cạnh có ô `tile`, 0 CR; `storm`: `from` mất một cấp ở ô `tile`, 0 CR; `kin`: bà con dúi cho `to`. */
 export type LogReason =
   | 'salary'
   | 'buy'

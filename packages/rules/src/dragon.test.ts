@@ -31,7 +31,7 @@ describe('CN-38: rồng đòi cống', () => {
 
   it('CN-38/AC-03: góp thiếu thì trả lại hết, quắp 200 của người góp ít nhất; bằng nhau thì bốc một người; có ít hơn thì lấy hết', () => {
     const credits = { K: 500, M: 500, S: 500, L: 120 }
-    expect(settleTribute({ K: 50, M: 50, S: 0, L: 50 }, credits, 50, () => 0)).toEqual({ need: 200, total: 150, gave: { K: 50, M: 50, S: 0, L: 50 }, victim: 'S', paid: { K: 0, M: 0, S: 200, L: 0 } })
+    expect(settleTribute({ K: 50, M: 50, S: 0, L: 50 }, credits, 50, () => 0)).toEqual({ need: 200, total: 150, gave: { K: 50, M: 50, S: 0, L: 50 }, victim: 'S', paid: { K: 50, M: 50, S: 200, L: 50 } })
     expect([0, 0.99].map((x) => settleTribute({ K: 0, M: 100, S: 0, L: 50 }, credits, 50, () => x).victim)).toEqual(['K', 'S'])
     expect(settleTribute({ K: 50, M: 50, S: 50, L: 0 }, credits, 50, () => 0).paid.L).toBe(120)
   })

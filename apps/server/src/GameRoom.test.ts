@@ -1175,7 +1175,7 @@ it('CN-38/AC-12: sang vòng 6 rồng đòi cống, cả bàn chọn xong mới l
   expect([t.K.given, t.M.given]).toEqual([40, 40])
 })
 
-it('CN-38/AC-13: bốn nhà góp thiếu 160 thì trả lại hết, quắp 160 của người góp ít nhất', async () => {
+it('CN-38/AC-13: bốn nhà góp thiếu 160 thì ai góp nấy mất, người góp ít nhất trả đủ 160', async () => {
   const t = await rollOver(5, {}, (x) => {
     withSong(x)
     x.state.players.set('L', newPlayer({ name: 'Lua', character: '', connected: true }))
@@ -1184,8 +1184,8 @@ it('CN-38/AC-13: bốn nhà góp thiếu 160 thì trả lại hết, quắp 160 
   })
   const send = t.send as (who: string, type: string, extra: object) => Promise<CommandResult>
   for (const [who, amount] of [['K', 40], ['M', 40], ['L', 40], ['S', 0]] as const) await send(who, 'offerTribute', offer(amount))
-  expect([...t.state.players.values()].map((p) => p.credits)).toEqual([2000, 2000, 1840, 2000])
-  expect(t.state.log.map((e) => [e.from, e.amount, e.reason])).toEqual([['S', 160, 'snatch']])
+  expect([...t.state.players.values()].map((p) => p.credits)).toEqual([1960, 1960, 1840, 1960])
+  expect(t.state.log.map((e) => [e.from, e.amount, e.reason])).toEqual([['K', 40, 'tribute'], ['M', 40, 'tribute'], ['S', 160, 'snatch'], ['L', 40, 'tribute']])
 })
 
 it('CN-38/AC-14: nhà không đủ 40 thì được tha; chọn hai lần, chọn số lạ, quá túi thì bị từ chối', async () => {
@@ -1275,6 +1275,25 @@ it('CN-38/AC-19: vali nằm trên đường đi thì nhặt được, tiền và
   expect([t.K.position, t.K.credits, t.M.credits, t.state.drift]).toEqual([6, 24, 2006, -1])
   expect(t.state.lastLuck).toMatchObject({ kind: 'drift', player: 'K', item: '1' })
   expect(t.state.log.map((e) => [e.reason, e.amount])).toEqual([['drift', 30], ['rent', 6]])
+})
+
+it('CN-38/AC-33: vali ra Thẻ thông hành thì vào tay, thùng gạch thì thêm một cấp nhà, ổ kiến thì mất 20; vòng 42 tiền nhân 5', async () => {
+  // Hai mặt xúc xắc 1 và 5, rồi món trong vali.
+  const open = async (x: number, more: Parameters<typeof table>[0] = {}, round = 12) => {
+    const t = table({ K: { position: 0, credits: 100 }, owners: { 1: 'K' }, ...more })
+    t.state.drift = 4
+    t.state.round = round
+    vi.spyOn(GameRoom, 'random').mockReturnValueOnce(0.1).mockReturnValueOnce(0.7).mockReturnValueOnce(x)
+    await t.send('K', 'roll')
+    return t
+  }
+  const pass = await open(0.83)
+  expect([[...pass.K.cards], pass.K.credits]).toEqual([['hen-xui-6'], 100])
+  const brick = await open(0.88)
+  expect([brick.state.levels.get('1'), brick.K.credits, brick.state.lastLuck.tile]).toEqual([1, 100, 1])
+  const ants = await open(0.999)
+  expect([ants.K.credits, ants.state.log.map((e) => [e.from, e.to, e.amount, e.reason])]).toEqual([80, [['K', '', 20, 'drift']]])
+  expect((await open(0.77, {}, 42)).K.credits).toBe(1100)
 })
 
 it('CN-38/AC-20: vòng 13 báo bão, vòng 14 giật một cấp của hai ô cao nhất cạnh đó', async () => {

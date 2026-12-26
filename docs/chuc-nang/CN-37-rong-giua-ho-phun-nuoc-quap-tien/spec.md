@@ -5,7 +5,7 @@
 
 ## 1. Mục tiêu và phạm vi
 Cứ vài vòng thì cả bàn cùng có chuyện: rồng trồi lên giữa hồ phun nước tặng tiền, hoặc quắp tiền một nhà. Bỏ dòng tiền mặt ở màn Giao dịch vì đã có vay nợ và lì xì.
-- **Nguồn:** YC-133, YC-160, YC-143, YC-148; BR-01, BR-02, BR-03, BR-07, BR-08
+- **Nguồn:** YC-133, YC-163, YC-143, YC-148; BR-01, BR-02, BR-03, BR-07, BR-08
 - **Phụ thuộc:** CN-24 (vòng), CN-32 (rồng v2), CN-34 (giá từng ô), CN-35, CN-36
 - **Không làm:** rồng ở bộ hình cũ (chỉ có thẻ báo); câu đọc thành tiếng cho rồng.
 
@@ -19,16 +19,16 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Các vòng 1 đến 60 | Tính tiền tặng | Vòng 1 và 5: 50; 10 đến 25: 100; 30: 200; 35: 300; từ 40: 500; vòng không chia hết cho 5: 0 | YC-160 | Unit | Pass (26-12-2026) |
-| AC-02 | Chính | Kính 500, Mực 60, Song 0 | Tới vòng 5 | Lấy 100 của Kính, hoặc 60 của Mực, hoặc 0 của Song, tuỳ số ngẫu nhiên; vòng khác không lấy | YC-160 | Không (bỏ, DY-36) | |
-| AC-03 | Chính | Hai người 2.000 CR, vòng 9 | Người cuối hết lượt | Vòng 10, mỗi người 2.100, một dòng nhật ký `spray` 100; sang vòng 11 thì không có gì | YC-160 | Unit | Pass (26-12-2026) |
-| AC-04 | Ngoại lệ | Mực 40 CR, vòng 4 | Sang vòng 5, trúng Mực | Mực còn 0, không mang nợ, không phá sản; nhật ký `snatch` 40 | YC-160 | Không (bỏ, DY-36) | |
-| AC-05 | Chính | Vòng 14 | Sang vòng 15, trúng Kính | Cả hai +100 rồi Kính −100; nhật ký `spray` rồi `snatch` | YC-160 | Không (bỏ, DY-36) | |
-| AC-06 | Chính | Kính 200 CR nợ Mực 240, hạn vòng 10 | Sang vòng 10 | Được tặng 100 trước, trả nợ sau: Kính còn 60, bước `roll` | YC-160 | Unit | Pass (26-12-2026) |
+| AC-01 | Chính | Các vòng 1 đến 60 | Tính tiền tặng | Vòng 1 và 5: 50; 10 đến 25: 100; 30: 200; 35: 300; từ 40: 500; vòng không chia hết cho 5: 0 | YC-163 | Unit | Pass (26-12-2026) |
+| AC-02 | Chính | Kính 500, Mực 60, Song 0 | Tới vòng 5 | Lấy 100 của Kính, hoặc 60 của Mực, hoặc 0 của Song, tuỳ số ngẫu nhiên; vòng khác không lấy | YC-163 | Không (bỏ, DY-36) | |
+| AC-03 | Chính | Hai người 2.000 CR, vòng 9 | Người cuối hết lượt | Vòng 10, mỗi người 2.100, một dòng nhật ký `spray` 100; sang vòng 11 thì không có gì | YC-163 | Unit | Pass (26-12-2026) |
+| AC-04 | Ngoại lệ | Mực 40 CR, vòng 4 | Sang vòng 5, trúng Mực | Mực còn 0, không mang nợ, không phá sản; nhật ký `snatch` 40 | YC-163 | Không (bỏ, DY-36) | |
+| AC-05 | Chính | Vòng 14 | Sang vòng 15, trúng Kính | Cả hai +100 rồi Kính −100; nhật ký `spray` rồi `snatch` | YC-163 | Không (bỏ, DY-36) | |
+| AC-06 | Chính | Kính 200 CR nợ Mực 240, hạn vòng 10 | Sang vòng 10 | Được tặng 100 trước, trả nợ sau: Kính còn 60, bước `roll` | YC-163 | Unit | Pass (26-12-2026) |
 | AC-07 | Chính | Mực có Thẻ thông hành | Kính mở Giao dịch, chọn thẻ, để giá 80; Mực trả giá 90; Kính nhận | Màn không có dòng tiền mặt; bên chưa có gì thì "Chưa có gì để đổi"; Kính −90, Mực +90 | YC-133 | E2E | Pass (26-12-2026) |
-| AC-08 | Chính | Rồng đang nằm hay còn đang ẩn; hay lần trước còn chưa xong | Phun nước, thu tiền | Trước giây 3,8 rồng cao hơn 4 đơn vị giữa hồ; chỗ sát mặt nước nằm gọn trong lòng hồ (bán kính 2,3); đường đi liền mạch; lần nào cũng phun nước, chỉ lúc tặng mới có mưa tiền; hết màn (9,6 và 8,9 giây) thì rời hồ. Gọi lần nữa khi chưa xong thì diễn lại từ đầu | YC-160, YC-143, YC-148 | Unit | Pass (26-12-2026) |
-| AC-09 | Chính | Hai trang, vòng 9 | Người cuối hết lượt | Cả hai trang thấy thẻ báo rồng phun nước, mỗi nhà thêm 100, có dòng nhật ký | YC-160 | E2E | Pass (26-12-2026) |
-| AC-10 | Chính | Hai trạng thái liền nhau | Có `spray`, `snatch`, `tribute` (đủ cống), hai thứ một lúc, hay cùng lúc có người cháy túi | Cảnh phun nước; cảnh thu; cảnh thu; phun nước; rồng lặn | YC-160, YC-148 | Unit | Pass (26-12-2026) |
+| AC-08 | Chính | Rồng đang nằm hay còn đang ẩn; hay lần trước còn chưa xong | Phun nước, thu tiền | Trước giây 3,8 rồng cao hơn 4 đơn vị giữa hồ; chỗ sát mặt nước nằm gọn trong lòng hồ (bán kính 2,3); đường đi liền mạch; lần nào cũng phun nước, chỉ lúc tặng mới có mưa tiền; hết màn (9,6 và 8,9 giây) thì rời hồ. Gọi lần nữa khi chưa xong thì diễn lại từ đầu | YC-163, YC-143, YC-148 | Unit | Pass (26-12-2026) |
+| AC-09 | Chính | Hai trang, vòng 9 | Người cuối hết lượt | Cả hai trang thấy thẻ báo rồng phun nước, mỗi nhà thêm 100, có dòng nhật ký | YC-163 | E2E | Pass (26-12-2026) |
+| AC-10 | Chính | Hai trạng thái liền nhau | Có `spray`, `snatch`, `tribute` (đủ cống), hai thứ một lúc, hay cùng lúc có người cháy túi | Cảnh phun nước; cảnh thu; cảnh thu; phun nước; rồng lặn | YC-163, YC-148 | Unit | Pass (26-12-2026) |
 | AC-11 | Chính | Đĩa đang nằm giữa hồ | Rồng trồi lên giữa hồ | Đĩa, cốc, xúc xắc khuất hẳn trước khi rồng lên; suốt lúc rồng ở hồ không thấy đĩa; hết màn thì đĩa nằm lại đúng chỗ, giữ nguyên mặt xúc xắc | YC-143 | Unit | Pass (26-12-2026) |
 | AC-12 | Ngoại lệ | Rồng đang lặn hay đang ở giữa hồ | Có người xóc (bot, hay người dùng hình cũ không có rồng) | Rồng rời hồ ngay, đĩa về chỗ trong 0,6 giây, xóc như thường; rồng về nằm quanh đảo, không quay lại hồ | YC-143 | Unit | Pass (26-12-2026) |
 | AC-13 | Trạng thái | Tới lượt mình, rồng đang phun nước | Nhìn nút Tung | Nút ghi "Chờ chút", hết màn mới tung được. Hình cũ, giảm chuyển động hay máy không có GPU thì không có rồng nên tung được ngay | YC-143 | Không (Demo) | |
@@ -39,7 +39,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-18 | Trạng thái | Vừa vào ván, rồng còn đang tải; hoặc đang ở tab khác lúc rồng tặng | Rồng tải xong trong 8 giây; hoặc mở lại tab trong 20 giây mà chưa ai tung | Chưa thấy rồng thì tiền và nút Tung chờ; rồng tới là diễn đủ màn. Mở lại tab thì màn tặng diễn lại từ đầu | YC-162 | Không (Demo) | Pass (27-12-2026) |
 
 ## 4. Quy tắc riêng
-- **BR-CN37-01**: Vòng 1 và 5 mỗi nhà 50 CR. Từ vòng 10, vòng chia hết cho 5: mỗi nhà 100 CR nhân mức thuê của vòng (×1, ×2 từ vòng 30, ×3 từ 35, ×5 từ 40). (nguồn: YC-160)
+- **BR-CN37-01**: Vòng 1 và 5 mỗi nhà 50 CR. Từ vòng 10, vòng chia hết cho 5: mỗi nhà 100 CR nhân mức thuê của vòng (×1, ×2 từ vòng 30, ×3 từ 35, ×5 từ 40). (nguồn: YC-163)
 - **BR-CN37-02**: Bỏ theo DY-36: rồng quắp tiền thay bằng đòi cống (BR-CN38-01 → 03).
 - **BR-CN37-03**: Cả hai tính lúc sang vòng, tặng trước, quắp sau, rồi mới thu nợ tới hạn của người mở vòng. "Nhà" là người chơi còn trong ván, kể cả đang có bot đánh thay.
 - **BR-CN37-04**: Giao dịch không có tiền mặt riêng. Ô và thẻ đều có giá ngay trên dòng; cho tiền thì dùng Lì xì, thiếu tiền thì dùng Vay nợ. (nguồn: YC-133)
@@ -52,9 +52,9 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 ## 6. Chốt chỗ còn mơ hồ
 | Mã (Q-xx / [Giả định] / BR) | Mơ hồ ở đâu | Chốt |
 | --- | --- | --- |
-| YC-160 | "Mỗi nhà" là người chơi hay căn nhà đã xây | Người chơi, vì vế sau nói "lấy tiền ngẫu nhiên của 1 nhà" [Giả định] |
-| YC-160 | Bao nhiêu là hợp lý | Gần bằng tiền thuê trung bình một người trả trong một lượt ở vòng đó: 93 ở vòng 29, 211 ở vòng 30, 340 ở vòng 35, 550 từ vòng 40 (bốn người). Tặng mỗi 4 vòng thì ván bốn người dài thêm 8 đến 15 vòng nên chọn mỗi 5 vòng (quyết định của Claude, theo mô phỏng) |
-| YC-160 | Vòng 1 tặng bao nhiêu | 50 (người dùng để Claude chọn) |
+| YC-163 | "Mỗi nhà" là người chơi hay căn nhà đã xây | Người chơi, vì vế sau nói "lấy tiền ngẫu nhiên của 1 nhà" [Giả định] |
+| YC-163 | Bao nhiêu là hợp lý | Gần bằng tiền thuê trung bình một người trả trong một lượt ở vòng đó: 93 ở vòng 29, 211 ở vòng 30, 340 ở vòng 35, 550 từ vòng 40 (bốn người). Tặng mỗi 4 vòng thì ván bốn người dài thêm 8 đến 15 vòng nên chọn mỗi 5 vòng (quyết định của Claude, theo mô phỏng) |
+| YC-163 | Vòng 1 tặng bao nhiêu | 50 (người dùng để Claude chọn) |
 | YC-133 | Bỏ tiền mặt thì mua Thẻ thông hành bằng gì | Thẻ có giá riêng như ô đất, sẵn 50 CR (quyết định của Claude) |
 
 ## 7. Thiết kế kỹ thuật
