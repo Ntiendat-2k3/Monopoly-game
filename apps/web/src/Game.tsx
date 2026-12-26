@@ -5,9 +5,9 @@ import { BoardFrame } from './BoardFrame'
 import { useSame } from './useSame'
 import type { Playing } from './board/Dice'
 import { LabelLayer } from './board/Labels'
-import { CLIMB, CLOSE_IN, EMERGE, SPLASH, leaveAt, type LakeShow } from './board/lake'
+import { CLIMB, CLOSE_IN, EMERGE, POSED, REIGN, SLAP, SPLASH, lake, leaveAt } from './board/lake'
 import { DICE_SPOT, LAKE_SPOT, LIGHTHOUSE_SPOT } from './board/layout'
-import { SHOW_MS, omenOf, omens, type Omen } from './board/omens'
+import { SHOW_MS, awaitsRise, omenOf, omens, type Omen } from './board/omens'
 import { DICE_MS, OPEN_MS, QUICK_MS, SHAKE_END_MS, arrivalMs, compare, cues, type Cue, type Roll } from './board/motion'
 import { Waiting } from './Waiting'
 import type { Levels } from './board/placement'
@@ -129,20 +129,28 @@ function newsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null): LogL
   return { ...top, from: sum > 0 ? '' : who, to: sum > 0 ? who : '', amount: Math.abs(sum) }
 }
 
-/** Rồng giữa hồ: nước nổ tung, gầm lúc vươn cổ, rồi lao xuống nước. */
-const lakeCues = (kind: LakeShow): Cue[] => [
+/** Rồng chui lên giữa hồ: nước nổ tung, gầm lúc vươn cổ. */
+const RISE_CUES: Cue[] = [
   { sound: 'erupt', at: 0 },
   { sound: 'roar', at: (EMERGE + CLIMB * 0.6) * 1000 },
-  { sound: 'dive', at: (leaveAt(kind) + SPLASH) * 1000 },
 ]
+/** Bắt đầu lao xuống từ giây `leave`: đầu bổ xuống nước, rồi đuôi quật. */
+const plungeCues = (leave: number): Cue[] => [
+  { sound: 'splash', at: (leave + SPLASH) * 1000 },
+  { sound: 'slap', at: (leave + SLAP) * 1000 },
+]
+/** Tiếng lúc rồng thu tiền: đang đứng chờ sẵn thì gầm luôn, còn `wait` giây nữa mới lên tới nơi thì có cả tiếng chui lên. */
+const collectCues = (wait: number): Cue[] => [...(wait >= POSED ? RISE_CUES : wait > 0 ? [] : [{ sound: 'roar', at: 0 } as const]), ...plungeCues(wait + REIGN.snatch)]
 /** Tiếng của cảnh hưởng ứng; cuối ván thì rồng leo tới đỉnh hải đăng mới gầm. */
-const OMEN_CUE: Record<Exclude<Omen['kind'], 'calm' | 'storm'>, Cue[]> = {
+const cueOf = (omen: Omen): Cue[] =>
+  omen.kind === 'calm' || omen.kind === 'storm' ? [] : omen.kind === 'snatch' ? collectCues(lake.rising) : omen.kind === 'spray' && omen.stay ? RISE_CUES : omen.kind === 'demand' && lake.rising === 0 ? [{ sound: 'roar', at: 0 }] : OMEN_CUE[omen.kind]
+const OMEN_CUE: Record<Exclude<Omen['kind'], 'calm' | 'storm' | 'snatch'>, Cue[]> = {
   roar: [{ sound: 'roar', at: 300 }],
   dive: [{ sound: 'dive', at: 0 }],
   pearl: [{ sound: 'pearl', at: 0 }],
   coil: [{ sound: 'roar', at: 3000 }],
-  spray: lakeCues('spray'),
-  snatch: lakeCues('snatch'),
+  spray: [...RISE_CUES, ...plungeCues(leaveAt('spray'))],
+  demand: RISE_CUES,
 }
 
 /** Diễn lại việc máy chủ vừa chốt (CN-19, CN-14, CN-25): lần tung trên bàn, nét mặt, tiếng, và việc vừa xảy ra khi quân tới nơi. */
@@ -242,7 +250,11 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
       playing.current = null
       stopReaction()
       stopEvents()
-      endShow()
+      // Hai người góp cùng lúc cũng là lỡ một trạng thái: còn đang góp thì rồng vẫn đứng đòi.
+      if (snapshot.turnStep !== 'tribute') {
+        endShow()
+        if (snapshot.phase !== 'ended') omens.send({ kind: 'calm' })
+      }
       setNews(null)
       setExtras(snapshot.phase === 'playing' ? extrasOf(snapshot) : null)
       setClosed(snapshot.phase === 'ended')
@@ -310,15 +322,18 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
         setExtras((was) => was && actExtras(was, act, prev, snapshot, now))
         if (act.line.reason === 'drift-in') surf.at = now
         const shown = act.omen ? omens.send(act.omen) : false
+        // Rồng chưa lên tới nơi thì chuyện phải đợi nó; đang đứng đòi cống sẵn thì làm luôn.
+        const rising = shown && act.omen && awaitsRise(act.omen) ? lake.rising * 1000 : 0
         // Rồng lặn thì nước dồn lên, một con sóng to vỗ quanh đảo.
-        if (shown && (act.omen?.kind === 'spray' || act.omen?.kind === 'snatch')) surf.at = now
-        if (sound) play([...(act.sound ? [{ sound: act.sound, at: 0 }] : []), ...(shown && act.omen && act.omen.kind !== 'calm' && act.omen.kind !== 'storm' ? OMEN_CUE[act.omen.kind] : [])])
+        if (shown && (act.omen?.kind === 'spray' || rising >= POSED * 1000)) surf.at = now
+        if (sound) play([...(act.sound ? [{ sound: act.sound, at: 0 }] : []), ...(shown && act.omen ? cueOf(act.omen) : [])])
         // Đĩa đang nhường chỗ cho rồng thì chưa xóc được: chờ rồng lặn xong (BR-CN37-05).
         if (shown && act.omen?.kind === 'spray') setMoving(true)
         if (shown && act.omen) {
           clearTimeout(showing.current)
           setShow(act.omen.kind)
-          showing.current = window.setTimeout(endShow, SHOW_MS[act.omen.kind])
+          // Đòi cống thì đứng đó tới khi cả bàn góp xong.
+          if (act.omen.kind !== 'demand') showing.current = window.setTimeout(endShow, SHOW_MS[act.omen.kind] + rising)
         }
         const tellAct = () => {
           if (!act.quiet) setNews(act.line)
@@ -331,12 +346,12 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
         }
         // Không có cảnh để xem (bộ hình không có rồng, hay giảm chuyển động) thì chuyện xảy ra luôn.
         const cardOnly = !!act.omen && !shown && act.line.reason !== 'storm'
-        const hit = cardOnly || reduced ? 0 : (act.hit ?? 0)
+        const hit = cardOnly || reduced ? 0 : (act.hit ?? 0) + (act.hit ? rising : 0)
         if (act.open) tellAct()
         else if (hit > 0) setTelling(false)
         if (hit > 0) later(hit, happen)
         else happen()
-        later(cardOnly ? CARD_ONLY_MS : act.ms - (act.hit ?? 0) + hit, () => perform(i + 1))
+        later(cardOnly ? (act.quiet ? 0 : CARD_ONLY_MS) : act.ms + rising - (hit === 0 ? (act.hit ?? 0) : 0), () => perform(i + 1))
       }
       const settle = () => {
         const rest = waiting.current
@@ -363,7 +378,7 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
         // Không ai diễn thì không gầm, không chờ (BR-CN32-01).
         const shown = omen !== null && omens.send(omen)
         if (shown) {
-          if (sound && omen.kind !== 'storm') play(OMEN_CUE[omen.kind])
+          if (sound) play(cueOf(omen))
           clearTimeout(showing.current)
           setShow(omen.kind)
         }
@@ -387,7 +402,7 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
     const wait = react.at + (react.transfers.length > 0 ? acts.reduce((sum, a) => sum + (a.block ? a.ms : 0), 0) : 0)
     faces.current = [window.setTimeout(() => setReaction(react), wait), window.setTimeout(stopReaction, wait + REACTION_MS)]
   }, [snapshot, me, reduced, sound, stopReaction, stopEvents, endShow, skipShow])
-  return { playing, reaction, moving, flipping, news, telling, landing, held, open, watching, riding, show, closed, skipShow, staging, extras, standing, purse }
+  return { playing, reaction, moving, flipping, news, telling, landing, held, open, watching, riding, show, closed, skipShow, endShow, staging, extras, standing, purse }
 }
 
 /** Mình còn phải tung chọn thứ tự không: chưa có kết quả, và thuộc nhóm bằng tổng nếu đang có nhóm đó. */
@@ -539,7 +554,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   const { status, snapshot: live, sessionId, lastResult, joinError, moved, pending, said, say, roomId, leave, pickCharacter, setReady, startGame, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, build, skipBuild, takeOver, declineTakeOver, pickFestival, pickCard, goJail, refuseJail, payDebt, payJail, playCard, proposeTrade, counterTrade, askLoan, pointAt, giveGift, offerTribute, counterLoan, repayLoan, askExtend, begRent, acceptTrade, declineTrade, cancelTrade } =
     useGame(target, name)
   useTaunts(said, live, sessionId, voice)
-  const { playing: playing3d, reaction, moving, flipping, news, telling, landing, held, open, watching, riding, show, closed, skipShow, staging, extras, standing, purse } = usePlayback(live, sessionId, reduced, sound)
+  const { playing: playing3d, reaction, moving, flipping, news, telling, landing, held, open, watching, riding, show, closed, skipShow, endShow, staging, extras, standing, purse } = usePlayback(live, sessionId, reduced, sound)
   useSurf(sound, show === null && !staging)
   // Mọi thứ trên màn hình đọc từ đây; chỉ quân, xúc xắc và đồng hồ đọc thẳng `live`.
   const snapshot = useMemo(() => (held && live ? stagedOf(held, live, open) : live), [held, live, open])
@@ -615,8 +630,18 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     if (moving || event !== null) setShot(null)
   }, [event, moving])
   // Rồng lặn thì đứng xa xem cả đảo rung, sắp phá nước mới lại gần hồ.
-  const atLake = show === 'spray' || show === 'snatch'
+  const atLake = show === 'spray' || show === 'demand' || show === 'snatch'
   const [closeIn, setCloseIn] = useState(false)
+  // Hết góp cống mà không có cảnh thu (có người bỏ cuộc, lỡ trạng thái): rồng thôi đòi, lặn về.
+  useEffect(() => {
+    if (show !== 'demand' || paying || staging) return
+    // Đợi một nhịp: cảnh thu tiền bắt đầu ngay sau lần vẽ này thì thôi.
+    const timer = window.setTimeout(() => {
+      omens.send({ kind: 'calm' })
+      endShow()
+    }, 200)
+    return () => clearTimeout(timer)
+  }, [show, paying, staging, endShow])
   useEffect(() => {
     if (!atLake) return
     const timer = window.setTimeout(() => setCloseIn(true), CLOSE_IN * 1000)
@@ -884,7 +909,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
           <Rivals snapshot={purses ?? snapshot} me={sessionId} reaction={reaction} reduced={reduced} said={said} />
           <div className="status">
             {playing && <RoundPill round={snapshot.round} />}
-            {seconds !== null && !spinning && !moving && (playing || snapshot.phase === 'order') && <Clock seconds={seconds} who={(paying ? mustOffer : playing ? myTurn : canOrderRoll) ? 'Bạn' : paying ? 'Cả xóm' : playing ? playerName(snapshot, snapshot.turn) : 'Mọi người'} />}
+            {seconds !== null && !spinning && !moving && !(paying && staging) && (playing || snapshot.phase === 'order') && <Clock seconds={seconds} who={(paying ? mustOffer : playing ? myTurn : canOrderRoll) ? 'Bạn' : paying ? 'Cả xóm' : playing ? playerName(snapshot, snapshot.turn) : 'Mọi người'} />}
           </div>
           {myTurn && !paying && !!called && !staging && !revealing && <Flash key={called} />}
           <button className="tool menu-button" aria-label="Tuỳ chọn" aria-pressed={panel === 'menu'} onClick={() => toggle('menu')} data-testid="tab-menu">

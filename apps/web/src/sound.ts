@@ -212,6 +212,19 @@ export function schedule(ctx: BaseAudioContext, out: AudioNode, sound: Sound, at
       rush(ctx, out, at + EMERGE, 1.7, 1700, 180, 0.6)
       rush(ctx, out, at + EMERGE, 1.2, 300, 60, 0.5)
       break
+    case 'splash':
+      // Cả con rồng bổ xuống: ục một tiếng nặng, nước vỡ toang, rồi thân trườn ào ào tới khi hết.
+      tone(ctx, out, at, 86, 24, 0.9, 'sine', 0.6)
+      knock(ctx, out, at, 420, 0.7)
+      rush(ctx, out, at, 0.9, 2400, 300, 0.6)
+      rush(ctx, out, at + 0.12, 1.7, 900, 240, 0.34)
+      break
+    case 'slap':
+      // Chót đuôi quật mặt nước, rồi nước rào rào rơi lại.
+      knock(ctx, out, at, 1100, 0.45)
+      rush(ctx, out, at, 0.35, 3000, 700, 0.4)
+      rush(ctx, out, at + 0.18, 1.1, 1500, 400, 0.14)
+      break
     case 'dive':
       tone(ctx, out, at, 92, 34, 2.2, 'sawtooth', 0.22)
       rush(ctx, out, at + 0.2, 1.8, 900, 160, 0.3)

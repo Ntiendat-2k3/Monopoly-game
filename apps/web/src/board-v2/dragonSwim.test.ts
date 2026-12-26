@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import dragonPack from '../assets/v2/rong.bin?inline'
-import { CLIMB, DIVE, EMERGE, LAKE_SECONDS } from '../board/lake'
+import { CLIMB, COLLECT_SECONDS, DISH, DIVE, EMERGE, LAKE_SECONDS, PLUNGE, POSED, REIGN, SPLASH } from '../board/lake'
 import { LAP_LENGTH, LENGTH, LIGHTHOUSE, SIZE, createSwim, girth, lapAt } from './dragonSwim'
 import { dragonShapes } from './dragonShape'
 import { bytes, packModels } from './readPack.testing'
@@ -197,6 +197,88 @@ describe('CN-37: rồng giữa hồ', () => {
       run(swim, 4.4, () => (top = swim.state.mode === 'lake' ? Math.max(top, head(swim).y) : 0))
       expect(top, `sau ${again} giây`).toBeGreaterThan(4)
     }
+  })
+
+  it('CN-38/AC-27: đòi cống thì đứng giữa hồ chờ tới khi góp xong, không phun nước; thu tiền thì gầm, phun nước rồi mới lao xuống', () => {
+    for (const wait of [0.5, 12, 40]) {
+      const swim = createSwim(half)
+      run(swim, 8)
+      expect(swim.fountain('demand')).toBe(POSED)
+      run(swim, POSED)
+      expect(swim.state.jaw).toBeGreaterThan(0.6)
+      run(swim, wait, () => {
+        expect(swim.state.mode).toBe('lake')
+        expect(swim.state.clear).toBe(1)
+        expect(head(swim).y).toBeGreaterThan(4)
+        expect(swim.state.spray).toBe(0)
+      })
+      expect(swim.fountain('snatch')).toBe(0)
+      let wet = 0
+      run(swim, REIGN.snatch, () => {
+        wet = Math.max(wet, swim.state.spray)
+        expect(swim.state.rain).toBe(0)
+      })
+      expect(wet).toBeGreaterThan(0.9)
+      expect(head(swim).y).toBeGreaterThan(4)
+      run(swim, COLLECT_SECONDS - REIGN.snatch + 0.1)
+      expect(swim.state.mode).toBe('rest')
+      expect(swim.state.clear).toBe(0)
+    }
+  })
+
+  it('CN-38/AC-27: cả bàn góp xong khi rồng còn đang lên thì chờ nó lên tới nơi; đủ người bỏ cuộc thì thôi đòi, lao xuống', () => {
+    const swim = createSwim(half)
+    run(swim, 8)
+    swim.fountain('demand')
+    run(swim, 2)
+    expect(swim.fountain('snatch')).toBeCloseTo(POSED - 2, 5)
+    run(swim, POSED - 2 + REIGN.snatch - 0.1)
+    expect(head(swim).y).toBeGreaterThan(4)
+    run(swim, PLUNGE + DISH + 0.3)
+    expect(swim.state.mode).toBe('rest')
+
+    run(swim, 5)
+    swim.fountain('demand')
+    run(swim, 10)
+    swim.dive()
+    run(swim, 1)
+    expect(swim.state.mode).toBe('lake')
+    swim.calm()
+    run(swim, PLUNGE + DISH + 0.1)
+    expect(swim.state.clear).toBe(0)
+  })
+
+  it('CN-38/AC-28: vòng vừa tặng vừa đòi thì phun nước xong đứng lại đòi luôn, không lặn', () => {
+    const swim = createSwim(half)
+    run(swim, 8)
+    swim.fountain('spray', true)
+    run(swim, POSED + REIGN.spray)
+    expect(swim.fountain('demand')).toBe(0)
+    run(swim, 10, () => expect(swim.state.mode).toBe('lake'))
+    expect(swim.state.rain).toBe(0)
+  })
+
+  it('CN-37/AC-17: lao xuống thì vọt lên cao hơn lúc gầm, bổ đầu xuống nước trong lòng hồ, vòng thân đổ thấp dần, đuôi khuất sau cùng', () => {
+    const swim = createSwim(half)
+    run(swim, 8)
+    swim.fountain('spray')
+    run(swim, POSED + REIGN.spray)
+    const posed = head(swim).y
+    let top = 0
+    run(swim, SPLASH + 0.15, () => (top = Math.max(top, head(swim).y)))
+    expect(top).toBeGreaterThan(posed + 0.5)
+    const h = head(swim)
+    expect(h.y).toBeLessThan(0)
+    const crest = () => Math.max(...Array.from({ length: 160 }, (_, i) => (swim.place(i / 4, at), at.y)))
+    const heights = [crest()]
+    for (let i = 0; i < 3; i++) {
+      run(swim, 0.4)
+      heights.push(crest())
+    }
+    expect(heights).toEqual([...heights].sort((a, b) => b - a))
+    expect(heights[3]).toBeLessThan(heights[0]! * 0.6)
+    run(swim, PLUNGE - SPLASH - 1.35 - 0.04)
+    expect(crest()).toBeLessThan(0.3)
   })
 
   it('CN-37/AC-11: đĩa khuất trước khi rồng lên, rồng lặn hết mới nổi lại đủ chỗ', () => {

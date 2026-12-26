@@ -2,6 +2,7 @@ import {
   AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, InstancedBufferGeometry, Mesh, MeshStandardMaterial, PlaneGeometry, Points,
   ShaderMaterial, SphereGeometry, Sprite, SpriteMaterial, Vector3, Vector4, type IUniform,
 } from 'three'
+import { EMERGE } from '../board/lake'
 import { LENGTH, girth, type Point, type Swim } from './dragonSwim'
 import { shared } from './shared'
 import { SHORE_GLSL, WATER_Y, mix, smooth } from './shore'
@@ -17,6 +18,12 @@ const JET = 1100
 const MIST = 80
 const COINS = 46
 const RAIN = 760
+const DRIPS = 110
+/** Nhiều nhất sáu nhà cùng góp cống, mỗi nhà bay ra chừng này đồng. */
+const PAYERS = 6
+const PAID = 20
+/** Tiền góp bay tới miệng rồng trong bao lâu, giây. */
+const PAY_SECONDS = 1.6
 
 const own = {
   /** Chỗ thân xuyên mặt nước: x, z, hướng đi x, z; và mạnh tới đâu. */
@@ -33,6 +40,9 @@ const own = {
   uTile: { value: new Vector3() },
   /** Tiền văng ra được bao lâu, giây; âm là chưa. */
   uBurst: { value: -1 },
+  /** Tiền góp bay từ những chỗ nào (`w` = 0 là không có), bay được bao lâu. */
+  uFrom: { value: Array.from({ length: PAYERS }, () => new Vector4()) },
+  uPaid: { value: 99 },
 }
 const uniforms: Record<string, IUniform> = { ...shared, ...own }
 
@@ -143,6 +153,56 @@ const rain = () =>
       gl_FragColor = vec4(mix(vec3(0.8, 1.3, 1.5), vec3(2.0, 1.25, 0.18), vGold), vFade * mix(1.0 - r, 1.0, vGold));
       ${OUTPUT}
     }`,
+  )
+
+/** Tiền góp cống: từng nhà một dòng xu bay vòng lên miệng rồng (CN-38). */
+const offerings = () =>
+  particles(
+    PAYERS * PAID,
+    /* glsl */ `
+    attribute vec4 aRandom;
+    uniform vec4 uFrom[${PAYERS}];
+    uniform float uPaid, uPixels;
+    uniform vec3 uMouth;
+    varying float vFade, vTurn;
+    void main() {
+      vec4 from = uFrom[int(mod(float(gl_VertexID), ${PAYERS}.0))];
+      float k = clamp((uPaid - 0.55 * aRandom.x) / 0.95, 0.0, 1.0);
+      float e = k * k * (3.0 - 2.0 * k);
+      vec3 p = mix(from.xyz, uMouth, e);
+      p.y += (2.2 + 1.2 * aRandom.y) * 4.0 * e * (1.0 - e) * 0.6;
+      p += (aRandom.yzw - 0.5) * 0.7 * (1.0 - e) * smoothstep(0.0, 0.2, k);
+      vFade = from.w * step(0.001, k) * step(k, 0.999);
+      vTurn = abs(cos(uPaid * (7.0 + 6.0 * aRandom.w) + aRandom.z * 6.283));
+      gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+      gl_PointSize = uPixels * (0.22 + 0.08 * aRandom.w) * step(0.01, vFade);
+    }`,
+    /* glsl */ `
+    varying float vFade, vTurn;
+    void main() {
+      vec2 c = (gl_PointCoord - 0.5) * 2.0;
+      c.x /= max(0.18, vTurn);
+      float r = dot(c, c);
+      if (r > 1.0) discard;
+      gl_FragColor = vec4(mix(vec3(1.5, 1.0, 0.2), vec3(0.8, 0.4, 0.04), smoothstep(0.5, 0.75, r)) * (0.75 + 0.55 * vTurn), vFade);
+      ${OUTPUT}
+    }`,
+  )
+
+/** Nước nhỏ giọt từ thân đang ở trên cao. `position.xyz` là chỗ, `aRandom.w` ở đây là độ đậm. */
+const drips = () =>
+  particles(
+    DRIPS,
+    /* glsl */ `
+    attribute vec4 aRandom;
+    uniform float uPixels;
+    varying float vFade;
+    void main() {
+      vFade = aRandom.w;
+      gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+      gl_PointSize = uPixels * (0.06 + 0.1 * aRandom.z) * step(0.01, vFade);
+    }`,
+    WATER_DROP,
   )
 
 /** Sương tím bám quanh chỗ thân nổi. `position.xyz` là chỗ, `aRandom.w` ở đây là độ đậm. */
@@ -284,7 +344,9 @@ export function createSpray() {
   halo.scale.setScalar(1.4)
   pearl.add(ball, halo)
   const shower = rain()
-  around.add(foam(), drops(), jet(), haze, shower)
+  const wet = drips()
+  const paid = offerings()
+  around.add(foam(), drops(), jet(), haze, shower, wet, paid)
   group.add(around, pearl, gold)
 
   const [a, b, neck, start] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()]
@@ -297,6 +359,14 @@ export function createSpray() {
     group,
     /** Đang có gì phải vẽ không, cả khi rồng vắng. */
     busy: () => thrown < FLY + HOVER + FALL,
+    /** Tiền góp bay từ các chỗ này tới miệng rồng, sau `wait` giây. */
+    offer(spots: readonly { x: number; z: number }[], wait: number) {
+      own.uFrom.value.forEach((v, i) => {
+        const at = spots[i]
+        v.set(at?.x ?? 0, 0.5, at?.z ?? 0, at ? 1 : 0)
+      })
+      own.uPaid.value = -wait
+    },
     /** Ném ngọc vào ô; rồng vắng thì ngọc bay lên từ biển ngoài ô đó. */
     throwPearl(x: number, z: number, fromDragon: boolean) {
       if (fromDragon) start.copy(pearl.position)
@@ -306,6 +376,8 @@ export function createSpray() {
     },
     update(dt: number, time: number, swim: Swim, pixels: number) {
       own.uPixels.value = pixels
+      own.uPaid.value = min(99, own.uPaid.value + dt)
+      paid.visible = own.uPaid.value > 0 && own.uPaid.value < PAY_SECONDS
       const { visible, spray, mode, size: large, stir } = swim.state
       around.visible = visible
       const place = (s: number, out: Point) => swim.place(s, out)
@@ -354,7 +426,24 @@ export function createSpray() {
           aRandom!.setW(i, smooth(-0.45, 0.25, b.y - WATER_Y) * sin(k * Math.PI) * 0.42)
         }
         position!.needsUpdate = aRandom!.needsUpdate = true
-      }
+
+        // Vừa ở dưới nước lên nên thân ướt sũng: lúc vọt lên và lúc lao xuống thì nước rơi nhiều, đứng yên thì chỉ nhỏ giọt.
+        const { lake, fall } = swim.state
+        const soaked = mode === 'lake' ? max(0.25, 1 - smooth(EMERGE + 0.6, EMERGE + 3, lake), smooth(0, 0.6, fall)) : 0
+        wet.visible = soaked > 0
+        if (soaked > 0) {
+          const { position: at, aRandom: seed } = wet.geometry.attributes as Record<string, BufferAttribute>
+          for (let i = 0; i < DRIPS; i++) {
+            const [p, q, w] = [seed!.getX(i), seed!.getY(i), seed!.getZ(i)]
+            const k = (time * (0.9 + 0.5 * w) + q) % 1
+            place(p * LENGTH * 0.92, b)
+            const y = b.y - girth(p * LENGTH) * 0.8 - 3.4 * k * k
+            at!.setXYZ(i, b.x + (q - 0.5) * 0.7, y, b.z + (w - 0.5) * 0.7)
+            seed!.setW(i, b.y > 0.6 && y > 0 ? 0.75 * soaked * (1 - 0.6 * k) : 0)
+          }
+          at!.needsUpdate = seed!.needsUpdate = true
+        }
+      } else wet.visible = false
 
       thrown += dt
       const flying = thrown < FLY + HOVER

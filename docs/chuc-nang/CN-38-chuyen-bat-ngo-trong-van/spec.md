@@ -33,7 +33,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-12 | Chính | Hai nhà 2.000 CR, vòng 4 | Sang vòng 5, cả hai góp 50 | Bước `tribute`, tung bị từ chối `must-offer`; ai cũng thấy đã có ai chọn, không thấy số; lật xong mỗi nhà 1.950, bước `roll` | YC-137 | Unit | Pass (26-12-2026) |
 | AC-13 | Chính | Bốn nhà, vòng 4 | Góp 50, 50, 50, 0 | Người góp 0 mất 200, ba người kia giữ nguyên tiền; nhật ký một dòng `snatch` 200 | YC-137 | Unit | Pass (26-12-2026) |
 | AC-14 | Ngoại lệ | Song 40 CR, Kính 60 CR | Sang vòng 5 | Song được tha (`no-tribute`); Kính góp 100: `not-enough-credits`; góp 70: `bad-command`; góp hai lần: `already-offered` | YC-137 | Unit | Pass (26-12-2026) |
-| AC-15 | Ngoại lệ | Có người không chọn, có bot | Hết 30 giây | Người chưa chọn tính là góp 50, không bị coi là ngủ quên; bot góp 50 | YC-137, YC-142 | Unit | Pass (26-12-2026) |
+| AC-15 | Ngoại lệ | Có người không chọn, có bot | Rồng đứng giữa hồ rồi, hết 30 giây | Người chưa chọn tính là góp 50, không bị coi là ngủ quên; bot góp 50 | YC-137, YC-142 | Unit | Pass (26-12-2026) |
 | AC-16 | Ngoại lệ | Ba nhà đang góp, tới lượt Kính | Kính bỏ cuộc | Hai nhà còn lại góp tiếp, xong thì người kế mở vòng | YC-137 | Unit | Pass (26-12-2026) |
 | AC-17 | Chính | Kính ở ô 8, Mực đang ở tù, trộm ở ô 2 | Hết vòng | Trộm tới ô 12, Kính −20, Mực không mất, bao 70 | YC-138 | Unit | Pass (26-12-2026) |
 | AC-18 | Chính | Trộm ở ô 12, bao 130; Kính ở ô 5 | Tung ra 7 | Kính +130, hắn vắng tới vòng 10, rồi mới xử lý ô 12 | YC-138 | Unit | Pass (26-12-2026) |
@@ -45,11 +45,13 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-24 | Chính | Hai trang, vòng 12, có nhà ở cạnh dưới | Sang vòng 13, rồi 14 | Thẻ "Bão sắp vào Xóm Cuối Tháng và Phố Ăn Vặt", rồi "Bão giật bay nhà!" kèm tên ô | YC-140 | E2E | Pass (26-12-2026) |
 | AC-25 | Chính | Hai trạng thái liền nhau có nhiều chuyện | Xếp cảnh | Mỗi chuyện một cảnh, đúng thứ tự máy chủ; trộm chạy mà không móc được ai thì không có thẻ; lỡ trạng thái thì không diễn | YC-142 | Unit | Pass (26-12-2026) |
 | AC-26 | Chính | Có người tóm trộm 3 lần, có người góp cống 400 | Hết ván | Danh hiệu "Thợ săn trộm", "Người gánh cả xóm" | YC-137, YC-138 | Unit | Pass (26-12-2026) |
+| AC-27 | Chính | Sang vòng 5 | Tới lúc góp cống; cả bàn góp xong; hay người phải góp bỏ cuộc hết | Rồng chui lên đứng giữa hồ rồi mới hiện bảng góp; đứng chờ bao lâu cũng được, không phun nước; góp xong thì tiền bay từ ô của nhà phải trả vào miệng rồng, rồng gầm, phun nước 1,7 giây rồi mới lao xuống. Góp xong khi rồng còn đang lên thì chờ nó lên tới nơi. Không còn gì để thu thì rồng tự lao xuống | YC-149 | Unit | Pass (26-12-2026) |
+| AC-28 | Chính | Vòng 15 vừa tặng vừa đòi | Rồng phun nước xong | Rồng đứng lại đòi cống luôn, không lặn rồi lên lại; có chuyện khác xen giữa thì lặn như thường | YC-149 | Unit | Pass (26-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN38-01**: Vòng chia hết cho 5 rồng đòi cống mọi nhà còn từ 50 CR; phải có ít nhất hai nhà. Tổng cần là 50 × số nhà phải góp. (nguồn: YC-137)
 - **BR-CN38-02**: Chọn 0, 50 hay 100 trong bụng; chọn rồi không đổi, số chỉ lộ khi lật. (nguồn: YC-137, BR-07)
-- **BR-CN38-03**: Hết 30 giây, mất mạng hay là bot thì tính góp 50: không ai bị quắp vì chậm tay. (quyết định của Claude)
+- **BR-CN38-03**: Hết 30 giây kể từ lúc rồng đứng giữa hồ, mất mạng hay là bot thì tính góp 50: không ai bị quắp vì chậm tay. (quyết định của Claude)
 - **BR-CN38-04**: Trộm chạy 10–20 ô sau mỗi vòng, móc 20 CR mỗi quân trên đường kể cả ô hắn dừng; người ở tù thì không. (nguồn: YC-138)
 - **BR-CN38-05**: Dừng đúng ô hắn đứng thì lấy cả bao, hắn vắng 3 vòng. Đi ngang thì không.
 - **BR-CN38-06**: Vali thuộc về người đầu tiên đi tới hay đi ngang. (nguồn: YC-139)
@@ -57,6 +59,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 - **BR-CN38-08**: Bà con thương người có CR cộng tiền bán hết nhà đất ít nhất. (nguồn: YC-141)
 - **BR-CN38-09**: Trộm, cống, bão không làm ai phá sản hay mang nợ. (nguồn: YC-142)
 - **BR-CN38-10**: Thứ tự lúc sang vòng: trộm, rồng phun nước, bão vào, tin bão, vali, bà con, cống; xong hết mới thu nợ tới hạn.
+- **BR-CN38-11**: Giờ góp là 30 giây sau khi rồng lên: máy chủ cộng thêm 4 giây cho cảnh rồng chui lên, vòng có phun nước thì cộng 6,5 giây. Bộ hình không có rồng thì bảng góp hiện ngay. (nguồn: YC-149; quyết định của Claude)
 
 ## 5. Màn hình
 - Các chuyện của một lần sang vòng diễn lần lượt, mỗi chuyện một thẻ báo. Người tới lượt bấm Tung được ngay, trừ lúc góp cống và lúc xem kết quả góp cống.
@@ -96,3 +99,4 @@ Mô phỏng 1.500 ván mỗi cột, số vòng 10% / giữa / 90%, không ván n
 
 ## 9. Lịch sử thay đổi
 - 26-12-2026: Tạo spec (DY-36).
+- 26-12-2026 · DY-41: sửa AC-15, thêm AC-27, AC-28, BR-CN38-11 (rồng lên rồi mới góp).

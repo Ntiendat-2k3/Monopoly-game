@@ -89,7 +89,10 @@ function Life({ built }: { built: Built }) {
         } else if (omen.kind === 'coil') {
           skin.uCrown.value.set(characterStyle(omen.winner).color)
           swim.coil()
-        } else if (omen.kind === 'spray' || omen.kind === 'snatch') swim.fountain(omen.kind)
+        } else if (omen.kind === 'spray' || omen.kind === 'demand' || omen.kind === 'snatch') {
+          lake.rising = swim.fountain(omen.kind, omen.kind === 'demand' || (omen.kind === 'spray' && !!omen.stay))
+          if (omen.kind === 'snatch') built.spray.offer((omen.from ?? []).map(tilePlacement), lake.rising + 0.25)
+        }
         else if (omen.kind === 'storm') clock.current.gloom = 0
         else swim.calm()
         return true
@@ -99,7 +102,7 @@ function Life({ built }: { built: Built }) {
   // Bỏ rồng giữa lúc trời đang tối thì trả lại ánh sáng.
   useEffect(
     () => () => {
-      Object.assign(lake, { clear: 0, quake: 0, wanted: false })
+      Object.assign(lake, { clear: 0, quake: 0, rising: 0, wanted: false })
       gl.toneMappingExposure = EXPOSURE
       shared.uDeep.value.copy(DEEP)
       shared.uSunLight.value.copy(SUNLIGHT)
@@ -129,7 +132,7 @@ function Life({ built }: { built: Built }) {
     }
     const pixels = (camera as OrthographicCamera).zoom * gl.getPixelRatio()
     built.spray.update(dt, time, swim, pixels)
-    built.rise.update(swim, pixels)
+    built.rise.update(dt, swim, pixels)
     const rise = built.rise.state
     lake.quake = rise.quake
 
