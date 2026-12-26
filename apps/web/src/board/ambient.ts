@@ -9,8 +9,8 @@ import { idle } from './rest'
 const NAP_MS = 8
 const AMBIENT_MS = 29
 
-/** Gọi `draw` trước mỗi khung với giờ của cảnh nền (giây), và tự xin khung kế tiếp. `alive` tắt thì giờ đứng lại. */
-export function useAmbient(alive: boolean, draw: (t: number) => void) {
+/** Gọi `draw` trước mỗi khung với giờ của cảnh nền (giây), và tự xin khung kế tiếp. `alive` tắt thì giờ đứng lại, trừ lúc `busy`. */
+export function useAmbient(alive: boolean, draw: (t: number) => void, busy: () => boolean = () => false) {
   const invalidate = useThree((s) => s.invalidate)
   const clock = useRef({ t: 8, last: 0, timer: 0, beat: 0, step: 0 })
 
@@ -26,10 +26,11 @@ export function useAmbient(alive: boolean, draw: (t: number) => void) {
   useFrame(() => {
     const c = clock.current
     const now = performance.now()
-    if (alive) c.t += Math.min(0.1, (now - c.last) / 1000)
+    const runs = alive || busy()
+    if (runs) c.t += Math.min(0.1, (now - c.last) / 1000)
     c.last = now
     draw(c.t)
-    if (!alive) return
+    if (!runs) return
     clearTimeout(c.timer)
     cancelAnimationFrame(c.beat)
     // `invalidate` vẽ ở nhịp kế tiếp, nên xin sớm một nhịp; `step` là độ dài một nhịp của màn hình này.

@@ -64,6 +64,8 @@ export type BackdropProps = {
   quality: Quality
   /** Cảnh nền có chuyển động không */
   alive: boolean
+  /** Có dựng rồng không: giảm chuyển động hay vẽ bằng CPU thì thôi */
+  beast: boolean
   playing: RefObject<Playing | null>
   /** Số lần đã dựng lại sau khi mất ngữ cảnh: thứ chỉ nằm trên GPU phải làm lại */
   restores: number
@@ -254,7 +256,7 @@ export function Frame({
     >
       <color attach="background" args={[look.sea]} />
       <OrthographicCamera makeDefault position={[...EYE]} zoom={60} near={0.1} far={100} />
-      <Backdrop quality={quality} alive={quality > 0 && !board.reduced} playing={playing} restores={restores} onLit={onLit} />
+      <Backdrop quality={quality} alive={quality > 0 && !board.reduced} beast={!board.reduced && !ON_CPU} playing={playing} restores={restores} onLit={onLit} />
       <Board {...board} tokens={tokens} slab={look.slab} Homes={look.Homes} />
       <TileFaces numbers={compact} finish={look.faces} />
       {shown && <Owners snapshot={shown} />}

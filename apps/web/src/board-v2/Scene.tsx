@@ -9,14 +9,14 @@ import { Stage } from './Stage'
 import { Town } from './Town'
 import { Water, seaShape } from './Water'
 
-function Backdrop({ quality, alive, playing, restores, onLit }: BackdropProps) {
+function Backdrop({ quality, alive, beast, playing, restores, onLit }: BackdropProps) {
   return (
     <>
       <Stage key={restores} quality={quality} onLit={onLit} />
       <Ground />
       <Water alive={alive} lite={quality === 0} />
       <Town quality={quality} playing={playing} restores={restores} />
-      {alive && <Dragon />}
+      {beast && <Dragon />}
     </>
   )
 }

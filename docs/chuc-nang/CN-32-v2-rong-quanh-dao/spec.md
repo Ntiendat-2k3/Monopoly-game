@@ -24,8 +24,9 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-08 | Trạng thái | Có người cháy túi | Nhìn, nghe | Rồng lặn, biển tối đi vài giây rồi sáng lại | YC-120 | Không (Demo) | |
 | AC-09 | Trạng thái | Có người nhận lương hay mở hội chợ | Nhìn | Viên ngọc bay vào ô rồi vỡ thành tiền | YC-120 | Không (Demo) | |
 | AC-10 | Trạng thái | Hết ván | Nhìn | Rồng quấn hải đăng, mang màu của người thắng khoảng 6 giây rồi tới bảng kết quả; bấm Xem kết quả thì tới ngay | YC-120 | Không (Demo) | |
-| AC-11 | Ngoại lệ | `rong.bin` tải lỗi, mức hình thấp nhất, hay bật giảm chuyển động | Chơi | Không có rồng, không gầm, không chờ thêm ở cuối ván; ván chơi bình thường | BR-10, BR-12 | Không (Demo) | |
+| AC-11 | Ngoại lệ | `rong.bin` tải lỗi, bật giảm chuyển động, hay máy không có GPU | Chơi | Không có rồng, không gầm, không chờ thêm ở cuối ván; ván chơi bình thường | BR-10, BR-12 | Không (Demo) | |
 | AC-12 | Trạng thái | Đã tắt âm thanh | Rồng gầm | Không có tiếng | BR-10 | Không (Demo) | |
+| AC-13 | Trạng thái | Mức hình thấp nhất, máy có GPU | Nhìn bàn; rồi rồng tặng tiền, đòi cống hay gầm | Rồng vẫn nằm quấn đảo, cảnh đứng yên và không vẽ khung nào; có chuyện thì cảnh chạy tới khi rồng nằm lại rồi nghỉ | YC-155 | Unit | Pass (26-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN32-01**: Rồng chỉ là cảnh: không đổi luật, không chặn nút, không giữ lượt. Hết ván là chỗ duy nhất chờ rồng, và bấm được để bỏ qua. (nguồn: BR-12)
@@ -55,5 +56,6 @@ Module: bàn 3D (`board/`, `board-v2/`), màn chơi (`Game.tsx`), âm thanh (`so
 | Thêm khoảng 45.000 tam giác khi rồng hiện | Vừa | Rồng không đổ bóng, vắng mặt thì không vẽ; đo khung hình |
 
 ## 9. Lịch sử thay đổi
+- 26-12-2026 · DY-46: thêm AC-13, sửa AC-11 (mức hình thấp nhất vẫn có rồng).
 - 25-12-2026: Tạo spec (DY-32), làm xong. Đo trên Intel HD 530 với 22 ô có nhà, mức 1, rồng đang bật: 35 khung mỗi giây ở 1440 × 900, 42 ở 390 × 844. Chưa đo trên Redmi Note 13.
 - 26-12-2026 · DY-40: sửa AC-01, AC-02, AC-04, AC-06, AC-07, BR-CN32-02 (rồng nằm yên quấn quanh đảo). Đo trên cùng máy, mức hình tự chọn, trang trống nhà: 86 khung mỗi giây ở 1440 × 900, 120 ở 390 × 844. Chưa đo trên Redmi Note 13.

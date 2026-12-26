@@ -41,4 +41,6 @@ export const lake = {
   rising: 0,
   /** Màn hình rung mạnh cỡ nào, 0 tới 1; `View` đọc. */
   quake: 0,
+  /** Rồng đang có việc. Máy yếu thì cảnh nền đứng yên, chỉ chạy lúc này (CN-32/AC-13). */
+  busy: false,
 }
