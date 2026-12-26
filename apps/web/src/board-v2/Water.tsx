@@ -2,6 +2,7 @@ import { memo, useMemo, useState } from 'react'
 import { AddEquation, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial } from 'three'
 import { useAmbient } from '../board/ambient'
 import { surf, swell } from '../board/surf'
+import { once } from '../steps'
 import { along, circle, ringMesh, type Ring } from './rings'
 import { SKY_GLSL, shared } from './shared'
 import { SHORE_GLSL, WATER_Y } from './shore'
@@ -136,7 +137,7 @@ const lakebed = () =>
   })
 
 /** Lưới biển: dày ở gần bờ cho sóng cong mềm, thưa dần ra khơi. */
-function seaShape() {
+export const seaShape = once(() => {
   const near = [-0.45, -0.25, -0.1, 0.05, 0.2, 0.4, 0.65, 0.95, 1.3, 1.65, 2, 2.4, 2.8, 3.2, 3.6, 4, 4.4, 4.8, 5.3, 5.8, 6.4, 7, 7.7, 8.5]
   const rings: Ring[] = near.map(along)
   const last = along(8.5)
@@ -145,7 +146,7 @@ function seaShape() {
     rings.push((a) => Math.max(least, last(a) + 0.1))
   }
   return ringMesh([...rings, circle(78)], () => 0)
-}
+})
 
 const FLAT = [-Math.PI / 2, 0, 0] as const
 

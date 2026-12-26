@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 import { useThree } from '@react-three/fiber'
-import { PerspectiveCamera, PMREMGenerator, type WebGLRenderTarget } from 'three'
+import type { WebGLRenderTarget } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { Quality } from './look'
-import { compileAhead } from './warm'
+import { reflect } from './reflect'
 
 /**
  * Ánh sáng phản chiếu nhẹ trên mọi vật; dựng lại khi ngữ cảnh WebGL được trả lại. Việc này nặng nên làm ở một nhịp
@@ -18,12 +18,8 @@ function Reflections({ onReady }: { onReady: () => void }) {
     let alive = true
     const room = new RoomEnvironment()
     const timer = setTimeout(async () => {
-      // Biên dịch ngầm vật liệu của căn phòng mẫu trước, để lúc chụp trang không đứng chờ GPU.
-      await compileAhead(gl, room, new PerspectiveCamera(90, 1), room)
-      if (!alive) return
-      const maker = new PMREMGenerator(gl)
-      target = maker.fromScene(room)
-      maker.dispose()
+      target = await reflect(gl, room, 0, () => alive)
+      if (!target) return
       scene.environment = target.texture
       scene.environmentIntensity = 0.3
       invalidate()

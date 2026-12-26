@@ -9,6 +9,7 @@ import { ROW_SHADOW } from '../board/parts'
 import { HOUSE_GAP, placeBuildings, type Levels } from '../board/placement'
 import { moved } from '../board/rest'
 import { useCompiled } from '../board/warm'
+import { blend } from './blend'
 import { HOTEL_SIZE, HOUSE_MODELS, HOUSE_SIZE, LOTS, MOST_HOUSES, hotelWall, houseModel } from './homes'
 import { useModels } from './loadModels'
 import { materialOf } from './materials'
@@ -33,7 +34,8 @@ const CASTS = new Set(['vua', 'ngoi'])
 /** Một mẫu vẽ gộp, mỗi vật liệu một lệnh. Chỉ xếp những chiếc đang có; `tiles[i]` là ô của chiếc thứ i. */
 type Batch = { meshes: InstancedMesh[]; fade: InstancedBufferAttribute; tiles: number[]; painted: InstancedMesh | null }
 
-function batch(parts: readonly Part[], most: number, from: number, paint = false): Batch {
+function batch(all: readonly Part[], most: number, from: number, paint = false): Batch {
+  const parts = blend(all)
   const fade = new InstancedBufferAttribute(new Float32Array(most), 1)
   const tiles: number[] = []
   const white = new Color(1, 1, 1)

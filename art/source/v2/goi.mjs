@@ -35,18 +35,33 @@ function readGlb(file) {
   return { json, read }
 }
 
-/** Nén mô hình: vị trí và uv int16, pháp tuyến int8, màu đỉnh uint8 (căn bậc hai của màu tuyến tính). */
+/** Bước nhỏ nhất của uv: một phần tư điểm ảnh của ảnh 512. */
+const UV_STEP = 1 / 2048
+/** Số có dấu thành số không âm, số nhỏ vẫn nhỏ. */
+const zigzag = (v) => ((v << 1) ^ (v >> 31)) >>> 0
+
+/**
+ * Nén mô hình: vị trí và uv 16 bit, pháp tuyến 8 bit, màu đỉnh 8 bit (căn bậc hai của màu tuyến tính).
+ * Đỉnh trùng hệt thì gộp, đỉnh xếp theo thứ tự được dùng, mỗi thành phần chỉ ghi phần chênh so với đỉnh trước, byte thấp và byte cao để
+ * riêng: gzip nhỏ đi chừng 40% so với ghi thẳng. Đọc lại ở `apps/web/src/board-v2/models.ts`.
+ */
 function packModels(files) {
   const index = {}
-  const parts = []
-  let at = 0
-  const put = (array) => {
-    const bytes = Buffer.from(array.buffer, array.byteOffset, array.byteLength)
-    const pad = (4 - (bytes.length % 4)) % 4
-    const start = at
-    parts.push(bytes, Buffer.alloc(pad))
-    at += bytes.length + pad
-    return start
+  /** Mỗi loại số liệu một luồng, nối qua mọi mẫu. */
+  const streams = { p: [], n: [], u: [], c: [], i: [] }
+  const put = (name, order, values, stride, width, bytes) => {
+    for (let e = 0; e < width; e++) {
+      const planes = Array.from({ length: bytes }, () => Buffer.alloc(order.length))
+      let before = 0
+      order.forEach((v, k) => {
+        const now = values[v * stride + e]
+        const z = zigzag(now - before)
+        if (z >= 2 ** (8 * bytes)) throw new Error('chênh quá lớn')
+        planes.forEach((plane, b) => (plane[k] = (z >>> (8 * b)) & 255))
+        before = now
+      })
+      streams[name].push(...planes)
+    }
   }
   let triangles = 0
   for (const [file, names] of Object.entries(files)) {
@@ -59,47 +74,62 @@ function packModels(files) {
         const normal = read(p.attributes.NORMAL).data
         const uv = p.attributes.TEXCOORD_0 === undefined ? null : read(p.attributes.TEXCOORD_0).data
         const color = p.attributes.COLOR_0 === undefined ? null : read(p.attributes.COLOR_0)
-        const order = read(p.indices).data
+        const corners = read(p.indices).data
         const count = position.length / 3
         const reach = position.reduce((m, x) => Math.max(m, Math.abs(x)), 1e-6)
         const uvReach = uv ? uv.reduce((m, x) => Math.max(m, Math.abs(x)), 1e-6) : 1
-        const P = new Int16Array(count * 4)
-        const N = new Int8Array(count * 4)
-        const U = new Int16Array(count * 2)
-        const C = new Uint8Array(count * 4).fill(255)
+        const uvStep = Math.max(UV_STEP, uvReach / 16383)
         const full = color ? { Uint8Array: 255, Uint16Array: 65535 }[color.Type.name] ?? 1 : 1
+        const P = new Int32Array(count * 3)
+        const N = new Int32Array(count * 3)
+        const U = new Int32Array(count * 2)
+        const C = new Int32Array(count * 3)
         for (let i = 0; i < count; i++) {
           for (let e = 0; e < 3; e++) {
-            P[i * 4 + e] = Math.round((position[i * 3 + e] / reach) * 32767)
-            N[i * 4 + e] = Math.round(normal[i * 3 + e] * 127)
-            if (color) C[i * 4 + e] = Math.round(Math.sqrt(Math.min(1, Math.max(0, color.data[i * color.width + e] / full))) * 255)
+            P[i * 3 + e] = Math.round((position[i * 3 + e] / reach) * 16383)
+            N[i * 3 + e] = Math.round(normal[i * 3 + e] * 127)
+            if (color) C[i * 3 + e] = Math.round(Math.sqrt(Math.min(1, Math.max(0, color.data[i * color.width + e] / full))) * 255)
           }
-          if (uv) for (let e = 0; e < 2; e++) U[i * 2 + e] = Math.round((uv[i * 2 + e] / uvReach) * 32767)
+          if (uv) for (let e = 0; e < 2; e++) U[i * 2 + e] = Math.round(uv[i * 2 + e] / uvStep)
         }
-        triangles += order.length / 3
-        const wide = count >= 65536
-        return {
-          material: json.materials?.[p.material]?.name ?? '',
-          count,
-          indices: order.length,
-          reach,
-          uvReach,
-          position: put(P),
-          normal: put(N),
-          uv: put(U),
-          color: color ? put(C) : -1,
-          index: put(wide ? Uint32Array.from(order) : Uint16Array.from(order)),
-          wide,
-        }
+        const seen = new Map()
+        const order = []
+        const triangle = Array.from(corners, (i) => {
+          const key = [...P.subarray(i * 3, i * 3 + 3), ...N.subarray(i * 3, i * 3 + 3), ...U.subarray(i * 2, i * 2 + 2), ...C.subarray(i * 3, i * 3 + 3)].join()
+          if (!seen.has(key)) seen.set(key, order.push(i) - 1)
+          return seen.get(key)
+        })
+        if (order.length >= 65536) throw new Error(`${name} quá nhiều đỉnh`)
+        put('p', order, P, 3, 3, 2)
+        put('n', order, N, 3, 3, 2)
+        put('u', order, U, 2, 2, 2)
+        if (color) put('c', order, C, 3, 3, 2)
+        // Đỉnh mới thì ghi 0, đỉnh đã có thì ghi lùi lại bao nhiêu.
+        const back = [Buffer.alloc(triangle.length), Buffer.alloc(triangle.length)]
+        let next = 0
+        triangle.forEach((v, k) => {
+          back[0][k] = (next - v) & 255
+          back[1][k] = (next - v) >> 8
+          if (v === next) next++
+        })
+        streams.i.push(...back)
+        triangles += triangle.length / 3
+        return { material: json.materials?.[p.material]?.name ?? '', count: order.length, indices: triangle.length, reach, uvStep, color: Boolean(color) }
       })
     }
   }
-  const head = Buffer.from(JSON.stringify(index))
+  const data = Object.fromEntries(Object.entries(streams).map(([name, parts]) => [name, Buffer.concat(parts)]))
+  const at = {}
+  let end = 0
+  for (const [name, bytes] of Object.entries(data)) {
+    at[name] = end
+    end += bytes.length
+  }
+  const head = Buffer.from(JSON.stringify({ at, models: index }))
   const size = Buffer.alloc(4)
   size.writeUInt32LE(head.length)
-  const pad = Buffer.alloc((4 - ((4 + head.length) % 4)) % 4, 32)
   console.log('  mô hình', Object.keys(index).length, 'mẫu', triangles, 'tam giác')
-  return gzipSync(Buffer.concat([size, head, pad, ...parts]), { level: 9 })
+  return gzipSync(Buffer.concat([size, head, ...Object.values(data)]), { level: 9 })
 }
 
 for (const [pack, { images, models }] of Object.entries(PACKS)) {

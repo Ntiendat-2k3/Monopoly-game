@@ -37,7 +37,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-12 | Quyền | Người chơi bất kỳ | Xem state công khai, mở trang không có `?do=1` | Không có chỉ số kinh tế trong state; không có bảng đo | YC-35, YC-43 | Không (Demo) | Pass (23-12-2026) |
 | AC-13 | Chính | Lần đầu mở trang, phần trong phòng (`Game`, cảnh 3D) chưa tải | Mở trang, bấm Tạo phòng mới | Màn đầu bấm được mà không chờ các gói đó; chúng được tải ngầm sau; bấm tạo phòng khi chưa tải xong thì thấy màn chờ, tải xong thì vào phòng | YC-56, YC-41 | E2E | Pass (23-12-2026) |
 | AC-14 | Chính | Tới lượt mình, máy chủ trả lời chậm | Bấm Tung xúc xắc | Nút đổi ngay thành "Đang xóc…" và tắt, cốc úp xuống đĩa và xóc ngay (giảm chuyển động thì không); có kết quả thì xóc tiếp rồi mở ra (CN-19/AC-06); chỉ một lệnh được gửi | YC-56 | E2E | Pass (23-12-2026) |
-| AC-15 | Trạng thái | Đang trong ván | Viền chọn ô, dấu chủ đất, nhà đầu tiên hiện ra; máy chậm phải hạ mức hình | Không biên dịch chương trình vẽ nào trong lúc vẽ quá 20 ms; mức đã hạ được nhớ 7 ngày trên máy đó | YC-56 | Không (Demo) | Pass (23-12-2026) |
+| AC-15 | Trạng thái | Đang trong ván | Viền chọn ô, dấu chủ đất, nhà đầu tiên hiện ra; máy chậm phải hạ mức hình | Không biên dịch chương trình vẽ nào trong lúc vẽ quá 20 ms; mức đã hạ được nhớ trên máy đó (bao lâu: AC-26) | YC-56 | Không (Demo) | Pass (23-12-2026) |
 | AC-16 | Chính | Vào phòng khi máy chủ chưa trả lời và bàn 3D chưa tải xong | Nhìn màn hình | Chỉ có một vòng xoay, không có dòng chữ chồng nhau; chữ chỉ dành cho trình đọc màn hình | YC-59 | E2E | Pass (23-12-2026) |
 | AC-17 | Chính | Hình cũ, bàn đủ nhà ở cả 22 ô đất | Vẽ một khung; rồi để yên | Nhà con vẽ gộp theo khu, mỗi khách sạn một lệnh vẽ (cả bàn dưới 60 khi không có bóng); để yên mà đang giảm chuyển động hoặc ở mức hình thấp nhất thì không vẽ khung nào (còn lại: cảnh nền chạy, CN-26/AC-26) | YC-60, YC-34 | E2E | Pass (23-12-2026) |
 | AC-18 | Trạng thái | Bàn đang có vật chuyển động | Máy vẽ dưới 45 khung mỗi giây khi đang ở mức cao nhất, dưới 30 khi đã hạ một mức, kể cả rất chậm (mỗi khung nửa giây) | Hạ một mức hình; bàn nghỉ, tab bị ẩn hay vài khung khựng lẻ thì không hạ | YC-60 | Unit | Pass (23-12-2026) |
@@ -45,6 +45,10 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-20 | Trạng thái | Bàn đủ nhà, có cả nhà con lẫn khách sạn | Quân đang đi, xem một khung | Vật vẽ gộp và vật vẽ lẻ không dùng chung vật liệu, three không phải chọn lại chương trình vẽ; bóng đổ dựng nhiều nhất cách khung một lần, quân dừng thì bóng nằm đúng chỗ | YC-116 | Không (Demo) | Pass (25-12-2026) |
 | AC-21 | Trạng thái | Không ai làm gì, mức hình 1 hoặc 2 | Đo khoảng cách giữa các khung | Cảnh nền đều 30 khung mỗi giây trên màn hình 60 và 120 Hz, không lúc nhanh lúc chậm | YC-116 | Không (Demo) | Pass ở 120 Hz (25-12-2026); 60 Hz chưa đo |
 | AC-22 | Trạng thái | Máy tính có màn hình một điểm ảnh mỗi điểm | Máy vẽ không kịp | Mỗi mức hình vẽ ít điểm ảnh hơn mức trên, không nhảy thẳng tới mức bỏ bóng | YC-116 | Unit | Pass (25-12-2026) |
+| AC-23 | Trạng thái | Hình mới, vừa vào phòng | Bàn dựng lên, kể cả ảnh phản chiếu, bóng đổ, bóng chân nhà | Mọi chương trình vẽ đã biên dịch ngầm trước khi dùng, ảnh chép lên GPU từng tấm: trang không đứng chờ GPU, nhịp dài nhất dưới 0,3 giây trên máy phát triển | YC-152 | Không (Demo) | Pass (26-12-2026) |
+| AC-24 | Chính | Bản dựng của web | Đo ba gói hình `dat.bin`, `pho.bin`, `rong.bin` | Cộng lại không quá 3.000 KB, gói thị trấn không quá 1.750 KB; mở ra đủ 58 mẫu, 103.447 tam giác | YC-152 | Unit | Pass (26-12-2026) |
+| AC-25 | Trạng thái | Hình mới | Dựng thị trấn, nhà, xe | Các mảnh sơn trơn của một mẫu gộp thành một lệnh vẽ, đủ tam giác, màu, độ bóng, đèn tự sáng như cũ; xe cảnh sát từ 7 lệnh còn 1 | YC-152 | Unit | Pass (26-12-2026) |
+| AC-26 | Trạng thái | Máy vẽ chậm | Vừa mở bàn; rồi chơi tiếp; hôm sau mở lại | 4 giây đầu không hạ mức hình; đã hạ thì nhớ 1 ngày rồi thử lại mức cao, thử lại vẫn chậm thì nhớ 7 ngày | YC-152 | Unit | Pass (26-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN17-01**: Một lượt tính xong khi quyền đi chuyển sang người khác hoặc ván kết thúc. Một vòng tính xong khi quyền đi quay lại người đứng trước hay chính người vừa đi trong thứ tự lượt. Vòng đầu là 1. (quyết định của Claude)
@@ -134,6 +138,12 @@ Phạm vi ảnh hưởng
 | Vẽ gộp nền ô | `Board.tsx`, bấm chọn ô (CN-15) | Vừa | Thử bấm ô; so ảnh trước và sau |
 
 ## 9. Lịch sử thay đổi
+- 26-12-2026 (DY-43): thêm AC-25, AC-26, sửa AC-15. Bàn chưa có nhà, mức hình thấp nhất, CPU chậm 4 lần, bàn xoay, hai lượt xen kẽ, trước → sau: lệnh vẽ 117 → 79; CPU mỗi khung 21,2 và 20,2 → 19,7 và 18,8 ms, tức bớt khoảng 7%; 39,6 và 43,9 → 44,0 và 45,8 FPS. Phần còn lại chủ yếu là trình duyệt chuyển lệnh sang GPU. Chưa đo trên điện thoại thật.
+- 26-12-2026 (DY-43): thêm AC-23, AC-24. Khung điện thoại 390 × 844, Intel HD 530, từ lúc vào phòng, trước → sau:
+  - Trang đứng chờ GPU 1,0–1,1 → 0–0,2 giây; nhịp dài nhất 0,56–0,65 → 0,13–0,29 giây; tổng nhịp dài 2,1–2,4 → 0,8–1,4 giây (ba lượt). CPU chậm 4 lần: nhịp dài nhất 0,84 → 0,47–0,50 giây, tổng gần như không đổi.
+  - Nguyên nhân: biên dịch ngầm trước đây chỉ cho lần vẽ ra màn hình. Ảnh phản chiếu, bóng đổ và bóng chân nhà vẽ vào ảnh trung gian, cần chương trình khác, nên three biên dịch ngay lúc vẽ.
+  - Ba gói hình 3.622 → 2.899 KB (thị trấn 2.419 → 1.706): gộp đỉnh trùng, xếp lại rồi ghi phần chênh trước khi gzip. So từng góc tam giác với gói cũ: màu, pháp tuyến y hệt, vị trí lệch tối đa 0,005% cỡ mẫu.
+  - Chưa đo trên điện thoại thật (AC-07).
 - 25-12-2026 (DY-31): thêm AC-20, AC-21, AC-22, sửa AC-17, AC-18. Đo trên Intel HD 530, trình duyệt chạy 120 Hz, bàn đủ 22 nhà, trước → sau:
   - Máy tính 1920 × 953: lúc tung và quân đi 40 → 54 FPS, kéo bàn 53 → 67, lệnh vẽ lúc tung 89 → 50.
   - Khung điện thoại 390 × 844, CPU chậm 4 lần: lúc tung 36 → 42 FPS, kéo bàn 50 → 56, lệnh vẽ 76 → 42.

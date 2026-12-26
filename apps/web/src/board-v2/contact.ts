@@ -1,4 +1,5 @@
-import { ClampToEdgeWrapping, Color, DoubleSide, Mesh, MeshBasicMaterial, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderTarget, type Object3D, type WebGLRenderer } from 'three'
+import { ClampToEdgeWrapping, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderTarget, type Object3D, type WebGLRenderer } from 'three'
+import { compileAhead } from '../board/warm'
 
 /** Bề rộng vùng đất nằm trong ảnh bóng tiếp đất. */
 export const CONTACT_SPAN = 18
@@ -6,9 +7,9 @@ const SIZE = 1024
 
 /**
  * Bóng tiếp đất: chụp phần thấp của `things` từ trên xuống một lần rồi làm nhoè, để chân nhà, chân cột tối lại chỗ chạm đất.
- * Kết quả nằm trên GPU nên mất ngữ cảnh thì chụp lại.
+ * Kết quả nằm trên GPU nên mất ngữ cảnh thì chụp lại. `alive` trả về false trong lúc biên dịch ngầm thì thôi, trả về null.
  */
-export function contactShadow(gl: WebGLRenderer, things: Object3D): WebGLRenderTarget {
+export async function contactShadow(gl: WebGLRenderer, things: Object3D, alive: () => boolean): Promise<WebGLRenderTarget | null> {
   const sharp = new WebGLRenderTarget(SIZE, SIZE)
   const half = new WebGLRenderTarget(SIZE, SIZE, { depthBuffer: false })
   const camera = new OrthographicCamera(-CONTACT_SPAN / 2, CONTACT_SPAN / 2, CONTACT_SPAN / 2, -CONTACT_SPAN / 2, 0.1, 20)
@@ -20,8 +21,6 @@ export function contactShadow(gl: WebGLRenderer, things: Object3D): WebGLRenderT
   room.background = new Color('#fff')
   const black = new MeshBasicMaterial({ color: '#000', side: DoubleSide })
   room.overrideMaterial = black
-  const home = things.parent
-  room.add(things)
 
   const blur = new ShaderMaterial({
     uniforms: { map: { value: sharp.texture }, stride: { value: new Vector2(1 / SIZE, 0) }, last: { value: 0 } },
@@ -47,6 +46,15 @@ export function contactShadow(gl: WebGLRenderer, things: Object3D): WebGLRenderT
   const page = new Scene()
   page.add(sheet)
 
+  const spares = new Group().add(new Mesh(sheet.geometry, black), new Mesh(sheet.geometry, blur))
+  await compileAhead(gl, spares, camera, spares, true)
+  if (!alive()) {
+    for (const thing of [sharp, half, black, blur, sheet.geometry]) thing.dispose()
+    return null
+  }
+
+  const home = things.parent
+  room.add(things)
   const before = gl.getRenderTarget()
   gl.setRenderTarget(sharp)
   gl.render(room, camera)

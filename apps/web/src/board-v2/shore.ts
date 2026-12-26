@@ -1,4 +1,4 @@
-import { coast } from '../board/islandShape'
+import { coast, coastAlong } from '../board/islandShape'
 
 /*
  * Bờ, cao độ đất và sóng của đảo (CN-29). Mỗi thứ có một bản cho lưới (TypeScript) và một bản cho điểm ảnh (GLSL), sinh từ cùng
@@ -9,7 +9,7 @@ export const WATER_Y = -0.3
 /** Đảo nhỏ ngoài khơi: x, z, bán kính bờ. Xa hơn v1 một chút để chừa chỗ cho nước sâu. */
 export const ISLETS = [[-12.6, -7.4, 1.15], [11.2, -10.9, 1.35], [-11.6, 11.4, 0.95]] as const
 
-const { sin, cos, min, max, hypot } = Math
+const { sin, min, max, hypot } = Math
 
 /** Chuyển mềm từ 0 sang 1, giống `smoothstep` của GLSL. */
 export const smooth = (from: number, to: number, x: number) => {
@@ -33,13 +33,12 @@ export const seabedHeight = (d: number) => -0.31 - 0.24 * (1 - Math.exp(-max(0, 
 
 /** Đi từ tâm đảo theo góc `angle` tới chỗ cách bờ đúng `d`. */
 export function rayTo(angle: number, d: number): number {
-  const x = cos(angle)
-  const z = sin(angle)
+  const off = coastAlong(angle)
   let near = 5
   let far = 40
   for (let i = 0; i < 22; i++) {
     const middle = (near + far) / 2
-    if (coast(x * middle, z * middle) < d) near = middle
+    if (off(middle) < d) near = middle
     else far = middle
   }
   return near

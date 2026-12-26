@@ -1,6 +1,7 @@
 import { BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, Euler, Float32BufferAttribute, Matrix4, Quaternion, Sphere, SphereGeometry, TubeGeometry, Vector3 } from 'three'
 import { LENGTH, girth } from './dragonSwim'
 import type { Models, Part } from './models'
+import { pause } from '../steps'
 import { mix, smooth } from './shore'
 
 /*
@@ -270,7 +271,6 @@ function carved(models: Models): BufferGeometry {
 export type DragonShapes = Record<'body' | 'carved' | 'hair' | 'mouth', BufferGeometry>
 
 /** Nhường luồng chính cho cú chạm đang chờ. */
-const pause = () => new Promise<void>((resolve) => setTimeout(resolve))
 
 export async function dragonShapes(models: Models): Promise<DragonShapes> {
   const shapes = { body: body() } as DragonShapes

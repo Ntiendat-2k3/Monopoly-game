@@ -2,6 +2,7 @@ import { memo, useMemo, useRef } from 'react'
 import type { Group } from 'three'
 import { PoliceCar as OldCar } from '../board/PoliceCar'
 import { useCompiled } from '../board/warm'
+import { blend } from './blend'
 import { useModels } from './loadModels'
 import { materialOf } from './materials'
 import { toGeometry, type Part } from './models'
@@ -16,7 +17,7 @@ export const PoliceCar = memo(function PoliceCar() {
 })
 
 function Truck({ parts }: { parts: readonly Part[] }) {
-  const meshes = useMemo(() => parts.map((part) => ({ shape: toGeometry(part), material: materialOf(part.material) })), [parts])
+  const meshes = useMemo(() => blend(parts).map((part) => ({ shape: toGeometry(part), material: materialOf(part.material) })), [parts])
   const holder = useRef<Group>(null)
   useCompiled(holder)
   // Mẫu có đầu xe về +X; trò chơi lái xe theo +Z.

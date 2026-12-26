@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Quality } from './look'
-import { createPace, lowerQuality, sharpness, type Pace } from './pace'
+import { createPace, firstLevel, lowerQuality, rememberLower, SETTLE_MS, sharpness, type Pace } from './pace'
 
 const feed = (gaps: number[], moving: boolean, quality: Quality = 1) => {
   const pace = createPace()
@@ -41,6 +41,32 @@ describe('CN-17/AC-19: hạ mức hình trên điện thoại dọc', () => {
   it('CN-17/AC-19: hạ tới mức thấp nhất thì đứng lại', () => {
     expect(lowerQuality(1)).toBe(0)
     expect(lowerQuality(0)).toBe(0)
+  })
+})
+
+describe('CN-17/AC-26: hạ mức hình cho đúng lúc', () => {
+  const day = 24 * 3600_000
+  it('CN-17/AC-26: 4 giây đầu sau khi mở bàn dù chậm cũng không hạ, sau đó vẫn chậm thì hạ', () => {
+    const pace = createPace(SETTLE_MS)
+    expect(times(80, 50).map((gap) => pace(gap, true, 2))).not.toContain('slow')
+    expect(times(24, 50).map((gap) => pace(gap, true, 2))).toContain('slow')
+  })
+  it('CN-17/AC-26: lần đầu nhớ 1 ngày rồi thử lại mức cao; thử lại vẫn chậm thì nhớ 7 ngày', () => {
+    const first = rememberLower(null, 1, 0)
+    expect(firstLevel(first, 0.9 * day)).toBe(1)
+    expect(firstLevel(first, 1.1 * day)).toBe(2)
+    const second = rememberLower(first, 1, 1.1 * day)
+    expect(firstLevel(second, 7 * day)).toBe(1)
+    expect(firstLevel(second, 8.2 * day)).toBe(2)
+  })
+  it('CN-17/AC-26: hạ hai mức liền trong một ván chỉ tính một lần', () => {
+    const saved = rememberLower(rememberLower(null, 1, 0), 0, 60_000)
+    expect(firstLevel(saved, 0.5 * day)).toBe(0)
+    expect(firstLevel(saved, 1.1 * day)).toBe(2)
+  })
+  it('CN-17/AC-26: chưa nhớ gì hay dữ liệu lạ thì bắt đầu ở mức cao nhất', () => {
+    expect(firstLevel(null, 0)).toBe(2)
+    expect(firstLevel({ level: 9, at: 0 }, 1)).toBe(2)
   })
 })
 

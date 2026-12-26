@@ -1,11 +1,13 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { BufferGeometry, Color, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, Quaternion, Vector3 } from 'three'
+import { BufferGeometry, Color, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, Quaternion, Vector3, type WebGLRenderTarget } from 'three'
 import type { Playing } from '../board/Dice'
 import type { Quality } from '../board/look'
 import { ROW_SHADOW } from '../board/parts'
 import { onLoop } from '../board/ride'
 import { useCompiled } from '../board/warm'
+import { pause } from '../steps'
+import { blend, dress } from './blend'
 import { contactShadow } from './contact'
 import { crown } from './crown'
 import { materialOf } from './materials'
@@ -15,9 +17,6 @@ import { WHITE, shared } from './shared'
 import { WATER_Y, waveHeight } from './shore'
 import { tileModels } from './tileLayout'
 import { BOATS, CARS, WHEEL, town, type Plant, type Put } from './townLayout'
-
-/** Nhường luồng chính cho cú chạm đang chờ. */
-const pause = () => new Promise<void>((resolve) => setTimeout(resolve))
 
 const matrix = new Matrix4()
 const at = new Vector3()
@@ -50,7 +49,7 @@ function row(parts: readonly Part[], plants: readonly Plant[], shadow: boolean):
 /** Một mẫu đứng riêng để còn chuyển động. */
 function single(models: Models, name: string, size: number, shadow = false): Group {
   const group = new Group()
-  for (const part of models[name]!) {
+  for (const part of blend(models[name]!)) {
     const mesh = new Mesh(toGeometry(part), materialOf(part.material))
     mesh.castShadow = shadow
     mesh.receiveShadow = true
@@ -120,17 +119,19 @@ async function build() {
     const place = placed(put)
     const paint = put.paint ? new Color(put.paint) : undefined
     for (const part of models[put.model]!) {
-      const items = byMaterial.get(part.material) ?? []
-      byMaterial.set(part.material, items)
+      const worn = dress(part)
+      const key = NO_SHADOW.has(part.material) ? `${worn.material}:nhạt` : worn.material
+      const items = byMaterial.get(key) ?? []
+      byMaterial.set(key, items)
       // Chỉ nhuộm nước sơn, kính và lốp giữ nguyên.
-      items.push([part, place, part.material === 'xe' ? paint : undefined])
+      items.push([worn, place, part.material === 'xe' ? paint : undefined])
     }
   }
   const still = new Group()
-  for (const [name, items] of byMaterial) {
+  for (const [key, items] of byMaterial) {
     await pause()
-    const mesh = new Mesh(merge(items), materialOf(name))
-    mesh.castShadow = !NO_SHADOW.has(name)
+    const mesh = new Mesh(merge(items), materialOf(items[0]![0].material))
+    mesh.castShadow = !key.endsWith(':nhạt')
     mesh.receiveShadow = true
     still.add(mesh)
   }
@@ -212,12 +213,19 @@ function Life({ built, quality, playing, restores }: { built: Built; quality: Qu
   }, [built, quality, invalidate])
   useEffect(() => {
     if (quality === 0) return
-    const shadow = contactShadow(gl, built.still)
-    shared.tContact.value = shadow.texture
-    invalidate()
+    let alive = true
+    let shadow: WebGLRenderTarget | null = null
+    void contactShadow(gl, built.still, () => alive).then((made) => {
+      if (!made) return
+      if (!alive) return made.dispose()
+      shadow = made
+      shared.tContact.value = made.texture
+      invalidate()
+    })
     return () => {
+      alive = false
       shared.tContact.value = WHITE
-      shadow.dispose()
+      shadow?.dispose()
     }
   }, [gl, built, quality, restores, invalidate])
 
