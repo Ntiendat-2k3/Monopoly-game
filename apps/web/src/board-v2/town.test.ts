@@ -39,3 +39,11 @@ describe('CN-30: thị trấn', () => {
     for (const p of layout.still.filter((s) => s.model.startsWith('da'))) if (p.size < 0.25) expect(p.y).toBeLessThanOrEqual(landHeight(shore(p.x, p.z)) + 0.01)
   })
 })
+
+it('lá sen và bụi cây ngửa mặt lên trời để bắt nắng', () => {
+  for (const name of ['sen', 'bui']) {
+    const { normal } = models[name]!.find((p) => p.material === 'cay')!
+    const up = Array.from({ length: normal.length / 3 }, (_, i) => normal[i * 3 + 1]!)
+    expect(up.filter((y) => y > 0).length, name).toBeGreaterThan(up.length * 0.8)
+  }
+})

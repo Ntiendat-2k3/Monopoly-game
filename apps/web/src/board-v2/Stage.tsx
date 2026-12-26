@@ -1,8 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { useThree } from '@react-three/fiber'
 import { BackSide, Mesh, PMREMGenerator, PerspectiveCamera, Scene, ShaderMaterial, SphereGeometry, type WebGLRenderTarget } from 'three'
 import type { Quality } from '../board/look'
 import { compileAhead } from '../board/warm'
+import { shine } from './materials'
 import { SKY_GLSL, SUN, shared } from './shared'
 
 /** Phản chiếu và ánh sáng tản lấy từ ảnh trời. Nằm trên GPU nên mất ngữ cảnh thì phải dựng lại (đổi `key`). */
@@ -54,6 +55,9 @@ const AT = SUN.from.clone().multiplyScalar(24)
 /** Nắng ban ngày, số lấy từ bản mẫu "Đảo thật và rồng". */
 export function Stage({ quality, onLit }: { quality: Quality; onLit: () => void }) {
   const lit = quality > 0
+  useLayoutEffect(() => {
+    shine.value = lit ? 1 : 0
+  }, [lit])
   return (
     <>
       {/* Mức nhẹ nhất bỏ phản chiếu, bù bằng ánh sáng đều. */}
