@@ -38,6 +38,8 @@ Game mang tên Cháy Túi, có bốn cô gái kiểu anime nói năng hài hư�
 | AC-23 | Chính | Để Ngồi cạnh nhau, là mặc định | Lần lượt: tới lượt, trả thuê, mua lại đất, ra đôi vào nhà người khác, thuê tăng, hết lượt, đang xóc, chọn người đi trước, tạm dừng | Mỗi việc nhiều nhất một máy nói: máy của người đang tới lượt, riêng ra đôi là máy chủ nhà; hết lượt, đang xóc, chọn người đi trước, tạm dừng thì không máy nào nói. Chơi từ xa thì mỗi máy vẫn nói câu của mình | YC-115 | E2E | |
 | AC-24 | Chính | Đang chơi, 1366 × 768 | Có người đứng ở ô đang mua, xây hay mua lại | Bàn phóng nhẹ 1,8 lần vào ô đó, thẻ mua không che ô; quyết định xong thì về toàn bàn; thu thuê thì đứng yên | YC-146 | E2E | Pass (26-12-2026) |
 | AC-25 | Chính | Đang chơi, 1366 × 768, bàn đang ở toàn cảnh | Bấm nút gần xa ở góc phải trên hai lần | Lần đầu phóng vào ô mình đứng, đọc được tên ô; lần sau về toàn bàn. Đang xóc thì luôn về toàn bàn, không có nút | YC-146 | E2E | Pass (26-12-2026) |
+| AC-26 | Chính | Bất kỳ màn nào | Ấn giữ, bấm đúp, Ctrl+A, chuột phải | Không chữ nào bị bôi đen, không có bảng chọn; ô nhập (email, tên, giá, số tiền vay) vẫn chọn và dán được; nút chép link mời vẫn chép | YC-151 | E2E | Pass (26-12-2026) |
+| AC-27 | Chính | Máy tính | F12, Ctrl+Shift+I, J, C, K, Ctrl+U (Mac: Cmd+Option) | Không mở gì; sao chép, dán, tải lại, toàn màn hình vẫn như thường. Vẫn mở được từ thực đơn trình duyệt: đây là để đỡ bấm nhầm, không phải lớp bảo mật | YC-151 | Unit | Pass (26-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN25-01**: Lời hài hước chỉ ở lời nhân vật, giới thiệu và câu dẫn. Nút bấm, số tiền, lý do, nhật ký và cảnh báo ghi thẳng nghĩa. (nguồn: YC-53)
@@ -81,6 +83,7 @@ Bảng Xây nhà, Nhật ký, Tuỳ chọn mở trên hàng nút của lượt, 
 
 ## 9. Lịch sử thay đổi
 - 26-12-2026 · DY-39: thêm AC-24, AC-25, sửa BR-CN25-02 (máy tính phóng nhẹ, có nút gần xa).
+- 26-12-2026 · DY-42: thêm AC-26, AC-27 (chữ không bôi đen, chặn phím mở công cụ trình duyệt).
 - 25-12-2026 · DY-30: thêm AC-23, sửa AC-22, BR-CN25-L6 (ngồi cạnh nhau thì mỗi lúc một máy nói).
 - 25-12-2026: thêm AC-22, giọng cho câu trêu, câu ra đôi và màn kết thúc; thu bằng VieNeu-TTS thay cho Gemini ("TTS hay hơn gemini"), sửa BR-CN25-L5, L6.
 - 24-12-2026 · DY-26: thêm AC-21 (màn Luật chơi). Mức phạt khi không chịu đi theo cai ngục không ghi trong luật, vì chủ dự án muốn giữ bất ngờ (YC-88).
