@@ -13,7 +13,7 @@ const { sin, cos, min, max, hypot, random } = Math
 /** Nhiều nhất chừng này chỗ thân xuyên mặt nước; mỗi chỗ bấy nhiêu giọt. */
 const SLOTS = 14
 const DROPS = 34
-const JET = 760
+const JET = 1100
 const MIST = 80
 const COINS = 46
 const RAIN = 760
@@ -59,7 +59,7 @@ void main() {
   vec2 c = gl_PointCoord - 0.5;
   float r = dot(c, c) * 4.0;
   if (r > 1.0) discard;
-  gl_FragColor = vec4((uSunLight * 0.3 + 0.2) * mix(vec3(1.0), vec3(0.5, 0.86, 1.05), uGush), vFade * (1.0 - r));
+  gl_FragColor = vec4(mix(uSunLight * 0.3 + 0.2, vec3(0.7, 1.5, 1.8), uGush), vFade * (1.0 - r));
   ${OUTPUT}
 }`
 
@@ -104,11 +104,11 @@ const jet = () =>
       vec3 l = (aRandom.yzw - 0.5) * vec3(0.55, 0.4, 0.55);
       vec3 p = uMouth + (uAim * 4.6 + l * 1.6) * k + l * 0.12 - vec3(0.0, 3.1 * k * k, 0.0);
       float a = aRandom.y * 6.283, late = max(0.0, k - 0.45);
-      vec3 high = uMouth + uAim * 3.2 * sin(k * 1.9) + vec3(cos(a), 0.0, sin(a)) * (0.2 + 0.8 * aRandom.z) * (0.35 * k + 3.4 * k * k) - vec3(0.0, 11.0 * late * late, 0.0);
+      vec3 high = uMouth + uAim * (2.4 + 0.9 * aRandom.w) * sin(k * 1.9) + vec3(cos(a), 0.0, sin(a)) * (0.15 + 0.85 * aRandom.z) * (0.9 * k + 4.6 * k * k) - vec3(0.0, 11.0 * late * late, 0.0);
       p = mix(p, high, uGush);
-      vFade = uJet * mix(0.5 * (1.0 - k * 0.8), 0.62 * smoothstep(1.0, 0.7, k), uGush) * step(${SURFACE}, p.y);
+      vFade = uJet * mix(0.5 * (1.0 - k * 0.8), 0.85 * smoothstep(1.0, 0.7, k), uGush) * step(${SURFACE}, p.y);
       gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
-      gl_PointSize = uPixels * mix(0.07 + 0.2 * k, 0.16 + 0.3 * k * aRandom.w, uGush) * step(0.01, uJet);
+      gl_PointSize = uPixels * mix(0.07 + 0.2 * k, 0.1 + 0.16 * k * aRandom.w, uGush) * step(0.01, uJet);
     }`,
     WATER_DROP,
   )
@@ -134,14 +134,13 @@ const rain = () =>
     }`,
     /* glsl */ `
     varying float vFade, vGold;
-    uniform vec3 uSunLight;
     void main() {
       vec2 c = (gl_PointCoord - 0.5) * 2.0;
       // Giọt nước dài theo chiều rơi, tiền thì tròn.
       c.x *= mix(3.2, 1.0, vGold);
       float r = dot(c, c);
       if (r > 1.0) discard;
-      gl_FragColor = vec4(mix(uSunLight * 0.35 + 0.35, vec3(1.0, 0.68, 0.12), vGold), vFade * mix(1.0 - r, 1.0, vGold));
+      gl_FragColor = vec4(mix(vec3(0.8, 1.3, 1.5), vec3(2.0, 1.25, 0.18), vGold), vFade * mix(1.0 - r, 1.0, vGold));
       ${OUTPUT}
     }`,
   )

@@ -184,13 +184,13 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-134 | "cứ 3 vòng sẽ có con rồng ở giữa phun nước lên và mỗi nhà sẽ đc số CR tương ứng vòng đó … vòng 1 mặc định rồng phun ... CR mỗi nhà(con số tùy bạn)" | Vòng 1 mỗi người 50 CR; cứ 3 vòng mỗi người được số vòng × 10, tối đa 100 CR; rồng trồi lên giữa hồ phun nước | Chức năng | Rõ | DY-34 · 26-12-2026 | Hiệu lực |
 | YC-135 | "5 vòng là lấy tiền ngãu nhiên của 1 nhà cố định 100CR" | Cứ 5 vòng rồng lấy 100 CR của một người bất kỳ | Chức năng | Rõ | DY-34 · 26-12-2026 | Thay bởi YC-137 (DY-36) |
 | YC-136 | "làm thêm hướng ứng thỉnh thoảng nghe tiếng sóng to vỗ vào bờ nữa" | Lâu lâu có một con sóng to: nghe tiếng ầm, thấy bọt tràn lên bãi cát | Giao diện | Rõ | DY-35 · 26-12-2026 | Hiệu lực |
-| DY-36 | 26-12-2026 | "làm case rồng 3 vòng tặng cấp số của ván 5 vòng thì thu đủ 200 …"; "case trộm nhưng chỉ trộm 20CR thôi, của trôi dạt bờ là khi có tiếng sóng, bão đổ bộ, bà con thương" | sửa YC-135 → YC-137; thêm YC-138 → YC-142 | CN-37 · đã merge; CN-38 · đã spec | CN-37: sửa AC-01, AC-09, bỏ AC-02, AC-04, AC-05 | Spec, plan CN-38 trong cùng nhánh |
 | YC-137 | "cứ … 5 vòng thì thu đủ 200 nghĩa là mỗi ng 50 nếu k đủ lấy 200 của ng góp ít nhất còn đủ thì thôi" | Cứ 5 vòng rồng đòi cống 50 CR mỗi nhà. Mỗi người chọn kín 0, 50 hay 100. Đủ thì thôi; thiếu thì rồng lấy cả phần cống của người góp ít nhất | Chức năng | Rõ | DY-36 · 26-12-2026 | Hiệu lực |
 | YC-138 | "case trộm nhưng chỉ trộm 20CR thôi" | Tên trộm chạy quanh bàn sau mỗi vòng, móc 20 CR của mỗi quân trên đường; dừng đúng ô hắn đứng thì lấy cả bao | Chức năng | Rõ | DY-36 · 26-12-2026 | Hiệu lực |
 | YC-139 | "của trôi dạt bờ là khi có tiếng sóng" | Có tiếng sóng to thì một vali dạt lên một ô; ai đi tới hay đi ngang trước thì được | Chức năng | Rõ | DY-36 · 26-12-2026 | Hiệu lực |
 | YC-140 | "bão đổ bộ" | Bão báo trước một vòng rồi vào một cạnh bàn, vài ô có nhà mất một cấp | Chức năng | Rõ | DY-36 · 26-12-2026 | Hiệu lực |
 | YC-141 | "bà con thương" | Lâu lâu người nghèo nhất được một lá Hên Xui có tiền | Chức năng | Rõ | DY-36 · 26-12-2026 | Hiệu lực |
 | YC-142 | "lưu ý nhớ test game để cân đối về tiền bạc tránh gây nản cho ng chơi và đảm bảo game hay cuốn hút" | Chốt số bằng mô phỏng: ván không kéo dài quá, không ai cháy túi vì các chuyện này | Phi chức năng | Rõ | DY-36 · 26-12-2026 | Hiệu lực |
+| YC-143 | "Con rồng ngoi lên giữa hồ thì lúc ý bỏ xóc đĩa ra khi rồng chui xuống thì hiện lại, rồng ngoi lên làm thật ngầu" | Rồng trồi lên giữa hồ thì cốc đĩa chìm xuống nhường chỗ, rồng lặn xong mới nổi lại; màn trồi lên có nước nổ, sấm chớp, rung màn hình, camera hạ thấp lại gần | Giao diện | Rõ | DY-37 · 26-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -233,7 +233,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-34 | Giá từng ô khi giao dịch và trả giá | YC-125, YC-126 | CN-08, CN-09, CN-23 | H | chuc-nang/CN-34-gia-tung-o-khi-giao-dich-va-tra-gia/spec.md |
 | CN-35 | Vay bạn bè và ngân hàng | YC-127, YC-128, YC-129 | CN-08, CN-10, CN-13, CN-34 | H | chuc-nang/CN-35-vay-ban-be-va-ngan-hang/spec.md |
 | CN-36 | Lì xì, lá chỉ mặt, danh hiệu đối xử | YC-130, YC-131, YC-132 | CN-07, CN-28, CN-35 | H | chuc-nang/CN-36-li-xi-la-chi-mat-danh-hieu-doi-xu/spec.md |
-| CN-37 | Rồng giữa hồ phun nước, quắp tiền | YC-133, YC-134 | CN-24, CN-32, CN-34, CN-35, CN-36 | H | chuc-nang/CN-37-rong-giua-ho-phun-nuoc-quap-tien/spec.md |
+| CN-37 | Rồng giữa hồ phun nước, quắp tiền | YC-133, YC-134, YC-143 | CN-24, CN-32, CN-34, CN-35, CN-36 | H | chuc-nang/CN-37-rong-giua-ho-phun-nuoc-quap-tien/spec.md |
 | CN-38 | Chuyện bất ngờ trong ván | YC-137, YC-138, YC-139, YC-140, YC-141, YC-142 | CN-07, CN-19, CN-28, CN-32, CN-37 | H | chuc-nang/CN-38-chuyen-bat-ngo-trong-van/spec.md |
 
 ## 5. Quy tắc chung
@@ -377,6 +377,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 26-12-2026: DY-34 thêm YC-133 → YC-135, CN-37 (rồng tặng và quắp tiền; bỏ tiền mặt ở màn Giao dịch).
 - 26-12-2026: DY-35 thêm YC-136 (tiếng sóng to vỗ bờ). Sửa spec CN-19.
 - 26-12-2026: DY-36 thêm YC-137 → YC-142, CN-38 (rồng đòi cống, tên trộm, vali dạt bờ, bão, bà con thương). Sửa spec CN-37.
+- 26-12-2026: DY-37 thêm YC-143 (rồng trồi lên giữa hồ thật ngầu, đĩa nhường chỗ). Sửa spec CN-37. Chuyển dòng DY-36 đang nằm nhầm trong bảng YC về mục 10.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -418,3 +419,5 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-33 | 26-12-2026 | "game hiện tại chưa có nhiều tương tác vs ng chơi đang thuần mua và bán, và logic nhượng quyền nhà đang là free"; "ok theo đề xuất, làm luôn đi" | thêm YC-125 → YC-132 | CN-34 → CN-36 · chưa spec; CN-09 · đã merge | — (AC của CN-09 giữ nguyên: đề nghị không kèm giá chạy như cũ) | Spec, plan CN-34 trong cùng nhánh; rồi CN-35, CN-36 |
 | DY-34 | 26-12-2026 | "ở tab giao dịch xóa mục giao dịch tiền đi"; "cứ 3 vòng sẽ có con rồng ở giữa phun nước … 5 vòng là lấy tiền ngãu nhiên của 1 nhà" | thêm YC-133, YC-134, YC-135 | CN-37 · chưa spec; CN-02, CN-25, CN-34 · đã merge | CN-02: sửa AC-18; CN-25: sửa AC-07; CN-34: sửa AC-14 | Spec, plan CN-37 trong cùng nhánh |
 | DY-35 | 26-12-2026 | "thỉnh thoảng nghe tiếng sóng to vỗ vào bờ nữa" | thêm YC-136 | CN-19 · đã merge | CN-19: thêm AC-18, AC-19 | Plan CN-19 phase 5 |
+| DY-36 | 26-12-2026 | "làm case rồng 3 vòng tặng cấp số của ván 5 vòng thì thu đủ 200 …"; "case trộm nhưng chỉ trộm 20CR thôi, của trôi dạt bờ là khi có tiếng sóng, bão đổ bộ, bà con thương" | sửa YC-135 → YC-137; thêm YC-138 → YC-142 | CN-37 · đã merge; CN-38 · đã spec | CN-37: sửa AC-01, AC-09, bỏ AC-02, AC-04, AC-05 | Spec, plan CN-38 trong cùng nhánh |
+| DY-37 | 26-12-2026 | "Con rồng ngoi lên giữa hồ thì lúc ý bỏ xóc đĩa ra khi rồng chui xuống thì hiện lại, rồng ngoi lên làm thật ngầu" | thêm YC-143 | CN-37 · đã merge | CN-37: sửa AC-08, thêm AC-11 → AC-14 | Plan CN-37 phase 2 |

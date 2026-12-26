@@ -5,7 +5,8 @@ import { BoardFrame } from './BoardFrame'
 import { useSame } from './useSame'
 import type { Playing } from './board/Dice'
 import { LabelLayer } from './board/Labels'
-import { DICE_SPOT, LIGHTHOUSE_SPOT } from './board/layout'
+import { CLIMB, EMERGE, SPLASH, leaveAt, type LakeShow } from './board/lake'
+import { DICE_SPOT, LAKE_SPOT, LIGHTHOUSE_SPOT } from './board/layout'
 import { SHOW_MS, omenOf, omens, type Omen } from './board/omens'
 import { DICE_MS, QUICK_MS, SHAKE_END_MS, arrivalMs, compare, cues, type Cue, type Roll } from './board/motion'
 import { Waiting } from './Waiting'
@@ -122,14 +123,20 @@ function newsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null): LogL
   return { ...top, from: sum > 0 ? '' : who, to: sum > 0 ? who : '', amount: Math.abs(sum) }
 }
 
+/** Rồng giữa hồ: nước nổ tung, gầm lúc vươn cổ, rồi lao xuống nước. */
+const lakeCues = (kind: LakeShow): Cue[] => [
+  { sound: 'erupt', at: 0 },
+  { sound: 'roar', at: (EMERGE + CLIMB * 0.6) * 1000 },
+  { sound: 'dive', at: (leaveAt(kind) + SPLASH) * 1000 },
+]
 /** Tiếng của cảnh hưởng ứng; cuối ván thì rồng leo tới đỉnh hải đăng mới gầm. */
-const OMEN_CUE: Record<Exclude<Omen['kind'], 'calm' | 'storm'>, Cue> = {
-  roar: { sound: 'roar', at: 300 },
-  dive: { sound: 'dive', at: 0 },
-  pearl: { sound: 'pearl', at: 0 },
-  coil: { sound: 'roar', at: 3000 },
-  spray: { sound: 'dive', at: 1200 },
-  snatch: { sound: 'roar', at: 900 },
+const OMEN_CUE: Record<Exclude<Omen['kind'], 'calm' | 'storm'>, Cue[]> = {
+  roar: [{ sound: 'roar', at: 300 }],
+  dive: [{ sound: 'dive', at: 0 }],
+  pearl: [{ sound: 'pearl', at: 0 }],
+  coil: [{ sound: 'roar', at: 3000 }],
+  spray: lakeCues('spray'),
+  snatch: lakeCues('snatch'),
 }
 
 /** Diễn lại việc máy chủ vừa chốt (CN-19, CN-14, CN-25): lần tung trên bàn, nét mặt, tiếng, và việc vừa xảy ra khi quân tới nơi. */
@@ -275,7 +282,9 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
         if (!act.quiet) setNews(act.line)
         setTelling(!act.quiet)
         const shown = act.omen ? omens.send(act.omen) : false
-        if (sound) play([...(act.sound ? [{ sound: act.sound, at: 0 }] : []), ...(shown && act.omen && act.omen.kind !== 'calm' && act.omen.kind !== 'storm' ? [OMEN_CUE[act.omen.kind]] : [])])
+        if (sound) play([...(act.sound ? [{ sound: act.sound, at: 0 }] : []), ...(shown && act.omen && act.omen.kind !== 'calm' && act.omen.kind !== 'storm' ? OMEN_CUE[act.omen.kind] : [])])
+        // Đĩa đang nhường chỗ cho rồng thì chưa xóc được: chờ rồng lặn xong (BR-CN37-05).
+        if (shown && act.omen?.kind === 'spray') setMoving(true)
         if (shown && act.omen) {
           clearTimeout(showing.current)
           setShow(act.omen.kind)
@@ -295,7 +304,7 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
         // Không ai diễn thì không gầm, không chờ (BR-CN32-01).
         const shown = omen !== null && omens.send(omen)
         if (shown) {
-          if (sound && omen.kind !== 'storm') play([OMEN_CUE[omen.kind]])
+          if (sound && omen.kind !== 'storm') play(OMEN_CUE[omen.kind])
           clearTimeout(showing.current)
           setShow(omen.kind)
         }
@@ -542,7 +551,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     if (moving || event !== null) setShot(null)
   }, [event, moving])
   // Đang xóc thì điện thoại phóng vào đĩa, mở cốc xong lùi ra xem quân đi.
-  const focus = portrait && (sent || watching) && !reduced && !lobby ? DICE_SPOT : show === 'coil' ? LIGHTHOUSE_SPOT : riding || show === 'roar' || show === 'dive' || show === 'spray' || show === 'snatch' || show === 'storm' || shot === 'far' ? null : shot === 'near' ? (mine?.position ?? 0) : event
+  const focus = portrait && (sent || watching) && !reduced && !lobby ? DICE_SPOT : show === 'coil' ? LIGHTHOUSE_SPOT : show === 'spray' || show === 'snatch' ? LAKE_SPOT : riding || show === 'roar' || show === 'dive' || show === 'storm' || shot === 'far' ? null : shot === 'near' ? (mine?.position ?? 0) : event
   const switchView = () => {
     if (portrait) setShot(focus === null ? 'near' : 'far')
     setFitKey((n) => n + 1)

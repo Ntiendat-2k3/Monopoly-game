@@ -4,12 +4,14 @@ import { Color, Group, Mesh, type OrthographicCamera } from 'three'
 import dragonPack from '../assets/v2/rong.bin?url'
 import { characterStyle } from '../characters'
 import { tilePlacement } from '../board/layout'
+import { lake } from '../board/lake'
 import { omens } from '../board/omens'
 import { useCompiled } from '../board/warm'
+import { createRise } from './dragonRise'
 import { dragonShapes } from './dragonShape'
 import { bend, dragonSkins, skin } from './dragonSkin'
 import { createSpray } from './dragonSpray'
-import { createSwim } from './dragonSwim'
+import { FACING, createSwim } from './dragonSwim'
 import { readModels } from './models'
 import { gunzip } from './pack'
 import { SEA_DEEP, SUN, pack, shared } from './shared'
@@ -30,9 +32,10 @@ async function build() {
     beast.add(mesh)
   }
   const spray = createSpray()
-  const all = new Group().add(beast, spray.group)
+  const rise = createRise()
+  const all = new Group().add(beast, spray.group, rise.group)
   all.traverse((o) => void (o.raycast = () => {}))
-  return { all, beast, spray }
+  return { all, beast, spray, rise }
 }
 
 type Built = Awaited<ReturnType<typeof build>>
@@ -69,7 +72,7 @@ function Life({ built }: { built: Built }) {
   const gl = useThree((s) => s.gl)
   const get = useThree((s) => s.get)
   const [swim] = useState(() => createSwim())
-  const clock = useRef({ last: shared.uTime.value, gloom: Infinity })
+  const clock = useRef({ last: shared.uTime.value, gloom: Infinity, dim: false })
   useCompiled(holder)
 
   useEffect(
@@ -96,6 +99,7 @@ function Life({ built }: { built: Built }) {
   // Bỏ rồng giữa lúc trời đang tối thì trả lại ánh sáng.
   useEffect(
     () => () => {
+      Object.assign(lake, { clear: 0, quake: 0, wanted: false })
       gl.toneMappingExposure = EXPOSURE
       shared.uDeep.value.copy(DEEP)
       shared.uSunLight.value.copy(SUNLIGHT)
@@ -108,20 +112,30 @@ function Life({ built }: { built: Built }) {
     const time = shared.uTime.value
     const dt = Math.min(0.1, Math.max(0, time - c.last))
     c.last = time
+    if (lake.wanted) swim.yield()
+    lake.wanted = false
     swim.step(dt)
-    const { visible, jaw, mode } = swim.state
+    const { visible, jaw, mode, clear, rage } = swim.state
+    lake.clear = clear
     built.beast.visible = visible
     if (visible) {
-      bend(swim.place)
+      bend(swim.place, mode === 'lake' ? FACING : null)
+      skin.uRage.value = rage
       skin.uJaw.value = jaw
       skin.uCrowned.value = mode === 'coil' ? Math.min(1, skin.uCrowned.value + dt * 0.6) : 0
     }
-    built.spray.update(dt, time, swim, (camera as OrthographicCamera).zoom * gl.getPixelRatio())
+    const pixels = (camera as OrthographicCamera).zoom * gl.getPixelRatio()
+    built.spray.update(dt, time, swim, pixels)
+    built.rise.update(swim, pixels)
+    const rise = built.rise.state
+    lake.quake = rise.quake
 
-    if (c.gloom > GLOOM_SECONDS) return
+    // Trời tối lại: có người cháy túi, bão, hay rồng trồi lên giữa hồ; sét thì loé trắng.
+    if (c.gloom > GLOOM_SECONDS && rise.dark === 0 && !c.dim) return
     c.gloom += dt
-    const dark = smooth(0, 1.2, c.gloom) * (1 - smooth(GLOOM_SECONDS - 2.5, GLOOM_SECONDS, c.gloom))
-    gl.toneMappingExposure = EXPOSURE * (1 - 0.38 * dark)
+    const dark = Math.max(smooth(0, 1.2, c.gloom) * (1 - smooth(GLOOM_SECONDS - 2.5, GLOOM_SECONDS, c.gloom)), 1.25 * rise.dark)
+    c.dim = dark > 0
+    gl.toneMappingExposure = EXPOSURE * (1 - 0.38 * dark + 0.5 * rise.flash)
     shared.uDeep.value.copy(DEEP).multiplyScalar(1 - 0.55 * dark)
     shared.uSunLight.value.copy(SUNLIGHT).multiplyScalar(1 - 0.5 * dark)
   })

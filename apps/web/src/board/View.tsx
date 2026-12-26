@@ -3,7 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { Vector3, type OrthographicCamera } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js'
-import { DICE_SPOT, LIGHTHOUSE_SPOT, tilePlacement } from './layout'
+import { DICE_SPOT, LAKE_SPOT, LIGHTHOUSE_SPOT, tilePlacement } from './layout'
+import { lake } from './lake'
 import { EYE } from './look'
 
 const FLY_MS = 650
@@ -13,11 +14,17 @@ type Shot = { x: number; z: number; zoom: number; shiftX: number; shiftY: number
 
 /** Màn dọc nhìn thẳng khi thấy cả bàn: cạnh bàn song song bề ngang nên bàn to hơn hẳn hình thoi (CN-25/AC-11). */
 const FRONT: Eye = [0, 34, 14]
-const eyeFor = (width: number, height: number, tile: number | null): Eye => (width < height && tile === null ? FRONT : EYE)
+/** Rồng trồi lên giữa hồ: máy hạ thấp cho thấy hết chiều cao. */
+const LOW: Eye = [8, 17, 24]
+const eyeFor = (width: number, height: number, tile: number | null): Eye => (tile === LAKE_SPOT ? LOW : width < height && tile === null ? FRONT : EYE)
 
 /** Góc máy cho khung cỡ này: cả bàn, đĩa xúc xắc, hoặc một ô (điện thoại dọc). Số lấy từ bản mẫu 390 × 844 và 1440 × 900. */
 function shotFor(width: number, height: number, tile: number | null): Shot {
   if (tile === DICE_SPOT) return { x: 0, z: 0, zoom: Math.min(width / 6.1, height / 13), shiftX: 0, shiftY: -height * 0.083 }
+  if (tile === LAKE_SPOT)
+    return width < height
+      ? { x: 0, z: 0, zoom: Math.min(width / 7.9, height / 14), shiftX: 0, shiftY: height * 0.1 }
+      : { x: 0, z: 0, zoom: Math.min(width / 13, height / 9.8), shiftX: -width * 0.1, shiftY: height * 0.25 }
   if (tile === LIGHTHOUSE_SPOT) return { x: -7.1, z: -7.4, zoom: Math.min(width / 7.4, height / 9.5), shiftX: 0, shiftY: height * 0.02 }
   if (tile !== null) {
     const p = tilePlacement(tile)
@@ -92,6 +99,17 @@ export function View({ fitKey, focus, reduced, onZoom }: { fitKey: number; focus
     invalidate()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey, focus, width, height, camera, controls, invalidate, reduced])
+
+  // Rồng phá nước, gầm: rung màn hình. Chỉ lệch khung nhìn, không đụng hướng máy người chơi đang ngắm.
+  const shaken = useRef(false)
+  useFrame(() => {
+    const shot = now.current
+    if (!shot || (lake.quake < 0.01 && !shaken.current)) return
+    shaken.current = lake.quake >= 0.01
+    const [t, reach] = [performance.now() / 1000, lake.quake * Math.min(width, height) * 0.022]
+    const [dx, dy] = shaken.current ? [Math.sin(t * 71) * reach, Math.sin(t * 57 + 1) * reach] : [0, 0]
+    camera.setViewOffset(width, height, -shot.shiftX + dx, -shot.shiftY + dy, width, height)
+  }, -1)
 
   // Ưu tiên -2: máy đứng yên chỗ trước khi quân quay mặt theo và nhãn tính chỗ.
   useFrame(() => {

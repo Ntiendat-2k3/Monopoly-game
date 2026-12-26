@@ -1,5 +1,5 @@
 import type { GameSnapshot, LogEntry, LogReason } from '@benden/protocol'
-import type { Omen } from './omens'
+import { SHOW_MS, type Omen } from './omens'
 import type { Sound } from './motion'
 
 /**
@@ -38,7 +38,7 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
         break
       }
       case 'spray':
-        acts.push({ line, ms: 5400, omen: { kind: 'spray' } })
+        acts.push({ line, ms: SHOW_MS.spray, omen: { kind: 'spray' } })
         break
       case 'storm':
         acts.push({ line, ms: STORM_MS, sound: 'thunder', omen: { kind: 'storm' } })
@@ -60,7 +60,7 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
         acts.push({ line, ms: 3400, sound: 'cheer', block: true })
         break
       case 'snatch':
-        acts.push({ line, ms: 3800, omen: { kind: 'snatch' }, block: true })
+        acts.push({ line, ms: SHOW_MS.snatch, omen: { kind: 'snatch' }, block: true })
         break
     }
   }

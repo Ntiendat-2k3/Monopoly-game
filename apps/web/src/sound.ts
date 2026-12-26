@@ -1,3 +1,4 @@
+import { EMERGE } from './board/lake'
 import { COVER_MS, type Cue, type Sound } from './board/motion'
 import { CRASH_SECONDS, SURF_SECONDS } from './board/surf'
 
@@ -199,6 +200,15 @@ export function schedule(ctx: BaseAudioContext, out: AudioNode, sound: Sound, at
       break
     case 'roar':
       roar(ctx, out, at, 3)
+      break
+    case 'erupt':
+      // Đất rung, nước sôi; rồi nước nổ tung kèm tiếng sét.
+      tone(ctx, out, at, 34, 58, EMERGE + 0.1, 'sawtooth', 0.3)
+      rush(ctx, out, at, EMERGE + 0.2, 140, 700, 0.35)
+      knock(ctx, out, at + EMERGE, 700, 0.8)
+      tone(ctx, out, at + EMERGE, 120, 28, 1.5, 'sawtooth', 0.42)
+      rush(ctx, out, at + EMERGE, 1.7, 1700, 180, 0.6)
+      rush(ctx, out, at + EMERGE, 1.2, 300, 60, 0.5)
       break
     case 'dive':
       tone(ctx, out, at, 92, 34, 2.2, 'sawtooth', 0.22)

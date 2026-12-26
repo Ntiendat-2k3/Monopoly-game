@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import dragonPack from '../assets/v2/rong.bin?inline'
+import { LAKE_SECONDS } from '../board/lake'
 import { LAP_LENGTH, LENGTH, LIGHTHOUSE, createSwim, girth, lapAt } from './dragonSwim'
 import { dragonShapes } from './dragonShape'
 import { bytes, packModels } from './readPack.testing'
@@ -112,7 +113,7 @@ describe('CN-32: rồng', () => {
 })
 
 describe('CN-37: rồng giữa hồ', () => {
-  it('CN-37/AC-08: trồi lên giữa hồ trong 2,5 giây, đầu cao hơn cốc, phun nước rồi lặn hẳn; quắp tiền thì không có nước', () => {
+  it('CN-37/AC-08: phóng lên cao giữa hồ, phun nước rồi lao xuống lặn hẳn, đường đi liền mạch; quắp tiền thì không có nước', () => {
     for (const wait of [1, 20, 40])
       for (const kind of ['spray', 'snatch'] as const) {
         const swim = createSwim(half)
@@ -121,19 +122,65 @@ describe('CN-37: rồng giữa hồ', () => {
         let top = 0
         let wet = 0
         let before: typeof at | null = null
-        run(swim, 9, (t) => {
+        run(swim, LAKE_SECONDS[kind], (t) => {
+          wet = Math.max(wet, swim.state.spray)
           if (swim.state.mode !== 'lake') return void (before = null)
           const now = head(swim)
-          if (t < 2.7) top = Math.max(top, now.y)
-          wet = Math.max(wet, swim.state.spray)
-          // Không ra khỏi hồ, không giật cục.
-          expect(Math.hypot(now.x, now.z)).toBeLessThan(3.4)
-          if (before && swim.state.visible) expect(Math.hypot(now.x - before.x, now.y - before.y, now.z - before.z)).toBeLessThan(0.4)
+          if (t < 2) top = Math.max(top, now.y)
+          if (before) expect(Math.hypot(now.x - before.x, now.y - before.y, now.z - before.z), `giây ${t.toFixed(2)}`).toBeLessThan(1.3)
           before = now
+          // Chỗ nào sát mặt nước thì nằm gọn trong lòng hồ, bán kính 2,3.
+          for (let s = 0; s < LENGTH; s += 0.5) {
+            swim.place(s, at)
+            if (Math.abs(at.y) < 0.4) expect(Math.hypot(at.x, at.z) + girth(s)).toBeLessThan(2.3)
+          }
         })
-        expect(top, `${wait} ${kind}`).toBeGreaterThan(2)
+        expect(top, `${wait} ${kind}`).toBeGreaterThan(4)
         expect(wet > 0.9).toBe(kind === 'spray')
         expect(swim.state.mode).not.toBe('lake')
       }
+  })
+
+  it('CN-37/AC-08: gọi lần nữa khi lần trước chưa xong thì diễn lại từ đầu', () => {
+    for (const again of [0.3, 3, 6.7]) {
+      const swim = createSwim(half)
+      run(swim, 1)
+      swim.fountain('spray')
+      run(swim, again)
+      swim.fountain('snatch')
+      let top = 0
+      run(swim, 3, () => (top = swim.state.mode === 'lake' ? Math.max(top, head(swim).y) : 0))
+      expect(top, `sau ${again} giây`).toBeGreaterThan(4)
+    }
+  })
+
+  it('CN-37/AC-11: đĩa khuất trước khi rồng lên, rồng lặn hết mới nổi lại đủ chỗ', () => {
+    for (const kind of ['spray', 'snatch'] as const) {
+      const swim = createSwim(half)
+      run(swim, 20)
+      expect(swim.state.clear).toBe(0)
+      swim.fountain(kind)
+      run(swim, LAKE_SECONDS[kind] + 0.1, () => {
+        if (swim.state.mode === 'lake') expect(swim.state.clear).toBe(1)
+      })
+      expect(swim.state.clear).toBe(0)
+    }
+  })
+
+  it('CN-37/AC-12: có người xóc giữa chừng thì rồng lặn ngay, đĩa về chỗ trong nửa giây', () => {
+    for (const after of [0.3, 2.5, 5]) {
+      const swim = createSwim(half)
+      run(swim, 1)
+      swim.fountain('spray')
+      run(swim, after)
+      swim.yield()
+      run(swim, 0.6)
+      expect(swim.state.clear, `sau ${after} giây`).toBe(0)
+      run(swim, 0.1)
+      expect(swim.state.mode).toBe('away')
+      expect(swim.state.visible).toBe(false)
+      // Sau đó ra biển lượn như thường, không quay lại hồ.
+      run(swim, 8, () => expect(swim.state.mode).not.toBe('lake'))
+    }
   })
 })

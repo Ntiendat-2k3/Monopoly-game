@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { CircleGeometry, Matrix4, Quaternion, Vector3, type BufferGeometry, type Group } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { Cup, Plate } from './Cup'
+import { lake } from './lake'
 import { GLAZE, painted } from './parts'
 import { moved } from './rest'
 import { COVER_MS, DICE_MS, OPEN_MS, SHAKE_END_MS, type Roll } from './motion'
@@ -57,6 +58,7 @@ const clamp = (t: number) => Math.min(1, Math.max(0, t))
 
 /**
  * Đĩa, cốc và hai xúc xắc giữa hồ (YC-58, YC-83): cốc úp xuống, xóc, mở ra đúng mặt máy chủ gửi, nằm lại tới lần tung sau.
+ * Rồng trồi lên giữa hồ thì cả bộ chìm xuống nhường chỗ, rồng lặn xong mới nổi lại (`lake.ts`).
  * `tossing`: đã bấm tung, chờ máy chủ; cốc úp và xóc ngay, có kết quả thì xóc tiếp liền mạch.
  */
 export function Dice({ values, playing, tossing }: { values: readonly number[]; playing: RefObject<Playing | null>; tossing: boolean }) {
@@ -82,6 +84,7 @@ export function Dice({ values, playing, tossing }: { values: readonly number[]; 
     const lift = roll ? clamp((now - roll.start - SHAKE_END_MS) / OPEN_MS) : 0
     if (!busy || down === 1) lying.current = values
     if (busy) {
+      lake.wanted = lake.clear > 0
       moved()
       invalidate()
     }
@@ -90,8 +93,11 @@ export function Dice({ values, playing, tossing }: { values: readonly number[]; 
     const closed = values.length < 2
     const t = now / 1000
     const power = busy && down === 1 && lift === 0 ? 1 : 0
-    table.current!.position.set(Math.sin(t * 47) * 0.13 * power, FLOOR + Math.abs(Math.sin(t * 23)) * 0.2 * power, Math.sin(t * 39 + 1) * 0.1 * power)
-    table.current!.rotation.set(Math.sin(t * 41) * 0.09 * power, Math.sin(t * 17) * 0.12 * power, Math.sin(t * 36 + 2) * 0.09 * power)
+    // Chìm xuống: xoáy theo nước, lún dần rồi khuất dưới đáy hồ.
+    const sunk = lake.clear * lake.clear * (3 - 2 * lake.clear)
+    table.current!.visible = lake.clear < 1
+    table.current!.position.set(Math.sin(t * 47) * 0.13 * power, FLOOR + Math.abs(Math.sin(t * 23)) * 0.2 * power - 2 * sunk, Math.sin(t * 39 + 1) * 0.1 * power)
+    table.current!.rotation.set(Math.sin(t * 41) * 0.09 * power, Math.sin(t * 17) * 0.12 * power + 5 * sunk, Math.sin(t * 36 + 2) * 0.09 * power)
 
     const c = cup.current!
     c.visible = busy ? lift < 1 : closed
