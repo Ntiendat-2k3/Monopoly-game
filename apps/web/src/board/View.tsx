@@ -18,7 +18,7 @@ const FRONT: Eye = [0, 34, 14]
 const LOW: Eye = [8, 17, 24]
 const eyeFor = (width: number, height: number, tile: number | null): Eye => (tile === LAKE_SPOT ? LOW : width < height && tile === null ? FRONT : EYE)
 
-/** Góc máy cho khung cỡ này: cả bàn, đĩa xúc xắc, hoặc một ô (điện thoại dọc). Số lấy từ bản mẫu 390 × 844 và 1440 × 900. */
+/** Góc máy cho khung cỡ này: cả bàn, đĩa xúc xắc, hoặc một ô (màn ngang chỉ phóng nhẹ). Số lấy từ bản mẫu 390 × 844 và 1440 × 900. */
 function shotFor(width: number, height: number, tile: number | null): Shot {
   if (tile === DICE_SPOT) return { x: 0, z: 0, zoom: Math.min(width / 6.1, height / 13), shiftX: 0, shiftY: -height * 0.083 }
   if (tile === LAKE_SPOT)
@@ -28,6 +28,10 @@ function shotFor(width: number, height: number, tile: number | null): Shot {
   if (tile === LIGHTHOUSE_SPOT) return { x: -7.1, z: -7.4, zoom: Math.min(width / 7.4, height / 9.5), shiftX: 0, shiftY: height * 0.02 }
   if (tile !== null) {
     const p = tilePlacement(tile)
+    if (width >= height) {
+      const board = shotFor(width, height, null)
+      return { ...board, x: p.x * 0.8, z: p.z * 0.8, zoom: board.zoom * 1.8 }
+    }
     // Ngắm lệch vào tâm bàn một chút cho thấy cả phần giữa.
     return { x: p.x * 0.9, z: p.z * 0.9, zoom: Math.min(width / 4.43, height / 8), shiftX: 0, shiftY: -height * 0.047 }
   }

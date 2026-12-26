@@ -527,6 +527,7 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
   .status { left: 28px; top: 90px; }
   .menu-button { right: 28px; top: 28px; }
   .say-button { right: 84px; top: 28px; }
+  .zoom-button { right: 140px; top: 28px; }
   .deck { right: 28px; bottom: 32px; width: 400px; max-height: calc(100% - 120px); gap: 12px; }
   .deck > .sheet { max-height: 690px; }
 }
@@ -536,6 +537,7 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
   .tool { width: 57px; height: 57px; }
   .menu-button { right: 14px; top: 14px; }
   .say-button { right: 80px; top: 14px; }
+  .zoom-button { right: 146px; top: 14px; }
   .players { left: 14px; top: 14px; gap: 8px; }
   .players li { width: 138px; height: 52px; }
   .players .name { font-size: 15.5px; }

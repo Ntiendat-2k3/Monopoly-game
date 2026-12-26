@@ -60,6 +60,29 @@ test('CN-25/AC-03, CN-25/AC-13: có người đứng ở ô chưa ai mua thì b�
   for (const p of [a, b]) await expect(view(p)).toHaveAttribute('aria-label', 'Về ô đang đứng', { timeout: 10_000 })
 })
 
+test('CN-25/AC-24, CN-25/AC-25: máy tính phóng nhẹ vào ô đang mua, xong thì về toàn bàn; nút gần xa đổi qua lại', async ({ browser }) => {
+  const { a, b } = await openGame(browser, { turnStep: 'buy', players: { Kinh: { position: 16 } } })
+  await a.setViewportSize({ width: 1366, height: 768 })
+  await b.setViewportSize({ width: 1366, height: 768 })
+  const gap = async (p: Page) => {
+    const [from, to] = [await p.locator('.tile-label').nth(16).boundingBox(), await p.locator('.tile-label').nth(18).boundingBox()]
+    return Math.hypot(from!.x - to!.x, from!.y - to!.y)
+  }
+  for (const p of [a, b]) await expect(view(p)).toHaveAttribute('aria-label', 'Xem toàn bàn')
+  await expect.poll(() => gap(a)).toBeGreaterThan(130)
+  const near = await gap(a)
+  // Ô đang chào bán không nằm dưới thẻ mua.
+  const [tile, card] = [(await a.locator('.tile-label').nth(16).boundingBox())!, (await a.getByTestId('offer').boundingBox())!]
+  expect(tile.x + tile.width).toBeLessThan(card.x)
+  await a.getByTestId('buy').click()
+  for (const p of [a, b]) await expect(view(p)).toHaveAttribute('aria-label', 'Về ô đang đứng', { timeout: 10_000 })
+  await expect.poll(async () => near / (await gap(a))).toBeCloseTo(1.8, 1)
+  await view(a).click()
+  await expect.poll(async () => near / (await gap(a))).toBeCloseTo(1, 1)
+  await view(a).click()
+  await expect.poll(async () => near / (await gap(a))).toBeCloseTo(1.8, 1)
+})
+
 test('CN-25/AC-04: nút góc phải phóng vào ô mình đứng rồi về toàn bàn', async ({ browser }) => {
   const { a, b } = await openTwoPlayers(browser, ['M5', 'M6'], PHONE)
   await chooseOrder(a, b)
