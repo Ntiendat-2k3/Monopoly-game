@@ -63,7 +63,7 @@ const COIL = (() => {
   return track(points)
 })()
 
-/** Hướng rồng nhìn lúc ở giữa hồ: về phía người chơi, ở cả góc máy dọc lẫn ngang. */
+/** Hướng rồng nhìn lúc ở giữa hồ khi chưa xoay (`face`). */
 export const FACING = { x: 0.27, z: 0.963 }
 /** Mỗi quãng giữa hai điểm mốc chia chừng này đoạn. */
 const EACH = 16
@@ -116,7 +116,7 @@ const fallen = (t: number) => {
   return (u < GATHER ? (u * u) / (2 * GATHER) : u - GATHER / 2) / (PLUNGE - GATHER / 2)
 }
 /** Chỗ rồng lao xuống nước. */
-export const ENTRY = (() => {
+const ENTRY = (() => {
   const at: Point = { x: 0, y: 0, z: 0 }
   LOOP.path.at(LOOP.water, at)
   return at
@@ -170,6 +170,8 @@ export function createSwim(random: () => number = Math.random) {
   let raining = false
   /** Ngửa cổ tới đâu, để phun nước. */
   let rear = 0
+  /** Cả con ở hồ xoay quanh trục đứng bao nhiêu so với `FACING`. */
+  let turn = 0
   /**
    * `size`: cả con to gấp mấy. `stir`: thân khuấy nước mạnh tới đâu, nằm yên thì gần như không. `rain`: nước phun rơi xuống cả đảo.
    * `lake`: màn giữa hồ đang ở giây thứ mấy. `fall`: lao xuống được mấy giây, âm là chưa. `clear`: đĩa đã nhường chỗ tới đâu. `rage`: vảy và mắt rực lên tới đâu.
@@ -214,6 +216,13 @@ export function createSwim(random: () => number = Math.random) {
     then?.()
   }
 
+  /** Xoay một điểm hay một hướng của màn giữa hồ theo `turn`. */
+  function turned(out: { x: number; z: number }) {
+    const [x, z] = [out.x, out.z]
+    out.x = x * cos(turn) + z * sin(turn)
+    out.z = z * cos(turn) - x * sin(turn)
+  }
+
   function place(s: number, out: Point) {
     if (mode === 'coil') {
       COIL.at(climbed - s, out)
@@ -244,6 +253,7 @@ export function createSwim(random: () => number = Math.random) {
       out.x += sway * FACING.z - back * FACING.x
       out.y += lift - TALL * sunk
       out.z -= sway * FACING.x + back * FACING.z
+      turned(out)
       return
     }
     around(s, neck, under, side, time, out)
@@ -252,6 +262,20 @@ export function createSwim(random: () => number = Math.random) {
   return {
     state,
     place,
+    turned,
+    /** Chỗ rồng lao xuống nước. */
+    entry() {
+      const at = { ...ENTRY }
+      turned(at)
+      return at
+    },
+    /** Quay mặt về hướng `angle` (góc phương vị của người xem): còn dưới nước thì quay ngay, đang đứng thì xoay theo từ từ, đang lao xuống thì thôi. */
+    face(angle: number, dt: number) {
+      if (lake === Infinity || lake > leave) return
+      const off = angle - Math.atan2(FACING.x, FACING.z) - turn
+      const near = Math.atan2(sin(off), cos(off))
+      turn += lake < EMERGE ? near : near * (1 - exp(-3 * dt))
+    },
     /** Đang có việc: lặn, trồi, gầm, diễn ở hồ, bò lên hải đăng. Nằm yên hay quấn xong thì không. */
     awake: () => lake < Infinity || diving > 0 || sinking || mode === 'lake' || roar < ROAR_SECONDS || state.clear > 0 || (mode === 'rest' ? under > 0 || state.lid < 1 : climbed < COIL.length),
     /** Tới giờ `dt` giây sau. */

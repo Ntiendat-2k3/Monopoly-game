@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import dragonPack from '../assets/v2/rong.bin?inline'
-import { CLIMB, COLLECT_SECONDS, DISH, DIVE, EMERGE, LAKE_SECONDS, PLUNGE, POSED, REIGN, SPLASH } from '../board/lake'
+import { CLIMB, COLLECT_SECONDS, DISH, DIVE, EMERGE, LAKE_SECONDS, PLUNGE, POSED, REIGN, SPLASH, leaveAt } from '../board/lake'
 import { LENGTH, LIGHTHOUSE, SIZE, createSwim, girth } from './dragonSwim'
 import { dragonShapes } from './dragonShape'
 import { bytes, packModels } from './readPack.testing'
@@ -368,5 +368,35 @@ describe('CN-37: rồng giữa hồ', () => {
       run(swim, 8, () => expect(swim.state.mode).toBe('rest'))
       expect(swim.state.visible).toBe(true)
     }
+  })
+})
+
+describe('CN-32: rồng quay mặt về người xem', () => {
+  it('CN-32/AC-17: giữa hồ, xoay bàn hướng nào rồng cũng quay mặt về hướng đó; đang lao xuống thì thôi quay', () => {
+    const at = { x: 0, y: 0, z: 0 }
+    const chest = { x: 0, y: 0, z: 0 }
+    /** Đứng đòi cống thì đầu nhìn thẳng ra trước; phun nước thì ngửa lên trời, rồi lao xuống. */
+    const stand = (kind: 'spray' | 'demand', angle: number, late = angle) => {
+      const swim = createSwim(() => 0.5)
+      for (let t = 0; t < 8; t += 0.05) swim.step(0.05)
+      swim.fountain(kind)
+      for (let t = 0; t < leaveAt('spray') - 0.2; t += 0.05) {
+        swim.face(angle, 0.05)
+        swim.step(0.05)
+      }
+      const look = () => {
+        swim.place(-1, at)
+        swim.place(1.5, chest)
+        const off = Math.atan2(at.x - chest.x, at.z - chest.z) - angle
+        return Math.abs(Math.atan2(Math.sin(off), Math.cos(off)))
+      }
+      const facing = look()
+      for (let t = 0; t < 0.4; t += 0.05) swim.step(0.05)
+      const before = swim.entry()
+      swim.face(late, 1)
+      return { facing, moved: Math.hypot(swim.entry().x - before.x, swim.entry().z - before.z) }
+    }
+    for (const angle of [0, 1.5, 3.1, -2]) expect(stand('demand', angle).facing, String(angle)).toBeLessThan(0.6)
+    expect(stand('spray', 0, 2).moved).toBe(0)
   })
 })

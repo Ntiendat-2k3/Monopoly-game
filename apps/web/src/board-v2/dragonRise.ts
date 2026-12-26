@@ -3,7 +3,7 @@ import {
   ShaderMaterial, Sprite, SpriteMaterial, TubeGeometry, Vector3, CatmullRomCurve3, type IUniform,
 } from 'three'
 import { CLIMB, DIVE, EMERGE, PLUNGE, SLAP, SPLASH, SWIRL } from '../board/lake'
-import { ENTRY, type Swim } from './dragonSwim'
+import { type Swim } from './dragonSwim'
 import { shared } from './shared'
 import { smooth } from './shore'
 
@@ -291,7 +291,7 @@ export function createRise() {
       water.visible = own.uBoom.value < 2.5
       wave.visible = !second && own.uBoom.value < 2.6
       // Lần đầu phá nước ở chỗ thân đang trồi lên, lần sau ở chỗ rồng lao xuống.
-      if (second) own.uHole.value.set(ENTRY.x, 0, ENTRY.z)
+      if (second) own.uHole.value.set(swim.entry().x, 0, swim.entry().z)
       else {
         swim.place(rise > 0.25 ? 14 : 0, own.uHole.value)
         own.uHole.value.y = 0

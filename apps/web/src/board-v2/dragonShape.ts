@@ -41,7 +41,7 @@ const WHITE: V3 = [1, 1, 1]
 
 function body() {
   const g = new Mesher()
-  const rings = 330, sides = 20
+  const rings = 274, sides = 20
   let u = 0
   const n = new Vector3()
   for (let i = 0; i <= rings; i++) {
@@ -179,9 +179,9 @@ function mouth() {
 function carved(models: Models) {
   const g = new Mesher()
   const put = (parts: readonly Part[], place: (x: number, y: number, z: number) => V3, turn: (x: number, y: number, z: number) => V3, jaw: 0 | 1, arm: 0 | 0.5 | 1, mirrored = false) => {
-    for (const { position: p, normal: n, uv, index } of parts) {
+    for (const { position: p, normal: n, color: c, index } of parts) {
       const first = g.count
-      for (let i = 0; i < p.length / 3; i++) g.add(place(p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!), turn(n[i * 3]!, n[i * 3 + 1]!, n[i * 3 + 2]!), [uv[i * 2]!, uv[i * 2 + 1]!], [jaw || arm ? 0 : smooth(0.4, 0.52, p[i * 3 + 1]!), jaw, arm, 0], WHITE)
+      for (let i = 0; i < p.length / 3; i++) g.add(place(p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!), turn(n[i * 3]!, n[i * 3 + 1]!, n[i * 3 + 2]!), [0, 0], [jaw || arm ? 0 : smooth(0.34, 0.46, p[i * 3 + 1]!), jaw, arm, 0], [c[i * 3]!, c[i * 3 + 1]!, c[i * 3 + 2]!])
       for (let i = 0; i < index.length; i++) g.index.push(first + index[mirrored ? i - (i % 3) + ((3 - (i % 3)) % 3) : i]!)
     }
   }

@@ -33,6 +33,9 @@ export const STAY_MS = leaveAt('spray') * 1000
 /** Cảnh này còn phải đợi rồng lên tới nơi. */
 export const awaitsRise = (omen: Omen) => omen.kind === 'demand' || omen.kind === 'snatch'
 
+/** Rồng đang tải thì chuyện của nó chờ chừng này; lâu hơn nữa thì chỉ còn thẻ báo. */
+export const COMING_MS = 8000
+
 type Listener = (omen: Omen) => boolean
 let listener: Listener | null = null
 
@@ -44,6 +47,8 @@ export const omens = {
       if (listener === fn) listener = null
     }
   },
+  /** Bộ hình có rồng nhưng nó còn đang tải hay đang biên dịch: đợi một chút là diễn được. */
+  coming: false,
   /** Trả về có ai diễn hay không. */
   send: (omen: Omen): boolean => listener?.(omen) ?? false,
 }

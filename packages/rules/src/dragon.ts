@@ -2,7 +2,8 @@ import { rentFactor } from './rent'
 
 /*
  * Rồng giữa hồ (CN-37, CN-38): đầu ván và cứ 5 vòng thì phun nước tặng tiền cả bàn; cứ 6 vòng thì đòi cống.
- * Tiền thuê nhân mấy thì rồng tặng và đòi nhân bấy nhiêu, nên lúc nào cũng cỡ một lượt trả thuê. Tính lúc sang vòng mới.
+ * Tiền thuê nhân mấy thì rồng tặng nhân bấy nhiêu, nên lúc nào cũng cỡ một lượt trả thuê; đòi thì theo đúng mức tặng đó, ít hơn một chút.
+ * Tính lúc sang vòng mới.
  */
 
 /** Tặng mỗi người ở vòng 1 và lần kế tiếp, lúc cả bàn còn nhiều tiền. */
@@ -12,11 +13,14 @@ export const SPRAY_EVERY = 5
 export const SPRAY_GIFT = 100
 
 export const TRIBUTE_EVERY = 6
-/** Phần đều của mỗi nhà, trước khi nhân hệ số thuê (BR-CN38-01). */
-export const TRIBUTE_SHARE = 100
+/** Đòi mỗi nhà bằng chừng này phần của mức đang tặng (BR-CN38-01, YC-160). */
+export const TRIBUTE_CUT = 0.8
+
+/** Mức tặng mỗi nhà ở quãng này của ván, kể cả vòng rồng không phun. */
+const giftNear = (round: number): number => (round < 2 * SPRAY_EVERY ? SPRAY_FIRST : SPRAY_GIFT * rentFactor(round))
 
 /** Phần đều của mỗi nhà ở vòng này. */
-export const tributeShare = (round: number): number => TRIBUTE_SHARE * rentFactor(round)
+export const tributeShare = (round: number): number => Math.round(TRIBUTE_CUT * giftNear(round))
 /** Ăn ké, góp đủ phần, gánh thêm một phần. */
 export const tributeChoices = (round: number): readonly number[] => [0, 1, 2].map((n) => n * tributeShare(round))
 
@@ -25,8 +29,7 @@ export const TRIBUTE_MS = 30_000
 
 /** Mỗi người còn trong ván được bao nhiêu ở vòng này; 0 là rồng không phun. */
 export function sprayAt(round: number): number {
-  if (round === 1 || round === SPRAY_EVERY) return SPRAY_FIRST
-  return round > 0 && round % SPRAY_EVERY === 0 ? SPRAY_GIFT * rentFactor(round) : 0
+  return round === 1 || (round > 0 && round % SPRAY_EVERY === 0) ? giftNear(round) : 0
 }
 
 /** Những nhà phải góp ở vòng này; nhà không đủ một phần đều thì rồng tha. Dưới hai nhà thì thôi, không ai để mà nhìn nhau. */

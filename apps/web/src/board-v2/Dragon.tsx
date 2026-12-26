@@ -54,16 +54,19 @@ export const Dragon = memo(function Dragon() {
   const [built, setBuilt] = useState<Built | null>(null)
   useEffect(() => {
     let alive = true
+    omens.coming = true
     building ??= build()
     building.then(
       (b) => alive && setBuilt(b),
       (err: unknown) => {
         building = null
+        omens.coming = false
         console.warn('Không dựng được rồng', err)
       },
     )
     return () => {
       alive = false
+      omens.coming = false
     }
   }, [])
   return built && <Life built={built} />
@@ -78,8 +81,16 @@ const GLOOM_SECONDS = 7
 const STIR_MS = 6000
 /** Lưng ngả về đâu khi thân dựng đứng: ở hồ thì cả con, trên mỏm cát thì chỉ khúc cổ đang ngẩng. */
 const LAKE_LEAN = { x: -0.4 * FACING.x, z: -0.4 * FACING.z }
+const lean = { x: 0, z: 0 }
 const NECK_LEAN = { x: 0, z: 0 }
+/** Giữa hồ rồng nhìn hơi lệch khỏi người xem, cho thấy cả một bên mặt. */
+const SIDELONG = 0.3
+/** Điểm máy đang ngắm. */
+const aim = new Vector3()
 const NECK = 4
+/** Giữa hồ, trên hải đăng: hai tay buông xuống trước ngực, vuốt xoè ra. */
+const REACH = 0.85
+const ORIGIN = new Vector3()
 const [nape, snout] = [new Vector3(), new Vector3()]
 
 function Life({ built }: { built: Built }) {
@@ -87,12 +98,14 @@ function Life({ built }: { built: Built }) {
   const gl = useThree((s) => s.gl)
   const invalidate = useThree((s) => s.invalidate)
   const [swim] = useState(() => createSwim())
-  const clock = useRef({ last: shared.uTime.value, gloom: Infinity, dim: false, until: 0 })
+  const clock = useRef({ last: shared.uTime.value, seen: 0, gloom: Infinity, dim: false, until: 0 })
   useCompiled(holder)
 
   useEffect(
     () =>
       omens.listen((omen) => {
+        // Còn đang biên dịch thì chưa ai thấy rồng: coi như chưa có, khỏi gầm suông (CN-32/AC-18).
+        if (!holder.current?.visible) return false
         clock.current.until = performance.now() + STIR_MS
         lake.busy = true
         invalidate()
@@ -127,14 +140,21 @@ function Life({ built }: { built: Built }) {
     [gl],
   )
 
-  useFrame(({ camera }) => {
+  useFrame(({ camera, controls }) => {
+    if (omens.coming && holder.current?.visible) omens.coming = false
+    aim.copy((controls as { target?: Vector3 } | null)?.target ?? ORIGIN)
     const c = clock.current
     const time = shared.uTime.value
     const dt = Math.min(0.1, Math.max(0, time - c.last))
     c.last = time
     if (lake.wanted) swim.yield()
     lake.wanted = false
-    swim.step(dt)
+    // Tiếng và thẻ báo chạy theo đồng hồ thật: máy khựng hay tab vừa ẩn thì rồng đi bù cho kịp, không diễn trễ.
+    const now = performance.now()
+    let left = c.seen > 0 && lake.busy ? Math.min(12, Math.max(dt, (now - c.seen) / 1000)) : dt
+    c.seen = now
+    swim.face(Math.atan2(camera.position.x - aim.x, camera.position.z - aim.z) + SIDELONG, left)
+    for (; left > 0; left -= 0.1) swim.step(Math.min(0.1, left))
     const busy = swim.awake() || c.gloom <= GLOOM_SECONDS || performance.now() < c.until
     // Vừa có việc mà cảnh nền đang nghỉ thì gọi nó chạy lại.
     if (busy && !lake.busy) invalidate()
@@ -145,13 +165,18 @@ function Life({ built }: { built: Built }) {
     if (visible) {
       const resting = mode === 'rest'
       Object.assign(NECK_LEAN, { x: -0.55 * wake, z: -0.75 * wake })
-      if (mode === 'lake') bend(swim.place, LAKE_LEAN)
+      if (mode === 'lake') {
+        Object.assign(lean, LAKE_LEAN)
+        swim.turned(lean)
+        bend(swim.place, lean)
+      }
       else bend(swim.place, NECK_LEAN, resting ? NECK : 0)
       skin.uRage.value = rage
       skin.uSize.value = size
       skin.uLid.value = lid
       skin.uBreath.value = breath
       skin.uPlant.value = 1 - adrift
+      skin.uReach.value = resting ? 0 : REACH + 0.09 * Math.sin(time * 2.1)
       // Nằm trên cát thì có bóng; giữa hồ thì thôi, khỏi vẽ cả con lần thứ hai ở mỗi khung.
       for (const part of built.beast.children) part.castShadow = resting && adrift < 1
       if (resting && (wake > 0 || (adrift > 0 && adrift < 1))) moved()
