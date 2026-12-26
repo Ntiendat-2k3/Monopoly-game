@@ -41,7 +41,7 @@ async function build() {
 type Built = Awaited<ReturnType<typeof build>>
 let building: Promise<Built> | null = null
 
-/** Rồng quanh đảo (CN-32). Tải sau cùng, lỗi thì không có rồng, ván vẫn chơi được. */
+/** Rồng nằm quấn quanh đảo (CN-32). Tải sau cùng, lỗi thì không có rồng, ván vẫn chơi được. */
 export const Dragon = memo(function Dragon() {
   const [built, setBuilt] = useState<Built | null>(null)
   useEffect(() => {
@@ -70,22 +70,22 @@ const GLOOM_SECONDS = 7
 function Life({ built }: { built: Built }) {
   const holder = useRef<Group>(null)
   const gl = useThree((s) => s.gl)
-  const get = useThree((s) => s.get)
+  const portrait = useThree((s) => s.size.width < s.size.height)
   const [swim] = useState(() => createSwim())
   const clock = useRef({ last: shared.uTime.value, gloom: Infinity, dim: false })
   useCompiled(holder)
+  useEffect(() => swim.face(portrait), [swim, portrait])
 
   useEffect(
     () =>
       omens.listen((omen) => {
-        const { width, height } = get().size
-        if (omen.kind === 'roar') swim.roar(width < height)
+        if (omen.kind === 'roar') swim.roar()
         else if (omen.kind === 'dive') {
           swim.dive()
           clock.current.gloom = 0
         } else if (omen.kind === 'pearl') {
           const { x, z } = tilePlacement(omen.tile)
-          built.spray.throwPearl(x, z, swim.state.mode === 'visit')
+          built.spray.throwPearl(x, z, swim.state.mode === 'rest' && swim.state.visible)
         } else if (omen.kind === 'coil') {
           skin.uCrown.value.set(characterStyle(omen.winner).color)
           swim.coil()
@@ -94,7 +94,7 @@ function Life({ built }: { built: Built }) {
         else swim.calm()
         return true
       }),
-    [swim, built, get],
+    [swim, built],
   )
   // Bỏ rồng giữa lúc trời đang tối thì trả lại ánh sáng.
   useEffect(
@@ -115,12 +115,15 @@ function Life({ built }: { built: Built }) {
     if (lake.wanted) swim.yield()
     lake.wanted = false
     swim.step(dt)
-    const { visible, jaw, mode, clear, rage } = swim.state
+    const { visible, jaw, mode, clear, rage, size, stir } = swim.state
     lake.clear = clear
     built.beast.visible = visible
     if (visible) {
       bend(swim.place, mode === 'lake' ? FACING : null)
       skin.uRage.value = rage
+      skin.uSize.value = size
+      // Nằm yên thì luồng sáng dọc thân trôi thật chậm.
+      skin.uFlow.value += dt * (0.35 + 1.4 * stir)
       skin.uJaw.value = jaw
       skin.uCrowned.value = mode === 'coil' ? Math.min(1, skin.uCrowned.value + dt * 0.6) : 0
     }

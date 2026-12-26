@@ -5,7 +5,7 @@ import { UNDERWATER_GLSL, shared, texture } from './shared'
 import { WATER_Y } from './shore'
 
 /** Số điểm dọc thân mà shader dùng để uốn. */
-const BENDS = 160
+const BENDS = 200
 
 const data = new Float32Array(BENDS * 3 * 4)
 /** Ba hàng: chỗ đứng, hướng về đầu, hướng lưng của từng điểm dọc thân. */
@@ -25,6 +25,9 @@ export const skin = {
   uCrowned: { value: 0 },
   /** Nổi giận: vảy rực lên từng đợt, mắt sáng quắc (DY-37). */
   uRage: { value: 0 },
+  /** Cả con to gấp mấy, và luồng sáng dọc thân đã chạy tới đâu. */
+  uSize: { value: 1 },
+  uFlow: { value: 0 },
 }
 
 const ahead = new Vector3()
@@ -56,7 +59,7 @@ const NECK = (NAPE * 0.9).toFixed(3)
 const BEND_GLSL = /* glsl */ `
 attribute vec4 aTrait;
 uniform sampler2D tSpine;
-uniform float uJaw, uTime;
+uniform float uJaw, uTime, uSize;
 varying vec4 vTrait;
 varying vec3 vWorld;
 varying float vAlong, vUpward;
@@ -76,7 +79,7 @@ vec3 bend(vec3 p) {
   // Gáy và đầu cứng: đi thẳng theo hướng của gáy.
   float s = max(p.x, ${NECK});
   vec3 t = spine(s, 1), h = spine(s, 2);
-  return spine(s, 0) + t * (s - p.x) + h * p.y + normalize(cross(t, h)) * p.z;
+  return spine(s, 0) + (t * (s - p.x) + h * p.y + normalize(cross(t, h)) * p.z) * uSize;
 }
 vec3 bendNormal(vec3 n) {
   n.xy = openJaw(n.xy);
@@ -90,14 +93,14 @@ varying vec4 vTrait;
 varying vec3 vWorld;
 varying float vAlong, vUpward;
 uniform vec3 uBack, uSide, uEdge, uBelly, uCrown;
-uniform float uTime, uCrowned, uRage;
+uniform float uTime, uCrowned, uRage, uFlow;
 ${UNDERWATER_GLSL}
 // Ánh tím chuyển ngọc theo góc nhìn, và một luồng sáng chạy dọc thân.
 vec3 sheen(vec3 n, vec3 view, float s, float gap) {
   float f = 1.0 - abs(dot(normalize(view), n));
   vec3 c = mix(vec3(0.34, 0.05, 0.95), vec3(0.02, 0.72, 0.62), smoothstep(0.25, 0.85, f + 0.28 * sin(s * 1.1 + 0.6)));
   c = mix(c, uCrown * 0.75, uCrowned);
-  float run = pow(0.5 + 0.5 * sin(s * 0.75 - uTime * 1.7), 10.0);
+  float run = pow(0.5 + 0.5 * sin(s * 0.75 - uFlow), 10.0);
   return c * (0.5 * f * f * f + gap * (0.09 + 1.5 * run + uRage * (0.35 + 2.4 * pow(0.5 + 0.5 * sin(s * 1.3 + uTime * 9.0), 4.0)))) * (1.0 + 0.3 * uCrowned + 0.9 * uRage);
 }`
 

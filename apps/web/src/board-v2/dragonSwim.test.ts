@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import dragonPack from '../assets/v2/rong.bin?inline'
-import { LAKE_SECONDS } from '../board/lake'
-import { LAP_LENGTH, LENGTH, LIGHTHOUSE, createSwim, girth, lapAt } from './dragonSwim'
+import { CLIMB, DIVE, EMERGE, LAKE_SECONDS } from '../board/lake'
+import { LAP_LENGTH, LENGTH, LIGHTHOUSE, SIZE, createSwim, girth, lapAt } from './dragonSwim'
 import { dragonShapes } from './dragonShape'
 import { bytes, packModels } from './readPack.testing'
 import { WATER_Y, shore } from './shore'
@@ -21,66 +21,82 @@ const head = (swim: ReturnType<typeof createSwim>) => {
 }
 
 describe('CN-32: rồng', () => {
-  it('CN-32/AC-01: đường bơi cách bờ, đảo nhỏ và thuyền, nối liền hai đầu', () => {
-    for (let p = 0; p < LAP_LENGTH; p += 0.2) {
-      lapAt(p, at)
-      // Thân to nhất 0,5, lắc ngang thêm 0,5.
-      expect(shore(at.x, at.z), `${at.x.toFixed(1)}; ${at.z.toFixed(1)}`).toBeGreaterThan(1.1)
-      for (const b of BOATS) expect(Math.hypot(at.x - b.x, at.z - b.z), b.model).toBeGreaterThan(1.1)
+  it('CN-32/AC-01: nằm quấn gần trọn vòng đảo, không chạm bờ, đảo nhỏ hay thuyền, đầu không đụng đuôi', () => {
+    const swim = createSwim(half)
+    run(swim, 6)
+    for (const portrait of [true, false]) {
+      swim.face(portrait)
+      for (let s = 0; s < LENGTH; s += 0.1) {
+        swim.place(s, at)
+        const wide = girth(s) * SIZE
+        expect(shore(at.x, at.z), `${at.x.toFixed(1)}; ${at.z.toFixed(1)}`).toBeGreaterThan(wide + 0.15)
+        for (const b of BOATS) expect(Math.hypot(at.x - b.x, at.z - b.z), `${b.model} ${at.x.toFixed(1)}; ${at.z.toFixed(1)}`).toBeGreaterThan(wide + 0.6)
+      }
     }
+    expect(LENGTH * SIZE).toBeGreaterThan(LAP_LENGTH * 0.88)
+    // Từ gáy tới mũi dài chừng 2,6 lần cỡ thường.
+    expect(LAP_LENGTH - LENGTH * SIZE).toBeGreaterThan(2.6 * SIZE)
     const end = { x: 0, y: 0, z: 0 }
     lapAt(0, at)
     lapAt(LAP_LENGTH - 0.001, end)
     expect(Math.hypot(at.x - end.x, at.z - end.z)).toBeLessThan(0.01)
-    expect(girth(LENGTH)).toBeLessThan(0.06)
   })
 
-  it('CN-32/AC-02: lúc vắng lúc lượn, thân vừa nổi vừa chìm, không giật cục', () => {
+  it('CN-32/AC-02: không có chuyện gì thì nằm yên một chỗ suốt mười phút, lưng nổi trên mặt nước', () => {
     const swim = createSwim(half)
-    let shown = 0
-    let mixed = 0
-    let before: typeof at | null = null
-    run(swim, 600, () => {
-      if (!swim.state.visible) return void (before = null)
-      shown++
-      const heights = Array.from({ length: 30 }, (_, i) => {
-        swim.place(i, at)
-        return at.y - WATER_Y
-      })
-      if (heights.some((h) => h > 0.15) && heights.some((h) => h < -0.5)) mixed++
-      const now = head(swim)
-      if (before) expect(Math.hypot(now.x - before.x, now.y - before.y, now.z - before.z)).toBeLessThan(0.25)
-      before = now
+    run(swim, 6)
+    const spots = Array.from({ length: 40 }, (_, i) => {
+      swim.place(i - 1, at)
+      return { ...at }
     })
-    expect(shown / 18_000).toBeGreaterThan(0.35)
-    expect(shown / 18_000).toBeLessThan(0.8)
-    expect(mixed / shown).toBeGreaterThan(0.7)
+    const [drift, breath, back] = [[0], [0], [9]]
+    let gone = 0
+    run(swim, 600, () => {
+      if (!swim.state.visible) gone++
+      spots.forEach((was, i) => {
+        swim.place(i - 1, at)
+        drift[0] = Math.max(drift[0]!, Math.hypot(at.x - was.x, at.z - was.z))
+        breath[0] = Math.max(breath[0]!, Math.abs(at.y - was.y))
+        if (i < 30) back[0] = Math.min(back[0]!, at.y + girth(i - 1) * SIZE - WATER_Y)
+      })
+    })
+    expect(gone).toBe(0)
+    // Chỉ phập phồng thở.
+    expect(drift[0]).toBeLessThan(0.01)
+    expect(breath[0]).toBeLessThan(0.25)
+    expect(back[0]).toBeGreaterThan(0.1)
+    expect(swim.state.stir).toBeLessThan(0.01)
   })
 
-  it('CN-32/AC-04: có khách sạn thì trồi lên trong 2 giây ở chỗ nhìn thấy, dù đang vắng hay đang lượn', () => {
-    for (const wait of [1, 20, 40]) {
-      for (const portrait of [true, false]) {
-        const swim = createSwim(half)
-        run(swim, wait)
-        swim.roar(portrait)
-        run(swim, 2)
-        const h = head(swim)
-        expect(h.y - WATER_Y, `chờ ${wait}`).toBeGreaterThan(1)
-        expect(h.z).toBeLessThan(-7)
-        expect(swim.state.jaw).toBeGreaterThan(0.4)
-      }
+  it('CN-32/AC-04: có khách sạn thì ngóc đầu lên gầm trong 2 giây ngay chỗ đang nằm, xong lại nằm xuống', () => {
+    for (const portrait of [true, false]) {
+      const swim = createSwim(half)
+      swim.face(portrait)
+      run(swim, 10)
+      const was = head(swim)
+      swim.roar()
+      run(swim, 2)
+      const h = head(swim)
+      expect(h.y - was.y).toBeGreaterThan(1.2)
+      expect(Math.hypot(h.x - was.x, h.z - was.z)).toBeLessThan(0.1)
+      expect(h.z).toBeLessThan(-7)
+      expect(swim.state.jaw).toBeGreaterThan(0.4)
+      run(swim, 6)
+      expect(Math.abs(head(swim).y - was.y)).toBeLessThan(0.25)
     }
   })
 
-  it('CN-32/AC-04: có người cháy túi thì lặn mất', () => {
+  it('CN-32/AC-04: có người cháy túi thì lặn mất, một lúc sau lên nằm lại', () => {
     const swim = createSwim(half)
-    run(swim, 25)
-    expect(swim.state.visible).toBe(true)
+    run(swim, 10)
     swim.dive()
-    run(swim, 2)
+    run(swim, DIVE + 0.1)
+    expect(swim.state.visible).toBe(false)
+    run(swim, 5)
     expect(swim.state.visible).toBe(false)
     run(swim, 10)
-    expect(swim.state.visible).toBe(false)
+    expect(swim.state.visible).toBe(true)
+    expect(swim.state.stir).toBeLessThan(0.05)
   })
 
   it('CN-32/AC-04: hết ván thì quấn hải đăng, đầu cao hơn ngọn đèn, ván mới thì buông ra', () => {
@@ -96,9 +112,13 @@ describe('CN-32: rồng', () => {
       swim.place(s, at)
       expect(Math.hypot(at.x - LIGHTHOUSE.x, at.z - LIGHTHOUSE.z)).toBeGreaterThan(girth(s) + 0.3)
     }
+    // Ván mới: buông ra, về nằm quanh đảo.
     swim.calm()
-    run(swim, 2)
+    run(swim, 0.7)
     expect(swim.state.visible).toBe(false)
+    run(swim, 5)
+    expect(swim.state.mode).toBe('rest')
+    expect(swim.state.visible).toBe(true)
   })
 
   it('CN-32/AC-05: gói có đủ đầu, hàm, chân; cả con trong trần tam giác', async () => {
@@ -113,20 +133,44 @@ describe('CN-32: rồng', () => {
 })
 
 describe('CN-37: rồng giữa hồ', () => {
-  it('CN-37/AC-08: phóng lên cao giữa hồ, phun nước rồi lao xuống lặn hẳn, đường đi liền mạch; quắp tiền thì không có nước', () => {
-    for (const wait of [1, 20, 40])
+  it('CN-37/AC-15: đang nằm thì đầu lặn trước, đuôi lặn sau, khuất hẳn rồi mới chui lên giữa hồ', () => {
+    const swim = createSwim(half)
+    run(swim, 10)
+    const depth = (s: number) => {
+      swim.place(s, at)
+      return WATER_Y - at.y
+    }
+    swim.fountain('spray')
+    run(swim, DIVE / 2)
+    expect(depth(0)).toBeGreaterThan(2.5)
+    expect(depth(30)).toBeLessThan(1)
+    run(swim, DIVE / 2 + 0.1)
+    expect(swim.state.visible).toBe(false)
+    run(swim, EMERGE - DIVE + 0.1)
+    expect(swim.state.mode).toBe('lake')
+    // Xong màn thì về nằm lại quanh đảo.
+    run(swim, LAKE_SECONDS.spray + 3)
+    expect(swim.state.mode).toBe('rest')
+    expect(swim.state.visible).toBe(true)
+    expect(swim.state.clear).toBe(0)
+  })
+
+  it('CN-37/AC-08: phóng lên cao giữa hồ, gầm, phun nước rồi lao xuống lặn hẳn, đường đi liền mạch; chỉ lúc tặng mới có mưa tiền', () => {
+    for (const wait of [0.3, 2, 40])
       for (const kind of ['spray', 'snatch'] as const) {
         const swim = createSwim(half)
         run(swim, wait)
         swim.fountain(kind)
+        let rained = 0
         let top = 0
         let wet = 0
         let before: typeof at | null = null
         run(swim, LAKE_SECONDS[kind], (t) => {
           wet = Math.max(wet, swim.state.spray)
+          rained = Math.max(rained, swim.state.rain)
           if (swim.state.mode !== 'lake') return void (before = null)
           const now = head(swim)
-          if (t < 2) top = Math.max(top, now.y)
+          if (t < EMERGE + CLIMB) top = Math.max(top, now.y)
           if (before) expect(Math.hypot(now.x - before.x, now.y - before.y, now.z - before.z), `giây ${t.toFixed(2)}`).toBeLessThan(1.3)
           before = now
           // Chỗ nào sát mặt nước thì nằm gọn trong lòng hồ, bán kính 2,3.
@@ -136,20 +180,21 @@ describe('CN-37: rồng giữa hồ', () => {
           }
         })
         expect(top, `${wait} ${kind}`).toBeGreaterThan(4)
-        expect(wet > 0.9).toBe(kind === 'spray')
+        expect(wet).toBeGreaterThan(0.9)
+        expect(rained > 0.9).toBe(kind === 'spray')
         expect(swim.state.mode).not.toBe('lake')
       }
   })
 
   it('CN-37/AC-08: gọi lần nữa khi lần trước chưa xong thì diễn lại từ đầu', () => {
-    for (const again of [0.3, 3, 6.7]) {
+    for (const again of [0.3, 1.8, 4.5, 8.2]) {
       const swim = createSwim(half)
       run(swim, 1)
       swim.fountain('spray')
       run(swim, again)
       swim.fountain('snatch')
       let top = 0
-      run(swim, 3, () => (top = swim.state.mode === 'lake' ? Math.max(top, head(swim).y) : 0))
+      run(swim, 4.4, () => (top = swim.state.mode === 'lake' ? Math.max(top, head(swim).y) : 0))
       expect(top, `sau ${again} giây`).toBeGreaterThan(4)
     }
   })
@@ -168,7 +213,7 @@ describe('CN-37: rồng giữa hồ', () => {
   })
 
   it('CN-37/AC-12: có người xóc giữa chừng thì rồng lặn ngay, đĩa về chỗ trong nửa giây', () => {
-    for (const after of [0.3, 2.5, 5]) {
+    for (const after of [0.3, 1.8, 4, 6.5]) {
       const swim = createSwim(half)
       run(swim, 1)
       swim.fountain('spray')
@@ -177,10 +222,9 @@ describe('CN-37: rồng giữa hồ', () => {
       run(swim, 0.6)
       expect(swim.state.clear, `sau ${after} giây`).toBe(0)
       run(swim, 0.1)
-      expect(swim.state.mode).toBe('away')
-      expect(swim.state.visible).toBe(false)
-      // Sau đó ra biển lượn như thường, không quay lại hồ.
-      run(swim, 8, () => expect(swim.state.mode).not.toBe('lake'))
+      // Sau đó về nằm quanh đảo, không quay lại hồ.
+      run(swim, 8, () => expect(swim.state.mode).toBe('rest'))
+      expect(swim.state.visible).toBe(true)
     }
   })
 })

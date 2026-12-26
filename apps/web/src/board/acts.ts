@@ -61,7 +61,7 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
         acts.push({ line, ms: 2600, sound: 'cheer', block: true })
         break
       case 'tribute':
-        acts.push({ line, ms: 3400, sound: 'cheer', block: true })
+        acts.push({ line, ms: SHOW_MS.snatch, hit: GRAB_MS, open: true, sound: 'cheer', omen: { kind: 'snatch' }, block: true })
         break
       case 'snatch':
         acts.push({ line, ms: SHOW_MS.snatch, hit: GRAB_MS, open: true, omen: { kind: 'snatch' }, block: true })

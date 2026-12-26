@@ -1134,6 +1134,18 @@ it('CN-37/AC-03: sang vòng 6 rồng tặng mỗi người 60, một dòng nhậ
   expect([quiet.K.credits, quiet.M.credits, quiet.state.log.length]).toEqual([2000, 2000, 0])
 })
 
+it('CN-37/AC-16: rồng vừa phun nước thì bot chờ diễn xong mới tung', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'performance'] })
+  const t = await rollOver(5, {}, (x) => (x.K.bot = true))
+  const later = clockOf(t.room)
+  expect([t.state.turn, t.state.turnStep]).toEqual(['K', 'roll'])
+  dice(1, 2)
+  await later(10_000)
+  expect(t.K.position).toBe(0)
+  await later(1_200)
+  expect(t.K.position).toBe(3)
+})
+
 it('CN-37/AC-06: nợ tới hạn đúng vòng rồng phun thì được tặng trước, trả nợ sau', async () => {
   const t = await rollOver(5, { K: { credits: 200 } }, (x) => x.state.loans.push(new LoanState({ id: 'l0', lender: 'M', borrower: 'K', amount: 240, due: 6, tile: -1, extended: false })))
   expect([t.K.credits, t.M.credits, t.state.turnStep, t.state.loans.length]).toEqual([20, 2300, 'roll', 0])

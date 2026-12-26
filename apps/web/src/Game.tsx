@@ -5,7 +5,7 @@ import { BoardFrame } from './BoardFrame'
 import { useSame } from './useSame'
 import type { Playing } from './board/Dice'
 import { LabelLayer } from './board/Labels'
-import { CLIMB, EMERGE, SPLASH, leaveAt, type LakeShow } from './board/lake'
+import { CLIMB, CLOSE_IN, EMERGE, SPLASH, leaveAt, type LakeShow } from './board/lake'
 import { DICE_SPOT, LAKE_SPOT, LIGHTHOUSE_SPOT } from './board/layout'
 import { SHOW_MS, omenOf, omens, type Omen } from './board/omens'
 import { DICE_MS, OPEN_MS, QUICK_MS, SHAKE_END_MS, arrivalMs, compare, cues, type Cue, type Roll } from './board/motion'
@@ -310,6 +310,8 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
         setExtras((was) => was && actExtras(was, act, prev, snapshot, now))
         if (act.line.reason === 'drift-in') surf.at = now
         const shown = act.omen ? omens.send(act.omen) : false
+        // Rồng lặn thì nước dồn lên, một con sóng to vỗ quanh đảo.
+        if (shown && (act.omen?.kind === 'spray' || act.omen?.kind === 'snatch')) surf.at = now
         if (sound) play([...(act.sound ? [{ sound: act.sound, at: 0 }] : []), ...(shown && act.omen && act.omen.kind !== 'calm' && act.omen.kind !== 'storm' ? OMEN_CUE[act.omen.kind] : [])])
         // Đĩa đang nhường chỗ cho rồng thì chưa xóc được: chờ rồng lặn xong (BR-CN37-05).
         if (shown && act.omen?.kind === 'spray') setMoving(true)
@@ -612,8 +614,19 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     // Quân dừng mà không có việc gì thì giữ góc người chơi vừa chọn.
     if (moving || event !== null) setShot(null)
   }, [event, moving])
+  // Rồng lặn thì đứng xa xem cả đảo rung, sắp phá nước mới lại gần hồ.
+  const atLake = show === 'spray' || show === 'snatch'
+  const [closeIn, setCloseIn] = useState(false)
+  useEffect(() => {
+    if (!atLake) return
+    const timer = window.setTimeout(() => setCloseIn(true), CLOSE_IN * 1000)
+    return () => {
+      clearTimeout(timer)
+      setCloseIn(false)
+    }
+  }, [atLake])
   // Đang xóc thì điện thoại phóng vào đĩa, mở cốc xong lùi ra xem quân đi.
-  const focus = (sent || watching) && !reduced && !lobby ? (portrait ? DICE_SPOT : null) : show === 'coil' ? LIGHTHOUSE_SPOT : show === 'spray' || show === 'snatch' ? LAKE_SPOT : riding || show === 'roar' || show === 'dive' || show === 'storm' || shot === 'far' ? null : shot === 'near' ? (mine?.position ?? 0) : event
+  const focus = (sent || watching) && !reduced && !lobby ? (portrait ? DICE_SPOT : null) : show === 'coil' ? LIGHTHOUSE_SPOT : atLake && closeIn ? LAKE_SPOT : atLake || riding || show === 'roar' || show === 'dive' || show === 'storm' || shot === 'far' ? null : shot === 'near' ? (mine?.position ?? 0) : event
   const switchView = () => {
     setShot(focus === null ? 'near' : 'far')
     setFitKey((n) => n + 1)

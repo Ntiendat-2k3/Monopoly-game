@@ -55,8 +55,8 @@ const WHITE: RGB = [1, 1, 1]
 
 function body(): BufferGeometry {
   const g = new Mesher()
-  const rings = 300
-  const sides = 26
+  const rings = 330
+  const sides = 24
   let u = 0
   const n = new Vector3()
   for (let i = 0; i <= rings; i++) {
@@ -117,7 +117,7 @@ const onHead = (x: number, y: number, z: number): V3 => [NAPE - x * HEAD, y * HE
 const flip = (x: number, y: number, z: number): V3 => [-x, y, z]
 
 /** Chỗ mọc chân: quãng `s`, cỡ. */
-const LEGS = [[4.6, 1], [15.5, 0.95]] as const
+const LEGS = [[4.6, 1], [18.5, 0.95]] as const
 
 function hair(): BufferGeometry {
   const g = new Mesher()

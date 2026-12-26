@@ -306,7 +306,7 @@ export function createSpray() {
     },
     update(dt: number, time: number, swim: Swim, pixels: number) {
       own.uPixels.value = pixels
-      const { visible, spray, mode } = swim.state
+      const { visible, spray, mode, size: large, stir } = swim.state
       around.visible = visible
       const place = (s: number, out: Point) => swim.place(s, out)
 
@@ -321,7 +321,7 @@ export function createSpray() {
             const f = ha / (ha - hb)
             const l = hypot(a.x - b.x, a.z - b.z) || 1
             own.uCross.value[n]!.set(mix(a.x, b.x, f), mix(a.z, b.z, f), (a.x - b.x) / l, (a.z - b.z) / l)
-            own.uForce.value[n] = min(1, 0.35 + girth(s) * 1.4) * (s < 6 ? 1.25 : 1)
+            own.uForce.value[n] = min(1, 0.35 + girth(s) * 1.4) * (s < 6 ? 1.25 : 1) * stir
             n++
           }
           a.copy(b)
@@ -331,14 +331,14 @@ export function createSpray() {
         place(-0.6, a)
         place(1.4, neck)
         const aim = own.uAim.value.subVectors(a, neck).normalize()
-        own.uMouth.value.copy(a).addScaledVector(aim, mode === 'lake' ? 0.2 : 0.75)
+        own.uMouth.value.copy(a).addScaledVector(aim, mode === 'rest' ? 0.05 * large : 0.2)
         own.uJet.value = spray
         own.uRain.value = swim.state.rain
         own.uGush.value = mode === 'lake' ? 1 : 0
         shower.visible = swim.state.rain > 0.01
         if (thrown >= FLY + HOVER) {
           size = min(1, size + dt * 0.8)
-          pearl.position.copy(a).addScaledVector(aim, 2)
+          pearl.position.copy(a).addScaledVector(aim, 2 * large)
           pearl.position.y = max(pearl.position.y + 0.35 + 0.15 * sin(time * 1.7), WATER_Y + 0.32)
           pearl.position.x += 0.18 * cos(time * 1.1)
         }
@@ -349,7 +349,7 @@ export function createSpray() {
           // Hai số ngẫu nhiên giữ nguyên, chỗ và độ đậm tính lại theo thân.
           const [p, q, w] = [aRandom!.getX(i), aRandom!.getY(i), aRandom!.getZ(i)]
           const k = (time * (0.12 + 0.1 * w) + q) % 1
-          place(p * 22, b)
+          place(p * LENGTH * 0.66, b)
           position!.setXYZ(i, b.x + (q - 0.5) * 1.5 + 0.5 * k, max(b.y, WATER_Y + 0.05) + (w - 0.3) * 0.5 + k * 0.7, b.z + (w - 0.5) * 1.5)
           aRandom!.setW(i, smooth(-0.45, 0.25, b.y - WATER_Y) * sin(k * Math.PI) * 0.42)
         }

@@ -4,8 +4,8 @@
 > Loại: Gọn (không đổi giao thức, state, schema; phần dùng chung thêm chỗ báo chuyện lớn, v1 không có ai nghe nên không đổi)
 
 ## 1. Mục tiêu và phạm vi
-Quanh đảo của v2 có một con rồng đen ánh tím và ngọc: lâu lâu lượn qua, có chuyện lớn trong ván thì trồi lên gầm.
-- **Nguồn:** YC-119, YC-120, YC-123; BR-10, BR-12
+Quanh đảo của v2 có một con rồng đen ánh tím và ngọc nằm yên quấn gần trọn một vòng; có chuyện lớn trong ván thì mới chuyển động.
+- **Nguồn:** YC-147, YC-120, YC-123; BR-10, BR-12
 - **Phụ thuộc:** CN-29 (biển, màu nước), CN-19 (giờ diễn, âm thanh), CN-28 (màn kết)
 - **Không làm:** đổi màu rồng trong Tuỳ chọn; tiếng gầm thu thật; rồng ở v1.
 
@@ -14,13 +14,13 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Đường bơi quanh đảo | Đi hết một vòng | Thân rồng không chạm bờ, đảo nhỏ hay thuyền; thân đầu cuối nối liền | YC-119 | Unit | Pass (25-12-2026) |
-| AC-02 | Chính | Không có chuyện gì trong 10 phút | Rồng bơi | Có lúc vắng hẳn, có lúc lượn qua; khi lượn qua thân vừa có đoạn nổi vừa có đoạn chìm; chuyển động không giật cục | YC-119 | Unit | Pass (25-12-2026) |
+| AC-01 | Chính | Màn dọc và màn ngang | Rồng nằm quanh đảo | Thân dài từ 88% vòng quanh đảo, to gấp 1,75 lần lúc ở hồ, không chạm bờ, đảo nhỏ hay thuyền; đầu không đụng đuôi | YC-147 | Unit | Pass (26-12-2026) |
+| AC-02 | Chính | Không có chuyện gì trong 10 phút | Nhìn | Rồng luôn ở đó, không trôi đi đâu, chỉ phập phồng thở (dưới 0,25 đơn vị); lưng nổi trên mặt nước | YC-147 | Unit | Pass (26-12-2026) |
 | AC-03 | Chính | Hai trạng thái ván liền nhau | Xây khách sạn, có người cháy túi, nhận lương, mở hội chợ, hết ván | Ra đúng một chuyện, chuyện lớn hơn thắng; lỡ trạng thái hay không có gì thì không ra | YC-120 | Unit | Pass (25-12-2026) |
-| AC-04 | Chính | Đang vắng hay đang lượn | Có khách sạn mới; có người cháy túi; hết ván | Trong 2 giây đầu rồng nhô khỏi nước ở chỗ nhìn thấy; cháy túi thì lặn mất; hết ván thì quấn hải đăng, đầu cao hơn ngọn đèn | YC-120 | Unit | Pass (25-12-2026) |
+| AC-04 | Chính | Rồng đang nằm | Có khách sạn mới; có người cháy túi; hết ván | Khách sạn: trong 2 giây ngóc đầu lên gầm ngay chỗ nằm, xong nằm xuống; cháy túi: lặn mất trong 2,1 giây, khoảng 7 đến 10 giây sau lên nằm lại; hết ván: quấn hải đăng, đầu cao hơn ngọn đèn, ván mới thì về nằm quanh đảo | YC-120 | Unit | Pass (26-12-2026) |
 | AC-05 | Chính | Gói `rong.bin` | Đếm | Đủ đầu, hàm, chân; cả con tối đa 60.000 tam giác, gói tối đa 900 KB | YC-123 | Unit | Pass (25-12-2026) |
-| AC-06 | Trạng thái | Rồng đang lượn | Nhìn | Vảy đen ánh tím ngả ngọc, luồng sáng chạy dọc thân, bờm khói, mắt ngọc, ngọc tím bay trước mặt; chỗ thân xuyên mặt nước có bọt, nước bắn | YC-119 | Không (Demo) | |
-| AC-07 | Trạng thái | Có người xây khách sạn | Nhìn, nghe | Rồng trồi lên há miệng gầm, phun nước; điện thoại dọc lùi ra xem cả đảo rồi về chỗ cũ | YC-120 | Không (Demo) | |
+| AC-06 | Trạng thái | Rồng đang nằm | Nhìn | Vảy đen ánh tím ngả ngọc, luồng sáng trôi chậm dọc thân, bờm khói, mắt ngọc, ngọc tím trước mặt; thấy trọn đầu rồng ở cả điện thoại dọc và máy tính | YC-147 | Không (Demo) | |
+| AC-07 | Trạng thái | Có người xây khách sạn | Nhìn, nghe | Rồng ngóc đầu há miệng gầm, phun nước; điện thoại dọc lùi ra xem cả đảo rồi về chỗ cũ | YC-120 | Không (Demo) | |
 | AC-08 | Trạng thái | Có người cháy túi | Nhìn, nghe | Rồng lặn, biển tối đi vài giây rồi sáng lại | YC-120 | Không (Demo) | |
 | AC-09 | Trạng thái | Có người nhận lương hay mở hội chợ | Nhìn | Viên ngọc bay vào ô rồi vỡ thành tiền | YC-120 | Không (Demo) | |
 | AC-10 | Trạng thái | Hết ván | Nhìn | Rồng quấn hải đăng, mang màu của người thắng khoảng 6 giây rồi tới bảng kết quả; bấm Xem kết quả thì tới ngay | YC-120 | Không (Demo) | |
@@ -29,20 +29,21 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 ## 4. Quy tắc riêng
 - **BR-CN32-01**: Rồng chỉ là cảnh: không đổi luật, không chặn nút, không giữ lượt. Hết ván là chỗ duy nhất chờ rồng, và bấm được để bỏ qua. (nguồn: BR-12)
-- **BR-CN32-02**: Rồng vắng mặt thì thôi vẽ, để máy nghỉ. (nguồn: YC-123)
+- **BR-CN32-02**: Rồng đang lặn thì thôi vẽ. Nằm yên thì không khuấy nước, không bắn giọt. (nguồn: YC-123, YC-147)
 
 ## 6. Chốt chỗ còn mơ hồ
 | Mã (Q-xx / [Giả định] / BR) | Mơ hồ ở đâu | Chốt |
 | --- | --- | --- |
-| YC-119 | Bao lâu lượn một lần | Mỗi lượt lượn khoảng 1 phút, nghỉ 25 đến 45 giây (quyết định của Claude) |
+| YC-147 | "Không di chuyển liên tục" có tính cả thở không | Thân không trôi đi, còn thở nhẹ, bờm và ria phất phơ cho khỏi giống tượng (quyết định của Claude) |
+| YC-147 | Khách sạn, cháy túi, hết ván có còn làm rồng chuyển động không | Còn, vì cũng là sự kiện; khách sạn chỉ ngóc đầu gầm tại chỗ, không bơi (quyết định của Claude) |
 | YC-120 | "Thẻ gấp đôi" là gì trong luật hiện tại | Mở hội chợ, vì hội chợ làm tiền thuê của ô gấp đôi (quyết định của Claude) |
 | YC-120 | Điện thoại dọc chỉ thấy biển ở trước và sau đảo | Có chuyện thì rồng tới phía sau đảo, chỗ không bị bảng che (quyết định của Claude) |
 
 ## 7. Thiết kế kỹ thuật
 - `board/omens.ts`: `omenOf(prev, next)` cho biết chuyện lớn; `omens.listen`, `omens.send`. `Game.tsx` gửi lúc quân tới nơi. Không ai nghe thì không có tiếng, không đổi góc nhìn, không chờ.
-- `board-v2/dragonSwim.ts`: đường bơi, lúc ẩn lúc hiện, trồi lên, lặn, quấn hải đăng. Không dùng three nên test được.
+- `board-v2/dragonSwim.ts`: chỗ nằm quanh đảo (dọc, ngang khác nhau), lặn, trồi lên, ngóc đầu gầm, quấn hải đăng; `SIZE` là độ to lúc nằm, `LENGTH` là độ dài. Không dùng three nên test được.
 - `board-v2/dragonShape.ts`: dựng thân, vây, bờm, ria, răng, mắt. Đầu, hàm, chân nặn trong Blender, nằm ở `rong.bin`, tải sau cùng.
-- `board-v2/dragonSkin.ts`: vật liệu; thân uốn trong shader theo ảnh 160 điểm dọc đường bơi.
+- `board-v2/dragonSkin.ts`: vật liệu; thân uốn trong shader theo ảnh 200 điểm dọc thân.
 - `board-v2/dragonSpray.ts`: bọt, nước bắn, sương, tiền. `board-v2/Dragon.tsx` ghép lại.
 
 ## 8. Hiện trạng code, phạm vi ảnh hưởng và rủi ro
@@ -55,3 +56,4 @@ Module: bàn 3D (`board/`, `board-v2/`), màn chơi (`Game.tsx`), âm thanh (`so
 
 ## 9. Lịch sử thay đổi
 - 25-12-2026: Tạo spec (DY-32), làm xong. Đo trên Intel HD 530 với 22 ô có nhà, mức 1, rồng đang bật: 35 khung mỗi giây ở 1440 × 900, 42 ở 390 × 844. Chưa đo trên Redmi Note 13.
+- 26-12-2026 · DY-40: sửa AC-01, AC-02, AC-04, AC-06, AC-07, BR-CN32-02 (rồng nằm yên quấn quanh đảo). Đo trên cùng máy, mức hình tự chọn, trang trống nhà: 86 khung mỗi giây ở 1440 × 900, 120 ở 390 × 844. Chưa đo trên Redmi Note 13.
