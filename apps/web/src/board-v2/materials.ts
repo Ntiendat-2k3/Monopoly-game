@@ -51,6 +51,9 @@ const RECIPES: Record<string, Recipe> = {
 
 export const MATERIALS = Object.keys(RECIPES)
 
+/** 0 khi cảnh không có ảnh phản chiếu: kim loại chỉ sáng nhờ phản chiếu, thiếu nó thì vàng đen thui nên vẽ như sơn thường. */
+export const shine = { value: 1 }
+
 function make(name: string): MeshStandardMaterial {
   const recipe = RECIPES[name]
   if (!recipe) throw new Error(`Chưa có vật liệu ${name}`)
@@ -62,7 +65,7 @@ function make(name: string): MeshStandardMaterial {
   // Độ lặp và gió là uniform: các vật liệu cùng kiểu dùng chung một chương trình vẽ.
   const own = { uRepeat: { value: repeat }, uSway: { value: sway } }
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, shared, own)
+    Object.assign(shader.uniforms, shared, own, { uShine: shine })
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWorld;\nuniform float uTime, uRepeat, uSway;')
       .replace('#include <uv_vertex>', `#include <uv_vertex>${image ? '\nvMapUv *= uRepeat;' : ''}${bumps ? '\nvNormalMapUv *= uRepeat;' : ''}`)
@@ -93,7 +96,8 @@ function make(name: string): MeshStandardMaterial {
     // Lá mỏng hai mặt: giữ pháp tuyến hướng ra ngoài để cả tán bắt nắng như một khối.
     if (sway) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;')
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld;\nuniform float uTime;\n${UNDERWATER_GLSL}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld;\nuniform float uTime, uShine;\n${UNDERWATER_GLSL}`)
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= uShine;')
       .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = underwater(gl_FragColor.rgb, vWorld);\n#include <tonemapping_fragment>')
   }
   material.customProgramCacheKey = () => `v2-${!!image}-${!!bumps}-${sway > 0}`

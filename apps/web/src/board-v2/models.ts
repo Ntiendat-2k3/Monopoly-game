@@ -14,12 +14,16 @@ export type Models = Record<string, Part[]>
 
 type Entry = { material: string; count: number; indices: number; reach: number; uvReach: number; position: number; normal: number; uv: number; color: number; index: number; wide: boolean }
 
+/** Lá của các mẫu này dựng úp mặt xuống đất nên không bắt nắng: lật pháp tuyến lên. */
+const FACE_DOWN = new Set(['sen', 'bui'])
+
 /** Đọc mục `mau` của gói (`art/source/v2/goi.mjs`), đã mở gzip. */
 export function readModels(data: ArrayBuffer): Models {
   const size = new DataView(data).getUint32(0, true)
   const index = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, size))) as Record<string, Entry[]>
   const base = (4 + size + 3) & ~3
-  const open = (m: Entry): Part => {
+  const open = (name: string, m: Entry): Part => {
+    const facing = m.material === 'cay' && FACE_DOWN.has(name) ? -1 : 1
     const P = new Int16Array(data, base + m.position, m.count * 4)
     const N = new Int8Array(data, base + m.normal, m.count * 4)
     const U = new Int16Array(data, base + m.uv, m.count * 2)
@@ -31,7 +35,7 @@ export function readModels(data: ArrayBuffer): Models {
     for (let i = 0; i < m.count; i++) {
       for (let e = 0; e < 3; e++) {
         position[i * 3 + e] = (P[i * 4 + e]! / 32767) * m.reach
-        normal[i * 3 + e] = N[i * 4 + e]! / 127
+        normal[i * 3 + e] = (facing * N[i * 4 + e]!) / 127
         color[i * 3 + e] = C ? (C[i * 4 + e]! / 255) ** 2 : 1
       }
       uv[i * 2] = (U[i * 2]! / 32767) * m.uvReach
@@ -39,7 +43,7 @@ export function readModels(data: ArrayBuffer): Models {
     }
     return { material: m.material, position, normal, uv, color, index: new (m.wide ? Uint32Array : Uint16Array)(data, base + m.index, m.indices) }
   }
-  return Object.fromEntries(Object.entries(index).map(([name, parts]) => [name, parts.map(open)]))
+  return Object.fromEntries(Object.entries(index).map(([name, parts]) => [name, parts.map((part) => open(name, part))]))
 }
 
 export function toGeometry(part: Omit<Part, 'material'>): BufferGeometry {
