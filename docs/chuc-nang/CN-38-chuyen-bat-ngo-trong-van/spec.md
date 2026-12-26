@@ -5,13 +5,13 @@
 
 ## 1. Mục tiêu và phạm vi
 Giữa các lượt có chuyện để cả bàn cùng hồi hộp, cùng cười: rồng đòi cống, tên trộm, vali dạt bờ, bão, bà con thương. Mỗi chuyện nói được bằng một câu.
-- **Nguồn:** YC-137, YC-138, YC-139, YC-140, YC-141, YC-142; BR-01, BR-02, BR-07, BR-08, BR-12
+- **Nguồn:** YC-159, YC-138, YC-139, YC-140, YC-141, YC-142; BR-01, BR-02, BR-07, BR-08, BR-12
 - **Phụ thuộc:** CN-07 (lá Hên Xui), CN-19 (sóng to), CN-28 (đồng hồ, danh hiệu), CN-32 (rồng v2), CN-37 (rồng giữa hồ)
 - **Không làm:** hiệp ước, nói xạo, nhiệm vụ bí mật, hùn vốn, bảo lãnh, ân oán (người dùng không thích); câu đọc thành tiếng.
 
 ## 2. Luồng chính
 1. Từ vòng 3, hết mỗi vòng tên trộm chạy một quãng, móc 20 CR của mỗi quân trên đường. Ai dừng đúng ô hắn đứng thì lấy cả bao.
-2. Vòng 5, 10, 15…: rồng đòi cống, tính mỗi nhà 50 CR. Cả bàn cùng chọn 0, 50 hay 100, chọn xong lật một lượt. Đủ thì thôi; thiếu thì trả lại tiền góp, rồng quắp cả phần cống của người góp ít nhất.
+2. Vòng 6, 12, 18…: rồng đòi cống, tính mỗi nhà 100 CR nhân mức thuê của vòng. Cả bàn cùng chọn 0, một phần hay hai phần, chọn xong lật một lượt. Đủ thì thôi; thiếu thì trả lại tiền góp, rồng quắp cả phần cống của người góp ít nhất.
 3. Vòng tận cùng 2 và 8: sóng to đánh vali lên một ô. Vòng 13, 23…: tin bão, vòng sau bão vào. Vòng tận cùng 7: bà con dúi cho người nghèo nhất một lá Hên Xui có tiền.
 
 ## 3. Case nghiệm thu
@@ -19,9 +19,9 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Các nhà có 500, 50, 49 CR | Tới vòng 5; vòng 6; chỉ còn một nhà đủ 50 | Hai nhà đầu phải góp; vòng 6 không đòi; dưới hai nhà thì không đòi | YC-137 | Unit | Pass (26-12-2026) |
-| AC-02 | Chính | Bốn nhà | Góp 50, 50, 50, 50 hay 0, 50, 50, 100 | Cần 200, đủ: ai góp bao nhiêu trả bấy nhiêu | YC-137 | Unit | Pass (26-12-2026) |
-| AC-03 | Chính | Bốn nhà | Góp thiếu 200 | Chỉ người góp ít nhất mất 200, có ít hơn thì mất hết; bằng nhau thì bốc một người | YC-137 | Unit | Pass (26-12-2026) |
+| AC-01 | Chính | Các nhà có 500, 100, 99 CR | Tới vòng 6; vòng 7; chỉ còn một nhà đủ 100 | Hai nhà đầu phải góp; vòng 7 không đòi; dưới hai nhà thì không đòi | YC-159 | Unit | Pass (26-12-2026) |
+| AC-02 | Chính | Bốn nhà, phần cống 50 | Góp 50, 50, 50, 50 hay 0, 50, 50, 100 | Cần 200, đủ: ai góp bao nhiêu trả bấy nhiêu | YC-159 | Unit | Pass (26-12-2026) |
+| AC-03 | Chính | Bốn nhà, phần cống 50 | Góp thiếu 200 | Chỉ người góp ít nhất mất 200, có ít hơn thì mất hết; bằng nhau thì bốc một người | YC-159 | Unit | Pass (26-12-2026) |
 | AC-04 | Chính | Chưa có trộm | Vòng 2, vòng 3 | Vòng 3 hắn tới một ô trống người, bao có 50 CR, chưa móc của ai | YC-138 | Unit | Pass (26-12-2026) |
 | AC-05 | Chính | Trộm đang ở một ô | Hết vòng | Chạy 10–20 ô, mỗi quân trên đường mất 20 CR (có ít hơn thì mất hết), tiền vào bao | YC-138 | Unit | Pass (26-12-2026) |
 | AC-06 | Ngoại lệ | Đường chạy dừng ở ô 10 hay 30 | Hết vòng | Hắn đứng ở ô kế tiếp | YC-138 | Unit | Pass (26-12-2026) |
@@ -30,28 +30,30 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-09 | Chính | Vali ở một ô | Quân đi qua, đi tới, chưa tới | Đi qua hay đi tới thì nhặt được một trong sáu món 10–200 CR | YC-139 | Unit | Pass (26-12-2026) |
 | AC-10 | Chính | Bàn có nhà | Vòng 13; vòng 14 | Báo trước một cạnh có nhà; vào bờ thì hai ô nhà cao nhất cạnh đó mất một cấp; chưa ai có nhà thì không có bão | YC-140 | Unit | Pass (26-12-2026) |
 | AC-11 | Chính | Ba nhà giàu nghèo khác nhau | Vòng 7 | Người ít của nhất được một lá cho tiền; bằng nhau thì không ai được | YC-141 | Unit | Pass (26-12-2026) |
-| AC-12 | Chính | Hai nhà 2.000 CR, vòng 4 | Sang vòng 5, cả hai góp 50 | Bước `tribute`, tung bị từ chối `must-offer`; ai cũng thấy đã có ai chọn, không thấy số; lật xong mỗi nhà 1.950, bước `roll` | YC-137 | Unit | Pass (26-12-2026) |
-| AC-13 | Chính | Bốn nhà, vòng 4 | Góp 50, 50, 50, 0 | Người góp 0 mất 200, ba người kia giữ nguyên tiền; nhật ký một dòng `snatch` 200 | YC-137 | Unit | Pass (26-12-2026) |
-| AC-14 | Ngoại lệ | Song 40 CR, Kính 60 CR | Sang vòng 5 | Song được tha (`no-tribute`); Kính góp 100: `not-enough-credits`; góp 70: `bad-command`; góp hai lần: `already-offered` | YC-137 | Unit | Pass (26-12-2026) |
-| AC-15 | Ngoại lệ | Có người không chọn, có bot | Rồng đứng giữa hồ rồi, hết 30 giây | Người chưa chọn tính là góp 50, không bị coi là ngủ quên; bot góp 50 | YC-137, YC-142 | Unit | Pass (26-12-2026) |
-| AC-16 | Ngoại lệ | Ba nhà đang góp, tới lượt Kính | Kính bỏ cuộc | Hai nhà còn lại góp tiếp, xong thì người kế mở vòng | YC-137 | Unit | Pass (26-12-2026) |
+| AC-12 | Chính | Hai nhà 2.000 CR, vòng 5 | Sang vòng 6, cả hai góp 100 | Bước `tribute`, tung bị từ chối `must-offer`; ai cũng thấy đã có ai chọn, không thấy số; lật xong mỗi nhà 1.900, bước `roll` | YC-159 | Unit | Pass (26-12-2026) |
+| AC-13 | Chính | Bốn nhà, vòng 5 | Góp 100, 100, 100, 0 | Người góp 0 mất 400, ba người kia giữ nguyên tiền; nhật ký một dòng `snatch` 400 | YC-159 | Unit | Pass (26-12-2026) |
+| AC-14 | Ngoại lệ | Song 90 CR, Kính 160 CR | Sang vòng 6 | Song được tha (`no-tribute`); Kính góp 200: `not-enough-credits`; góp 70: `bad-command`; góp hai lần: `already-offered` | YC-159 | Unit | Pass (26-12-2026) |
+| AC-15 | Ngoại lệ | Có người không chọn, có bot | Rồng đứng giữa hồ rồi, hết 30 giây | Người chưa chọn tính là góp một phần, không bị coi là ngủ quên; bot góp một phần | YC-159, YC-142 | Unit | Pass (26-12-2026) |
+| AC-16 | Ngoại lệ | Ba nhà đang góp, tới lượt Kính | Kính bỏ cuộc | Hai nhà còn lại góp tiếp, xong thì người kế mở vòng | YC-159 | Unit | Pass (26-12-2026) |
 | AC-17 | Chính | Kính ở ô 8, Mực đang ở tù, trộm ở ô 2 | Hết vòng | Trộm tới ô 12, Kính −20, Mực không mất, bao 70 | YC-138 | Unit | Pass (26-12-2026) |
 | AC-18 | Chính | Trộm ở ô 12, bao 130; Kính ở ô 5 | Tung ra 7 | Kính +130, hắn vắng tới vòng 10, rồi mới xử lý ô 12 | YC-138 | Unit | Pass (26-12-2026) |
 | AC-19 | Chính | Vali ở ô 4, Kính 0 CR, ô 6 của Mực | Kính đi 6 ô | Được 30 CR trước, trả thuê 6 sau, còn 24 | YC-139 | Unit | Pass (26-12-2026) |
 | AC-20 | Chính | Nhà cấp 1, 3, 5 ở ô 1, 3, 6; vòng 12 | Sang vòng 13, rồi 14 | Vòng 13 có tin bão; vòng 14 còn cấp 1, 2, 4 | YC-140 | Unit | Pass (26-12-2026) |
 | AC-21 | Chính | Mực 300 CR, Kính 2.000 CR, vòng 6 | Sang vòng 7, rồi 8 | Mực được tiền của một lá; vòng 8 có vali trên bờ | YC-139, YC-141 | Unit | Pass (26-12-2026) |
-| AC-22 | Chính | Hai trang điện thoại, vòng 4 | Sang vòng 5; Kính chọn 0, Mực chọn 50 | Cả hai thấy "Rồng đòi 100 CR"; chọn rồi thì "Đã góp"; lật ra "Thiếu 50 CR, rồng quắp bạn!", Kính còn 900, Mực 1.000 | YC-137 | E2E | Pass (26-12-2026) |
+| AC-22 | Chính | Hai trang điện thoại, vòng 5 | Sang vòng 6; Kính chọn 0, Mực chọn 100 | Cả hai thấy "Rồng đòi 200 CR"; chọn rồi thì "Đã góp"; lật ra "Thiếu 100 CR, rồng quắp bạn!", Kính còn 800, Mực 1.000 | YC-159 | E2E | Pass (26-12-2026) |
 | AC-23 | Chính | Hai trang, có vali trước mặt Kính một, hai ô | Kính tung | Cả hai thấy thẻ "nhặt được", Kính thêm tiền | YC-139 | E2E | Pass (26-12-2026) |
 | AC-24 | Chính | Hai trang, vòng 12, có nhà ở cạnh dưới | Sang vòng 13, rồi 14 | Thẻ "Bão sắp vào Xóm Cuối Tháng và Phố Ăn Vặt", rồi "Bão giật bay nhà!" kèm tên ô | YC-140 | E2E | Pass (26-12-2026) |
 | AC-25 | Chính | Hai trạng thái liền nhau có nhiều chuyện | Xếp cảnh | Mỗi chuyện một cảnh, đúng thứ tự máy chủ; trộm chạy mà không móc được ai thì không có thẻ; lỡ trạng thái thì không diễn | YC-142 | Unit | Pass (26-12-2026) |
-| AC-26 | Chính | Có người tóm trộm 3 lần, có người góp cống 400 | Hết ván | Danh hiệu "Thợ săn trộm", "Người gánh cả xóm" | YC-137, YC-138 | Unit | Pass (26-12-2026) |
-| AC-27 | Chính | Sang vòng 5 | Tới lúc góp cống; cả bàn góp xong; hay người phải góp bỏ cuộc hết | Rồng chui lên đứng giữa hồ rồi mới hiện bảng góp; đứng chờ bao lâu cũng được, không phun nước; góp xong thì tiền bay từ ô của nhà phải trả vào miệng rồng, rồng gầm, phun nước 1,7 giây rồi mới lao xuống. Góp xong khi rồng còn đang lên thì chờ nó lên tới nơi. Không còn gì để thu thì rồng tự lao xuống | YC-149 | Unit | Pass (26-12-2026) |
-| AC-28 | Chính | Vòng 15 vừa tặng vừa đòi | Rồng phun nước xong | Rồng đứng lại đòi cống luôn, không lặn rồi lên lại; có chuyện khác xen giữa thì lặn như thường | YC-149 | Unit | Pass (26-12-2026) |
+| AC-26 | Chính | Có người tóm trộm 3 lần, có người góp cống 400 | Hết ván | Danh hiệu "Thợ săn trộm", "Người gánh cả xóm" | YC-159, YC-138 | Unit | Pass (26-12-2026) |
+| AC-27 | Chính | Sang vòng 6 | Tới lúc góp cống; cả bàn góp xong; hay người phải góp bỏ cuộc hết | Rồng chui lên đứng giữa hồ rồi mới hiện bảng góp; đứng chờ bao lâu cũng được, không phun nước; góp xong thì tiền bay từ ô của nhà phải trả vào miệng rồng, rồng gầm, phun nước 1,7 giây rồi mới lao xuống. Góp xong khi rồng còn đang lên thì chờ nó lên tới nơi. Không còn gì để thu thì rồng tự lao xuống | YC-149 | Unit | Pass (26-12-2026) |
+| AC-28 | Chính | Vòng 30 vừa tặng vừa đòi | Rồng phun nước xong | Rồng đứng lại đòi cống luôn, không lặn rồi lên lại; có chuyện khác xen giữa thì lặn như thường | YC-149 | Unit | Pass (26-12-2026) |
+| AC-29 | Chính | Các vòng 6 đến 60 | Tính một phần cống | Vòng 6 đến 24: 100; 30: 200; 36: 300; từ 42: 500; ba nút là 0, một phần, hai phần | YC-159 | Unit | Pass (26-12-2026) |
+| AC-30 | Chính | Hai nhà giàu, vòng 41 | Sang vòng 42 | Mỗi nhà 500, chọn 0, 500 hay 1.000; gửi 100 thì `bad-command`; hết giờ thì tính góp 500 | YC-159 | Unit | Pass (26-12-2026) |
 
 ## 4. Quy tắc riêng
-- **BR-CN38-01**: Vòng chia hết cho 5 rồng đòi cống mọi nhà còn từ 50 CR; phải có ít nhất hai nhà. Tổng cần là 50 × số nhà phải góp. (nguồn: YC-137)
-- **BR-CN38-02**: Chọn 0, 50 hay 100 trong bụng; chọn rồi không đổi, số chỉ lộ khi lật. (nguồn: YC-137, BR-07)
-- **BR-CN38-03**: Hết 30 giây kể từ lúc rồng đứng giữa hồ, mất mạng hay là bot thì tính góp 50: không ai bị quắp vì chậm tay. (quyết định của Claude)
+- **BR-CN38-01**: Vòng chia hết cho 6 rồng đòi cống mọi nhà đủ một phần; phải có ít nhất hai nhà. Một phần là 100 CR nhân mức thuê của vòng, tổng cần là một phần × số nhà phải góp. (nguồn: YC-159)
+- **BR-CN38-02**: Chọn 0, một phần hay hai phần trong bụng; chọn rồi không đổi, số chỉ lộ khi lật. (nguồn: YC-159, BR-07)
+- **BR-CN38-03**: Hết 30 giây kể từ lúc rồng đứng giữa hồ, mất mạng hay là bot thì tính góp một phần: không ai bị quắp vì chậm tay. (quyết định của Claude)
 - **BR-CN38-04**: Trộm chạy 10–20 ô sau mỗi vòng, móc 20 CR mỗi quân trên đường kể cả ô hắn dừng; người ở tù thì không. (nguồn: YC-138)
 - **BR-CN38-05**: Dừng đúng ô hắn đứng thì lấy cả bao, hắn vắng 3 vòng. Đi ngang thì không.
 - **BR-CN38-06**: Vali thuộc về người đầu tiên đi tới hay đi ngang. (nguồn: YC-139)
@@ -70,10 +72,10 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 ## 6. Chốt chỗ còn mơ hồ
 | Mã (Q-xx / [Giả định] / BR) | Mơ hồ ở đâu | Chốt |
 | --- | --- | --- |
-| YC-137 | "Thu đủ 200" khi bàn không đủ bốn nhà | 50 mỗi nhà: ba nhà 150, hai nhà 100; mức quắp bằng tổng cần (quyết định của Claude) |
-| YC-137 | Góp thiếu thì tiền đã góp đi đâu | Trả lại, chỉ người góp ít nhất mất (quyết định của Claude) |
+| YC-159 | Bàn không đủ bốn nhà thì đòi bao nhiêu | Tính theo đầu nhà: vòng 6 bốn nhà 400, ba nhà 300, hai nhà 200; mức quắp bằng tổng cần (quyết định của Claude) |
+| YC-159 | Góp thiếu thì tiền đã góp đi đâu | Trả lại, chỉ người góp ít nhất mất (quyết định của Claude) |
 | YC-138 | "Chỉ trộm 20CR thôi" | 20 CR mỗi quân, mỗi lần chạy qua |
-| YC-134 | Tiền rồng tặng cộng thêm của trời làm ván dài | Trần tặng hạ từ 100 xuống 80 (quyết định của Claude, theo mô phỏng) |
+| YC-159 | Tặng nhiều hơn thì ván có dài ra không | Gần như không: tặng thưa hơn, đòi nhiều hơn (quyết định của Claude, theo mô phỏng ở mục 8) |
 
 ## 7. Thiết kế kỹ thuật
 - `packages/rules/src/dragon.ts` (`tributeSeats`, `settleTribute`), `happenings.ts` (trộm, vali, bão, bà con): hàm thuần, máy chủ và mô phỏng dùng chung.
@@ -97,6 +99,17 @@ Mô phỏng 1.500 ván mỗi cột, số vòng 10% / giữa / 90%, không ván n
 
 Đỡ nản hơn (1.200 ván, có chuyện so với không): bốn người, bị loại trước vòng 25 còn 0,8% (trước 2,8%); người bét ở vòng 20 vẫn thắng 12,5% (trước 10,8%). Hai người: 42,7% (trước 33,3%).
 
+Sau DY-48, cũng 1.500 ván mỗi cột, không ván nào không dứt:
+
+| Số người | Số vòng 10% / giữa / 90% | Có người bị loại trước vòng 20 | Cả ván rồng tặng, thu (trung bình) |
+| --- | --- | --- | --- |
+| 2 | 41 / 55 / 81 | 0,1% | 6.232 và 3.443 CR |
+| 3 | 46 / 64 / 94 | 0,3% | 10.028 và 6.372 CR |
+| 4 | 54 / 74 / 113 | 0,3% | 14.906 và 9.814 CR |
+
+Đổi lại, có người bị loại trước vòng 35 tăng ở bàn ba và bốn người: 9,5% và 15,6% (luật cũ, 500 ván: 6,8% và 10,8%).
+
 ## 9. Lịch sử thay đổi
 - 26-12-2026: Tạo spec (DY-36).
 - 26-12-2026 · DY-41: sửa AC-15, thêm AC-27, AC-28, BR-CN38-11 (rồng lên rồi mới góp).
+- 26-12-2026 · DY-48: sửa AC-01, AC-02, AC-03, AC-12 → AC-16, AC-22, AC-26 → AC-28, thêm AC-29, AC-30, BR-CN38-01 → 03 (đòi mỗi 6 vòng, tiền theo mức thuê).

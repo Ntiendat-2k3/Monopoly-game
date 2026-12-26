@@ -26,13 +26,11 @@ import {
   THIEF_FROM,
   THIEF_REST,
   THIEF_TAKE,
-  TRIBUTE_CHOICES,
   TRIBUTE_EVERY,
   TRIBUTE_SHARE,
   SPRAY_EVERY,
   SPRAY_FIRST,
-  SPRAY_MAX,
-  SPRAY_PER_ROUND,
+  SPRAY_GIFT,
   GIFT_AMOUNTS,
   LOAN_RATES,
   LOAN_TERMS,
@@ -43,6 +41,7 @@ import {
   deckOf,
   houseSaleValue,
   landSaleValue,
+  tributeShare,
   lotsIn,
   takeOverPrice,
   type DeckId,
@@ -53,6 +52,8 @@ import { DISTRICT_COLOR, DISTRICT_INK, DISTRICT_NAME, STRIP_DEPTH, tileGroup, ti
 import { PASS_NAME, cr, effectText } from './text'
 
 const n = (x: number) => x.toLocaleString('vi-VN')
+/** Mức thuê cuối cùng, để nói rồng tặng và đòi tới bao nhiêu. */
+const LAST_STEP = RENT_STEPS[0]
 const feeOf = (tile: Tile) => (tile.kind === 'fee' ? tile.amount : 0)
 /** Ô làm ví dụ cho hình cấp nhà và giá bán lại: Phố Tan Ca. */
 const SAMPLE = BOARD[14] as LotTile
@@ -306,9 +307,10 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
         </ul>
         <p>Vài lá bắt bạn chỉ mặt một người: đòi tiền, bắt nộp phạt hay rủ chia đôi hoá đơn. Người bị chỉ có bao nhiêu trả bấy nhiêu, không ai phá sản vì lá này.</p>
         <h3>Rồng giữa hồ</h3>
-        <p>Vòng 1 rồng phun nước tặng mỗi nhà {cr(SPRAY_FIRST)}. Từ đó cứ {SPRAY_EVERY} vòng tặng một lần, mỗi nhà được số vòng nhân {SPRAY_PER_ROUND}, nhiều nhất {cr(SPRAY_MAX)}.</p>
-        <p>Cứ {TRIBUTE_EVERY} vòng rồng đòi cống, tính mỗi nhà {cr(TRIBUTE_SHARE)}: bốn nhà là {cr(4 * TRIBUTE_SHARE)}. Ai cũng chọn trong bụng góp {TRIBUTE_CHOICES.join(', ')} CR, rồi lật cùng lúc.</p>
-        <p>Đủ thì rồng tha. Thiếu thì trả lại tiền góp, rồng quắp cả phần cống của người góp ít nhất. Túi còn dưới {cr(TRIBUTE_SHARE)} thì được miễn, không kịp chọn thì tính là góp đủ phần.</p>
+        <p>Vòng 1 rồng phun nước tặng mỗi nhà {cr(SPRAY_FIRST)}. Cứ {SPRAY_EVERY} vòng tặng một lần: vòng {SPRAY_EVERY} thêm {cr(SPRAY_FIRST)}, từ vòng {2 * SPRAY_EVERY} mỗi lần {cr(SPRAY_GIFT)}.</p>
+        <p>Cứ {TRIBUTE_EVERY} vòng rồng đòi cống, tính mỗi nhà {cr(TRIBUTE_SHARE)}: bốn nhà là {cr(4 * TRIBUTE_SHARE)}. Ai cũng chọn trong bụng: không góp, góp một phần hay góp hai phần, rồi lật cùng lúc.</p>
+        <p>Tiền thuê nhân mấy thì rồng tặng và đòi nhân bấy nhiêu. Vòng {LAST_STEP.round} trở đi: tặng {cr(SPRAY_GIFT * LAST_STEP.factor)}, đòi {cr(tributeShare(LAST_STEP.round))} mỗi nhà.</p>
+        <p>Đủ thì rồng tha. Thiếu thì trả lại tiền góp, rồng quắp cả phần cống của người góp ít nhất. Túi không đủ một phần thì được miễn, không kịp chọn thì tính là góp đủ phần.</p>
         <h3>Chuyện bất ngờ</h3>
         <ul>
           <li>

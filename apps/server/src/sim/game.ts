@@ -40,6 +40,7 @@ import {
   stormWarning,
   thiefMove,
   tributeSeats,
+  tributeShare,
   festivalAfter,
   freeHoldings,
   houseSaleValue,
@@ -293,7 +294,7 @@ class Sim {
     }
     const payers = on('cong') ? tributeSeats(round, this.purses()) : []
     if (!payers.length) return
-    const r = settleTribute(Object.fromEntries(payers.map((id) => [id, this.offering(this.seats[Number(id)]!)])), this.purses(), random)
+    const r = settleTribute(Object.fromEntries(payers.map((id) => [id, this.offering(this.seats[Number(id)]!)])), this.purses(), tributeShare(round), random)
     for (const id of payers) this.bank(this.seats[Number(id)]!, -r.paid[id]!)
     this.mark('cong', Object.values(r.paid).reduce((a, b) => a + b, 0))
     if (r.victim) this.shortTributes++
@@ -304,7 +305,8 @@ class Sim {
     const x = this.random()
     const cheat = { 'can-than': 0, 'vua-phai': 0.2, lieu: 0.45 }[s.style]
     if (x < cheat) return 0
-    return x > 0.92 && s.credits >= 400 ? 100 : 50
+    const share = tributeShare(this.round)
+    return x > 0.92 && s.credits >= 8 * share ? 2 * share : share
   }
 
   /** Vừa đi `steps` ô tới chỗ đang đứng: nhặt vali trên đường, bắt trộm ở đúng ô đó. */

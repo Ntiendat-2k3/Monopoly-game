@@ -23,11 +23,11 @@ test('CN-37/AC-07: màn Giao dịch không còn tiền mặt; thẻ thông hành
 })
 
 test('CN-37/AC-09: sang vòng rồng phun nước thì cả hai trang thấy thẻ báo và tiền tăng', async ({ browser }) => {
-  const { a, b } = await openGame(browser, { turn: 'Muc', turnStep: 'end', round: 5, players: { Kinh: { credits: 1000 }, Muc: { credits: 1000 } } })
+  const { a, b } = await openGame(browser, { turn: 'Muc', turnStep: 'end', round: 9, players: { Kinh: { credits: 1000 }, Muc: { credits: 1000 } } })
   await b.getByTestId('end-turn').click()
   for (const p of [a, b]) {
-    await expect(p.getByTestId('told')).toContainText(/Rồng phun nước tặng cả bàn.*mỗi nhà 60\sCR.*\+60\sCR/)
-    await expect(p.locator('.mine .cash')).toContainText('1.060')
+    await expect(p.getByTestId('told')).toContainText(/Rồng phun nước tặng cả bàn.*mỗi nhà 100\sCR.*\+100\sCR/)
+    await expect(p.locator('.mine .cash')).toContainText('1.100')
   }
   await a.getByTestId('tab-log').click()
   await expect(a.getByTestId('log-row').first()).toContainText('Rồng phun nước, mỗi nhà một phần')
