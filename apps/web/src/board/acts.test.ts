@@ -34,6 +34,9 @@ describe('CN-38: chuyện bất ngờ diễn lần lượt', () => {
     const all = [line(1, 'tribute', 'a', 50), line(2, 'tribute', 'b', 50)]
     expect(actsOf(game(paying), next({ turnStep: 'roll', players, log: all }), 'a').map((x) => x.omen)).toEqual([{ kind: 'snatch', from: [7, 31] }])
     expect(actsOf(game(paying), next({ turnStep: 'roll', players, log: [line(1, 'snatch', 'b', 100)] }), 'a').map((x) => x.omen)).toEqual([{ kind: 'snatch', from: [31] }])
+    // Góp thiếu: một cảnh cho cả phần các nhà đã góp lẫn phần bị quắp, thẻ nói về người bị quắp.
+    const short = actsOf(game(paying), next({ turnStep: 'roll', players, log: [line(1, 'tribute', 'a', 50), line(2, 'snatch', 'b', 100)] }), 'a')
+    expect(short.map((x) => [x.omen, x.line.reason])).toEqual([[{ kind: 'snatch', from: [7, 31] }, 'snatch']])
   })
 
   it('CN-38/AC-28: vừa tặng vừa đòi thì phun nước xong đứng lại đòi luôn; có chuyện khác xen giữa thì lặn rồi lên lại', () => {

@@ -7,7 +7,7 @@ import type { Playing } from './board/Dice'
 import { LabelLayer } from './board/Labels'
 import { CLIMB, CLOSE_IN, EMERGE, POSED, REIGN, SLAP, SPLASH, lake, leaveAt } from './board/lake'
 import { DICE_SPOT, LAKE_SPOT, LIGHTHOUSE_SPOT } from './board/layout'
-import { SHOW_MS, awaitsRise, omenOf, omens, type Omen } from './board/omens'
+import { COMING_MS, SHOW_MS, awaitsRise, omenOf, omens, type Omen } from './board/omens'
 import { DICE_MS, OPEN_MS, QUICK_MS, SHAKE_END_MS, arrivalMs, compare, cues, type Cue, type Roll } from './board/motion'
 import { Waiting } from './Waiting'
 import type { Levels } from './board/placement'
@@ -32,7 +32,7 @@ import { BotBanner, LeaveControls, PauseBanner, VotePanel } from './Pause'
 import { METER_ON, markInteractive } from './perf'
 import { AUTO_END_MS, useCall, useSecondsLeft, useTurnClock } from './turnClock'
 import { useAutoEnd, useGraphics, useLook, useReduceMotion, useScreen, useSound, useVoice } from './settings'
-import { play, silence } from './sound'
+import { hushDragon, play, silence } from './sound'
 import { purseAfter, purseBefore, stagedOf, type Purse } from './stage'
 import { surf, surfWait } from './board/surf'
 import { hush, useTaunts } from './talk'
@@ -154,6 +154,11 @@ const OMEN_CUE: Record<Exclude<Omen['kind'], 'calm' | 'storm' | 'snatch'>, Cue[]
   demand: RISE_CUES,
 }
 
+/** Cứ chừng này lại xem rồng đã tới chưa. */
+const COMING_STEP_MS = 200
+/** Rời tab lâu hơn chừng này thì thôi, chuyện cũ rồi. */
+const GIFT_KEEPS_MS = 20_000
+
 /** Diễn lại việc máy chủ vừa chốt (CN-19, CN-14, CN-25): lần tung trên bàn, nét mặt, tiếng, và việc vừa xảy ra khi quân tới nơi. */
 function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: boolean, sound: boolean) {
   const playing = useRef<Playing | null>(null)
@@ -181,6 +186,8 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
   const showing = useRef(0)
   /** Diễn xong cả rồi, bảng kết quả mở được */
   const [closed, setClosed] = useState(false)
+  /** Rồng tặng tiền lúc tab này đang ẩn: mở lại ngay thì diễn cho xem (CN-37/AC-18) */
+  const gift = useRef({ at: -Infinity, line: null as LogLine | null })
   const endShow = useCallback(() => {
     clearTimeout(showing.current)
     setShow(null)
@@ -251,6 +258,10 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
       playing.current = null
       stopReaction()
       stopEvents()
+      hushDragon()
+      const sprayed = change !== 'missed' && prev && !reduced && omenOf(prev, snapshot)?.kind === 'spray' && snapshot.turnStep === 'roll' ? (snapshot.log.findLast((e) => e.reason === 'spray') ?? null) : null
+      if (sprayed) gift.current = { at: performance.now(), line: sprayed }
+      else if (change === 'missed' || change.roll) gift.current.at = -Infinity
       // Hai người góp cùng lúc cũng là lỡ một trạng thái: còn đang góp thì rồng vẫn đứng đòi.
       if (snapshot.turnStep !== 'tribute') {
         endShow()
@@ -276,7 +287,11 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
       return
     }
     if (sound) play(sounds)
-    if (roll) endShow()
+    if (roll) {
+      endShow()
+      hushDragon()
+      gift.current.at = -Infinity
+    }
     if (snapshot.phase !== 'ended') setClosed(false)
     if (!roll && !top && !scene && acts.length === 0) {
       if (!queued.current) setExtras(snapshot.phase === 'playing' ? extrasOf(snapshot) : null)
@@ -315,14 +330,22 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
         }
       }
       /** Diễn chuyện thứ `i`, xong thì tới chuyện sau; hết thì mới tới việc của lượt. */
-      const perform = (i: number) => {
+      const perform = (i: number, waited = 0) => {
         const act = acts[i]
         if (!act) return settle()
+        const lakeShow = act.omen?.kind === 'spray' || act.omen?.kind === 'demand' || act.omen?.kind === 'snatch'
+        // Mới vào ván, rồng còn đang tải: đợi nó một chút, đừng để tiền về mà không ai thấy rồng (CN-37/AC-18).
+        if (lakeShow && omens.coming && waited < COMING_MS) {
+          setMoving(true)
+          return later(COMING_STEP_MS, () => perform(i, waited + COMING_STEP_MS))
+        }
         if (!act.block) setMoving(false)
         const now = performance.now()
         setExtras((was) => was && actExtras(was, act, prev, snapshot, now))
         if (act.line.reason === 'drift-in') surf.at = now
         const shown = act.omen ? omens.send(act.omen) : false
+        // Vừa sang tab khác thì ở đây diễn không ai xem.
+        if (document.hidden && act.omen?.kind === 'spray' && !act.omen.stay) gift.current = { at: now, line: act.line }
         // Rồng chưa lên tới nơi thì chuyện phải đợi nó; đang đứng đòi cống sẵn thì làm luôn.
         const rising = shown && act.omen && awaitsRise(act.omen) ? lake.rising * 1000 : 0
         // Rồng lặn thì nước dồn lên, một con sóng to vỗ quanh đảo.
@@ -403,6 +426,27 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
     const wait = react.at + (react.transfers.length > 0 ? acts.reduce((sum, a) => sum + (a.block ? a.ms : 0), 0) : 0)
     faces.current = [window.setTimeout(() => setReaction(react), wait), window.setTimeout(stopReaction, wait + REACTION_MS)]
   }, [snapshot, me, reduced, sound, stopReaction, stopEvents, endShow, skipShow])
+  // Mở lại tab mà rồng vừa tặng tiền xong, chưa ai tung: diễn lại cho xem, xong mới tung được.
+  useEffect(() => {
+    const back = () => {
+      const { at, line } = gift.current
+      if (document.hidden || performance.now() - at > GIFT_KEEPS_MS) return
+      gift.current.at = -Infinity
+      const omen: Omen = { kind: 'spray' }
+      if (!omens.send(omen)) return
+      if (sound) play(cueOf(omen))
+      surf.at = performance.now()
+      setMoving(true)
+      setShow('spray')
+      setNews(line)
+      setTelling(true)
+      clearTimeout(showing.current)
+      showing.current = window.setTimeout(endShow, SHOW_MS.spray)
+      events.current.push(window.setTimeout(() => setMoving(false), SHOW_MS.spray), window.setTimeout(() => setTelling(false), SHOW_MS.spray))
+    }
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [sound, endShow])
   return { playing, reaction, moving, flipping, news, telling, landing, held, open, watching, riding, show, closed, skipShow, endShow, staging, extras, standing, purse }
 }
 

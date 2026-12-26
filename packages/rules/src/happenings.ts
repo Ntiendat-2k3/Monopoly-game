@@ -1,6 +1,7 @@
 import { BOARD, SIGNAL_LOST_TILE, TRANSFER_TILE } from './board'
-import { CARDS, returnCard, type Decks } from './cards'
+import { CARDS, isPass, returnCard, type Decks } from './cards'
 import { liquidationValue, type Holdings } from './debt'
+import { rentFactor } from './rent'
 
 /*
  * Chuyện bất ngờ lúc sang vòng (CN-38): tên trộm chạy quanh bàn, sóng đánh vali lên bờ, bão, bà con thương.
@@ -61,16 +62,23 @@ export function catchThief(thief: Thief, tile: number, round: number): { thief: 
 
 // ---------- Của trôi dạt ----------
 
-/** Trong vali có gì; `amount` là CR. Trung bình khoảng 70. */
-export const DRIFTS: readonly { name: string; text: string; amount: number }[] = [
+/**
+ * Trong vali có gì (YC-164); `amount` là CR lúc thuê chưa tăng, âm là mất. `gift`: `pass` là một Thẻ thông hành, `brick` là
+ * thêm một cấp nhà. Trung bình khoảng 50 CR. Bản lưu giữ số thứ tự món: chỉ thêm vào cuối.
+ */
+export type Drift = { name: string; text: string; amount: number; gift?: 'pass' | 'brick' }
+export const DRIFTS: readonly Drift[] = [
   { name: 'Một chiếc dép tổ ong', text: 'Chiếc còn lại chắc ở bờ bên kia.', amount: 10 },
   { name: 'Thùng mì tôm', text: 'Hạn dùng còn hai ngày, ăn vội.', amount: 30 },
   { name: 'Ví ai đánh rơi', text: 'Trong ví có ảnh thẻ, xấu quá không dám trả.', amount: 60 },
   { name: 'Loa kẹo kéo', text: 'Bán ngay kẻo hàng xóm đập.', amount: 80 },
   { name: 'Vali của đại gia', text: 'Toàn áo hoa, may mà túi áo có tiền.', amount: 120 },
   { name: 'Hũ vàng của bà Hai', text: 'Bà Hai nào thì chưa ai nhận.', amount: 200 },
+  { name: 'Thẻ thông hành', text: 'Ướt mà vẫn quẹt được. Bị bắt thì giơ ra.', amount: 0, gift: 'pass' },
+  { name: 'Thùng gạch trôi sông', text: 'Gạch của ai không biết, nhà thì của mình.', amount: 0, gift: 'brick' },
+  { name: 'Ổ kiến lửa', text: 'Mở nắp ra mới biết ai ở trong.', amount: -20 },
 ]
-const DRIFT_WEIGHTS = [20, 25, 25, 15, 10, 5]
+const DRIFT_WEIGHTS = [14, 18, 20, 14, 10, 6, 5, 5, 8]
 
 /** Sóng to đánh vali lên một ô ở các vòng tận cùng 2 và 8, khi trên bờ chưa có cái nào; -1 là không. */
 export function driftAt(round: number, lying: number, taken: readonly number[], random: () => number): number {
@@ -78,11 +86,28 @@ export function driftAt(round: number, lying: number, taken: readonly number[], 
   return pick(BOARD.map((t) => t.id).filter((id) => stop(id) === id && !taken.includes(id)), random) ?? -1
 }
 
-/** Mở vali: món thứ mấy trong `DRIFTS`. */
-export function openDrift(random: () => number): number {
-  let left = random() * DRIFT_WEIGHTS.reduce((a, b) => a + b, 0)
-  const at = DRIFT_WEIGHTS.findIndex((w) => (left -= w) < 0)
+/** Mở vali: món thứ mấy trong `DRIFTS`. `can`: còn thẻ thông hành để cho không, người mở có ô để thêm nhà không; không thì bỏ món đó ra. */
+export function openDrift(random: () => number, can: { pass: boolean; brick: boolean }): number {
+  const weights = DRIFT_WEIGHTS.map((w, i) => (DRIFTS[i]!.gift && !can[DRIFTS[i]!.gift!] ? 0 : w))
+  let left = random() * weights.reduce((a, b) => a + b, 0)
+  const at = weights.findIndex((w) => (left -= w) < 0)
   return at < 0 ? 0 : at
+}
+
+/** Món đó đáng bao nhiêu ở vòng này: tiền được thì nhân như tiền thuê, xui thì chỉ mất chút xíu, có ít hơn thì mất hết phần đang có. */
+export function driftAmount(item: number, round: number, credits: number): number {
+  const { amount } = DRIFTS[item]!
+  return amount < 0 ? -Math.min(-amount, credits) : amount * rentFactor(round)
+}
+
+/** Lấy một Thẻ thông hành còn nằm trong hai bộ; null là cả hai lá đang có người giữ. */
+export function takePass(decks: Decks): { card: string; decks: Decks } | null {
+  for (const key of ['henXui', 'troiOi'] as const) {
+    const { pile, used } = decks[key]
+    const card = [...pile, ...used].find(isPass)
+    if (card) return { card, decks: { ...decks, [key]: { pile: pile.filter((c) => c !== card), used: used.filter((c) => c !== card) } } }
+  }
+  return null
 }
 
 /** Quân đi tới `to` thì có tới hay đi ngang ô `tile` không; `steps` là số ô vừa đi. */

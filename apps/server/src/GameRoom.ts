@@ -87,6 +87,8 @@ import {
   rentFactor,
   startCredits,
   DRIFTS,
+  driftAmount,
+  takePass,
   TRIBUTE_MS,
   catchThief,
   driftAt,
@@ -1592,12 +1594,21 @@ export class GameRoom extends Room<{ state: GameState }> {
     const player = this.state.players.get(seat)!
     const { drift, thief, round } = this.state
     if (passes(player.position, steps, drift)) {
-      const item = openDrift(GameRoom.random)
-      const { amount } = DRIFTS[item]!
+      const pass = takePass(this.decks)
+      const lot = cardLot('raise', seat, this.holdings())
+      const item = openDrift(GameRoom.random, { pass: !!pass, brick: lot !== null })
+      const { gift } = DRIFTS[item]!
+      const amount = driftAmount(item, round, player.credits)
       this.state.drift = -1
       player.credits += amount
-      this.log('', seat, amount, 'drift', drift)
-      this.setLuck('drift', seat, String(item))
+      if (gift === 'pass' && pass) {
+        this.decks = pass.decks
+        player.cards.push(pass.card)
+      }
+      const raised = gift === 'brick' && lot !== null ? lot : -1
+      if (raised >= 0) this.state.levels.set(String(raised), levelOf(this.holdings().levels, raised) + 1)
+      this.log(amount < 0 ? seat : '', amount < 0 ? '' : seat, Math.abs(amount), 'drift', drift)
+      this.setLuck('drift', seat, String(item), raised)
     }
     const caught = catchThief(thief, player.position, round)
     if (!caught) return
@@ -1606,8 +1617,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.log('', seat, caught.bag, 'catch', player.position)
   }
 
-  private setLuck(kind: 'drift' | 'kin', player: string, item: string) {
-    Object.assign(this.state.lastLuck, { seq: this.state.stateVersion + 1, kind, player, item })
+  private setLuck(kind: 'drift' | 'kin', player: string, item: string, tile = -1) {
+    Object.assign(this.state.lastLuck, { seq: this.state.stateVersion + 1, kind, player, item, tile })
   }
 
   /** Chọn phần góp cống: ai cũng chọn được, không theo lượt; chọn rồi thì thôi, không ai biết là bao nhiêu (BR-CN38-02). */
@@ -1646,7 +1657,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       const amount = r.paid[id]!
       if (amount === 0) continue
       players.get(id)!.credits -= amount
-      this.log(id, '', amount, r.victim ? 'snatch' : 'tribute')
+      this.log(id, '', amount, id === r.victim ? 'snatch' : 'tribute')
     }
     this.closeTribute()
     this.startTurn()

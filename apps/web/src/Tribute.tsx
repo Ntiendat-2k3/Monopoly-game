@@ -25,7 +25,7 @@ export function TributePanel({ snapshot, me, busy, onOffer }: { snapshot: GameSn
         <img src={rong} alt="" width={64} height={64} draggable={false} />
         <div>
           <h2>Rồng đòi {cr(need)}</h2>
-          <p>{choosing ? `Góp thiếu là rồng quắp ${cr(need)} của người góp ít nhất.` : mine ? 'Bạn góp rồi. Chờ mọi người nữa thôi.' : out ? 'Cả xóm đang góp cống.' : 'Túi bạn mỏng quá, rồng tha cho.'}</p>
+          <p>{choosing ? `Góp thiếu thì người góp ít nhất phải trả đủ ${cr(need)}, tiền đã góp không trả lại.` : mine ? 'Bạn góp rồi. Chờ mọi người nữa thôi.' : out ? 'Cả xóm đang góp cống.' : 'Túi bạn mỏng quá, rồng tha cho.'}</p>
         </div>
       </header>
       {choosing && (
@@ -64,7 +64,7 @@ export function TributeReveal({ snapshot, me }: { snapshot: GameSnapshot; me: st
         <img src={rong} alt="" width={56} height={56} draggable={false} />
         <div>
           <h2>{victim ? `Thiếu ${cr(need - total)}, rồng quắp ${name(victim)}!` : 'Đủ cống, rồng tha cả xóm'}</h2>
-          <p>{victim ? `Mất ${cr(taken)}. Các nhà khác được trả lại tiền góp.` : `Cả xóm góp ${cr(total)}, rồng cần ${cr(need)}.`}</p>
+          <p>{victim ? `Mất ${cr(taken)}. Các nhà khác mất phần đã góp.` : `Cả xóm góp ${cr(total)}, rồng cần ${cr(need)}.`}</p>
         </div>
       </header>
       <ul className="payers">

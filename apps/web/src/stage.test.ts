@@ -40,6 +40,13 @@ describe('CN-19: xong việc trên bàn mới hiện kết quả', () => {
     expect(steps.at(-1)).toEqual(purseOf(next))
   })
 
+  it('CN-38/AC-13: góp thiếu thì người bị quắp và các nhà đã góp cùng mất tiền một lúc', () => {
+    const prev = game({ turnStep: 'tribute' })
+    const next = game({ stateVersion: 8, log: [line(1, 'snatch', 'a', '', 160), line(2, 'tribute', 'b', '', 80)], players: { a: player(840), b: player(920) } })
+    const [act, ...none] = actsOf(prev, next, 'a')
+    expect([purseAfter(purseOf(prev), act!, prev, next), none]).toEqual([{ a: 840, b: 920 }, []])
+  })
+
   it('CN-19/AC-21: vừa vào ván thì tiền bù cho người đi sau có ngay, quà của rồng chờ phun nước', () => {
     const prev = game({ phase: 'order', players: { a: player(2500), b: player(2500) } })
     const next = game({ phase: 'playing', stateVersion: 8, log: [line(1, 'spray', '', '', 50)], players: { a: player(2550), b: player(2610) } })

@@ -30,6 +30,9 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-14 | Chính | Rồng đang ngủ | Có khách sạn mới | Mở mắt trong 0,35 giây, rồi mới dựng cổ; gầm xong đặt đầu xuống, nằm yên rồi mới nhắm mắt | YC-157 | Unit | Pass (26-12-2026) |
 | AC-15 | Chính | Rồng đang ngủ, hay đang gầm | Lặn, rồi trồi lên | Trườn khỏi mỏm cát ra khơi rồi mới chìm; trồi lên thì bò lại lên cát, nhắm mắt; không lúc nào lún xuống cát, không giật | YC-157 | Unit | Pass (26-12-2026) |
 | AC-16 | Trạng thái | Bật âm thanh | Rồng gầm | Nghe tiếng gầm ghi âm người dùng đưa; tệp tải lỗi thì gầm bằng tiếng tổng hợp như cũ | YC-158 | Không (Demo) | |
+| AC-17 | Chính | Rồng đứng giữa hồ | Xoay bàn hướng nào cũng được; rồi rồng lao xuống | Rồng xoay theo, mặt lệch hướng nhìn không quá 0,6 radian; đã lao xuống thì thôi xoay | YC-161 | Unit | Pass (27-12-2026) |
+| AC-18 | Trạng thái | Bật âm thanh | Rồng chưa hiện ra, có người tung cắt ngang màn rồng, hay chuyển sang tab khác | Không nghe gầm khi không thấy rồng | YC-162 | Không (Demo) | |
+| AC-19 | Trạng thái | Rồng ngủ, gầm, đứng giữa hồ | Nhìn gần | Mặt liền khối, sừng cong dài có đầu sáng, mày sụp, má nhiều gai; vảy có ánh lục lam ngả tím; hai tay buông trước ngực, vuốt xoè, không xoắn | YC-161 | Không (Demo) | Pass (27-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN32-01**: Rồng chỉ là cảnh: không đổi luật, không chặn nút, không giữ lượt. Hết ván là chỗ duy nhất chờ rồng, và bấm được để bỏ qua. (nguồn: BR-12)
@@ -47,7 +50,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 - `board/omens.ts`: `omenOf(prev, next)` cho biết chuyện lớn; `omens.listen`, `omens.send`. `Game.tsx` gửi lúc quân tới nơi. Không ai nghe thì không có tiếng, không đổi góc nhìn, không chờ.
 - `board-v2/dragonPose.ts`: chỗ ngủ, dáng dựng cổ, đường trườn khỏi mỏm cát; `SIZE` là độ to lúc nằm, `LENGTH` là độ dài. Mỏm cát: `CAPE` ở `shore.ts`.
 - `board-v2/dragonSwim.ts`: lúc nào ngủ, gầm, lặn, lên hồ, quấn hải đăng; mí mắt, hàm, nhịp thở.
-- `board-v2/dragonShape.ts`: dựng thân, vây, bờm gai, răng, mắt. Đầu, hàm, tay nặn trong Blender, nằm ở `rong.bin`, tải sau cùng.
+- `board-v2/dragonShape.ts`: dựng thân, vây, bờm gai, răng, mắt. Đầu, hàm, tay nặn bằng `art/source/v2/dung/rong3.py`, nằm ở `rong.bin`, tải sau cùng; màu đỉnh ghi khe tối, sừng, miệng, không dùng ảnh nướng.
 - `board-v2/dragonSkin.ts`: vật liệu; thân uốn trong shader theo ảnh 260 điểm dọc thân.
 - `board-v2/dragonSpray.ts`: bọt, nước bắn, sương, tiền; `dragonBreath.ts`: hơi thở lúc ngủ. `board-v2/Dragon.tsx` ghép lại.
 
@@ -64,3 +67,4 @@ Module: bàn 3D (`board/`, `board-v2/`), màn chơi (`Game.tsx`), âm thanh (`so
 - 26-12-2026 · DY-46: thêm AC-13, sửa AC-11 (mức hình thấp nhất vẫn có rồng).
 - 25-12-2026: Tạo spec (DY-32), làm xong. Đo trên Intel HD 530 với 22 ô có nhà, mức 1, rồng đang bật: 35 khung mỗi giây ở 1440 × 900, 42 ở 390 × 844. Chưa đo trên Redmi Note 13.
 - 26-12-2026 · DY-40: sửa AC-01, AC-02, AC-04, AC-06, AC-07, BR-CN32-02 (rồng nằm yên quấn quanh đảo). Đo trên cùng máy, mức hình tự chọn, trang trống nhà: 86 khung mỗi giây ở 1440 × 900, 120 ở 390 × 844. Chưa đo trên Redmi Note 13.
+- 27-12-2026 · DY-49: thêm AC-17, AC-18, AC-19 (nặn lại đầu và tay, màu vảy mới, rồng quay mặt về người xem, không gầm khi chưa thấy rồng). Bỏ ảnh nướng của đầu nên `rong.bin` còn 250 KB (trước 731 KB). Xoay bàn 1920 × 950 trên Intel HD 530: đồ họa cao nhất 21,7, thấp nhất 38,9 khung mỗi giây. Chưa đo trên Redmi Note 13.

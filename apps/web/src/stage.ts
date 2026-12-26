@@ -37,9 +37,11 @@ export function purseBefore(acts: Act[], prev: GameSnapshot, next: GameSnapshot)
 export function purseAfter(purse: Purse, act: Act, prev: GameSnapshot, next: GameSnapshot): Purse {
   const seen = prev.log[prev.log.length - 1]?.seq ?? 0
   const reason = act.line.reason === 'thief' ? 'rob' : act.line.reason
+  // Góp cống thiếu: người bị quắp và các nhà đã góp mất tiền trong cùng một cảnh.
+  const reasons = reason === 'snatch' ? ['snatch', 'tribute'] : [reason]
   const after = { ...purse }
   for (const e of next.log) {
-    if (e.seq <= seen || e.reason !== reason) continue
+    if (e.seq <= seen || !reasons.includes(e.reason)) continue
     // Rồng tặng cả bàn: một dòng nhật ký cho mọi nhà còn chơi.
     if (reason === 'spray') for (const id of Object.keys(after)) after[id]! += next.players[id]?.bankrupt ? 0 : e.amount
     if (e.from in after) after[e.from]! -= e.amount

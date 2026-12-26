@@ -176,7 +176,7 @@ export const LastTributeState = schema(
   { seq: t.uint32(), need: t.uint32(), total: t.uint32(), victim: t.string(), seats: t.array('string'), gave: t.array('uint32') },
   'LastTributeState',
 )
-export const LuckState = schema({ seq: t.uint32(), kind: t.string(), player: t.string(), item: t.string() }, 'LuckState')
+export const LuckState = schema({ seq: t.uint32(), kind: t.string(), player: t.string(), item: t.string(), tile: t.int8() }, 'LuckState')
 
 export const GameState = schema(
   {
@@ -250,7 +250,7 @@ export function newGameState(): GameState {
     storm: -1,
     tribute: new TributeState(),
     lastTribute: new LastTributeState({ seq: 0, need: 0, total: 0, victim: '' }),
-    lastLuck: new LuckState({ seq: 0, kind: '', player: '', item: '' }),
+    lastLuck: new LuckState({ seq: 0, kind: '', player: '', item: '', tile: -1 }),
     arrest: '',
     lastSignal: new SignalState({ player: '', reason: '', tries: 0, paid: 0, fee: 0 }),
     lastCard: new CardState({ seq: 0, player: '', card: '', amount: 0, paid: 0, index: 0, tile: -1, target: '' }),

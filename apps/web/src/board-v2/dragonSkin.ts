@@ -27,10 +27,13 @@ export const skin = {
   uCrowned: { value: 0 },
   /** Tay gác còn chống trên cát tới đâu; 0 là đi theo thân. */
   uPlant: { value: 1 },
-  uBack: { value: new Color('#050a15') },
-  uSide: { value: new Color('#11244a') },
-  uEdge: { value: new Color('#7f9fce') },
+  uBack: { value: new Color('#070f22') },
+  uSide: { value: new Color('#1b4a7c') },
+  uEdge: { value: new Color('#a4c8f0') },
   uBelly: { value: new Color('#41597f') },
+  uTip: { value: new Color('#a9c0dc') },
+  /** Hai tay buông xuống, vuốt chìa ra trước bao nhiêu (radian), lúc không chống trên cát. */
+  uReach: { value: 0 },
   uArmAt: { value: new Vector3() },
   uArmAlong: { value: new Vector3() },
   uArmUp: { value: new Vector3() },
@@ -73,7 +76,7 @@ const EYE = [NAPE - EYE_AT[0] * HEAD, EYE_AT[1] * HEAD, EYE_AT[2] * HEAD]
 const BEND_GLSL = (kind: Kind) => /* glsl */ `
 attribute vec4 aTrait;
 uniform sampler2D tSpine;
-uniform float uJaw, uLid, uBreath, uSize, uPlant;
+uniform float uJaw, uLid, uBreath, uSize, uPlant, uReach;
 uniform vec3 uArmAt, uArmAlong, uArmUp;
 varying vec4 vTrait;
 varying vec3 vWorld;
@@ -93,22 +96,34 @@ vec3 blink(vec3 q) {
   ${kind === 'mouth' ? 'if (abs(aTrait.z) > 0.5) { float a = mix(-0.75, 1.2, uLid), c = cos(a), s = sin(a) * aTrait.z; q.yz = vec2(c * q.y - s * q.z, s * q.y + c * q.z); }' : ''}
   return q;
 }
+// Mỗi đỉnh bám vào quãng nào của thân: đầu, sừng cứng theo gáy; tay cứng theo vai, không vặn theo khúc cổ đang cuộn.
+float along(float x) {
+  ${kind === 'carved' ? `if (aTrait.z > 0.25) return ${ARM.s.toFixed(3)};` : ''}
+  return mix(max(x, ${(NAPE * 0.9).toFixed(3)}), ${(NAPE * 0.9).toFixed(3)}, aTrait.x);
+}
+// Tay xoay quanh vai, hai bên lệch nhịp nhau.
+vec2 reach(vec2 q) {
+  float a = uReach * (aTrait.z > 0.75 ? 1.0 : 0.82), c = cos(a), s = sin(a);
+  return vec2(c * q.x - s * q.y, s * q.x + c * q.y);
+}
 vec3 bend(vec3 p) {
-  ${kind === 'carved' ? `vec3 planted = uArmAt + (uArmAlong * (${ARM.s.toFixed(3)} - p.x) + uArmUp * p.y + normalize(cross(uArmAlong, uArmUp)) * p.z) * uSize;` : ''}
+  ${kind === 'carved' ? `vec3 planted = uArmAt + (uArmAlong * (${ARM.s.toFixed(3)} - p.x) + uArmUp * p.y + normalize(cross(uArmAlong, uArmUp)) * p.z) * uSize;
+  if (aTrait.z > 0.25) { vec2 shoulder = vec2(${ARM.s.toFixed(3)}, 0.03); p.xy = shoulder + reach(p.xy - shoulder); }` : ''}
   ${kind === 'mouth' ? `vec3 eye = ${v3(EYE)} * vec3(1.0, 1.0, aTrait.z); if (abs(aTrait.z) > 0.5) p = eye + blink(p - eye);` : ''}
   vec2 hinge = vec2(${NAPE.toFixed(3)}, ${(-0.12 * HEAD).toFixed(3)});
   p.xy = hinge + openJaw(p.xy - hinge);
   p.yz *= 1.0 + 0.055 * uBreath * smoothstep(2.2, 5.0, p.x) * (1.0 - smoothstep(9.0, 15.0, p.x));
-  float s = mix(max(p.x, ${(NAPE * 0.9).toFixed(3)}), ${(NAPE * 0.9).toFixed(3)}, aTrait.x);
+  float s = along(p.x);
   vec3 t = spine(s, 1), h = spine(s, 2);
   vec3 at = spine(s, 0) + (t * (s - p.x) + h * p.y + normalize(cross(t, h)) * p.z) * uSize;
   return ${kind === 'carved' ? 'mix(at, planted, step(0.75, aTrait.z) * uPlant)' : 'at'};
 }
 vec3 bendNormal(vec3 n) {
   ${kind === 'carved' ? 'if (aTrait.z > 0.75 && uPlant > 0.5) return normalize(-uArmAlong * n.x + uArmUp * n.y + cross(uArmAlong, uArmUp) * n.z);' : ''}
+  ${kind === 'carved' ? 'if (aTrait.z > 0.25) n.xy = reach(n.xy);' : ''}
   n = blink(n);
   n.xy = openJaw(n.xy);
-  float s = mix(max(position.x, ${(NAPE * 0.9).toFixed(3)}), ${(NAPE * 0.9).toFixed(3)}, aTrait.x);
+  float s = along(position.x);
   vec3 t = normalize(spine(s, 1)), h = normalize(spine(s, 2));
   return normalize(-t * n.x + h * n.y + cross(t, h) * n.z);
 }`
@@ -119,19 +134,20 @@ varying vec3 vWorld;
 varying float vAlong, vUpward;
 varying vec3 vLocal, vFlat;
 uniform sampler2D tScale;
-uniform vec3 uBack, uSide, uEdge, uBelly, uCrown;
+uniform vec3 uBack, uSide, uEdge, uBelly, uTip, uCrown;
 uniform float uTime, uRage, uLid, uCrowned;
 ${UNDERWATER_GLSL}
-// Vảy nhỏ trên đầu và tay: áp cùng mẫu vảy của thân theo hướng mặt.
+// Vảy nhỏ trên đầu và tay: áp cùng mẫu vảy của thân theo hướng mặt, mịn hơn hẳn.
 vec3 plates() {
   vec3 w = pow(abs(vFlat), vec3(4.0)); w /= w.x + w.y + w.z;
-  vec3 q = vLocal * 1.55;
+  vec3 q = vLocal * 3.4;
   return texture2D(tScale, q.yz).rgb * w.x + texture2D(tScale, q.zx).rgb * w.y + texture2D(tScale, q.yx).rgb * w.z;
 }
 // Viền lạnh như ánh trăng hắt ở mép giáp; nổi giận thì khe vảy hắt sáng chạy dọc thân; thắng ván thì mang màu người thắng.
 vec3 rim(vec3 n, vec3 view, float k, float gap) {
   float f = 1.0 - abs(dot(normalize(view), n));
-  vec3 cold = mix(vec3(0.16, 0.34, 0.72), uCrown, uCrowned);
+  // Ánh vảy đổi dần từ lục lam sang tím dọc theo thân.
+  vec3 cold = mix(mix(vec3(0.10, 0.52, 0.74), vec3(0.42, 0.26, 0.92), 0.5 + 0.5 * sin(vAlong * 0.55)), uCrown, uCrowned);
   float run = pow(0.5 + 0.5 * sin(vAlong * 1.3 + uTime * 7.0), 4.0);
   return cold * (k * (1.0 + 1.6 * uCrowned + 0.8 * uRage) * f * f * f + gap * (uRage * (0.1 + 0.9 * run) + 0.35 * uCrowned));
 }`
@@ -149,24 +165,26 @@ const PIECES: Record<Kind, readonly (readonly [string, string])[]> = {
     ['emissivemap_fragment', 'totalEmissiveRadiance += rim(normal, vViewPosition, 0.24, m.g * (1.0 - vTrait.z));'],
   ],
   carved: [
-    ['map_fragment', /* glsl */ `vec3 m = texture2D(map, vMapUv).rgb;
-      float open = m.r * m.r;
+    // Màu đỉnh của phần nặn không phải màu: đỏ là chỗ thoáng (0 là khe), lục là sừng gai vuốt, lam là trong miệng.
+    ['color_fragment', /* glsl */ `vec3 m = vColor.rgb;
       vec3 sc = plates();
-      vec3 hide = mix(uSide, uBack, smoothstep(0.35, 1.0, vUpward));
-      hide = mix(hide * (0.35 + 0.95 * sc.b), uEdge, sc.g * 0.26) * mix(0.55, 1.0, sc.r);
-      hide = mix(hide * 0.3, hide * 1.15, open);
-      float run = length((vLocal.xy - vec2(1.0988, 0.4148)) / 1.22);
-      float groove = vTrait.z > 0.25 || vLocal.y < 0.5 ? 1.0 : smoothstep(0.04, 0.4, abs(sin(26.0 * run)));
-      vec3 horn = mix(vec3(0.010, 0.017, 0.034), mix(vec3(0.045, 0.07, 0.12), vec3(0.24, 0.32, 0.45), smoothstep(0.5, 1.9, run)), open) * mix(0.3, 1.0, groove);
-      diffuseColor.rgb = mix(mix(hide, horn, m.g), vec3(0.30, 0.03, 0.04), m.b) * mix(0.4, 1.0, m.r);`],
+      bool limb = vTrait.z > 0.25;
+      vec2 onHead = vec2(${NAPE.toFixed(3)} - vLocal.x, vLocal.y) / ${HEAD.toFixed(3)};
+      // Mõm và mày trơn như giáp, má và tay mới có vảy.
+      float fine = (limb ? 0.9 : 0.75 * (1.0 - smoothstep(0.25, 0.6, onHead.x))) * (1.0 - m.g) * (1.0 - m.b);
+      vec3 hide = mix(uSide, uBack, smoothstep(-0.1, 0.95, vUpward));
+      hide = mix(hide * vec3(0.62, 0.68, 0.72), mix(hide * (0.3 + 1.0 * sc.b), uEdge, sc.g * 0.3) * mix(0.5, 1.0, sc.r), fine);
+      float far = limb ? 0.35 + 0.65 * smoothstep(1.3, 1.9, abs(${ARM.s.toFixed(3)} - vLocal.x)) : smoothstep(0.45, 1.5, length(vec3(onHead - vec2(0.1, 0.15), vLocal.z / ${HEAD.toFixed(3)})));
+      vec3 horn = mix(uBack * 1.3, uTip, far * far * far);
+      diffuseColor.rgb = mix(mix(hide, horn, m.g), vec3(0.22, 0.02, 0.03), m.b) * mix(0.12, 1.0, m.r * m.r);`],
     ['normal_fragment_maps', /* glsl */ `#include <normal_fragment_maps>
-      float lift = sc.b * 0.028 * (1.0 - m.g) * (1.0 - m.b);
+      float lift = sc.b * mix(0.004, 0.013, fine) * (1.0 - m.g) * (1.0 - m.b);
       vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px);
       float det = dot(px, r1);
       normal = normalize(abs(det) * normal - sign(det) * (dFdx(lift) * r1 + dFdy(lift) * r2));`],
-    ['roughnessmap_fragment', 'float roughnessFactor = mix(mix(0.5, 0.34, sc.g), 0.42, m.g);'],
+    ['roughnessmap_fragment', 'float roughnessFactor = mix(mix(0.5, 0.34, sc.g * fine), 0.38, m.g);'],
     ['metalnessmap_fragment', 'float metalnessFactor = 0.4 * (1.0 - m.b);'],
-    ['emissivemap_fragment', 'totalEmissiveRadiance += rim(normal, vViewPosition, 0.2 * (1.0 - m.b), 0.6 * sc.g * (1.0 - m.g) * (1.0 - m.b));'],
+    ['emissivemap_fragment', 'totalEmissiveRadiance += rim(normal, vViewPosition, 0.3 * m.r * (1.0 - m.b), 0.5 * sc.g * fine);'],
   ],
   spikes: [['emissivemap_fragment', 'totalEmissiveRadiance += rim(normal, vViewPosition, 0.14, 0.0);']],
   mouth: [['emissivemap_fragment', 'if (vTrait.w > 0.01) totalEmissiveRadiance += vec3(1.0, 0.40, 0.05) * smoothstep(0.2, 0.75, vColor.r) * vTrait.w * (0.45 + 0.75 * uRage);']],
@@ -177,7 +195,7 @@ export function skinMaterial(kind: Kind): MeshStandardMaterial {
     kind === 'body'
       ? new MeshStandardMaterial({ map: texture('vay_m'), normalMap: texture('vay_n'), normalScale: new Vector2(1.35, 1.35) })
       : kind === 'carved'
-        ? new MeshStandardMaterial({ map: texture('rong2_m'), normalMap: texture('rong2_n'), normalScale: new Vector2(-1.2, 1.2) })
+        ? new MeshStandardMaterial({ vertexColors: true })
         : new MeshStandardMaterial({ vertexColors: true, roughness: kind === 'spikes' ? 0.4 : 0.24, metalness: kind === 'spikes' ? 0.45 : 0, side: kind === 'spikes' ? 2 : 0 })
   // Lặn sâu thì tan vào màu nước, không thành mảng sẫm trên nền biển nông.
   material.transparent = true

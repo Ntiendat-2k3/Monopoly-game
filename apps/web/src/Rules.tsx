@@ -27,7 +27,6 @@ import {
   THIEF_REST,
   THIEF_TAKE,
   TRIBUTE_EVERY,
-  TRIBUTE_SHARE,
   SPRAY_EVERY,
   SPRAY_FIRST,
   SPRAY_GIFT,
@@ -308,16 +307,16 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
         <p>Vài lá bắt bạn chỉ mặt một người: đòi tiền, bắt nộp phạt hay rủ chia đôi hoá đơn. Người bị chỉ có bao nhiêu trả bấy nhiêu, không ai phá sản vì lá này.</p>
         <h3>Rồng giữa hồ</h3>
         <p>Vòng 1 rồng phun nước tặng mỗi nhà {cr(SPRAY_FIRST)}. Cứ {SPRAY_EVERY} vòng tặng một lần: vòng {SPRAY_EVERY} thêm {cr(SPRAY_FIRST)}, từ vòng {2 * SPRAY_EVERY} mỗi lần {cr(SPRAY_GIFT)}.</p>
-        <p>Cứ {TRIBUTE_EVERY} vòng rồng đòi cống, tính mỗi nhà {cr(TRIBUTE_SHARE)}: bốn nhà là {cr(4 * TRIBUTE_SHARE)}. Ai cũng chọn trong bụng: không góp, góp một phần hay góp hai phần, rồi lật cùng lúc.</p>
+        <p>Cứ {TRIBUTE_EVERY} vòng rồng đòi cống, ít hơn mức đang tặng một chút: vòng {TRIBUTE_EVERY} mỗi nhà {cr(tributeShare(TRIBUTE_EVERY))}, từ vòng {2 * TRIBUTE_EVERY} mỗi nhà {cr(tributeShare(2 * TRIBUTE_EVERY))}, bốn nhà là {cr(4 * tributeShare(2 * TRIBUTE_EVERY))}. Ai cũng chọn trong bụng: không góp, góp một phần hay góp hai phần, rồi lật cùng lúc.</p>
         <p>Tiền thuê nhân mấy thì rồng tặng và đòi nhân bấy nhiêu. Vòng {LAST_STEP.round} trở đi: tặng {cr(SPRAY_GIFT * LAST_STEP.factor)}, đòi {cr(tributeShare(LAST_STEP.round))} mỗi nhà.</p>
-        <p>Đủ thì rồng tha. Thiếu thì trả lại tiền góp, rồng quắp cả phần cống của người góp ít nhất. Túi không đủ một phần thì được miễn, không kịp chọn thì tính là góp đủ phần.</p>
+        <p>Đủ hay thiếu, rồng cũng giữ tiền đã góp. Thiếu thì người góp ít nhất phải trả đủ cả phần cống: cần {cr(4 * tributeShare(2 * TRIBUTE_EVERY))} mà góp chưa đủ thì người đó mất trọn {cr(4 * tributeShare(2 * TRIBUTE_EVERY))}. Túi không đủ một phần thì được miễn, không kịp chọn thì tính là góp đủ phần.</p>
         <h3>Chuyện bất ngờ</h3>
         <ul>
           <li>
             <b>Tên trộm:</b> từ vòng {THIEF_FROM}, cứ hết vòng hắn chạy một quãng, móc {cr(THIEF_TAKE)} của mỗi quân trên đường. Dừng đúng ô hắn đứng là tóm được, lấy cả bao; hắn trốn biệt {THIEF_REST} vòng.
           </li>
           <li>
-            <b>Vali dạt bờ:</b> sóng to đánh vali lên một ô. Ai đi tới hay đi ngang trước thì được.
+            <b>Vali dạt bờ:</b> sóng to đánh vali lên một ô. Ai đi tới hay đi ngang trước thì được mở: thường là tiền, nhân theo mức thuê của vòng; có khi là Thẻ thông hành, thùng gạch cho thêm một cấp nhà, hay xui trúng ổ kiến lửa.
           </li>
           <li>
             <b>Bão:</b> từ vòng {STORM_FROM}, có tin bão trước một vòng. Bão vào thì {STORM_HITS} ô nhà cao nhất cạnh đó mất một cấp.

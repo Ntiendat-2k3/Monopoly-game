@@ -88,7 +88,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 | `packages/rules/src/signal.ts` | CN-06 | Ra khỏi Mất tín hiệu: trả phí, tung tìm đôi tối đa 3 lần, trượt lần ba trả phí rồi đi |
 | `packages/rules/src/cards.ts` | CN-07 | Hai bộ thẻ Hên Xui, Trời Ơi, mỗi bộ 16 lá: xáo, chọn 1 trong 4 lá trên cùng, xáo lại, tác dụng, Thẻ thông hành |
 | `packages/rules/src/debt.ts` | CN-08 | Bán nhà và đất, giá trị thanh lý, trả ngay / mở nợ / phá sản, chia tài sản khi phá sản, người thắng |
-| `packages/rules/src/dragon.ts` | CN-37, CN-38 | Rồng tặng tiền mỗi 5 vòng, đòi cống mỗi 6 vòng, số tiền nhân theo `rentFactor`; đổi số thì chạy `pnpm mo-phong`; máy chủ gọi trong `newRound` |
+| `packages/rules/src/dragon.ts` | CN-37, CN-38 | Rồng tặng tiền mỗi 5 vòng, đòi cống mỗi 6 vòng, số tiền nhân theo `rentFactor`, cống bằng `TRIBUTE_CUT` lần mức tặng; đổi số thì chạy `pnpm mo-phong`; máy chủ gọi trong `newRound` |
 | `packages/rules/src/happenings.ts` | CN-38 | Tên trộm, vali dạt bờ, bão, bà con thương: vòng nào có gì, ai được mất |
 | `packages/rules/src/gift.ts` | CN-36 | Mức lì xì và điều kiện được lì xì |
 | `packages/rules/src/loan.ts` | CN-35 | Vay nợ: lãi, hạn, mức ngân hàng cho vay, ô làm tin (`pledgedTiles`, `freeHoldings`), khoản tới hạn, nợ khi có người ra khỏi ván; web dùng lại để tính trước số phải trả |

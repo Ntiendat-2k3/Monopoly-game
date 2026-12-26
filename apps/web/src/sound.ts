@@ -11,6 +11,15 @@ let rolling: GainNode | null = null
 /** Tiếng sóng đang phát: không bị lần xóc cắt ngang, chỉ nút tắt tiếng cắt. */
 let waving: GainNode | null = null
 
+/** Các tiếng của cảnh rồng: hẹn giờ trước cả chục giây, rồng bỏ đi giữa chừng thì phải cắt (CN-32/AC-18). */
+let dragon: GainNode | null = null
+const DRAGON: ReadonlySet<Sound> = new Set(['erupt', 'roar', 'splash', 'slap', 'dive'])
+/** Rồng thôi diễn: không gầm suông. */
+export function hushDragon() {
+  dragon?.disconnect()
+  dragon = null
+}
+
 /** Trình duyệt chỉ cho phát tiếng sau khi người chơi chạm trang hay gõ phím. */
 function unlock() {
   try {
@@ -24,6 +33,8 @@ function unlock() {
 if (typeof window !== 'undefined') {
   window.addEventListener('pointerdown', unlock)
   window.addEventListener('keydown', unlock)
+  // Chuyển sang tab khác thì ở đó không nghe rồng của tab này gầm.
+  document.addEventListener('visibilitychange', () => document.hidden && hushDragon())
 }
 
 /** Tiếng rồng gầm đã giải mã. Tải từ lần chạm đầu tiên; chưa tải xong hay lỗi thì gầm bằng tiếng tổng hợp. */
@@ -296,6 +307,7 @@ export function play(list: readonly Cue[], hidden = false) {
       rolling = out
     }
     if (list.some((c) => c.sound === 'wave')) waving = out
+    if (list.some((c) => DRAGON.has(c.sound))) dragon = out
     const now = context.currentTime + 0.02
     for (const cue of list) schedule(context, out, cue.sound, now + cue.at / 1000, cue.ms === undefined ? undefined : cue.ms / 1000)
   } catch {
@@ -309,4 +321,5 @@ export function silence() {
   rolling = null
   waving?.disconnect()
   waving = null
+  hushDragon()
 }

@@ -269,7 +269,10 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
       return { title: `Sóng đánh vali lên ${tile}`, sub: 'Ai đi tới hay đi ngang trước thì được', who: me ?? s.turn, mood: 'turn', art: 'vali' }
     case 'drift': {
       const item = s.lastLuck.kind === 'drift' ? DRIFTS[Number(s.lastLuck.item)] : undefined
-      return { title: `${name(e.to)} nhặt được ${item ? item.name.charAt(0).toLowerCase() + item.name.slice(1) : 'vali'}`, sub: item?.text ?? '', who: e.to, mood: 'win' }
+      const what = item ? item.name.charAt(0).toLowerCase() + item.name.slice(1) : 'vali'
+      if (e.from) return { title: `${name(e.from)} mở trúng ${what}`, sub: item?.text ?? '', who: e.from, mood: 'trouble' }
+      const sub = item?.gift === 'brick' ? `${tileName(s.lastLuck.tile)} thêm một cấp, khỏi trả tiền` : (item?.text ?? '')
+      return { title: `${name(e.to)} nhặt được ${what}`, sub, who: e.to, mood: 'win' }
     }
     case 'storm-warn':
       return { title: `Bão sắp vào ${sideNames(e.tile)}`, sub: 'Vòng sau tới, hai nhà cao nhất mất một cấp', who: me ?? s.turn, mood: 'trouble', art: 'bao' }

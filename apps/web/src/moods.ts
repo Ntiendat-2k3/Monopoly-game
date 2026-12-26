@@ -28,7 +28,7 @@ export function restingMood(s: GameSnapshot, id: string): Mood {
   return s.phase === 'playing' && s.turn === id ? 'turn' : 'idle'
 }
 
-const PAYER_MOOD: Partial<Record<LogReason, Mood>> = { buy: 'buy', takeover: 'buy', rent: 'pay', fee: 'pay', card: 'pay', signal: 'pay', refuse: 'pay', spared: 'collect', gift: 'win', snatch: 'trouble', tribute: 'pay', rob: 'trouble', storm: 'trouble' }
+const PAYER_MOOD: Partial<Record<LogReason, Mood>> = { buy: 'buy', takeover: 'buy', rent: 'pay', fee: 'pay', card: 'pay', signal: 'pay', refuse: 'pay', spared: 'collect', gift: 'win', snatch: 'trouble', tribute: 'pay', rob: 'trouble', drift: 'trouble', storm: 'trouble' }
 /** Của trời cho: người nhận vui, không có ai trả (CN-38). */
 const LUCKY_MOOD: Partial<Record<LogReason, Mood>> = { catch: 'win', drift: 'collect', kin: 'collect' }
 

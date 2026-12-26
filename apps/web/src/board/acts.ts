@@ -60,13 +60,15 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
         break
       case 'drift':
       case 'catch':
-        acts.push({ line, ms: 2600, sound: 'cheer', block: true })
+        acts.push({ line, ms: 2600, sound: line.from ? 'sneak' : 'cheer', block: true })
         break
       case 'tribute':
+        // Góp thiếu: phần của các nhà bay chung một cảnh với phần bị quắp.
+        if (fresh.some((e) => e.reason === 'snatch')) break
         acts.push({ line, ms: SHOW_MS.snatch, hit: GRAB_MS, open: true, sound: 'cheer', omen: { kind: 'snatch', from: payers('tribute') }, block: true })
         break
       case 'snatch':
-        acts.push({ line, ms: SHOW_MS.snatch, hit: GRAB_MS, open: true, omen: { kind: 'snatch', from: payers('snatch') }, block: true })
+        acts.push({ line, ms: SHOW_MS.snatch, hit: GRAB_MS, open: true, omen: { kind: 'snatch', from: [...payers('tribute'), ...payers('snatch')] }, block: true })
         break
     }
   }
