@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { markTip, readTips } from './tips'
 
-const KEY = 'benden.tips'
 /** Mẹo cho ván đầu (YC-110), mỗi mẹo hiện một lần. Không mách trước hậu quả bất ngờ (BR-CN28-06). */
 const TIPS = {
   roll: 'Bấm nút vàng để xóc. Ra đôi thì xong việc còn được xóc tiếp.',
@@ -13,33 +13,21 @@ const TIPS = {
 } as const
 export type TipId = keyof typeof TIPS
 
-function read(): string[] {
-  try {
-    return (localStorage.getItem(KEY) ?? '').split(',').filter(Boolean)
-  } catch {
-    return ['all']
-  }
-}
-
 /** Mẹo của việc đang chờ; đã xem hay bấm Đã hiểu thì thôi. `slow`: máy vẽ chậm, nhắc chuyện đó trước. */
 export function Tip({ id: task, slow }: { id: TipId | null; slow: boolean }) {
-  const [seen, setSeen] = useState(read)
+  const [seen, setSeen] = useState(readTips)
   const id = slow && !seen.includes('slow') ? 'slow' : task
-  const mark = (done: string) =>
-    setSeen((was) => {
-      const next = was.includes(done) ? was : [...was, done]
-      try {
-        localStorage.setItem(KEY, next.join(','))
-      } catch {
-        // Không lưu được thì lần mở sau hiện lại.
-      }
-      return next
-    })
+  const mark = (done: string) => {
+    markTip(done)
+    setSeen((was) => (was.includes(done) ? was : [...was, done]))
+  }
   // Qua việc khác là coi như đã đọc.
   const last = useRef<TipId | null>(null)
   useEffect(() => {
     if (last.current && last.current !== id) mark(last.current)
     last.current = id
+    // Chuyện máy chậm chỉ nhắc một lần trong đời: hiện ra là ghi luôn, kể cả khi người chơi mở bảng khác thay vì bấm Đã hiểu.
+    if (id === 'slow') markTip(id)
   }, [id])
   if (!id || seen.includes('all') || seen.includes(id)) return null
   return (

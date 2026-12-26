@@ -21,7 +21,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-05 | Trạng thái | Đang ở hình mới, dọc 390 × 844 và ngang 1440 × 900 | Nhìn nút, thẻ, màn đầu | Nút tối ngả màu biển sâu, chữ đọc rõ, bố cục giữ nguyên; hình cũ giữ màu cũ | YC-124 | Không (Demo) | |
 | AC-06 | Chính | Hình mới, bàn đủ nhà ở cả 22 ô đất, mức hình thấp nhất | Vẽ một khung; rồi để yên | Dưới 130 lệnh vẽ khi không có bóng (hình cũ dưới 60, CN-17/AC-17); để yên thì không vẽ khung nào | YC-123 | E2E | Pass (25-12-2026) |
 | AC-07 | Chính | Máy chưa chọn gì; rồi mở Tuỳ chọn | Bấm "Đồ họa" lần lượt; tải lại trang | Bắt đầu ở Cao; bấm thì sang Vừa, Thấp, rồi lại Cao, đổi ngay giữa ván; tải lại vẫn mức đã chọn | YC-156 | Unit | Pass (26-12-2026) |
-| AC-08 | Trạng thái | Đồ họa cao hoặc vừa, máy vẽ dưới 30 khung mỗi giây (CN-17/AC-18) | Đang chơi | Hiện một lần "Máy vẽ hơi chậm. Vào Tuỳ chọn, hạ Đồ họa xuống cho mượt."; bấm Đã hiểu thì không nhắc lại; game không tự hạ | YC-156 | Không (Demo) | |
+| AC-08 | Trạng thái | Đồ họa cao hoặc vừa, máy vẽ dưới 30 khung mỗi giây (CN-17/AC-18) | Đang chơi | Hiện một lần "Máy vẽ hơi chậm. Vào Tuỳ chọn, hạ Đồ họa xuống cho mượt."; hiện ra một lần là thôi hẳn trên máy đó, kể cả khi mở bảng khác mà chưa bấm Đã hiểu, hay đang mở thêm tab khác; game không tự hạ | YC-156 | Unit | Pass (26-12-2026) |
 | AC-09 | Trạng thái | Đồ họa thấp | Nhìn bàn | Đủ mọi vật như mức cao: rồng, cây, cỏ hoa, nhà, thuyền, xe; chỉ kém nét, không có bóng đổ, cảnh nền đứng yên trừ lúc rồng có việc | YC-155, YC-156 | Không (Demo) | |
 
 ## 4. Quy tắc riêng
@@ -49,5 +49,6 @@ Module: cài đặt (`settings.ts`), nạp gói (`load.ts`, `BoardFrame.tsx`), m
 | Đổi hình giữa ván dựng lại khung vẽ | Vừa | E2E AC-02; thử đổi qua lại nhiều lần |
 
 ## 9. Lịch sử thay đổi
+- 26-12-2026: sửa AC-08 (lời nhắc máy chậm từng hiện lại khi mở bảng khác trước khi bấm, hoặc khi tab khác ghi đè danh sách mẹo đã xem).
 - 26-12-2026 · DY-47: thêm AC-07, AC-08, AC-09, sửa AC-04 (người chơi tự chọn đồ họa, mặc định cao nhất).
 - 25-12-2026: Tạo spec (DY-32), làm xong. Đo trên Intel HD 530, 22 ô có nhà, 390 × 844: hình mới 43 khung mỗi giây (mức 1), 115 lệnh vẽ khi không có bóng. Chưa đo trên Redmi Note 13.
