@@ -551,7 +551,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     setPanel((p) => (p === next ? null : next))
   }
   const onZoom = useCallback((zoom: number) => setCompact(zoom < COMPACT_ZOOM), [])
-  const { status, snapshot: live, sessionId, lastResult, joinError, moved, pending, said, say, roomId, leave, pickCharacter, setReady, startGame, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, build, skipBuild, takeOver, declineTakeOver, pickFestival, pickCard, goJail, refuseJail, payDebt, payJail, playCard, proposeTrade, counterTrade, askLoan, pointAt, giveGift, offerTribute, counterLoan, repayLoan, askExtend, begRent, acceptTrade, declineTrade, cancelTrade } =
+  const { status, snapshot: live, sessionId, lastResult, joinError, moved, pending, said, say, roomId, leave, hop, pickCharacter, setReady, startGame, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, build, skipBuild, takeOver, declineTakeOver, pickFestival, pickCard, goJail, refuseJail, payDebt, payJail, playCard, proposeTrade, counterTrade, askLoan, pointAt, giveGift, offerTribute, counterLoan, repayLoan, askExtend, begRent, acceptTrade, declineTrade, cancelTrade } =
     useGame(target, name)
   useTaunts(said, live, sessionId, voice)
   const { playing: playing3d, reaction, moving, flipping, news, telling, landing, held, open, watching, riding, show, closed, skipShow, endShow, staging, extras, standing, purse } = usePlayback(live, sessionId, reduced, sound)
@@ -897,6 +897,13 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
           onReady={setReady}
           onStart={startGame}
           onLeave={() => void goHome(leave)}
+          onHop={async (code) => {
+            const error = await hop(code)
+            if (error === 'offline' || error === 'auth-failed') return 'Chưa vào được, thử lại nhé'
+            if (error) return JOIN_ERROR_TEXT[error]
+            location.assign(pageUrl({ room: code }))
+            return null
+          }}
         />
       )}
 

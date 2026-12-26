@@ -201,6 +201,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-151 | "Tất cả text trên trang k cho sao chép và k cho F12 để tăng trải nghiệm vì lắm lúc tôi ấn giữ lại thành bôi đen text" | Ấn giữ không bôi đen chữ, không bật bảng chọn; phím F12 và các phím mở công cụ trình duyệt không ăn. Ô nhập vẫn chọn, dán được | Giao diện | Rõ | DY-42 · 26-12-2026 | Hiệu lực |
 | YC-152 | "Tối ưu tốc độ: liệt kê những phần cần tối ưu"; "Ok làm lần lượt" | Mở bàn không đứng hình, gói hình nhẹ hơn mà hình không xấu đi; rồi bớt việc mỗi khung cho máy yếu, hạ mức hình cho đúng lúc | Phi chức năng | Rõ | DY-43 · 26-12-2026 | Hiệu lực |
 | YC-153 | "Có làm thành tệp APK để tải về máy k ?"; "Ok" (với đề xuất cài từ trang web trước) | Cài game vào máy ngay từ trang web, có biểu tượng riêng, mở ra không còn thanh địa chỉ; màn đầu có nút cài. Chưa làm tệp APK | Giao diện | Rõ | DY-44 · 26-12-2026 | Hiệu lực |
+| YC-154 | "Thêm input nhập id phòng vì có thể vào phòng khác, thiết kế cho gọn nhé" | Ở phòng chờ có ô nhập mã để sang phòng khác, nằm gọn trong thẻ Mã phòng | Chức năng | Rõ | DY-45 · 26-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -226,7 +227,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-17 | Hiệu năng, tải dần và chỉ số trên thiết bị thật | YC-34, YC-35, YC-41, YC-42, YC-43, YC-56, YC-59, YC-60, YC-65, YC-116, YC-152 | CN-10, CN-14, CN-15, CN-16, CN-18, CN-19, CN-21 | D | chuc-nang/CN-17-hieu-nang-tai-dan-va-chi-so-tren-thiet-bi-that/spec.md |
 | CN-18 | Mô hình phà, ô sự kiện, ô đặc biệt và bến cảng | YC-87 | CN-15, CN-16 | C | chuc-nang/CN-18-mo-hinh-pha-o-su-kien-o-dac-biet-va-ben-cang/spec.md |
 | CN-19 | Xúc xắc, quân đi từng ô và âm thanh | YC-37, YC-38, YC-58, YC-91, YC-136, YC-144 | CN-02, CN-06, CN-15 | C | chuc-nang/CN-19-xuc-xac-quan-di-tung-o-va-am-thanh/spec.md |
-| CN-20 | Phòng chờ: tạo phòng, ghế, bắt đầu ván | YC-39, YC-90, YC-94 | CN-11, CN-08, CN-10 | B | chuc-nang/CN-20-phong-cho-tao-phong-ghe-bat-dau-van/spec.md |
+| CN-20 | Phòng chờ: tạo phòng, ghế, bắt đầu ván | YC-39, YC-90, YC-94, YC-154 | CN-11, CN-08, CN-10 | B | chuc-nang/CN-20-phong-cho-tao-phong-ghe-bat-dau-van/spec.md |
 | CN-21 | Đưa game lên mạng | YC-40, YC-145 | CN-01, CN-10, CN-11 | B | chuc-nang/CN-21-dua-game-len-mang/spec.md |
 | CN-22 | Mô phỏng cân bằng kinh tế | YC-49 | CN-02, CN-03, CN-04, CN-05, CN-06, CN-07, CN-08, CN-09, CN-13 | D | chuc-nang/CN-22-mo-phong-can-bang-kinh-te/spec.md |
 | CN-23 | Gợi ý giao dịch | YC-50 | CN-09, CN-05 | D | chuc-nang/CN-23-goi-y-giao-dich/spec.md |
@@ -395,6 +396,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 26-12-2026: DY-42 thêm YC-151 (chữ không bôi đen, chặn F12). Sửa spec CN-25.
 - 26-12-2026: DY-43 thêm YC-152 (tối ưu tốc độ, làm lần lượt). Sửa spec CN-17.
 - 26-12-2026: DY-44 thêm YC-153 (cài game vào máy). Sửa spec CN-25.
+- 26-12-2026: DY-45 thêm YC-154 (sang phòng khác từ phòng chờ). Sửa spec CN-20.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -445,3 +447,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-42 | 26-12-2026 | "Tất cả text trên trang k cho sao chép và k cho F12 … lắm lúc tôi ấn giữ lại thành bôi đen text" | thêm YC-151 | CN-25 · đã merge | CN-25: thêm AC-26, AC-27 | Làn Vừa, làm trong cùng nhánh |
 | DY-43 | 26-12-2026 | "Tối ưu tốc độ: liệt kê những phần cần tối ưu"; "Ok làm lần lượt" | thêm YC-152 | CN-17 · đã merge | CN-17: thêm AC-23, AC-24, AC-25, AC-26, sửa AC-15 | Làn Vừa, làm trong cùng nhánh; bớt tam giác và bớt nóng máy chờ số đo trên điện thoại |
 | DY-44 | 26-12-2026 | "Có làm thành tệp APK để tải về máy k ?"; "Ok" | thêm YC-153 | CN-25 · đã merge | CN-25: thêm AC-28, AC-29 | Làn Vừa, làm trong cùng nhánh; tệp APK để sau, khi chủ dự án cần |
+| DY-45 | 26-12-2026 | "Thêm input nhập id phòng vì có thể vào phòng khác, thiết kế cho gọn nhé" | thêm YC-154 | CN-20 · đã merge | CN-20: thêm AC-20, AC-21 | Làn Vừa, làm trong cùng nhánh |

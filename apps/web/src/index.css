@@ -237,12 +237,21 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 .lobby .about h2 { font-size: 26px; line-height: 1.15; }
 .lobby .about p { color: var(--soft); }
 .lobby.tall .disc { left: 50%; margin-left: -240px; bottom: 256px; width: 480px; height: 480px; }
-.lobby.tall > header { position: absolute; z-index: 1; left: 20px; right: 20px; top: calc(30px + env(safe-area-inset-top)); display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.lobby .room-code { flex: none; font-size: 15px; line-height: 1.1; white-space: nowrap; }
+.lobby.tall > header { position: absolute; z-index: 1; left: 20px; right: 20px; top: calc(30px + env(safe-area-inset-top)); display: flex; justify-content: space-between; align-items: flex-start; gap: 2px; }
+.lobby .room-code { flex: none; font-size: 15px; line-height: 1.1; }
+.lobby .room-code > p { white-space: nowrap; }
+.lobby .join-code { display: flex; align-items: center; gap: 6px; }
+.lobby .join-code input { width: 78px; height: 44px; padding: 0 2px; border-width: 2px; border-radius: 13px; font-size: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+.lobby .join-code button { flex: none; width: 40px; height: 44px; padding: 0; border-radius: 13px; display: grid; place-items: center; }
+.lobby .join-code button:enabled { background: var(--gold); }
+.lobby .join-code svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.lobby .room-code > .error { white-space: normal; font-size: 14px; line-height: 1.25; font-weight: 500; color: #A8123F; }
 .lobby .room-code b { display: block; font-size: 30px; font-weight: 700; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
 .lobby .invite { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
-.lobby.tall .room-code { padding: 8px 14px; border-radius: 16px; background: var(--cream); color: var(--ink); text-align: center; }
-.lobby.tall > header .room-code { font-size: 14px; font-weight: 400; margin: 0; }
+.lobby.tall .room-code { padding: 8px; border-radius: 18px; background: var(--cream); color: var(--ink); text-align: center; }
+.lobby.tall > header .room-code p { max-width: none; margin: 0; font-size: 14px; font-weight: 400; line-height: 1.1; }
+.lobby.tall > header .room-code .error { max-width: 124px; margin-top: 8px; font-weight: 500; line-height: 1.25; }
+.lobby.tall .room-code .join-code { margin-top: 6px; }
 .lobby.tall > header > div:first-child { min-width: 0; }
 /* Tên dài (Mực Một Nắng) xuống dòng, không đẩy nút Mời bạn ra ngoài màn hình. */
 .lobby.tall h1 { font-size: 40px; line-height: 1; }
@@ -279,8 +288,10 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 .lobby:not(.tall) .about { flex: 1; display: grid; grid-template-columns: 1fr auto; font-size: 17px; }
 .lobby:not(.tall) .about p { grid-column: 1; }
 .lobby:not(.tall) .about .plain { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
-.lobby:not(.tall) .soft { height: 64px; padding: 0 26px; font-size: 19px; }
-.lobby:not(.tall) .go { width: 270px; height: 72px; font-size: 26px; }
+.lobby:not(.tall) .room-code { position: relative; display: flex; align-items: center; gap: 16px; }
+.lobby:not(.tall) .room-code > .error { position: absolute; right: 0; bottom: calc(100% + 26px); max-width: none; padding: 10px 14px; border-radius: 14px; background: var(--cream); box-shadow: var(--drop); }
+.lobby:not(.tall) .dock > .soft { height: 64px; padding: 0 26px; font-size: 19px; }
+.lobby:not(.tall) .dock > .go { width: 270px; height: 72px; font-size: 26px; }
 /* Đang đo hiệu năng: chỉ còn dải đáy, thấy bàn phía sau. */
 .lobby.small { inset: auto 0 0; background: none !important; }
 .lobby.small :is(.columns, .disc, .living), .lobby.small > header { display: none; }

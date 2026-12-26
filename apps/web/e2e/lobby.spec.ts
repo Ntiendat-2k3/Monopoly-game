@@ -71,3 +71,36 @@ test('CN-20/AC-03: chọn nhân vật, khách sẵn sàng rồi chủ phòng b�
   await a.getByTestId('start-game').click()
   for (const p of [a, b]) await expect(p.getByTestId('phase')).toHaveText('Đang chọn người đi trước')
 })
+
+test('CN-20/AC-20: đang ở phòng chờ nhập mã khác thì sang phòng đó, rời phòng cũ', async ({ browser }) => {
+  const { a, b } = await openTwoPlayers(browser, ['Kinh', 'Muc'], PHONE)
+  const c = await (await browser.newContext(PHONE)).newPage()
+  await createRoom(c, 'Song')
+  const [old, next] = [(await a.getByTestId('room-code').textContent())!, (await c.getByTestId('room-code').textContent())!]
+  const input = b.getByTestId('room-code-input')
+  const go = b.getByTestId('join-code')
+  // Mã phòng đang ngồi thì không có gì để sang.
+  await input.fill(old)
+  await expect(go).toBeDisabled()
+  await input.fill(next)
+  await go.click()
+  await expect(b).toHaveURL(new RegExp(`\\?room=${next}`))
+  await expect(b.getByTestId('room-code')).toHaveText(next)
+  await expect(b.getByTestId('status')).toHaveText('Đã kết nối')
+  await expect(c.getByTestId('player').filter({ hasText: 'Muc' })).toHaveCount(1)
+  await expect(c.getByTestId('player')).toHaveCount(2)
+  await expect(a.getByTestId('player')).toHaveCount(1)
+})
+
+test('CN-20/AC-21: nhập sai mã thì báo tại chỗ, vẫn giữ ghế ở phòng cũ', async ({ browser }) => {
+  const { a, b } = await openTwoPlayers(browser, ['Kinh', 'Muc'], PHONE)
+  const code = (await a.getByTestId('room-code').textContent())!
+  await a.getByTestId('room-code-input').fill('00000')
+  await a.getByTestId('join-code').click()
+  await expect(a.getByTestId('hop-error')).toHaveText('Không tìm thấy phòng')
+  await expect(a.getByTestId('room-code')).toHaveText(code)
+  await expect(a.getByTestId('player').filter({ hasText: 'Kinh' })).toContainText('chủ phòng')
+  await expect(b.getByTestId('player')).toHaveCount(2)
+  await b.getByTestId('ready').click()
+  await expect(a.getByTestId('start-game')).toBeEnabled()
+})
