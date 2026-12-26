@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { memo, useEffect, useRef, useState, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { BufferGeometry, Color, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, Quaternion, Vector3, type WebGLRenderTarget } from 'three'
 import type { Playing } from '../board/Dice'
@@ -207,10 +207,6 @@ function Life({ built, quality, playing, restores }: { built: Built; quality: Qu
   const invalidate = useThree((s) => s.invalidate)
   const holder = useRef<Group>(null)
   useCompiled(holder)
-  useLayoutEffect(() => {
-    built.small.visible = quality === 2
-    invalidate()
-  }, [built, quality, invalidate])
   useEffect(() => {
     if (quality === 0) return
     let alive = true

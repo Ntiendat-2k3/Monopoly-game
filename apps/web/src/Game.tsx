@@ -31,7 +31,7 @@ import { useGame, type GameTarget } from './net/useGame'
 import { BotBanner, LeaveControls, PauseBanner, VotePanel } from './Pause'
 import { METER_ON, markInteractive } from './perf'
 import { AUTO_END_MS, useCall, useSecondsLeft, useTurnClock } from './turnClock'
-import { useAutoEnd, useLook, useReduceMotion, useScreen, useSound, useVoice } from './settings'
+import { useAutoEnd, useGraphics, useLook, useReduceMotion, useScreen, useSound, useVoice } from './settings'
 import { play, silence } from './sound'
 import { purseAfter, purseBefore, stagedOf, type Purse } from './stage'
 import { surf, surfWait } from './board/surf'
@@ -522,6 +522,9 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   const [reduced, setReduced] = useReduceMotion()
   const [sound, setSound] = useSound()
   const [look, setLook] = useLook()
+  const [graphics, nextGraphics] = useGraphics()
+  const [slow, setSlow] = useState(false)
+  const onSlow = useCallback(() => setSlow(true), [])
   const [chosenVoice, nextVoice] = useVoice()
   const voice = sound ? chosenVoice : 'off'
   const aloud = voice !== 'off'
@@ -805,6 +808,9 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
       <button aria-pressed={autoEnd} onClick={() => setAutoEnd(!autoEnd)} data-testid="auto-end">
         Tự kết thúc lượt <b>{autoEnd ? 'Bật' : 'Tắt'}</b>
       </button>
+      <button onClick={() => { setSlow(false); nextGraphics() }} data-testid="graphics">
+        Đồ họa <b>{{ 2: 'Cao', 1: 'Vừa', 0: 'Thấp' }[graphics]}</b>
+      </button>
       <button onClick={() => setLook(look === 'v2' ? 'v1' : 'v2')} data-testid="look">
         Hình ảnh <b>{look === 'v2' ? 'Hình mới' : 'Hình cũ, nhẹ máy'}</b>
       </button>
@@ -845,6 +851,8 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
           compact={compact}
           onZoom={onZoom}
           measuring={measuring}
+          graphics={graphics}
+          onSlow={onSlow}
         />
         <LabelLayer layer={labels} />
         {METER_ON && <MeterPanel measuring={measuring} onMeasure={measure} levels={levels} />}
@@ -1121,7 +1129,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
               </section>
             )}
 
-            {!sheet && !paying && <Tip id={tip} />}
+            {!sheet && !paying && <Tip id={tip} slow={slow} />}
             {inGame && !sheet && !mustAct && !spinning && !lost && (
               <nav className="tools">
                 {NAV.map(([id, label]) => (

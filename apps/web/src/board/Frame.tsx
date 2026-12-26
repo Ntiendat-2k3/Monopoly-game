@@ -20,7 +20,7 @@ import type { Levels } from './placement'
 import { TileFaces, type Finish } from './TileFaces'
 import { Tokens } from './Tokens'
 import { View } from './View'
-import { firstLevel, lowerQuality, rememberLower, sharpness, type Lowered } from './pace'
+import { sharpness } from './pace'
 import { ShadowCache } from './rest'
 import { compileAhead, level } from './warm'
 
@@ -49,6 +49,10 @@ export type SceneProps = {
   compact: boolean
   onZoom: (zoom: number) => void
   measuring: Measuring | null
+  /** Mức đồ họa người chơi chọn (YC-156) */
+  graphics: Quality
+  /** Máy vẽ không kịp ở mức đang chọn */
+  onSlow: () => void
 }
 
 export type Events = {
@@ -105,29 +109,6 @@ function drawsOnCpu() {
 }
 
 const ON_CPU = drawsOnCpu()
-
-/** Tên mới từ DY-19: bàn sáng vẽ nhẹ hơn cảnh đêm có quầng sáng, mức đã nhớ trước đó không còn đúng. */
-const QUALITY_KEY = { v1: 'chaytui.hinh', v2: 'chaytui.hinh.v2' }
-const savedQuality = (look: Look['name']) => JSON.parse(localStorage.getItem(QUALITY_KEY[look]) ?? 'null') as Lowered | null
-
-/** Mức hình bắt đầu: mức đã phải hạ lần trước trên máy này, nhớ riêng từng bộ hình. */
-function firstQuality(look: Look['name']): Quality {
-  if (ON_CPU) return 0
-  try {
-    return firstLevel(savedQuality(look), Date.now())
-  } catch {
-    // Trình duyệt chặn lưu: coi như chưa nhớ gì.
-    return 2
-  }
-}
-
-function rememberQuality(look: Look['name'], level: Quality) {
-  try {
-    localStorage.setItem(QUALITY_KEY[look], JSON.stringify(rememberLower(savedQuality(look), level, Date.now())))
-  } catch {
-    // Không lưu được thì chỉ giữ trong lần mở trang này.
-  }
-}
 
 /** Bàn chỉ nghe chạm và bấm. Mặc định R3F còn dò từng tam giác ở mỗi lần ngón tay hay chuột nhích. */
 const tapsOnly: typeof pointerEvents = (store) => {
@@ -198,6 +179,8 @@ export function Frame({
   compact,
   onZoom,
   measuring,
+  graphics,
+  onSlow,
   onReady,
   onLost,
   onRestored,
@@ -207,21 +190,23 @@ export function Frame({
   // Chỗ quân đang đứng do `Tokens` ghi mỗi khung vẽ, cả lúc đang đi.
   const seatCount = Object.keys(snapshot?.players ?? {}).length
   const tokens = useMemo(() => Array.from({ length: seatCount }, () => new Vector3()), [seatCount])
-  const [quality, setQuality] = useState<Quality>(() => (level.now = firstQuality(look.name)))
+  const wanted: Quality = ON_CPU ? 0 : graphics
+  const [quality, setQuality] = useState(wanted)
   const [warm, setWarm] = useState(false)
   const warmed = useCallback(() => setWarm(true), [])
   const [lit, setLit] = useState(false)
   const onLit = useCallback(() => setLit(true), [])
-  // Đổi chương trình vẽ của mọi vật thì dừng vẽ một nhịp cho `Warm` biên dịch ngầm, nút vẫn bấm được.
-  const lower = useCallback(() => {
-    const next = lowerQuality(level.now)
-    if (next === level.now) return
-    level.now = next
-    rememberQuality(look.name, level.now)
-    setQuality(level.now)
-    // Chỉ mức thấp nhất mới đổi ánh sáng, tức đổi chương trình vẽ.
-    if (level.now === 0) setWarm(false)
-  }, [look])
+  // Có hay không có bóng, phản chiếu là đổi chương trình vẽ của mọi vật: dừng vẽ cho `Warm` biên dịch ngầm, nút vẫn bấm được.
+  if (quality !== wanted) {
+    setQuality(wanted)
+    if (quality === 0 || wanted === 0) {
+      setWarm(false)
+      setLit(false)
+    }
+  }
+  useEffect(() => {
+    level.now = quality
+  }, [quality])
   // Ảnh phản chiếu nằm trên GPU: mất ngữ cảnh thì phải dựng lại.
   const [restores, setRestores] = useState(0)
   const restored = useCallback(() => {
@@ -272,7 +257,7 @@ export function Frame({
       <View fitKey={fitKey} focus={focus} reduced={board.reduced} onZoom={onZoom} />
       <ContextWatch onReady={onReady} onLost={onLost} onRestored={restored} />
       <ShadowCache />
-      <Watchdog key={String(warm)} onSlow={lower} />
+      <Watchdog key={String(warm)} onSlow={onSlow} />
       {!warm && <Warm ready={lit || quality === 0} onWarm={warmed} />}
       {measuring && <Meter key={measuring.id} measuring={measuring} />}
     </Canvas>

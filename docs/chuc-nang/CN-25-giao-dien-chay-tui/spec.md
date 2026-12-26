@@ -72,7 +72,7 @@ Bảng Xây nhà, Nhật ký, Tuỳ chọn mở trên hàng nút của lượt, 
 ## 7. Thiết kế kỹ thuật
 - Nhân vật: nguồn vẽ ở `art/source/nhan-vat`, xuất WebP vào `apps/web/src/assets/nhan-vat`. Chân dung nhỏ có bảy nét theo `Mood`; hình lớn có ba nét.
 - Bàn: `board/look.ts` giữ màu và ánh sáng. Tên ô vẽ vào một ảnh chung thay cho nhãn HTML; lớp nhãn HTML còn lại trong suốt, cho trình đọc màn hình.
-- Ba mức hình (`Quality` ở `board/look.ts`): cao nhất đủ nét và có bóng đổ, giữa bớt điểm ảnh, thấp nhất bỏ cả bóng đổ. Chạy dưới 30 khung mỗi giây thì `Watchdog` hạ một mức; máy không có GPU vào thẳng mức thấp nhất.
+- Ba mức hình (`Quality` ở `board/look.ts`): cao nhất đủ nét và có bóng đổ, giữa bớt điểm ảnh, thấp nhất bỏ cả bóng đổ. Người chơi chọn trong Tuỳ chọn (DY-47); dưới 30 khung mỗi giây thì `Watchdog` báo để nhắc; máy không có GPU vào thẳng mức thấp nhất.
 - Vật liệu biên dịch ngầm (`compileAsync`) trước khung đầu, trang không đứng hình lúc bàn đang dựng.
 - Lời nhân vật: `voice.ts`, hàm thuần từ trạng thái ván.
 

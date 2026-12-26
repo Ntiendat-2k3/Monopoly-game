@@ -46,7 +46,7 @@ test('CN-29/AC-02: Kính thấy v2, Mực thấy v1, cùng chơi một ván', as
   expect(errors).toEqual([])
 })
 
-test('CN-33/AC-02: máy mới vào thấy hình mới, đổi sang hình cũ giữa ván, tải lại vẫn nhớ', async ({ browser, baseURL }) => {
+test('CN-33/AC-02, CN-33/AC-07: máy mới vào thấy hình mới, đồ họa cao; đổi cả hai giữa ván, tải lại vẫn nhớ', async ({ browser, baseURL }) => {
   test.setTimeout(120_000)
   const fresh = { storageState: { cookies: [], origins: [{ origin: baseURL!, localStorage: [{ name: 'benden.autoEnd', value: '0' }, { name: 'benden.tips', value: 'all' }] }] } }
   const a = await (await browser.newContext(fresh)).newPage()
@@ -59,6 +59,9 @@ test('CN-33/AC-02: máy mới vào thấy hình mới, đổi sang hình cũ gi�
   await readyBoth(a, b)
   await rollOrder(a, b)
   await a.getByTestId('tab-menu').click()
+  await expect(a.getByTestId('graphics')).toHaveText(/Cao/)
+  await a.getByTestId('graphics').click()
+  await expect(a.getByTestId('graphics')).toHaveText(/Vừa/)
   await expect(a.getByTestId('look')).toHaveText(/Hình mới/)
   await a.getByTestId('look').click()
   await expect(a.locator('[data-look="v1"] canvas')).toBeVisible({ timeout: 40_000 })
@@ -67,6 +70,8 @@ test('CN-33/AC-02: máy mới vào thấy hình mới, đổi sang hình cũ gi�
   await a.reload()
   await expect(a.locator('[data-look="v1"] canvas')).toBeVisible({ timeout: 40_000 })
   await expect(a.getByTestId('phase')).toHaveText('Đang chơi')
+  await a.getByTestId('tab-menu').click()
+  await expect(a.getByTestId('graphics')).toHaveText(/Vừa/)
   expect(errors).toEqual([])
 })
 

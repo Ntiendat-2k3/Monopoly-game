@@ -41,7 +41,7 @@ Chỉ thêm tệp trong `board-v2/` và một dòng `assetsInclude` ở `vite.co
 
 | Thay đổi | Rủi ro (Thấp / Vừa / Cao) | Cách giảm |
 | --- | --- | --- |
-| Nhiều tam giác hơn v1 (khoảng 330 nghìn, tính cả lượt vẽ bóng) | Cao trên điện thoại | Mức hình tự hạ; đo trên Redmi Note 13 trước khi làm mặc định |
+| Nhiều tam giác hơn v1 (khoảng 330 nghìn, tính cả lượt vẽ bóng) | Cao trên điện thoại | Hạ đồ họa trong Tuỳ chọn; đo trên Redmi Note 13 trước khi làm mặc định |
 
 ## 9. Lịch sử thay đổi
 - 25-12-2026: Tạo spec (DY-32), làm xong. Đo trên Intel HD 530, mức 1: 39 khung mỗi giây ở 1440 × 900, 48 ở khổ điện thoại. Chưa đo trên Redmi Note 13.

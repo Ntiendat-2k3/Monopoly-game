@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { Quality } from './board/look'
 
 const MOTION_KEY = 'benden.reduceMotion'
 const AUTO_END_KEY = 'benden.autoEnd'
@@ -93,6 +94,33 @@ export function useLook(): [LookName, (name: LookName) => void] {
     }
   }
   return [name, choose]
+}
+
+const GRAPHICS_KEY = 'chaytui.dohoa'
+/** Mức đồ họa của máy này (YC-156): mặc định cao nhất, game không tự hạ. */
+export function chosenGraphics(store: Pick<Storage, 'getItem'> | null): Quality {
+  try {
+    const v = store?.getItem(GRAPHICS_KEY)
+    return v === '0' ? 0 : v === '1' ? 1 : 2
+  } catch {
+    return 2
+  }
+}
+/** Cao, vừa, thấp, rồi quay lại cao. */
+export const nextGraphics = (now: Quality): Quality => (now === 2 ? 1 : now === 1 ? 0 : 2)
+
+export function useGraphics(): [Quality, () => void] {
+  const [level, setLevel] = useState(() => chosenGraphics(storage()))
+  const next = () => {
+    const value = nextGraphics(level)
+    setLevel(value)
+    try {
+      localStorage.setItem(GRAPHICS_KEY, String(value))
+    } catch {
+      // Không lưu được thì chỉ giữ trong lần mở trang này.
+    }
+  }
+  return [level, next]
 }
 
 /** Âm thanh (YC-38): mặc định bật. */
