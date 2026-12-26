@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { CARDS, CARD_CHOICES, DECK_NAMES, deckOf, type DeckId } from '@benden/rules'
 import type { CardSnapshot, GameSnapshot } from '@benden/protocol'
 import cop from './assets/nhan-vat/cai-nguc.svg?url'
@@ -62,14 +62,25 @@ const MARK: Record<DeckId, string> = {
 }
 
 /** Bốn lá úp; `flipped` là kết quả máy chủ vừa trả: lá đã chọn lật ra, ba lá kia lật mờ (YC-89). */
-export function PickCard({ deck: at, flipped, busy, onPick }: { deck: DeckId; flipped: CardSnapshot | null; busy: boolean; onPick: (index: number) => void }) {
+/** Khớp với hoạt ảnh `flip` trong CSS. */
+const FLIP_MS = 320
+
+export function PickCard({ deck: at, flipped, busy, still, onPick }: { deck: DeckId; flipped: CardSnapshot | null; busy: boolean; still: boolean; onPick: (index: number) => void }) {
   const deck = flipped ? deckOf(flipped.card) : at
   const taken = flipped ? CARDS[flipped.card] : undefined
+  // Lá lật hẳn rồi mới đọc tên lên.
+  const [turned, setTurned] = useState(false)
+  const up = !!flipped
+  useEffect(() => {
+    if (!up) return setTurned(false)
+    const timer = setTimeout(() => setTurned(true), still ? 0 : FLIP_MS)
+    return () => clearTimeout(timer)
+  }, [up, still])
   return (
     <div className={`over cards ${deck}`} role="dialog" aria-label={DECK_NAMES[deck]} data-testid="pick-card">
       <h2>{DECK_NAMES[deck]}</h2>
       <p className="ask" role="status">
-        {taken ? `Bạn lật trúng ${taken.name}` : 'Chọn một lá, may rủi tự chịu.'}
+        {!taken ? 'Chọn một lá, may rủi tự chịu.' : turned ? `Bạn lật trúng ${taken.name}` : 'Lật nào…'}
       </p>
       <ol>
         {Array.from({ length: CARD_CHOICES }, (_, i) => {

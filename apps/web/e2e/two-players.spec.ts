@@ -61,11 +61,19 @@ test('tải lại trang giữ ghế cũ', async ({ browser }) => {
   await expect(page.getByTestId('player')).toHaveCount(before)
 })
 
-test('CN-19/AC-12: đang xóc thì hai trang chưa lộ kết quả, mở cốc mới thấy số', async ({ browser }) => {
+test('CN-19/AC-12, CN-19/AC-20: đang xóc thì chưa lộ gì, mở cốc thấy số, quân tới nơi mới đổi chỗ đứng', async ({ browser }) => {
   test.setTimeout(120_000)
   const { a, b } = await openTwoPlayers(browser, ['Kinh', 'Muc'], { reducedMotion: 'no-preference' })
   const { mover, other } = await chooseOrder(a, b)
   await expect(mover.getByTestId('roll')).toBeEnabled()
+  // Ghi ngay trong trang lúc số vừa hiện: khi đó chỗ đứng vẫn phải là ô cũ.
+  for (const page of [mover, other])
+    await page.evaluate(() => {
+      const w = window as unknown as { atReveal?: string[] }
+      new MutationObserver(() => {
+        if (!w.atReveal && document.querySelector('.sum')) w.atReveal = [...document.querySelectorAll('[data-testid="position"]')].map((e) => e.textContent!.slice(0, 4))
+      }).observe(document.body, { childList: true, subtree: true })
+    })
   const start = Date.now()
   await mover.getByTestId('roll').click()
   await expect(mover.getByTestId('roll')).toHaveText('Đang xóc')
@@ -76,4 +84,8 @@ test('CN-19/AC-12: đang xóc thì hai trang chưa lộ kết quả, mở cốc 
   }
   for (const page of [mover, other]) await expect(page.getByTestId('last-roll')).toHaveText(/Tung được \d \+ \d/, { timeout: 10_000 })
   expect(Date.now() - start).toBeGreaterThan(2_900)
+  for (const page of [mover, other]) {
+    await expect(page.getByTestId('position').filter({ hasText: 'ô 00' })).toHaveCount(1, { timeout: 10_000 })
+    expect(await page.evaluate(() => (window as unknown as { atReveal?: string[] }).atReveal)).toEqual(['ô 00', 'ô 00'])
+  }
 })

@@ -32,6 +32,8 @@
 | AC-13 | Unit | P3.1 | apps/server/src/GameRoom.test.ts |
 | AC-16 | E2E | P4.1 | apps/web/e2e/motion.spec.ts |
 | AC-18 | Unit | P5.1 | apps/web/src/board/surf.test.ts |
+| AC-20 | E2E | P6.1 | apps/web/e2e/two-players.spec.ts, apps/web/src/stage.test.ts |
+| AC-21 | Unit | P6.1 | apps/web/src/stage.test.ts |
 
 ## Phase 1 · Diễn lại lần tung
 
@@ -88,4 +90,20 @@
 - Tạo ra: `surf.at`, `swell(t)`, `surfWait(first)`, tiếng `wave`.
 
 - [x] **Bước 1:** Viết code, đo độ to của tiếng, chụp bàn dọc và ngang lúc sóng vào.
+- [x] **Bước 2:** Viết test theo Then của spec, chạy cả bộ, commit.
+
+## Phase 6 · Xong việc trên bàn mới hiện kết quả (DY-38)
+
+### Task P6.1: Màn hình đi sau bàn
+**Phủ:** AC-12, AC-20, AC-21
+
+**Files:**
+- Mới: `apps/web/src/stage.ts`
+- Sửa: `apps/web/src/Game.tsx`, `Overlays.tsx`, `board/acts.ts`, `board/Frame.tsx`
+- Test: `apps/web/src/stage.test.ts`, `apps/web/e2e/two-players.spec.ts`
+
+**Interfaces:**
+- Tạo ra: `stagedOf(held, live, open)`, `purseOf(s)`, `purseAfter(purse, act, prev, next)`, `Act.hit`, `Act.open`.
+
+- [x] **Bước 1:** Viết code, ghi lại từng mốc chữ đổi trên hai trang lúc tung, mắc nợ, lật lá, sang vòng.
 - [x] **Bước 2:** Viết test theo Then của spec, chạy cả bộ, commit.
