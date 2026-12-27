@@ -63,10 +63,11 @@ export function catchThief(thief: Thief, tile: number, round: number): { thief: 
 // ---------- Của trôi dạt ----------
 
 /**
- * Trong vali có gì (YC-164); `amount` là CR lúc thuê chưa tăng, âm là mất. `gift`: `pass` là một Thẻ thông hành, `brick` là
- * thêm một cấp nhà. Trung bình khoảng 50 CR. Bản lưu giữ số thứ tự món: chỉ thêm vào cuối.
+ * Trong vali có gì (YC-164, YC-173); `amount` là CR lúc thuê chưa tăng, âm là mất. `gift`: `pass` là một Thẻ thông hành, `brick` là
+ * thêm một cấp nhà, `scale` là một Vảy Rồng (miễn một lần trả thuê, như ô Vảy Rồng). Trung bình khoảng 50 CR. Bản lưu giữ số thứ tự món: chỉ thêm vào cuối.
  */
-export type Drift = { name: string; text: string; amount: number; gift?: 'pass' | 'brick' }
+export type DriftGift = 'pass' | 'brick' | 'scale'
+export type Drift = { name: string; text: string; amount: number; gift?: DriftGift }
 export const DRIFTS: readonly Drift[] = [
   { name: 'Một chiếc dép tổ ong', text: 'Chiếc còn lại chắc ở bờ bên kia.', amount: 10 },
   { name: 'Thùng mì tôm', text: 'Hạn dùng còn hai ngày, ăn vội.', amount: 30 },
@@ -77,8 +78,9 @@ export const DRIFTS: readonly Drift[] = [
   { name: 'Thẻ thông hành', text: 'Ướt mà vẫn quẹt được. Bị bắt thì giơ ra.', amount: 0, gift: 'pass' },
   { name: 'Thùng gạch trôi sông', text: 'Gạch của ai không biết, nhà thì của mình.', amount: 0, gift: 'brick' },
   { name: 'Ổ kiến lửa', text: 'Mở nắp ra mới biết ai ở trong.', amount: -20 },
+  { name: 'Vảy rồng', text: 'Lần trả thuê kế tiếp được miễn.', amount: 0, gift: 'scale' },
 ]
-const DRIFT_WEIGHTS = [14, 18, 20, 14, 10, 6, 5, 5, 8]
+const DRIFT_WEIGHTS = [14, 18, 20, 14, 10, 6, 5, 5, 8, 5]
 
 /** Sóng to đánh vali lên một ô ở các vòng tận cùng 2 và 8, khi trên bờ chưa có cái nào; -1 là không. */
 export function driftAt(round: number, lying: number, taken: readonly number[], random: () => number): number {
@@ -86,8 +88,8 @@ export function driftAt(round: number, lying: number, taken: readonly number[], 
   return pick(BOARD.map((t) => t.id).filter((id) => stop(id) === id && !taken.includes(id)), random) ?? -1
 }
 
-/** Mở vali: món thứ mấy trong `DRIFTS`. `can`: còn thẻ thông hành để cho không, người mở có ô để thêm nhà không; không thì bỏ món đó ra. */
-export function openDrift(random: () => number, can: { pass: boolean; brick: boolean }): number {
+/** Mở vali: món thứ mấy trong `DRIFTS`. `can`: còn thẻ thông hành để cho không, người mở có ô để thêm nhà không, đã giữ vảy chưa; không nhận được thì bỏ món đó ra. */
+export function openDrift(random: () => number, can: Readonly<Record<DriftGift, boolean>>): number {
   const weights = DRIFT_WEIGHTS.map((w, i) => (DRIFTS[i]!.gift && !can[DRIFTS[i]!.gift!] ? 0 : w))
   let left = random() * weights.reduce((a, b) => a + b, 0)
   const at = weights.findIndex((w) => (left -= w) < 0)

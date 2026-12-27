@@ -349,7 +349,7 @@ class Sim {
       this.drift = -1
       const pass = takePass(this.decks)
       const lot = cardLot('raise', s.id, this.h)
-      const item = openDrift(this.random, { pass: !!pass, brick: lot !== null })
+      const item = openDrift(this.random, { pass: !!pass, brick: lot !== null, scale: !s.scale })
       const amount = driftAmount(item, this.round, s.credits)
       this.bank(s, amount)
       this.mark('cua-troi', amount)
@@ -357,6 +357,7 @@ class Sim {
         this.decks = pass.decks
         s.cards.push(pass.card)
       }
+      if (DRIFTS[item]!.gift === 'scale') s.scale = true
       if (DRIFTS[item]!.gift === 'brick' && lot !== null) this.h.levels[lot] = levelOf(this.h.levels, lot) + 1
     }
     const caught = catchThief(this.thief, s.position, this.round)

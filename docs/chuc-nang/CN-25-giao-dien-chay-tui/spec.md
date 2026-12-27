@@ -42,6 +42,8 @@ Game mang tên Cháy Túi, có bốn cô gái kiểu anime nói năng hài hư�
 | AC-27 | Chính | Máy tính | F12, Ctrl+Shift+I, J, C, K, Ctrl+U (Mac: Cmd+Option) | Không mở gì; sao chép, dán, tải lại, toàn màn hình vẫn như thường. Vẫn mở được từ thực đơn trình duyệt: đây là để đỡ bấm nhầm, không phải lớp bảo mật | YC-151 | Unit | Pass (26-12-2026) |
 | AC-28 | Chính | Đã thêm game vào màn hình chính | Mở từ biểu tượng | Mở như ứng dụng, không có thanh địa chỉ; link trong game vẫn ở trong ứng dụng | YC-153 | Unit | Pass (26-12-2026); chưa thử trên điện thoại thật |
 | AC-29 | Chính | Màn đầu | Trình duyệt cho cài; hoặc đang dùng iPhone, iPad | Có nút "Cài game vào máy" (`install`): bấm thì trình duyệt hỏi cài, hỏi xong nút ẩn; iPhone thì hiện cách thêm từ nút Chia sẻ (`install-guide`). Đã cài hay trình duyệt không cài được thì không có nút | YC-153 | Unit, E2E | Pass (26-12-2026) |
+| AC-30 | Chính | Kính giữ Thẻ thông hành và Vảy Rồng, Mực không giữ gì | Hai người mở balo (`tab-bag`) | Nút của Kính ghi 2 (`bag-count`), mở ra có tên, công dụng từng món; balo của Mực ghi "Balo đang trống" và mục "Người khác đang giữ" có hai món của Kính | YC-174 | E2E | Pass (27-12-2026) |
+| AC-31 | Chính | Kính ở Đảo Mất Sóng, có Thẻ thông hành, tới lượt | Bấm "Dùng ngay" trong balo (`bag-use`) | Ra khỏi đảo, balo hết thẻ, số trên nút mất | YC-174 | E2E | Pass (27-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN25-01**: Lời hài hước chỉ ở lời nhân vật, giới thiệu và câu dẫn. Nút bấm, số tiền, lý do, nhật ký và cảnh báo ghi thẳng nghĩa. (nguồn: YC-53)
@@ -100,3 +102,4 @@ Bảng Xây nhà, Nhật ký, Tuỳ chọn mở trên hàng nút của lượt, 
 - 23-12-2026: Tạo spec (DY-09). Bản mẫu đã duyệt nên không còn quyết định thiết kế để mở. Spec, plan và code đi chung một nhánh.
 - 26-12-2026 · DY-33: hàng nút thêm Vay nợ, thành bốn nút (CN-35); sửa AC-14, cỡ và khe giữ nguyên.
 - 26-12-2026 · DY-34: bỏ dòng tiền mặt ở màn Giao dịch (CN-37); sửa AC-07.
+- 27-12-2026 · DY-53: thêm AC-30, AC-31 (balo).

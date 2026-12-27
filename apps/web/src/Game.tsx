@@ -37,6 +37,7 @@ import { hushDragon, play, silence } from './sound'
 import { purseAfter, purseBefore, stagedOf, type Purse } from './stage'
 import { surf, surfWait } from './board/surf'
 import { hush, useTaunts } from './talk'
+import { BagPanel, bagCount } from './Bag'
 import { PASS_NAME, bankruptText, cardText, cr, debtText, feeText, lastTradeText, myPosition, netText, offerOf, playerName, rentText, sideText, signalText, tileName } from './text'
 import { TileInfoCard, TileSelect } from './TilePanel'
 import { Trade } from './Trade'
@@ -51,7 +52,7 @@ const NO_TILES: readonly number[] = []
 const COMPACT_ZOOM = 45
 
 /** Bảng đang mở trong thẻ đáy (điện thoại) hay cột phải (máy tính); `trade` phủ cả màn hình. */
-type Panel = 'trade' | 'loan' | 'gift' | 'land' | 'log' | 'menu' | 'say'
+type Panel = 'bag' | 'trade' | 'loan' | 'gift' | 'land' | 'log' | 'menu' | 'say'
 const NAV = [
   ['trade', 'Giao dịch'],
   ['loan', 'Vay nợ'],
@@ -646,6 +647,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   const offerTile = snapshot ? myPosition(snapshot) : 0
   const mine = snapshot && sessionId ? snapshot.players[sessionId] : undefined
   const myPass = mine?.cards[0]
+  const carried = mine ? bagCount(mine) : 0
   // Đang chơi: cấp nhà theo máy chủ (khoá chuỗi → số); trước ván: bàn trống, đang đo thì bàn đầy.
   // Mỗi lần nhận trạng thái là một đối tượng mới: giữ đối tượng cũ khi nội dung không đổi, bàn 3D khỏi dựng lại (CN-17/AC-17).
   const levels: Levels = useSame(
@@ -1010,6 +1012,12 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
               <Icon name="say" size={22} />
             </button>
           )}
+          {playing && mine && !mine.bankrupt && (
+            <button className="tool bag-button" aria-label={carried > 0 ? `Balo, đang giữ ${carried} món` : 'Balo'} aria-pressed={panel === 'bag'} onClick={() => toggle('bag')} data-testid="tab-bag">
+              <Icon name="bag" size={22} />
+              {carried > 0 && <b data-testid="bag-count">{carried}</b>}
+            </button>
+          )}
 
           <aside className="deck">
             {playing && opened && (
@@ -1123,6 +1131,23 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
               <section className="card sheet" aria-label="Đất của tôi" data-testid="panel-land">
                 {panelHead('Đất của tôi')}
                 <LandPanel snapshot={snapshot} me={sessionId} />
+              </section>
+            )}
+            {playing && panel === 'bag' && sessionId && mine && (
+              <section className="card sheet" aria-label="Balo" data-testid="panel-bag">
+                {panelHead('Balo')}
+                <BagPanel
+                  snapshot={snapshot}
+                  me={sessionId}
+                  onUse={
+                    lost && !spinning && online && myPass
+                      ? () => {
+                          playCard(myPass)
+                          setPanel(null)
+                        }
+                      : undefined
+                  }
+                />
               </section>
             )}
             {inGame && panel === 'log' && (

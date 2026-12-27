@@ -49,9 +49,10 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-28 | Chính | Vòng 30 vừa tặng vừa đòi | Rồng phun nước xong | Rồng đứng lại đòi cống luôn, không lặn rồi lên lại; có chuyện khác xen giữa thì lặn như thường | YC-149 | Unit | Pass (26-12-2026) |
 | AC-29 | Chính | Các vòng 6 đến 60 | Tính một phần cống | Vòng 6: 40; 12 đến 24: 80; 30: 160; 36: 240; từ 42: 400; luôn ít hơn phần rồng tặng cùng lúc đó; ba nút là 0, một phần, hai phần | YC-163 | Unit | Pass (27-12-2026) |
 | AC-30 | Chính | Hai nhà giàu, vòng 41 | Sang vòng 42 | Mỗi nhà 400, chọn 0, 400 hay 800; gửi 100 thì `bad-command`; hết giờ thì tính góp 400 | YC-163 | Unit | Pass (27-12-2026) |
-| AC-31 | Chính | Có vali | Mở vali | Một trong chín món: sáu món tiền, Thẻ thông hành, thùng gạch, ổ kiến lửa. Hai Thẻ thông hành đều có người giữ thì không ra thẻ; người mở không có ô nào để thêm nhà thì không ra gạch | YC-164 | Unit | Pass (27-12-2026) |
+| AC-31 | Chính | Có vali | Mở vali | Một trong mười món: sáu món tiền, Thẻ thông hành, thùng gạch, ổ kiến lửa, Vảy Rồng. Hai Thẻ thông hành đều có người giữ thì không ra thẻ; người mở không có ô nào để thêm nhà thì không ra gạch; người mở đang giữ vảy thì không ra vảy | YC-164, YC-173 | Unit | Pass (27-12-2026) |
 | AC-32 | Chính | Hũ vàng 200 CR; ổ kiến | Mở ở vòng 12, 32, 38, 42 | Hũ vàng 200, 400, 600, 1.000; ổ kiến luôn mất 20, có ít hơn thì mất hết phần đang có | YC-164 | Unit | Pass (27-12-2026) |
 | AC-33 | Chính | Kính 100 CR, có ô 1 | Mở vali ra thẻ; ra gạch; ra ổ kiến | Thẻ vào tay Kính; ô 1 lên một cấp, không mất tiền; Kính còn 80 | YC-164 | Unit | Pass (27-12-2026) |
+| AC-34 | Chính | Vali ở ô 4, Kính 100 CR, ô 6 của Mực hoặc chưa ai mua | Kính đi 6 ô, mở ra Vảy Rồng | Ô 6 của Mực: vảy đỡ luôn, Kính còn 100, hết vảy. Chưa ai mua: Kính giữ vảy | YC-173 | Unit | Pass (27-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN38-01**: Vòng chia hết cho 6 rồng đòi cống mọi nhà đủ một phần; phải có ít nhất hai nhà. Một phần bằng 0,8 mức rồng tặng của chặng đó (BR-CN37-01): 40 CR ở vòng 6, 80 từ vòng 12, 160 vòng 30, 240 vòng 36, 400 từ vòng 42. Tổng cần là một phần × số nhà phải góp. (nguồn: YC-163)
@@ -120,3 +121,4 @@ Sau DY-48, có người bị loại trước vòng 35 tăng ở bàn ba và bố
 - 26-12-2026 · DY-48: sửa AC-01, AC-02, AC-03, AC-12 → AC-16, AC-22, AC-26 → AC-28, thêm AC-29, AC-30, BR-CN38-01 → 03 (đòi mỗi 6 vòng, tiền theo mức thuê).
 - 27-12-2026 · DY-49: sửa AC-01, AC-12, AC-13, AC-14, AC-22, AC-29, AC-30, BR-CN38-01 (cống bằng 0,8 mức tặng; `PROTOCOL_VERSION` 29). Góp thiếu thì người góp ít nhất vẫn trả cả phần cống như cũ.
 - 27-12-2026 · DY-50: sửa AC-03, AC-09, AC-13, AC-22, AC-23, BR-CN38-06, thêm AC-31, AC-32, AC-33 (góp thiếu không ai được trả lại; tiền vali theo mức thuê, thêm ba món).
+- 27-12-2026 · DY-53: sửa AC-31, thêm AC-34 (vali có Vảy Rồng). Mô phỏng 1.000 ván mỗi cỡ bàn, trước → sau: vòng giữa 68 → 69, 80 → 79, 92 → 93; tiền trung bình một vali 165 → 160, 180 → 172, 194 → 184.

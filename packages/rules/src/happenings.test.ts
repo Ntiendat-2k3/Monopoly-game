@@ -41,10 +41,10 @@ describe('CN-38: chuyện bất ngờ lúc sang vòng', () => {
     expect([passes(14, 7, 14), passes(14, 7, 8), passes(14, 7, 7), passes(14, 7, 15), passes(3, 6, 38), passes(3, 6, -1)]).toEqual([true, true, false, false, true, false])
   })
 
-  it('CN-38/AC-31: vali có sáu món tiền, Thẻ thông hành, thùng gạch, ổ kiến; hết thẻ hay không có ô để xây thì không ra món đó', () => {
-    const all = { pass: true, brick: true }
-    expect([0, 0.15, 0.33, 0.53, 0.67, 0.77, 0.83, 0.88, 0.999].map((x) => openDrift(() => x, all))).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8])
-    const items = Array.from({ length: 200 }, (_, i) => DRIFTS[openDrift(() => i / 200, { pass: false, brick: false })]!)
+  it('CN-38/AC-31: vali có sáu món tiền, Thẻ thông hành, thùng gạch, ổ kiến, Vảy Rồng; hết thẻ, không có ô để xây hay đang giữ vảy thì không ra món đó', () => {
+    const all = { pass: true, brick: true, scale: true }
+    expect([0, 0.15, 0.33, 0.53, 0.67, 0.77, 0.8, 0.86, 0.93, 0.999].map((x) => openDrift(() => x, all))).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
+    const items = Array.from({ length: 200 }, (_, i) => DRIFTS[openDrift(() => i / 200, { pass: false, brick: false, scale: false })]!)
     expect(items.some((d) => d.gift)).toBe(false)
     expect(items.some((d) => d.amount < 0)).toBe(true)
     const decks = newDecks(() => 0.5)
