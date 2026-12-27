@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { BOARD, CARDS, DRIFTS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, buildCostOf, levelOf, rentFactor, type CardEffect } from '@benden/rules'
+import { BOARD, CARDS, DRIFTS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, SINK_ROUND, buildCostOf, levelOf, rentFactor, riftOf, type CardEffect } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import bao from './assets/nhan-vat/bao.svg?url'
 import rong from './assets/nhan-vat/rong.svg?url'
@@ -94,6 +94,13 @@ export function SayPanel({ character, onSay }: { character: string; onSay: (line
   )
 }
 
+/** Đang giữ Vảy Rồng: lần trả thuê kế tiếp được miễn (CN-39). */
+const ScaleMark = () => (
+  <svg className="scale" viewBox="0 0 24 26" aria-hidden="true" data-testid="scale">
+    <path d="M2 5Q12 0 22 5 21 18 12 25 3 18 2 5Z" />
+  </svg>
+)
+
 /** Các đối thủ, theo thứ tự lượt; người phá sản xuống cuối (CN-08). */
 export function Rivals({ snapshot, me, reaction, reduced, said }: { said: SaidLines; snapshot: GameSnapshot; me: string | null; reaction: Reaction | null; reduced: boolean }) {
   const seats = Object.keys(snapshot.players)
@@ -115,7 +122,8 @@ export function Rivals({ snapshot, me, reaction, reduced, said }: { said: SaidLi
             <span className={text && !ordering ? 'sr' : 'name'}>{p.name}</span>
             {text && <span className={ordering ? 'cash rolled' : 'name note'}>{text}</span>}
             {ordering ? <span className="sr"><Cash snapshot={snapshot} id={id} /></span> : <Cash snapshot={snapshot} id={id} />}
-            {p.cards.length > 0 && <span className="sr">{p.cards.map(() => PASS_NAME).join(', ')}</span>}
+            {p.cards.length + Number(p.scale) > 0 && <span className="sr">{[...p.cards.map(() => PASS_NAME), ...(p.scale ? ['Vảy Rồng'] : [])].join(', ')}</span>}
+            {p.scale && <ScaleMark />}
             <Said said={said[id]} />
           </li>
         )
@@ -134,7 +142,8 @@ export function Mine({ snapshot, me, credits, tossing, reaction, said }: { said:
       <span className="sr">{p.name} (bạn)</span>
       <span className={text ? 'name note' : 'name'}>{text || 'Bạn có'}</span>
       <Cash snapshot={snapshot} id={me} credits={credits} />
-      {p.cards.length > 0 && <span className="sr">{p.cards.map(() => PASS_NAME).join(', ')}</span>}
+      {p.cards.length + Number(p.scale) > 0 && <span className="sr">{[...p.cards.map(() => PASS_NAME), ...(p.scale ? ['Vảy Rồng'] : [])].join(', ')}</span>}
+      {p.scale && <ScaleMark />}
       {snapshot.lastRoll.length > 0 && !tossing && (
         <span className="sr" data-testid="last-roll">
           Tung được {snapshot.lastRoll.join(' + ')}
@@ -184,14 +193,16 @@ export function Speaker({ snapshot, me, news, toss, quiet, voice }: { snapshot: 
 
 /** Báo trước lúc thuê tăng chừng này vòng (CN-24). */
 const NOTICE_ROUNDS = 5
+const SINK_NOTICE_ROUNDS = 3
 
 /** Vòng đang chơi; sắp tăng hay đang tăng thuê thì ghi thêm. */
-export function RoundPill({ round }: { round: number }) {
+export function RoundPill({ round, broken }: { round: number; broken: boolean }) {
   const times = (n: number) => `thuê ×${n.toLocaleString('vi-VN')}`
   // Bậc gần nhất còn ở phía trước.
   const next = [...RENT_STEPS].reverse().find((s) => s.round > round)
   const factor = rentFactor(round)
-  const text = next && next.round - round <= NOTICE_ROUNDS ? `còn ${next.round - round} vòng nữa ${times(next.factor)}` : factor > 1 ? times(factor) : ''
+  const sinking = SINK_ROUND - round
+  const text = !broken && sinking > 0 && sinking <= SINK_NOTICE_ROUNDS ? `còn ${sinking} vòng nữa đảo chìm` : next && next.round - round <= NOTICE_ROUNDS ? `còn ${next.round - round} vòng nữa ${times(next.factor)}` : factor > 1 ? times(factor) : ''
   return (
     <div className="round" data-testid="round">
       Vòng {round}
@@ -245,7 +256,7 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
       return { title: `${name(s.lastCard.player)} rút ${card.name}`, sub, who: s.lastCard.player, mood: CARD_MOOD[card.effect.kind] ?? 'turn' }
     }
     case 'fee':
-      return { title: `${name(e.from)} vào ${tile}`, sub: 'Trả tiền cho ngân hàng', who: e.from, mood: 'pay' }
+      return { title: `${name(e.from)} vào ${tile}`, sub: riftOf(e.tile) ? 'Nộp cống một mình cho rồng' : 'Trả tiền cho ngân hàng', who: e.from, mood: 'pay' }
     case 'festival':
       return { title: `Hội chợ ở ${tile}: thuê gấp đôi`, sub: `${name(e.from)} vừa mở hội chợ`, who: e.from, mood: 'win' }
     case 'refuse':
@@ -297,6 +308,33 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
       return { title: `${tile} về ${e.to === me ? 'bạn' : e.to ? name(e.to) : 'ngân hàng'}`, sub: `${name(e.from)} không trả được nợ, mất ô làm tin`, who: e.from, mood: 'trouble' }
     case 'extend':
       return { title: `${name(e.to)} cho ${e.from === me ? 'bạn' : name(e.from)} khất nợ`, sub: 'Thêm 2 vòng nữa mới phải trả', who: e.to, mood: 'collect' }
+    case 'anger':
+      return { title: 'Rồng nổi giận!', sub: 'Vòng sau nó dìm đảo, nhà cao nhất của mỗi người mất một cấp', who: me ?? s.turn, mood: 'trouble', art: 'rong' }
+    case 'sink': {
+      const hits = s.log.filter((x) => x.seq > e.seq && x.reason === 'quake')
+      const lost = hits.map((x) => `${tileName(x.tile)} của ${x.from === me ? 'bạn' : name(x.from)}`).join(', ')
+      return { title: 'Đảo vỡ làm bốn, thêm tám ô!', sub: lost ? `Mất một cấp: ${lost}` : 'Chưa ai có nhà nên không mất gì', who: me ?? s.turn, mood: 'trouble', art: 'rong' }
+    }
+    case 'wave': {
+      const others = s.log.filter((x) => x.seq > e.seq && x.reason === 'wave').length
+      return { title: `Sóng đẩy ${e.from === me ? 'bạn' : name(e.from)}${others > 0 ? ` và ${others} người nữa` : ''} lùi 3 ô`, sub: `Rồng dậy thì đừng đứng ở khe. Giờ đứng ở ${tile}`, who: e.from, mood: 'trouble' }
+    }
+    case 'scale':
+      return { title: `${name(e.from)} nhặt được Vảy Rồng`, sub: 'Lần trả thuê kế tiếp được miễn', who: e.from, mood: 'win' }
+    case 'shield':
+      return { title: `Vảy Rồng đỡ cho ${e.from === me ? 'bạn' : name(e.from)}`, sub: `Khỏi trả thuê ${tile}, vảy vỡ rồi`, who: e.from, mood: 'win' }
+    case 'whirl':
+      return { title: `${name(e.from)} bị xoáy nước cuốn đi`, sub: `Dạt vào ${tile}`, who: e.from, mood: 'trouble' }
+    case 'treasure':
+      return { title: `${name(e.to)} mở được Kho Báu`, sub: 'Rương chìm dưới khe', who: e.to, mood: 'win' }
+    case 'blow':
+      return { title: `${name(e.from)} thổi ${e.to === me ? 'bạn' : name(e.to)} lùi 3 ô`, sub: `Giờ đứng ở ${tile}, không ai trả thuê`, who: e.to, mood: 'trouble' }
+    case 'swap':
+      return { title: `${name(e.from)} đổi chỗ với ${e.to === me ? 'bạn' : name(e.to)}`, sub: 'Đứng yên ở chỗ mới, không ai trả thuê', who: e.from, mood: 'turn' }
+    case 'pearl':
+      return { title: `${name(e.from)} được Ngọc Rồng`, sub: 'Tung thêm một lượt nữa', who: e.from, mood: 'win' }
+    case 'ride':
+      return { title: `${name(e.from)} cưỡi rồng`, sub: `Bay tới ${tile}`, who: e.from, mood: 'win' }
     case 'owe':
       return { title: `${name(e.to)} cho ${e.from === me ? 'bạn' : name(e.from)} ghi nợ`, sub: 'Tiền thuê vào sổ, không tính lãi', who: e.to, mood: 'collect' }
     case 'mercy':

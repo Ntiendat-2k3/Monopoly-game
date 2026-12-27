@@ -1,4 +1,4 @@
-import { BOARD, CARDS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, TRANSFER_TILE, levelOf, tradeNet, type CardEffect, type TradeOffer } from '@benden/rules'
+import { CARDS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, TRANSFER_TILE, levelOf, mawAt, tileAt, tradeNet, treasureAt, type CardEffect, type RiftPower, type TradeOffer } from '@benden/rules'
 import type { GameSnapshot, TradeSnapshot } from '@benden/protocol'
 
 // Câu chữ ghi thẳng việc đã xảy ra và lý do (BR-08), dùng chung cho các bảng. Lời đùa nằm ở `voice.ts`.
@@ -21,7 +21,21 @@ export function myPosition(snapshot: GameSnapshot) {
 }
 
 export function tileName(id: number) {
-  return BOARD[id]?.name ?? `ô ${id}`
+  return tileAt(id)?.name ?? `ô ${id}`
+}
+
+/** Ô khe làm gì, theo số của vòng `round` (CN-39). */
+export function riftText(power: RiftPower, round: number): string {
+  return {
+    scale: 'Nhặt một chiếc vảy: lần trả thuê kế tiếp được miễn.',
+    whirl: 'Bị cuốn tới một ô bất kỳ trên đảo, tới đâu thì làm theo ô đó.',
+    treasure: `Mở rương chìm, nhận ${cr(treasureAt(round))}.`,
+    maw: `Nộp cống một mình cho rồng: ${cr(mawAt(round))}.`,
+    breath: 'Chọn một người, rồng thổi họ lùi 3 ô. Họ đứng yên ở đó, không ai trả thuê.',
+    swap: 'Chọn một người để đổi chỗ. Cả hai đứng yên ở chỗ mới, không ai trả thuê.',
+    pearl: 'Được tung thêm một lượt nữa.',
+    ride: 'Bay tới ô bất kỳ bạn chọn. Qua Lãnh Lương vẫn nhận lương.',
+  }[power]
 }
 
 /** Cấp công trình theo chữ: "2 nhà", "khách sạn"; cấp 0 là chuỗi rỗng. */

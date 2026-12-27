@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { BOARD, HOTEL_LEVEL, LATER_SEAT_BONUS, MAX_SIGNAL_TRIES, SIGNAL_FEE, TRADE_COUNTERS, festivalChoices, rentOf } from '@benden/rules'
+import { BOARD, HOTEL_LEVEL, LATER_SEAT_BONUS, MAX_SIGNAL_TRIES, RIFTS, SIGNAL_FEE, TRADE_COUNTERS, canRide, festivalChoices, priceOf, rentOf } from '@benden/rules'
 import type { GameSnapshot, LogReason, RentMercy } from '@benden/protocol'
 import { BoardFrame } from './BoardFrame'
 import { useSame } from './useSame'
 import type { Playing } from './board/Dice'
 import { LabelLayer } from './board/Labels'
 import { CLIMB, CLOSE_IN, EMERGE, POSED, REIGN, SLAP, SPLASH, lake, leaveAt } from './board/lake'
-import { DICE_SPOT, LAKE_SPOT, LIGHTHOUSE_SPOT } from './board/layout'
+import { AIM, LIFT, RISE, STRIKE, SUNK, UP } from './board/sinking'
+import { DICE_SPOT, LAKE_SPOT, LIGHTHOUSE_SPOT, SINK_SPOT } from './board/layout'
 import { COMING_MS, SHOW_MS, awaitsRise, omenOf, omens, type Omen } from './board/omens'
 import { DICE_MS, OPEN_MS, QUICK_MS, SHAKE_END_MS, arrivalMs, compare, cues, type Cue, type Roll } from './board/motion'
 import { Waiting } from './Waiting'
@@ -17,12 +18,12 @@ import { RulesButton } from './Rules'
 import { Tip, type TipId } from './Tip'
 import { EndScreen, endRows } from './EndScreen'
 import { Clock, FlyingMoney, Icon, Mine, Rivals, RoundPill, SayPanel, Speaker, ToldCard, canTell } from './Hud'
-import { DebtPanel, FestivalPanel, LandPanel, raisedBy, salesOf, type Sold } from './Land'
+import { DebtPanel, FestivalPanel, LandPanel, RidePanel, raisedBy, salesOf, type Sold } from './Land'
 import { LoanForm, LoanPanel, RequestNotice } from './Loans'
 import { Lobby } from './Lobby'
 import { GiftPanel, PointPanel } from './Social'
 import { TributePanel, TributeReveal } from './Tribute'
-import { ACT_REASONS, CARD_ONLY_MS, actExtras, actsOf, extrasOf, type Extras } from './board/acts'
+import { ACT_REASONS, CARD_ONLY_MS, actExtras, actsOf, extrasOf, pushedOff, type Extras } from './board/acts'
 import { LogPanel, mergeLog, type LogLine } from './LogPanel'
 import { MeterPanel, type Measuring } from './MeterPanel'
 import { Arrest, PickCard } from './Overlays'
@@ -86,19 +87,20 @@ const COMMAND_ERROR_TEXT: Record<string, string> = {
   'must-offer': 'Rồng đang đòi cống, góp xong mới chơi tiếp',
   'no-tribute': 'Rồng nhận cống xong rồi',
   'already-offered': 'Bạn góp rồi',
+  'bad-target': 'Không chọn được chỗ này, thử chỗ khác',
 }
 
 /** Việc đáng nói nhất trong các dòng nhật ký vừa có, xếp từ quan trọng nhất. */
-const NEWS: LogReason[] = ['bankrupt', 'surrender', 'removed', 'trade', 'takeover', 'seize', 'loan', 'mercy', 'owe', 'extend', 'rent', 'repay', 'gift', 'spared', 'card', 'triple-double', 'transfer', 'lost-card', 'refuse', 'fee', 'buy', 'build', 'festival', 'salary']
+const NEWS: LogReason[] = ['bankrupt', 'surrender', 'removed', 'trade', 'takeover', 'seize', 'loan', 'mercy', 'owe', 'extend', 'rent', 'repay', 'gift', 'spared', 'card', 'shield', 'treasure', 'blow', 'swap', 'scale', 'pearl', 'ride', 'whirl', 'triple-double', 'transfer', 'lost-card', 'refuse', 'fee', 'buy', 'build', 'festival', 'salary']
 /** Việc gắn với một ô: bàn còn phóng vào ô đó trong lúc thẻ báo hiện. */
-const AT_TILE: ReadonlySet<LogReason> = new Set(['takeover', 'rent', 'spared', 'buy', 'build', 'seize', 'drift-in', 'drift', 'catch'])
+const AT_TILE: ReadonlySet<LogReason> = new Set(['takeover', 'rent', 'spared', 'buy', 'build', 'treasure', 'blow', 'seize', 'drift-in', 'drift', 'catch'])
 /** Thẻ báo hiện chừng này rồi nhường chỗ cho lời nhân vật. */
 const TELL_MS = 4500
 /** Còn việc khác chờ báo thì thẻ này nhường sớm hơn. */
 const TELL_NEXT_MS = 2400
 
 /** Việc của người khác tới giữa lúc quân đang đi: chờ quân tới nơi rồi mới báo (CN-19/AC-22). */
-type Later = { top: LogLine | undefined; omen: Exclude<Omen, { kind: 'calm' | 'spray' | 'snatch' }> | null; sounds: Cue[] }
+type Later = { top: LogLine | undefined; omen: Exclude<Omen, { kind: 'calm' | 'spray' | 'snatch' | 'sink' }> | null; sounds: Cue[] }
 
 /** Tiền đổi vì một lá: chính lá đó, và phí hay lương ở nơi lá đưa tới. */
 const CARD_MONEY: ReadonlySet<LogReason> = new Set(['card', 'fee', 'salary'])
@@ -141,10 +143,22 @@ const plungeCues = (leave: number): Cue[] => [
 ]
 /** Tiếng lúc rồng thu tiền: đang đứng chờ sẵn thì gầm luôn, còn `wait` giây nữa mới lên tới nơi thì có cả tiếng chui lên. */
 const collectCues = (wait: number): Cue[] => [...(wait >= POSED ? RISE_CUES : wait > 0 ? [] : [{ sound: 'roar', at: 0 } as const]), ...plungeCues(wait + REIGN.snatch)]
+/** Rồng dìm đảo (CN-39): lặn, phá nước vút lên, gầm trên trời, đâm xuống, đảo chìm rồi nổi lên. */
+const SINK_CUES: Cue[] = [
+  { sound: 'dive', at: 0 },
+  { sound: 'thunder', at: 1200 },
+  { sound: 'erupt', at: (LIFT + 0.25) * 1000 },
+  { sound: 'roar', at: (AIM - 0.6) * 1000 },
+  { sound: 'erupt', at: STRIKE * 1000 },
+  { sound: 'thunder', at: (STRIKE + 0.12) * 1000 },
+  { sound: 'wave', at: (SUNK - 0.6) * 1000 },
+  { sound: 'wave', at: RISE * 1000 },
+  { sound: 'splash', at: UP * 1000 },
+]
 /** Tiếng của cảnh hưởng ứng; cuối ván thì rồng leo tới đỉnh hải đăng mới gầm. */
 const cueOf = (omen: Omen): Cue[] =>
-  omen.kind === 'calm' || omen.kind === 'storm' ? [] : omen.kind === 'snatch' ? collectCues(lake.rising) : omen.kind === 'spray' && omen.stay ? RISE_CUES : omen.kind === 'demand' && lake.rising === 0 ? [{ sound: 'roar', at: 0 }] : OMEN_CUE[omen.kind]
-const OMEN_CUE: Record<Exclude<Omen['kind'], 'calm' | 'storm' | 'snatch'>, Cue[]> = {
+  omen.kind === 'calm' || omen.kind === 'storm' ? [] : omen.kind === 'sink' ? SINK_CUES : omen.kind === 'snatch' ? collectCues(lake.rising) : omen.kind === 'spray' && omen.stay ? RISE_CUES : omen.kind === 'demand' && lake.rising === 0 ? [{ sound: 'roar', at: 0 }] : OMEN_CUE[omen.kind]
+const OMEN_CUE: Record<Exclude<Omen['kind'], 'calm' | 'storm' | 'snatch' | 'sink'>, Cue[]> = {
   // Mở mắt, dựng cổ lên rồi mới gầm.
   roar: [{ sound: 'roar', at: 900 }],
   dive: [{ sound: 'dive', at: 0 }],
@@ -281,7 +295,7 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
     const big = omenOf(prev, snapshot)
     // Có người cháy túi hay hết ván thì chuyện đó lấn hết.
     const acts = big?.kind === 'coil' || big?.kind === 'dive' ? [] : actsOf(prev, snapshot, me)
-    const scene = big?.kind === 'spray' || big?.kind === 'snatch' ? null : big
+    const scene = big?.kind === 'spray' || big?.kind === 'snatch' || big?.kind === 'sink' ? null : big
     if (!roll && flight.current && acts.length === 0 && big?.kind !== 'coil' && big?.kind !== 'dive' && snapshot.phase === prev.phase) {
       if (top || scene) waiting.current.push({ top, omen: scene, sounds })
       return
@@ -298,14 +312,14 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
     } else {
       stopEvents()
       // Cảnh cũ bị cắt ngang: bàn về đúng trạng thái ngay trước.
-      setExtras(prev.phase === 'playing' ? extrasOf(prev) : null)
+      setExtras(prev.phase === 'playing' ? { ...extrasOf(prev), away: pushedOff(prev, snapshot) } : null)
       const later = (ms: number, job: () => void) => events.current.push(window.setTimeout(job, ms))
       if (acts.length > 0) {
         queued.current = true
         setStaging(true)
         if (acts[0]!.block) setMoving(true)
         if (!roll) setLanding(null)
-        if (acts.some((a) => a.line.reason === 'storm')) setStanding(prev.levels)
+        if (acts.some((a) => a.line.reason === 'storm' || a.line.reason === 'sink')) setStanding(prev.levels)
         setPurse(purseBefore(acts, prev, snapshot))
       }
       const at = arrivalMs(roll, reduced)
@@ -342,7 +356,9 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
         if (!act.block) setMoving(false)
         const now = performance.now()
         setExtras((was) => was && actExtras(was, act, prev, snapshot, now))
-        if (act.line.reason === 'drift-in') surf.at = now
+        if (act.line.reason === 'drift-in' || act.line.reason === 'wave') surf.at = now
+        // Đảo đang chìm thì chưa ai tung được (CN-39).
+        if (act.line.reason === 'sink') setMoving(true)
         const shown = act.omen ? omens.send(act.omen) : false
         // Vừa sang tab khác thì ở đây diễn không ai xem.
         if (document.hidden && act.omen?.kind === 'spray' && !act.omen.stay) gift.current = { at: now, line: act.line }
@@ -365,12 +381,14 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
         }
         const happen = () => {
           setPurse((was) => was && purseAfter(was, act, prev, snapshot))
-          if (act.line.reason === 'storm') setStanding(null)
+          if (act.line.reason === 'storm' || act.line.reason === 'sink') setStanding(null)
+          if (act.line.reason === 'sink') setExtras((was) => was && { ...was, broken: true })
           if (!act.open) tellAct()
         }
         // Không có cảnh để xem (bộ hình không có rồng, hay giảm chuyển động) thì chuyện xảy ra luôn.
         const cardOnly = !!act.omen && !shown && act.line.reason !== 'storm'
         const hit = cardOnly || reduced ? 0 : (act.hit ?? 0) + (act.hit ? rising : 0)
+        if (act.push !== undefined) later(shown ? Math.max(0, act.push + rising - POSED * 1000 * Number(rising > 0)) : 0, () => setExtras((was) => was && { ...was, away: {} }))
         if (act.open) tellAct()
         else if (hit > 0) setTelling(false)
         if (hit > 0) later(hit, happen)
@@ -599,7 +617,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     setPanel((p) => (p === next ? null : next))
   }
   const onZoom = useCallback((zoom: number) => setCompact(zoom < COMPACT_ZOOM), [])
-  const { status, snapshot: live, sessionId, lastResult, joinError, moved, pending, said, say, roomId, leave, hop, pickCharacter, setReady, startGame, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, build, skipBuild, takeOver, declineTakeOver, pickFestival, pickCard, goJail, refuseJail, payDebt, payJail, playCard, proposeTrade, counterTrade, askLoan, pointAt, giveGift, offerTribute, counterLoan, repayLoan, askExtend, begRent, acceptTrade, declineTrade, cancelTrade } =
+  const { status, snapshot: live, sessionId, lastResult, joinError, moved, pending, said, say, roomId, leave, hop, pickCharacter, setReady, startGame, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, build, skipBuild, takeOver, declineTakeOver, pickFestival, pickCard, goJail, refuseJail, payDebt, payJail, playCard, proposeTrade, counterTrade, askLoan, pointAt, rideTo, giveGift, offerTribute, counterLoan, repayLoan, askExtend, begRent, acceptTrade, declineTrade, cancelTrade } =
     useGame(target, name)
   useTaunts(said, live, sessionId, voice)
   const { playing: playing3d, reaction, moving, flipping, news, telling, landing, held, open, watching, riding, show, closed, skipShow, endShow, staging, extras, standing, purse } = usePlayback(live, sessionId, reduced, sound)
@@ -656,12 +674,16 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   }, [inDebt])
 
   const choices = useSame(acting && snapshot.turnStep === 'festival' ? festivalChoices(sessionId, snapshot.owners) : NO_TILES)
+  // Cưỡi rồng thì tới ô nào cũng được, viền hết cả bàn chỉ thêm rối: chỉ viền ô đang chọn (CN-39).
+  const rides = useSame(acting && snapshot.turnStep === 'ride' ? [...BOARD, ...RIFTS].map((t) => t.id).filter((id) => canRide(offerTile, id)) : NO_TILES)
   useEffect(() => {
-    choosing.current = choices
-  }, [choices])
+    choosing.current = rides.length > 0 ? rides : choices
+  }, [choices, rides])
   // Mặc định là ô đang thu cao nhất.
   const fairRent = (tile: number) => (snapshot ? (rentOf({ tile, owners: snapshot.owners, levels: snapshot.levels, round: snapshot.round, festival: tile })?.rent ?? 0) : 0)
   const fairPick = choices.length === 0 ? -1 : choices.includes(fair) ? fair : choices.reduce((a, b) => (fairRent(b) > fairRent(a) ? b : a))
+  // Mặc định là ô chưa ai mua đắt nhất mà mình đủ tiền, hết ô thì về Lãnh Lương.
+  const ridePick = rides.length === 0 ? -1 : rides.includes(fair) ? fair : rides.reduce((a, b) => (snapshot?.owners[String(b)] || (priceOf(b) ?? 0) > credits || (priceOf(b) ?? 0) <= (priceOf(a) ?? 0) ? a : b), 0)
 
   // Bấm tung thì xúc xắc lắc ngay, mặt nào ngửa vẫn chờ máy chủ (CN-17/AC-14).
   const sent = pending === 'roll' || pending === 'orderRoll'
@@ -699,7 +721,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     }
   }, [atLake])
   // Đang xóc thì điện thoại phóng vào đĩa, mở cốc xong lùi ra xem quân đi.
-  const focus = (sent || watching) && !reduced && !lobby ? (portrait ? DICE_SPOT : null) : show === 'coil' ? LIGHTHOUSE_SPOT : atLake && closeIn ? LAKE_SPOT : atLake || riding || show === 'roar' || show === 'dive' || show === 'storm' || shot === 'far' ? null : shot === 'near' ? (mine?.position ?? 0) : event
+  const focus = (sent || watching) && !reduced && !lobby ? (portrait ? DICE_SPOT : null) : show === 'coil' ? LIGHTHOUSE_SPOT : show === 'sink' ? SINK_SPOT : atLake && closeIn ? LAKE_SPOT : atLake || riding || show === 'roar' || show === 'dive' || show === 'storm' || shot === 'far' ? null : shot === 'near' ? (mine?.position ?? 0) : event
   const switchView = () => {
     setShot(focus === null ? 'near' : 'far')
     setFitKey((n) => n + 1)
@@ -765,10 +787,10 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   const stood = BOARD[offerTile]
   const deck = acting && snapshot.turnStep === 'card' && stood?.kind === 'event' ? stood.deck : null
   const arrested = acting && snapshot.turnStep === 'arrest'
-  const pointing = acting && snapshot.turnStep === 'point'
+  const pointing = acting && (snapshot.turnStep === 'point' || snapshot.turnStep === 'blow' || snapshot.turnStep === 'swap')
   const canGift = playing && !paused && !!mine && !mine.bankrupt && !inDebt
   const offering = paying && !paused && !staging
-  const mustAct = !!decision || offering || pointing || !!deck || arrested || choices.length > 0 || inDebt
+  const mustAct = !!decision || offering || pointing || !!deck || arrested || choices.length > 0 || rides.length > 0 || inDebt
   const spinning = tossing || watching
   const opened = watching && open
   // Quân đi xong mới tổng kết; mất mạng thì trả lại khung thường để có nút vào lại.
@@ -795,7 +817,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     if (tossing) return { label: 'Đang xóc', id: 'roll', off: true }
     if (watching || moving) return { label: landing === null ? 'Chờ chút' : `Đi ${points} ô`, id: 'roll', off: true }
     if (snapshot.turnStep === 'card') return { label: 'Chọn một lá', id: 'roll', off: true }
-    if (snapshot.turnStep === 'point') return sheet ? { label: 'Quay lại', id: 'back', run: closeSheet } : { label: 'Chọn một người', id: 'roll', off: true }
+    if (snapshot.turnStep === 'point' || snapshot.turnStep === 'blow' || snapshot.turnStep === 'swap') return sheet ? { label: 'Quay lại', id: 'back', run: closeSheet } : { label: 'Chọn một người', id: 'roll', off: true }
     if (snapshot.turnStep === 'arrest') return { label: 'Cai ngục đang chờ', id: 'roll', off: true }
     if (mustAct && sheet) return { label: 'Quay lại', id: 'back', run: closeSheet }
     if (inDebt) {
@@ -804,6 +826,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
         ? { label: `Thiếu ${cr(lack)}`, id: 'pay-debt', off: true }
         : { label: `Trả${to} ${cr(snapshot.debt.amount)}`, id: 'pay-debt', off: tradePending, busy: pending === 'payDebt', run: () => payDebt(sales) }
     }
+    if (rides.length > 0) return { label: `Bay tới ${tileName(ridePick)}`, id: 'ride-to', busy: pending === 'rideTo', run: () => rideTo(ridePick) }
     if (choices.length > 0) return { label: 'Mở hội chợ ở đây', id: 'pick-festival', busy: pending === 'pickFestival', run: () => pickFestival(fairPick) }
     if (decision && choice) {
       const id = decision.kind
@@ -836,7 +859,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
             run: { buy: decline, build: skipBuild, takeover: declineTakeOver }[decision.kind],
           }
         : null
-  const waitingFor = snapshot && playing && !myTurn && !moving && !paused ? { buy: `mua ${tileName(offerTile)} không`, build: `xây ở ${tileName(offerTile)}`, takeover: `mua lại ${tileName(offerTile)} không`, card: `chọn lá ${tileName(offerTile)} nào`, arrest: 'cách cãi cai ngục', point: 'chỉ mặt ai', festival: '', roll: '', end: '', debt: '', tribute: '' }[snapshot.turnStep] : ''
+  const waitingFor = snapshot && playing && !myTurn && !moving && !paused ? { buy: `mua ${tileName(offerTile)} không`, build: `xây ở ${tileName(offerTile)}`, takeover: `mua lại ${tileName(offerTile)} không`, card: `chọn lá ${tileName(offerTile)} nào`, arrest: 'cách cãi cai ngục', point: 'chỉ mặt ai', blow: 'thổi ai lùi 3 ô', swap: 'đổi chỗ với ai', ride: 'cưỡi rồng tới đâu', festival: '', roll: '', end: '', debt: '', tribute: '' }[snapshot.turnStep] : ''
 
   const inviteLink = roomId ? `${location.origin}/?room=${roomId}` : ''
   const switches = (
@@ -879,7 +902,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
           key={look}
           look={look}
           levels={levels}
-          selected={selected ?? spot ?? (fairPick >= 0 ? fairPick : null)}
+          selected={selected ?? spot ?? (fairPick >= 0 ? fairPick : ridePick >= 0 ? ridePick : null)}
           choices={choices}
           live={inGame}
           reduced={reduced || finished}
@@ -899,7 +922,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
           graphics={graphics}
           onSlow={onSlow}
         />
-        <LabelLayer layer={labels} />
+        <LabelLayer layer={labels} broken={snapshot?.broken ?? false} />
         {METER_ON && <MeterPanel measuring={measuring} onMeasure={measure} levels={levels} />}
       </div>
 
@@ -968,7 +991,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
         <div className="hud" ref={hud}>
           <Rivals snapshot={purses ?? snapshot} me={sessionId} reaction={reaction} reduced={reduced} said={said} />
           <div className="status">
-            {playing && <RoundPill round={snapshot.round} />}
+            {playing && <RoundPill round={snapshot.round} broken={snapshot.broken} />}
             {seconds !== null && !spinning && !moving && !(paying && staging) && (playing || snapshot.phase === 'order') && <Clock seconds={seconds} who={(paying ? mustOffer : playing ? myTurn : canOrderRoll) ? 'Bạn' : paying ? 'Cả xóm' : playing ? playerName(snapshot, snapshot.turn) : 'Mọi người'} />}
           </div>
           {myTurn && !paying && !!called && !staging && !revealing && <Flash key={called} />}
@@ -1044,6 +1067,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
             {panel === null && selected !== null && <TileInfoCard snapshot={snapshot} me={sessionId} id={selected} onClose={() => setSelected(null)} />}
             {!sheet && decision && <DecisionCard key={decision.key} decision={decision} pick={pick} credits={credits} onPick={(i) => setPicked({ key: decision.key, i })} />}
             {!sheet && sessionId && choices.length > 0 && <FestivalPanel snapshot={snapshot} me={sessionId} tiles={choices} pick={fairPick} onPick={setFair} />}
+            {!sheet && sessionId && rides.length > 0 && <RidePanel snapshot={snapshot} me={sessionId} tiles={rides} pick={ridePick} onPick={setFair} />}
             {!sheet && sessionId && pointing && <PointPanel snapshot={snapshot} me={sessionId} busy={!online || pending === 'pointAt'} onPoint={pointAt} />}
             {!sheet && sessionId && inDebt && !moving && !held && <DebtPanel snapshot={snapshot} me={sessionId} sold={sold} online={online} onSell={(tile) => setSold((was) => ({ ...was, [tile]: (was[tile] ?? 0) + 1 }))} onBeg={begRent} onExtend={askExtend} onBorrow={() => toggle('loan')} onGiveUp={() => payDebt([])} />}
 
@@ -1153,6 +1177,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
                   </button>
                 )}
                 <TileSelect
+                  broken={snapshot.broken}
                   tile={selected}
                   onSelect={(tile) => {
                     setSelected(tile)

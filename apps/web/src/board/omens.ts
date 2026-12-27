@@ -1,17 +1,18 @@
 import type { GameSnapshot } from '@benden/protocol'
 import { HOTEL_LEVEL } from '@benden/rules'
 import { COLLECT_SECONDS, LAKE_SECONDS, leaveAt } from './lake'
+import { SINK_SECONDS } from './sinking'
 
 /**
  * Chuyện lớn trong ván, để cảnh nền hưởng ứng (CN-32): xây khách sạn, có người cháy túi, tiền về ô, hết ván;
  * rồng giữa hồ phun nước tặng tiền (`spray`; `stay`: xong đứng lại đòi cống luôn), chui lên đứng đòi cống (`demand`), cả bàn góp
- * xong thì thu (`snatch`; `from`: tiền bay ra từ những ô nào) (CN-37, CN-38); bão vào bờ thì trời tối lại (`storm`, CN-38).
+ * xong thì thu (`snatch`; `from`: tiền bay ra từ những ô nào) (CN-37, CN-38); bão vào bờ thì trời tối lại (`storm`, CN-38); rồng lao xuống dìm đảo (`sink`, CN-39).
  * `calm`: ván mới, thôi ăn mừng.
  */
-export type Omen = { kind: 'roar' } | { kind: 'dive' } | { kind: 'pearl'; tile: number } | { kind: 'coil'; /** Nhân vật thắng */ winner: string } | { kind: 'spray'; stay?: true } | { kind: 'demand' } | { kind: 'snatch'; from?: readonly number[] } | { kind: 'storm' } | { kind: 'calm' }
+export type Omen = { kind: 'roar'; /** Nổi giận: trời tối sầm (CN-39) */ angry?: true } | { kind: 'dive' } | { kind: 'pearl'; tile: number } | { kind: 'coil'; /** Nhân vật thắng */ winner: string } | { kind: 'spray'; stay?: true } | { kind: 'demand' } | { kind: 'snatch'; from?: readonly number[] } | { kind: 'storm' } | { kind: 'sink' } | { kind: 'calm' }
 
 /** Cảnh diễn trong bao lâu, mili giây. `demand`, `snatch` tính từ lúc rồng đứng hẳn giữa hồ, còn phải đợi thêm `lake.rising`. */
-export const SHOW_MS: Record<Omen['kind'], number> = { roar: 5200, dive: 3600, pearl: 0, coil: 6400, spray: LAKE_SECONDS.spray * 1000, demand: 300, snatch: COLLECT_SECONDS * 1000, storm: 5200, calm: 0 }
+export const SHOW_MS: Record<Omen['kind'], number> = { roar: 5200, dive: 3600, pearl: 0, coil: 6400, spray: LAKE_SECONDS.spray * 1000, demand: 300, snatch: COLLECT_SECONDS * 1000, storm: 5200, sink: SINK_SECONDS * 1000, calm: 0 }
 
 /** Chuyện lớn nhất giữa hai trạng thái liền nhau; lỡ trạng thái thì thôi. */
 export function omenOf(prev: GameSnapshot, next: GameSnapshot): Exclude<Omen, { kind: 'calm' }> | null {

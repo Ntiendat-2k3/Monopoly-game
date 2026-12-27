@@ -1,6 +1,6 @@
 import { Color, DataTexture, FloatType, MeshDepthMaterial, MeshStandardMaterial, RGBAFormat, Vector2, Vector3 } from 'three'
 import { LENGTH, SIZE, asleep, type Point } from './dragonPose'
-import { ARM, EYE_AT, HEAD, NAPE } from './dragonShape'
+import { ARM, LEG, EYE_AT, HEAD, NAPE } from './dragonShape'
 import { UNDERWATER_GLSL, shared, texture } from './shared'
 import { WATER_Y } from './shore'
 
@@ -37,6 +37,10 @@ export const skin = {
   uArmAt: { value: new Vector3() },
   uArmAlong: { value: new Vector3() },
   uArmUp: { value: new Vector3() },
+  /** Chân sau, radian: đưa tới trước, dang ngang bên gần và bên xa đảo. */
+  uLegSwing: { value: 0 },
+  uLegOut: { value: 0 },
+  uLegFar: { value: 0 },
 }
 
 const extra = { tScale: { value: null as unknown } }
@@ -62,6 +66,13 @@ export function bend(place: (s: number, out: Point) => void, lean: Lean | null =
   }
   spine.needsUpdate = true
 }
+/** Chân sau: nằm thì bám mép cát, bơi thì duỗi ra, bay thì đạp nhịp nhàng. */
+export function poseLegs(mode: string, time: number) {
+  const resting = mode === 'rest'
+  skin.uLegSwing.value = resting ? 0 : mode === 'flight' ? -0.5 + 0.35 * Math.sin(time * 3) : 0.5
+  skin.uLegOut.value = resting ? 0.06 : 0.5
+  skin.uLegFar.value = resting ? 1.3 : 0.5
+}
 /** Tay chống trên cát, không theo cổ khi rồng ngẩng đầu. */
 export function plantArm() {
   frame(asleep, ARM.s, 0.5, null)
@@ -76,7 +87,8 @@ const EYE = [NAPE - EYE_AT[0] * HEAD, EYE_AT[1] * HEAD, EYE_AT[2] * HEAD]
 const BEND_GLSL = (kind: Kind) => /* glsl */ `
 attribute vec4 aTrait;
 uniform sampler2D tSpine;
-uniform float uJaw, uLid, uBreath, uSize, uPlant, uReach;
+uniform float uJaw, uLid, uBreath, uSize, uPlant, uReach, uLegSwing, uLegOut, uLegFar;
+bool hind() { return aTrait.z > 0.55 && aTrait.z < 0.7; }
 uniform vec3 uArmAt, uArmAlong, uArmUp;
 varying vec4 vTrait;
 varying vec3 vWorld;
@@ -98,17 +110,18 @@ vec3 blink(vec3 q) {
 }
 // Mỗi đỉnh bám vào quãng nào của thân: đầu, sừng cứng theo gáy; tay cứng theo vai, không vặn theo khúc cổ đang cuộn.
 float along(float x) {
-  ${kind === 'carved' ? `if (aTrait.z > 0.25) return ${ARM.s.toFixed(3)};` : ''}
+  ${kind === 'carved' ? `if (aTrait.z > 0.25) return hind() ? ${LEG.s.toFixed(3)} : ${ARM.s.toFixed(3)};` : ''}
   return mix(max(x, ${(NAPE * 0.9).toFixed(3)}), ${(NAPE * 0.9).toFixed(3)}, aTrait.x);
 }
 // Tay xoay quanh vai, hai bên lệch nhịp nhau.
 vec2 reach(vec2 q) {
-  float a = uReach * (aTrait.z > 0.75 ? 1.0 : 0.82), c = cos(a), s = sin(a);
+  float a = hind() ? uLegSwing : uReach * (aTrait.z > 0.75 ? 1.0 : 0.82), c = cos(a), s = sin(a);
   return vec2(c * q.x - s * q.y, s * q.x + c * q.y);
 }
+vec2 splay(vec2 q) { float e = aTrait.z < 0.62 ? 1.0 : -1.0, a = e > 0.0 ? uLegOut : -uLegFar, c = cos(a), s = sin(a); vec2 h = vec2(0.0, 0.3 * e); q -= h; return h + vec2(c * q.x - s * q.y, s * q.x + c * q.y); }
 vec3 bend(vec3 p) {
   ${kind === 'carved' ? `vec3 planted = uArmAt + (uArmAlong * (${ARM.s.toFixed(3)} - p.x) + uArmUp * p.y + normalize(cross(uArmAlong, uArmUp)) * p.z) * uSize;
-  if (aTrait.z > 0.25) { vec2 shoulder = vec2(${ARM.s.toFixed(3)}, 0.03); p.xy = shoulder + reach(p.xy - shoulder); }` : ''}
+  if (aTrait.z > 0.25) { vec2 shoulder = vec2(hind() ? ${LEG.s.toFixed(3)} : ${ARM.s.toFixed(3)}, 0.03); p.xy = shoulder + reach(p.xy - shoulder); if (hind()) p.yz = splay(p.yz); }` : ''}
   ${kind === 'mouth' ? `vec3 eye = ${v3(EYE)} * vec3(1.0, 1.0, aTrait.z); if (abs(aTrait.z) > 0.5) p = eye + blink(p - eye);` : ''}
   vec2 hinge = vec2(${NAPE.toFixed(3)}, ${(-0.12 * HEAD).toFixed(3)});
   p.xy = hinge + openJaw(p.xy - hinge);
@@ -120,7 +133,7 @@ vec3 bend(vec3 p) {
 }
 vec3 bendNormal(vec3 n) {
   ${kind === 'carved' ? 'if (aTrait.z > 0.75 && uPlant > 0.5) return normalize(-uArmAlong * n.x + uArmUp * n.y + cross(uArmAlong, uArmUp) * n.z);' : ''}
-  ${kind === 'carved' ? 'if (aTrait.z > 0.25) n.xy = reach(n.xy);' : ''}
+  ${kind === 'carved' ? 'if (aTrait.z > 0.25) { n.xy = reach(n.xy); if (hind()) { float e = aTrait.z < 0.62 ? 1.0 : -1.0, a = e > 0.0 ? uLegOut : -uLegFar, c = cos(a), s = sin(a); n.yz = vec2(c * n.y - s * n.z, s * n.y + c * n.z); } }' : ''}
   n = blink(n);
   n.xy = openJaw(n.xy);
   float s = along(position.x);
@@ -174,7 +187,7 @@ const PIECES: Record<Kind, readonly (readonly [string, string])[]> = {
       float fine = (limb ? 0.9 : 0.75 * (1.0 - smoothstep(0.25, 0.6, onHead.x))) * (1.0 - m.g) * (1.0 - m.b);
       vec3 hide = mix(uSide, uBack, smoothstep(-0.1, 0.95, vUpward));
       hide = mix(hide * vec3(0.62, 0.68, 0.72), mix(hide * (0.3 + 1.0 * sc.b), uEdge, sc.g * 0.3) * mix(0.5, 1.0, sc.r), fine);
-      float far = limb ? 0.35 + 0.65 * smoothstep(1.3, 1.9, abs(${ARM.s.toFixed(3)} - vLocal.x)) : smoothstep(0.45, 1.5, length(vec3(onHead - vec2(0.1, 0.15), vLocal.z / ${HEAD.toFixed(3)})));
+      float far = limb ? 0.35 + 0.65 * smoothstep(1.3, 1.9, abs((vTrait.z > 0.55 && vTrait.z < 0.7 ? ${LEG.s.toFixed(3)} : ${ARM.s.toFixed(3)}) - vLocal.x)) : smoothstep(0.45, 1.5, length(vec3(onHead - vec2(0.1, 0.15), vLocal.z / ${HEAD.toFixed(3)})));
       vec3 horn = mix(uBack * 1.3, uTip, far * far * far);
       diffuseColor.rgb = mix(mix(hide, horn, m.g), vec3(0.22, 0.02, 0.03), m.b) * mix(0.12, 1.0, m.r * m.r);`],
     ['normal_fragment_maps', /* glsl */ `#include <normal_fragment_maps>
@@ -199,6 +212,7 @@ export function skinMaterial(kind: Kind): MeshStandardMaterial {
         : new MeshStandardMaterial({ vertexColors: true, roughness: kind === 'spikes' ? 0.4 : 0.24, metalness: kind === 'spikes' ? 0.45 : 0, side: kind === 'spikes' ? 2 : 0 })
   // Lặn sâu thì tan vào màu nước, không thành mảng sẫm trên nền biển nông.
   material.transparent = true
+  material.defines = { ...material.defines, FIXED: 1 }
   material.forceSinglePass = true
   material.onBeforeCompile = (shader) => {
     extra.tScale.value = texture('vay_m')
@@ -219,6 +233,7 @@ export function skinMaterial(kind: Kind): MeshStandardMaterial {
 /** Bóng đổ phải uốn theo thân. */
 export function shadowMaterial(kind: Kind) {
   const material = new MeshDepthMaterial({ side: 2 })
+  material.defines = { FIXED: 1 }
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, shared, skin)
     shader.vertexShader = shader.vertexShader

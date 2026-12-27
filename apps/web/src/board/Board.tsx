@@ -1,11 +1,12 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ComponentType } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
-import { Matrix4, Path, Shape, type InstancedMesh, type MeshBasicMaterial, type Vector3 } from 'three'
+import { BoxGeometry, Matrix4, Object3D, Path, Shape, type InstancedMesh, type MeshBasicMaterial, type Vector3 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { BOARD } from '@benden/rules'
+import { BOARD, HOTEL_LEVEL, RIFTS } from '@benden/rules'
 import { Buildings, type BuildingsProps } from './Buildings'
-import { TILE_DEPTH, isCorner, tilePlacement } from './layout'
-import type { Levels } from './placement'
+import { TILE_DEPTH, isCorner, placeNow, shiftOf, tilePlacement } from './layout'
+import { pin } from './pinned'
+import { placeBuildings, type Levels } from './placement'
 import type { Finish } from './TileFaces'
 
 /** Một nhịp sáng khi chọn ô (YC-32), giây. */
@@ -40,7 +41,7 @@ export function Outline({ color, width, pulse }: { color: string; width: number;
   }, [width])
   return (
     <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-      <shapeGeometry args={[shape]} />
+      <shapeGeometry ref={pin} args={[shape]} />
       <meshBasicMaterial ref={material} color={color} toneMapped={false} transparent opacity={pulse ? 0.15 : 1} />
     </mesh>
   )
@@ -87,11 +88,61 @@ const Slabs = memo(function Slabs({ base, finish, onPick }: { base: (typeof BASE
   )
 })
 
+const ALL = [...BOARD, ...RIFTS].map((t) => t.id)
+const HIT_BOX = new BoxGeometry(1, 1, 1)
+const NOTHING: Pick = () => {}
+
+/**
+ * Đảo vỡ thì hình dạt đi trong shader còn lưới đứng nguyên chỗ cũ, chạm vào lưới là nhầm ô: nghe chạm ở các hộp không vẽ, đặt
+ * đúng chỗ từng ô và từng nhà (CN-39).
+ */
+const Taps = memo(function Taps({ levels, onPick }: { levels: Levels; onPick: Pick }) {
+  const mesh = useRef<InstancedMesh>(null)
+  const boxes = useMemo(() => {
+    const at = new Object3D()
+    const box = (tile: number, x: number, z: number, yaw: number, wide: number, high: number, deep: number) => {
+      at.position.set(x, high / 2 - 0.03, z)
+      at.rotation.set(0, yaw, 0)
+      at.scale.set(wide, high, deep)
+      at.updateMatrix()
+      return { tile, matrix: at.matrix.clone() }
+    }
+    return [
+      ...ALL.map((id) => {
+        const p = placeNow(id)
+        return box(id, p.x, p.z, p.rotation, p.width, 0.08, p.depth)
+      }),
+      ...placeBuildings(levels).map(({ tile, x, z, yaw, level }) => {
+        const [dx, dz] = shiftOf(tile)
+        return box(tile, x + dx, z + dz, yaw, 0.92, level === HOTEL_LEVEL ? 1.3 : 0.45, 0.5)
+      }),
+    ]
+  }, [levels])
+  useLayoutEffect(() => {
+    boxes.forEach(({ matrix }, i) => mesh.current!.setMatrixAt(i, matrix))
+    mesh.current!.computeBoundingSphere()
+  }, [boxes])
+  return (
+    <instancedMesh
+      key={boxes.length}
+      ref={mesh}
+      args={[HIT_BOX, undefined, boxes.length]}
+      visible={false}
+      dispose={null}
+      onClick={(e) => {
+        const hit = e.instanceId === undefined ? undefined : boxes[e.instanceId]
+        if (hit) onPick(e, hit.tile)
+      }}
+    />
+  )
+})
+
 const NO_TOKENS: readonly Vector3[] = []
 
 /** Chỉ dựng lại khi thứ nó vẽ đổi: đổi tiền, đổi lượt không đụng tới bàn (CN-17/AC-17). */
 export const Board = memo(function Board({
   levels,
+  broken = false,
   selected = null,
   choices = [],
   reduced = false,
@@ -102,6 +153,8 @@ export const Board = memo(function Board({
   onSelect,
 }: {
   levels: Levels
+  /** Đảo đã vỡ bốn: có tám ô khe, chỗ chạm theo vị trí mới */
+  broken?: boolean
   selected?: number | null
   /** Các ô đang chờ người chơi chạm chọn, như chỗ mở hội chợ */
   choices?: readonly number[]
@@ -125,15 +178,16 @@ export const Board = memo(function Board({
   )
   return (
     <group>
-      <Homes levels={levels} next={selected} live={live} reduced={reduced} tokens={tokens} onPick={pick} />
+      <Homes levels={levels} next={selected} live={live} reduced={reduced} tokens={tokens} onPick={broken ? NOTHING : pick} />
+      {broken && <Taps levels={levels} onPick={pick} />}
       {BASES.map((base) => (
-        <Slabs key={base.tiles[0]} base={base} finish={slab} onPick={pick} />
+        <Slabs key={base.tiles[0]} base={base} finish={slab} onPick={broken ? NOTHING : pick} />
       ))}
-      {BOARD.filter((t) => selected === t.id || choices.includes(t.id)).map((t) => {
-        const p = tilePlacement(t.id)
-        const chosen = selected === t.id
+      {ALL.filter((id) => (broken || id < BOARD.length) && (selected === id || choices.includes(id))).map((id) => {
+        const p = placeNow(id)
+        const chosen = selected === id
         return (
-          <group key={`${t.id}:${chosen}`} position={[p.x, 0, p.z]} rotation={[0, p.rotation, 0]}>
+          <group key={`${id}:${chosen}`} position={[p.x, 0, p.z]} rotation={[0, p.rotation, 0]}>
             <Outline color={chosen ? SELECTED_COLOR : CHOICE_COLOR} width={p.width} pulse={chosen && !reduced} />
           </group>
         )

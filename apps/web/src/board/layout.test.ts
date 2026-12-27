@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import { BOARD } from '@benden/rules'
-import { tilePlacement } from './layout'
+import { afterEach, describe, expect, it } from 'vitest'
+import { BOARD, RIFTS, pathOf } from '@benden/rules'
+import { placeNow, split, tilePlacement, tokenPlacement } from './layout'
 
 const box = (id: number) => {
-  const p = tilePlacement(id)
+  const p = placeNow(id)
   const turned = Math.abs(Math.sin(p.rotation)) > 0.5
   const w = (turned ? p.depth : p.width) / 2
   const d = (turned ? p.width : p.depth) / 2
@@ -42,5 +42,38 @@ describe('CN-26/AC-07: xếp 40 ô thành bàn 12 × 12', () => {
       // Tích có hướng dương: quay theo chiều kim đồng hồ khi +Z hướng xuống.
       expect(a.x * b.z - a.z * b.x, `ô ${id}`).toBeGreaterThan(0)
     })
+  })
+})
+
+describe('CN-39/AC-18: đảo vỡ bốn, thêm tám ô ở khe', () => {
+  afterEach(() => Object.assign(split, { on: false, rafts: false }))
+  const all = [...BOARD, ...RIFTS].map((t) => t.id)
+
+  it.each([['mảnh dạt ra', false], ['bè ngoài mép, cho bộ hình cũ', true]])('CN-39/AC-18: 48 ô không chồng nhau (%s)', (_, rafts) => {
+    Object.assign(split, { on: true, rafts })
+    const boxes = all.map((id) => ({ id, ...box(id) }))
+    boxes.forEach((a, i) =>
+      boxes.slice(i + 1).forEach((b) => {
+        const overlap = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1e-6 && Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0) > 1e-6
+        expect(overlap, `ô ${a.id} và ${b.id}`).toBe(false)
+      }),
+    )
+  })
+
+  it('CN-39/AC-18: ô khe nằm giữa hai ô hai bên theo chiều đi, quân đứng trên đúng ô', () => {
+    split.on = true
+    const path = pathOf(true)
+    for (const { id } of RIFTS) {
+      const i = path.indexOf(id)
+      const near = [path[i - 1]!, path[(i + 1) % path.length]!].map((n) => placeNow(n))
+      const p = placeNow(id)
+      for (const n of near) expect(Math.hypot(n.x - p.x, n.z - p.z), `ô ${id}`).toBeCloseTo(1)
+    }
+    for (const id of all)
+      for (const slot of [0, 1, 2, 3]) {
+        const at = tokenPlacement(id, slot, 4)
+        const b = box(id)
+        expect(at.x > b.x0 && at.x < b.x1 && at.z > b.z0 && at.z < b.z1, `quân ở ô ${id}`).toBe(true)
+      }
   })
 })

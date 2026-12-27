@@ -4,11 +4,11 @@ import { SEA } from './look'
 import { Stage } from './Stage'
 import { Town } from './Town'
 
-function Backdrop({ quality, alive, playing, restores, onLit }: BackdropProps) {
+function Backdrop({ quality, alive, playing, broken, restores, onLit }: BackdropProps) {
   return (
     <>
       <Stage key={restores} quality={quality} onLit={onLit} />
-      <Island alive={alive} playing={playing} />
+      <Island alive={alive} playing={playing} docked={broken} />
       <Town />
     </>
   )

@@ -50,6 +50,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-18 | Chính | Đảo đã vỡ | Vẽ bàn | Tám ô mới không đè lên ô cũ, mỗi ô nằm giữa hai mảnh; quân đứng đúng trên ô | YC-166 | Unit | |
 | AC-19 | Chính | Hai trang điện thoại, vòng 20 | Sang vòng 21, rồi đi vào ô 42 | Cả hai thấy thẻ đảo vỡ; Kính vào Kho Báu, thấy "Kho Báu" và +100 CR | YC-165, YC-168 | E2E | |
 | AC-20 | Chính | Hai trang, Kính ở ô 44, rồi ô 47 | Chọn Mực; chọn ô 1 | Mực lùi ba ô; Kính bay tới ô 1 và thấy thẻ mua | YC-168 | E2E | |
+| AC-21 | Chính | Đảo đã vỡ, có khách sạn ở ô 21 | Chạm vào ô khe, chạm vào ô trên mảnh đã dạt | Thẻ thông tin đúng ô vừa chạm | YC-166 | E2E | |
 
 ## 4. Quy tắc riêng
 - **BR-CN39-01**: Mã ô cũ 0–39 giữ nguyên, nên chủ đất, nhà, ván đang lưu không đổi. Tám ô mới mang mã 40–47, không mua được. (quyết định của Claude)
@@ -96,3 +97,4 @@ Ván dài thêm khoảng 6 đến 14 vòng: đường dài hơn nên ít dẫm �
 
 ## 9. Lịch sử thay đổi
 - 27-12-2026: Tạo spec (DY-51).
+- 27-12-2026: thêm AC-21 (đảo dời trong shader nên chạm vào lưới là nhầm ô).

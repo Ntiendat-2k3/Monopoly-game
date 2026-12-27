@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { CARDS, GIFT_AMOUNTS } from '@benden/rules'
+import { CARDS, GIFT_AMOUNTS, pushedBack, riftTargets } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { Portrait } from './Portrait'
 import { GIFT_SAYS } from './says'
-import { cr, playerName } from './text'
+import { cr, playerName, tileName } from './text'
 
 // Chơi với nhau (CN-36): lá chỉ mặt và lì xì.
 
 /** Rút trúng lá chỉ mặt: chọn một người trong bàn. */
 export function PointPanel({ snapshot, me, busy, onPoint }: { snapshot: GameSnapshot; me: string; busy: boolean; onPoint: (to: string) => void }) {
+  const { turnStep: step } = snapshot
+  if (step === 'blow' || step === 'swap') return <RiftPick snapshot={snapshot} me={me} step={step} busy={busy} onPoint={onPoint} />
   const card = CARDS[snapshot.lastCard.card]
   if (card?.effect.kind !== 'pick') return null
   const { act, amount } = card.effect
@@ -32,6 +34,29 @@ export function PointPanel({ snapshot, me, busy, onPoint }: { snapshot: GameSnap
               <small>{cr(snapshot.players[id]!.credits)}</small>
             </button>
           ))}
+      </div>
+    </section>
+  )
+}
+
+/** Hơi Rồng thổi ai, Đổi Thuyền với ai: thấy trước mỗi người sẽ đứng ở đâu (CN-39). */
+function RiftPick({ snapshot, me, step, busy, onPoint }: { snapshot: GameSnapshot; me: string; step: 'blow' | 'swap'; busy: boolean; onPoint: (to: string) => void }) {
+  const targets = riftTargets(me, snapshot.order.map((id) => ({ id, signalLost: snapshot.players[id]!.signalLost })))
+  return (
+    <section className="card sheet" aria-label={step === 'blow' ? 'Hơi Rồng' : 'Đổi Thuyền'} data-testid="point-panel">
+      <h2>{step === 'blow' ? 'Hơi Rồng: thổi ai?' : 'Đổi Thuyền: đổi với ai?'}</h2>
+      <p className="intro">{step === 'blow' ? 'Người bị thổi lùi 3 ô rồi đứng yên, không ai trả thuê.' : 'Hai người đổi chỗ rồi đứng yên, không ai trả thuê.'}</p>
+      <div className="faces">
+        {targets.map((id) => {
+          const { character, position } = snapshot.players[id]!
+          return (
+            <button key={id} disabled={busy} onClick={() => onPoint(id)} data-testid={`point-${playerName(snapshot, id)}`}>
+              <Portrait character={character} mood="trouble" size={56} />
+              <strong>{playerName(snapshot, id)}</strong>
+              <small>{step === 'blow' ? `về ${tileName(pushedBack(position))}` : `ở ${tileName(position)}`}</small>
+            </button>
+          )
+        })}
       </div>
     </section>
   )

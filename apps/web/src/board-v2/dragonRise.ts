@@ -16,7 +16,8 @@ const CHURN = 320
 /** Mặt nước hồ. */
 const SURFACE = -0.04
 
-const own = {
+/** Uniform của nước nổ: cảnh giữa hồ và cảnh dìm đảo dùng chung, không diễn cùng lúc. */
+export const own = {
   uWhirl: { value: 0 },
   uPixels: { value: 60 },
   /** Lần nổ nước gần nhất: được bao lâu, mạnh cỡ nào. */
@@ -74,7 +75,7 @@ function whirl(): Mesh {
 }
 
 /** Cột nước nổ tung lúc rồng phá mặt hồ: một phần vọt thẳng lên, phần còn lại toé ra thành vương miện. */
-function blast(): Points {
+export function blast(): Points {
   const shape = new BufferGeometry()
   shape.setAttribute('position', new BufferAttribute(new Float32Array(SPRAY * 3), 3))
   shape.setAttribute('aRandom', new BufferAttribute(Float32Array.from({ length: SPRAY * 4 }, random), 4))
@@ -160,7 +161,7 @@ function churn(): Points {
 }
 
 /** Sóng xung kích: vòng sáng quét từ hồ ra khắp đảo. */
-function shock(): Mesh {
+export function shock(): Mesh {
   const mesh = new Mesh(
     new PlaneGeometry(26, 26).rotateX(-PI / 2),
     new ShaderMaterial({
@@ -188,7 +189,7 @@ function shock(): Mesh {
 }
 
 /** Một tia sét gãy khúc từ trời xuống, có nhánh; lõi trắng, vỏ tím. */
-function bolt(x: number, z: number): Group {
+export function bolt(x: number, z: number): Group {
   const line = (from: Vector3, to: Vector3, rough: number, steps: number) =>
     new CatmullRomCurve3(
       Array.from({ length: steps + 1 }, (_, i) => {

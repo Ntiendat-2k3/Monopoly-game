@@ -3,22 +3,26 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Color, Group, Mesh, Vector3, type OrthographicCamera } from 'three'
 import dragonPack from '../assets/v2/rong.bin?url'
 import { characterStyle } from '../characters'
-import { tilePlacement } from '../board/layout'
-import { lake } from '../board/lake'
+import { placeNow, split } from '../board/layout'
+import { EMERGE, lake } from '../board/lake'
 import { omens } from '../board/omens'
 import { moved } from '../board/rest'
+import { SINK_SECONDS, flood } from '../board/sinking'
 import { useCompiled } from '../board/warm'
 import { pause } from '../steps'
 import { createBreath } from './dragonBreath'
 import { createRise } from './dragonRise'
 import { dragonShapes } from './dragonShape'
-import { bend, plantArm, shadowMaterial, skin, skinMaterial } from './dragonSkin'
+import { bend, poseLegs, shadowMaterial, skin, skinMaterial } from './dragonSkin'
 import { createSpray } from './dragonSpray'
 import { FACING, createSwim } from './dragonSwim'
+import { flight } from './flight'
 import { readModels } from './models'
 import { gunzip } from './pack'
 import { SEA_DEEP, SUN, pack, shared } from './shared'
 import { smooth } from './shore'
+import { setApart, sink, splash, startSink, stepSink, stopSink, syncMurk } from './sink'
+import { island } from './split'
 
 const loadDragon = pack(dragonPack)
 
@@ -40,7 +44,7 @@ async function build() {
   await pause()
   const rise = createRise()
   const breath = createBreath()
-  plantArm()
+  setApart(island.y > 0)
   const all = new Group().add(beast, breath.points, spray.group, rise.group)
   all.traverse((o) => void (o.raycast = () => {}))
   return { all, beast, breath, spray, rise }
@@ -109,19 +113,28 @@ function Life({ built }: { built: Built }) {
         clock.current.until = performance.now() + STIR_MS
         lake.busy = true
         invalidate()
-        if (omen.kind === 'roar') swim.roar()
+        if (omen.kind === 'sink') {
+          clock.current.until = performance.now() + SINK_SECONDS * 1000
+          startSink(swim)
+          return true
+        }
+        if (sink.on) stopSink(swim)
+        if (omen.kind === 'roar') {
+          swim.roar()
+          if (omen.angry) clock.current.gloom = 0
+        }
         else if (omen.kind === 'dive') {
           swim.dive()
           clock.current.gloom = 0
         } else if (omen.kind === 'pearl') {
-          const { x, z } = tilePlacement(omen.tile)
+          const { x, z } = placeNow(omen.tile)
           built.spray.throwPearl(x, z, swim.state.mode === 'rest' && swim.state.visible)
         } else if (omen.kind === 'coil') {
           skin.uCrown.value.set(characterStyle(omen.winner).color)
           swim.coil()
         } else if (omen.kind === 'spray' || omen.kind === 'demand' || omen.kind === 'snatch') {
           lake.rising = swim.fountain(omen.kind, omen.kind === 'demand' || (omen.kind === 'spray' && !!omen.stay))
-          if (omen.kind === 'snatch') built.spray.offer((omen.from ?? []).map(tilePlacement), lake.rising + 0.25)
+          if (omen.kind === 'snatch') built.spray.offer((omen.from ?? []).map(placeNow), lake.rising + 0.25)
         }
         else if (omen.kind === 'storm') clock.current.gloom = 0
         else swim.calm()
@@ -132,6 +145,8 @@ function Life({ built }: { built: Built }) {
   // Bỏ rồng giữa lúc trời đang tối thì trả lại ánh sáng.
   useEffect(
     () => () => {
+      stopSink(null)
+      flood.surge = 0
       Object.assign(lake, { clear: 0, quake: 0, rising: 0, wanted: false, busy: false })
       gl.toneMappingExposure = EXPOSURE
       shared.uDeep.value.copy(DEEP)
@@ -151,16 +166,27 @@ function Life({ built }: { built: Built }) {
     lake.wanted = false
     // Tiếng và thẻ báo chạy theo đồng hồ thật: máy khựng hay tab vừa ẩn thì rồng đi bù cho kịp, không diễn trễ.
     const now = performance.now()
-    let left = c.seen > 0 && lake.busy ? Math.min(12, Math.max(dt, (now - c.seen) / 1000)) : dt
+    let left = c.seen > 0 && lake.busy ? Math.min(sink.on ? SINK_SECONDS : 12, Math.max(dt, (now - c.seen) / 1000)) : dt
     c.seen = now
     swim.face(Math.atan2(camera.position.x - aim.x, camera.position.z - aim.z) + SIDELONG, left)
-    for (; left > 0; left -= 0.1) swim.step(Math.min(0.1, left))
-    const busy = swim.awake() || c.gloom <= GLOOM_SECONDS || performance.now() < c.until
+    for (; left > 0; left -= 0.1) {
+      const step = Math.min(0.1, left)
+      swim.step(step)
+      if (sink.on) stepSink(step, swim)
+    }
+    if (sink.on) moved()
+    // Đảo đã vỡ: rồng phá nước giữa hồ thì sóng dội ra bốn khe, tám ô nhấp nhô (CN-39).
+    const wave = split.on && !sink.on ? swim.state.lake : Infinity
+    const surge = smooth(EMERGE - 0.15, EMERGE + 0.35, wave) * (1 - smooth(EMERGE + 1.85, EMERGE + 3.4, wave))
+    if (surge > 0 && flood.surge === 0) splash.fill(time, 2)
+    flood.surge = surge
+    if (!sink.on) shared.uWhirlpool.value = 0.75 * surge
+    const busy = sink.on || swim.awake() || c.gloom <= GLOOM_SECONDS || performance.now() < c.until
     // Vừa có việc mà cảnh nền đang nghỉ thì gọi nó chạy lại.
     if (busy && !lake.busy) invalidate()
     lake.busy = busy
-    const { visible, jaw, mode, clear, rage, size, lid, breath, wake, adrift } = swim.state
-    lake.clear = clear
+    const { visible, jaw, mode, rage, size, lid, breath, wake, adrift } = flight.on ? flight.state : swim.state
+    lake.clear = Math.max(swim.state.clear, sink.clear)
     built.beast.visible = visible
     if (visible) {
       const resting = mode === 'rest'
@@ -170,7 +196,9 @@ function Life({ built }: { built: Built }) {
         swim.turned(lean)
         bend(swim.place, lean)
       }
+      else if (mode === 'flight') bend(flight.place, flight.lean)
       else bend(swim.place, NECK_LEAN, resting ? NECK : 0)
+      poseLegs(mode, time)
       skin.uRage.value = rage
       skin.uSize.value = size
       skin.uLid.value = lid
@@ -198,16 +226,17 @@ function Life({ built }: { built: Built }) {
     built.spray.update(dt, time, swim, pixels)
     built.rise.update(dt, swim, pixels)
     const rise = built.rise.state
-    lake.quake = rise.quake
+    lake.quake = Math.max(rise.quake, Math.min(1, sink.quake * 0.6))
 
     // Trời tối lại: có người cháy túi, bão, hay rồng trồi lên giữa hồ; sét thì loé trắng.
-    if (c.gloom > GLOOM_SECONDS && rise.dark === 0 && !c.dim) return
+    if (c.gloom > GLOOM_SECONDS && rise.dark === 0 && sink.dark === 0 && !c.dim) return syncMurk()
     c.gloom += dt
-    const dark = Math.max(smooth(0, 1.2, c.gloom) * (1 - smooth(GLOOM_SECONDS - 2.5, GLOOM_SECONDS, c.gloom)), 1.25 * rise.dark)
+    const dark = Math.max(smooth(0, 1.2, c.gloom) * (1 - smooth(GLOOM_SECONDS - 2.5, GLOOM_SECONDS, c.gloom)), 1.25 * rise.dark, 1.15 * sink.dark)
     c.dim = dark > 0
-    gl.toneMappingExposure = EXPOSURE * (1 - 0.38 * dark + 0.5 * rise.flash)
+    gl.toneMappingExposure = EXPOSURE * (1 - 0.38 * dark + 0.5 * rise.flash + 0.75 * sink.flash)
     shared.uDeep.value.copy(DEEP).multiplyScalar(1 - 0.55 * dark)
     shared.uSunLight.value.copy(SUNLIGHT).multiplyScalar(1 - 0.5 * dark)
+    syncMurk()
   })
   return (
     <group ref={holder}>

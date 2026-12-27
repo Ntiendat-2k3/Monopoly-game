@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { BOARD, buildCostOf } from '@benden/rules'
+import { buildCostOf, tileAt } from '@benden/rules'
 import type { GameSnapshot, LogEntry } from '@benden/protocol'
 import { cr } from './text'
 
@@ -23,7 +23,7 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
   const other = (id: string) => (id === me ? 'bạn' : name(id))
   const from = name(e.from)
   const to = name(e.to)
-  const tile = BOARD[e.tile]?.name ?? ''
+  const tile = tileAt(e.tile)?.name ?? ''
   const levels = e.tile >= 0 && buildCostOf(e.tile) > 0 ? Math.round(e.amount / buildCostOf(e.tile)) : 1
   switch (e.reason) {
     case 'salary':
@@ -110,6 +110,30 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
       return `${from} ra đôi lần thứ ba, ra Đảo Mất Sóng`
     case 'lost-card':
       return `${from} rút thẻ, ra Đảo Mất Sóng`
+    case 'anger':
+      return 'Rồng nổi giận, vòng sau dìm đảo'
+    case 'sink':
+      return 'Rồng dìm đảo, đảo vỡ làm bốn'
+    case 'quake':
+      return `Đảo chìm, ${tile} của ${other(e.from)} mất một cấp`
+    case 'wave':
+      return `Sóng dội qua khe, đẩy ${other(e.from)} lùi về ${tile}`
+    case 'scale':
+      return `${from} nhặt được Vảy Rồng`
+    case 'shield':
+      return `Vảy Rồng đỡ cho ${other(e.from)} tiền thuê ${tile}`
+    case 'whirl':
+      return `${from} bị cuốn tới ${tile}`
+    case 'treasure':
+      return `${to} mở Kho Báu`
+    case 'blow':
+      return `${from} mượn hơi rồng thổi ${other(e.to)} lùi về ${tile}`
+    case 'swap':
+      return `${from} đổi chỗ với ${other(e.to)}`
+    case 'pearl':
+      return `${from} được Ngọc Rồng, tung thêm lượt`
+    case 'ride':
+      return `${from} cưỡi rồng tới ${tile}`
   }
 }
 

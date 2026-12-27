@@ -1,5 +1,6 @@
 import { ClampToEdgeWrapping, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderTarget, type Object3D, type WebGLRenderer } from 'three'
 import { compileAhead } from '../board/warm'
+import { island } from './split'
 
 /** Bề rộng vùng đất nằm trong ảnh bóng tiếp đất. */
 export const CONTACT_SPAN = 18
@@ -56,8 +57,12 @@ export async function contactShadow(gl: WebGLRenderer, things: Object3D, alive: 
   const home = things.parent
   room.add(things)
   const before = gl.getRenderTarget()
+  // Bóng in theo chỗ của đảo còn nguyên, kể cả khi vào ván lúc đảo đã vỡ.
+  const now = { ...island }
+  Object.assign(island, { x: 0, y: 0, z: 0, w: 0 })
   gl.setRenderTarget(sharp)
   gl.render(room, camera)
+  Object.assign(island, now)
   gl.setRenderTarget(half)
   gl.render(page, camera)
   blur.uniforms.map!.value = half.texture

@@ -1,4 +1,4 @@
-import { BOARD, HOTEL_LEVEL, MAX_BUILD_PER_VISIT, STATION_RENT, buildCostOf, investedIn, levelOf, priceOf, rentFactor, rentOf, takeOverPrice } from '@benden/rules'
+import { BOARD, HOTEL_LEVEL, MAX_BUILD_PER_VISIT, STATION_RENT, buildCostOf, investedIn, levelOf, priceOf, rentFactor, rentOf, takeOverPrice, tileAt } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { tileGroup } from './board/layout'
 import { cr, levelName, levelText, playerName, tileName } from './text'
@@ -106,7 +106,7 @@ export function decisionOf(s: GameSnapshot, me: string): Decision | null {
 
 /** Đầu thẻ của một ô: nhóm, tên, tình trạng. */
 export function TileHead({ tile, state }: { tile: number; state: string }) {
-  const { name, color, ink } = tileGroup(BOARD[tile]!)
+  const { name, color, ink } = tileGroup(tileAt(tile)!)
   return (
     <header className="tile-head" style={{ background: color, color: ink }}>
       <div>

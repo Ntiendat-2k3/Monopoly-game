@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { GameSnapshot, LogEntry, LogReason } from '@benden/protocol'
-import { actExtras, actsOf, extrasOf } from './acts'
+import { actExtras, actsOf, extrasOf, pushedOff } from './acts'
+import { EMERGE } from './lake'
+import { compare } from './motion'
 import { SHOW_MS } from './omens'
 
 const line = (seq: number, reason: LogReason, from = '', amount = 0, tile = -1): LogEntry => ({ seq, from, to: '', amount, reason, tile })
@@ -47,6 +49,43 @@ describe('CN-38: chuyện bất ngờ diễn lần lượt', () => {
     expect(spray!.ms).toBeLessThan(SHOW_MS.spray - 3000)
     expect(demand!.omen).toEqual({ kind: 'demand' })
     expect(actsOf(game(), next({ ...paying, log: [gift, line(2, 'kin', '', 50)] }), 'a').map((x) => x.omen)).toEqual([{ kind: 'spray' }, undefined, { kind: 'demand' }])
+  })
+
+  it('CN-39/AC-17: đảo chìm diễn một cảnh, bàn giữ hình cũ tới khi đảo khuất; không coi nhà mất cấp là cảnh riêng', () => {
+    const before = game({ broken: false, levels: { 6: 3 } } as Partial<GameSnapshot>)
+    const now = next({ broken: true, levels: { 6: 2 }, log: [line(1, 'sink'), line(2, 'quake', 'a', 0, 6)] } as Partial<GameSnapshot>)
+    const [sink, ...none] = actsOf(before, now, 'a')
+    expect(none).toEqual([])
+    expect(sink).toMatchObject({ omen: { kind: 'sink' }, block: true, line: { reason: 'sink' } })
+    expect(sink!.hit).toBeGreaterThan(10_000)
+    expect(sink!.ms).toBe(SHOW_MS.sink)
+    expect(actExtras(extrasOf(before), sink!, before, now, 100).broken).toBe(false)
+  })
+
+  it('CN-39/AC-17: sóng đẩy lúc rồng phá nước, người bị đẩy còn đứng ở khe tới lúc đó; thẻ nói về mình trước', () => {
+    const at = (a: number, b: number) => ({ a: { position: a }, b: { position: b } }) as unknown as GameSnapshot['players']
+    const before = game({ broken: true, players: at(42, 47) })
+    const now = next({ broken: true, players: at(13, 33), log: [line(1, 'spray', '', 100), line(2, 'wave', 'b', 0, 33), line(3, 'wave', 'a', 0, 13)] })
+    const [spray, wave, ...none] = actsOf(before, now, 'a')
+    expect(none).toEqual([])
+    expect(spray).toMatchObject({ omen: { kind: 'spray' }, push: EMERGE * 1000 })
+    expect(wave!.line).toMatchObject({ reason: 'wave', from: 'a' })
+    expect(pushedOff(before, now)).toEqual({ a: 42, b: 47 })
+  })
+
+  it('CN-39/AC-17: bị đẩy, bị thổi, đổi chỗ thì không ai xóc; cưỡi rồng thì bay thẳng; đi bộ qua khe thì đủ tám ô mới', () => {
+    const seats = (a: number, b: number) => ({ a: { position: a, credits: 0 }, b: { position: b, credits: 0 } }) as unknown as GameSnapshot['players']
+    const base = { phase: 'playing', turn: 'a', broken: true, lastRoll: [], lastCard: {}, lastSignal: {}, levels: {}, owners: {} } as unknown as Partial<GameSnapshot>
+    const roll = (from: Partial<GameSnapshot>, to: Partial<GameSnapshot>) => {
+      const change = compare(game({ ...base, ...from }), next({ ...base, ...to }))
+      return typeof change === 'object' ? change.roll : change
+    }
+    expect(roll({ turnStep: 'blow', players: seats(44, 20) }, { turnStep: 'end', players: seats(44, 17) })).toBeNull()
+    expect(roll({ turnStep: 'swap', players: seats(45, 20) }, { turnStep: 'end', players: seats(20, 45) })).toBeNull()
+    expect(roll({ turnStep: 'end', players: seats(46, 20) }, { turnStep: 'tribute', players: seats(34, 20) })).toBeNull()
+    expect(roll({ turnStep: 'ride', players: seats(47, 20) }, { turnStep: 'buy', players: seats(1, 20) })).toMatchObject({ dice: null, move: { player: 'a', from: 47, walk: [], jump: 1 } })
+    expect(roll({ turnStep: 'roll', players: seats(4, 20) }, { turnStep: 'end', lastRoll: [2, 2], players: seats(6, 20) })).toMatchObject({ move: { walk: [5, 40, 41, 6], jump: null } })
+    expect(roll({ turnStep: 'roll', players: seats(4, 20) }, { turnStep: 'end', lastRoll: [1, 2], players: seats(24, 20) })).toMatchObject({ move: { walk: [5, 40, 41], jump: 24 } })
   })
 
   it('CN-38/AC-25: lỡ trạng thái thì không diễn; bàn đứng ở cảnh cũ tới khi cảnh mới bắt đầu', () => {

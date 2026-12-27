@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type RefObject } from 'react'
 import { Canvas, events as pointerEvents, useFrame, useThree } from '@react-three/fiber'
 import { OrthographicCamera } from '@react-three/drei'
-import { Vector3, WebGLRenderer } from 'three'
+import { Vector3, WebGLRenderer, type Material } from 'three'
 import type { GameSnapshot } from '@benden/protocol'
 import type { Measuring } from '../MeterPanel'
 import { Board } from './Board'
@@ -10,11 +10,14 @@ import { Dice, type Playing } from './Dice'
 import { LabelTracker } from './LabelTracker'
 import { Watchdog } from './Watchdog'
 import type { Extras } from './acts'
+import { ANGRY_ROUND } from '@benden/rules'
 import { Festival } from './Festival'
 import { Happenings } from './Happenings'
 import { EYE, type Quality } from './look'
+import { split } from './layout'
 import { Meter } from './Meter'
 import { Owners } from './Owners'
+import { RiftTiles } from './RiftTiles'
 import { Spares } from './Spares'
 import type { Levels } from './placement'
 import { TileFaces, type Finish } from './TileFaces'
@@ -71,6 +74,9 @@ export type BackdropProps = {
   /** Có dựng rồng không: giảm chuyển động hay vẽ bằng CPU thì thôi */
   beast: boolean
   playing: RefObject<Playing | null>
+  /** Sắp tới lúc đảo chìm hay đã vỡ (CN-39): dựng sẵn cảnh cho kịp */
+  late: boolean
+  broken: boolean
   /** Số lần đã dựng lại sau khi mất ngữ cảnh: thứ chỉ nằm trên GPU phải làm lại */
   restores: number
   /** Ánh sáng đã xong, biên dịch ngầm được rồi */
@@ -88,6 +94,10 @@ export type Look = {
   /** Nhà, khách sạn và xe cảnh sát; bỏ trống thì dùng của v1 */
   Homes?: ComponentType<BuildingsProps>
   Police?: ComponentType
+  /** Tách được đảo làm bốn mảnh; không thì đảo giữ nguyên, tám ô mới là bè đậu ngoài mép (CN-39) */
+  splits?: boolean
+  /** Đá ngập nước, cho chân các ô khe */
+  stone?: () => Material
   Backdrop: ComponentType<BackdropProps>
 }
 
@@ -214,6 +224,10 @@ export function Frame({
     onRestored()
   }, [onRestored])
   const { Backdrop } = look
+  const broken = extras?.broken ?? shown?.broken ?? false
+  // Nhiều chỗ đọc vị trí ô ngoài React (khung vẽ, camera): ghi trước khi dựng con.
+  Object.assign(split, { on: broken, rafts: !look.splits })
+  const late = broken || (snapshot?.phase === 'playing' && snapshot.round >= ANGRY_ROUND - 1)
   // Đổi độ nét là xoá trắng khung vẽ. Đang dừng vẽ để biên dịch thì giữ khung cũ trên màn hình, biên dịch xong mới đổi.
   const [drawn, setDrawn] = useState<Quality>(quality)
   if (warm && drawn !== quality) setDrawn(quality)
@@ -241,20 +255,21 @@ export function Frame({
     >
       <color attach="background" args={[look.sea]} />
       <OrthographicCamera makeDefault position={[...EYE]} zoom={60} near={0.1} far={100} />
-      <Backdrop quality={quality} alive={quality > 0 && !board.reduced} beast={!board.reduced && !ON_CPU} playing={playing} restores={restores} onLit={onLit} />
-      <Board {...board} tokens={tokens} slab={look.slab} Homes={look.Homes} />
+      <Backdrop quality={quality} alive={quality > 0 && !board.reduced} beast={!board.reduced && !ON_CPU} playing={playing} late={late} broken={broken} restores={restores} onLit={onLit} />
+      <Board {...board} broken={broken} tokens={tokens} slab={look.slab} Homes={look.Homes} />
       <TileFaces numbers={compact} finish={look.faces} />
+      {late && <RiftTiles broken={broken} compact={compact} shiny={look.film && quality > 0} stone={look.stone} />}
       {shown && <Owners snapshot={shown} />}
       {shown && shown.festival >= 0 && <Festival tile={shown.festival} />}
-      {snapshot && <Tokens snapshot={snapshot} me={me} playing={playing} points={tokens} Police={look.Police} />}
+      {snapshot && <Tokens snapshot={snapshot} me={me} playing={playing} points={tokens} away={extras?.away} still={board.reduced} Police={look.Police} />}
       {extras && <Happenings extras={extras} still={board.reduced} />}
       {snapshot && <Dice values={snapshot.lastRoll} playing={playing} tossing={tossing} />}
       <Spares />
       <Invalidate deps={snapshot} />
       <Invalidate deps={shown} />
       <Invalidate deps={warm} />
-      <LabelTracker layer={labels} />
-      <View fitKey={fitKey} focus={focus} reduced={board.reduced} onZoom={onZoom} />
+      <LabelTracker key={`o-${broken}`} layer={labels} />
+      <View fitKey={fitKey} focus={focus} broken={broken} reduced={board.reduced} onZoom={onZoom} />
       <ContextWatch onReady={onReady} onLost={onLost} onRestored={restored} />
       <ShadowCache />
       <Watchdog key={String(warm)} onSlow={onSlow} />

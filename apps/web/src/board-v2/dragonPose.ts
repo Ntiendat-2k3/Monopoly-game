@@ -1,5 +1,6 @@
 import { CatmullRomCurve3, Vector3 } from 'three'
 import { WATER_Y, landHeight, mix, rayTo, shore, smooth } from './shore'
+import { spread } from './split'
 
 /*
  * Tư thế rồng quanh đảo (YC-157): ngủ thì đầu và một tay gác lên mỏm cát sau đảo, thân ôm trọn vòng đảo, chót đuôi vòng lại sau
@@ -98,6 +99,12 @@ export const adrift = (under: number, side: 1 | -1) => smooth(0, side > 0 ? 0.4 
  * Chỗ của quãng `s` quanh đảo. `wake`: cổ dựng tới đâu; `under`: lặn tới đâu, 1 là khuất; `side`: 1 là đang lặn xuống, -1 là đang trồi lên.
  */
 export function around(s: number, wake: number, under: number, side: 1 | -1, time: number, out: Point) {
+  onWhole(s, wake, under, side, time, out)
+  out.x = spread(out.x)
+  out.z = spread(out.z)
+}
+/** Như trên, quanh đảo còn nguyên. */
+function onWhole(s: number, wake: number, under: number, side: 1 | -1, time: number, out: Point) {
   asleep(s, out)
   const breath = breathAt(time)
   if (s < 9) out.y += 0.055 * breath * smooth(9, 5, s) * smooth(0.6, 3, s) * (1 - wake)

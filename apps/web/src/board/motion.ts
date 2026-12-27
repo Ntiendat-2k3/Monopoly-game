@@ -1,5 +1,5 @@
-import type { GameSnapshot, LogReason } from '@benden/protocol'
-import { advance } from '@benden/rules'
+import type { GameSnapshot, LogReason, TurnStep } from '@benden/protocol'
+import { advance, riftOf } from '@benden/rules'
 import { isRide, rideMs } from './ride'
 
 /** Thời gian diễn, mili giây (AC-06). */
@@ -24,10 +24,16 @@ export type Move = { player: string; from: number; walk: number[]; jump: number 
 /** `dice` null là quân đổi chỗ mà không xóc: vừa lật thẻ (chờ `wait` cho đọc lá), hay đi theo cai ngục. */
 export type Roll = { dice: [number, number] | null; wait?: number; move: Move | null; /** Bỏ bớt bao nhiêu mili giây lúc xóc */ skip?: number }
 
+/** Ở các bước này không ai tung: quân đổi chỗ là vì bị sóng đẩy, bị thổi hay đổi thuyền (CN-39). */
+const STILL: ReadonlySet<TurnStep> = new Set<TurnStep>(['end', 'tribute', 'blow', 'swap'])
+
 type Compared = 'same' | 'missed' | { roll: Roll | null }
 
-function movePath(player: string, from: number, to: number, steps: number): Move {
-  const walk = Array.from({ length: steps }, (_, i) => advance(from, i + 1).position)
+function movePath(player: string, from: number, to: number, steps: number, broken: boolean): Move {
+  const walk = Array.from({ length: steps }, (_, i) => advance(from, i + 1, broken).position)
+  const end = walk[walk.length - 1]
+  // Đi bộ tới Xoáy Nước rồi mới bị cuốn (CN-39).
+  if (end !== undefined && end !== to && riftOf(end)?.power === 'whirl') return { player, from, walk, jump: to }
   return walk[walk.length - 1] === to ? { player, from, walk, jump: null } : { player, from, walk: [], jump: to }
 }
 
@@ -39,13 +45,13 @@ export function compare(prev: GameSnapshot | null, next: GameSnapshot): Compared
   if (!prev) return 'missed'
   if (next.stateVersion === prev.stateVersion) return 'same'
   if (next.stateVersion !== prev.stateVersion + 1) return 'missed'
-  // Lật thẻ thì quân chuyển thẳng, đi theo cai ngục thì lên xe: không xóc.
-  if (prev.turnStep === 'card' || prev.turnStep === 'arrest') {
+  // Lật thẻ, cưỡi rồng thì quân chuyển thẳng, đi theo cai ngục thì lên xe: không xóc.
+  if (prev.turnStep === 'card' || prev.turnStep === 'arrest' || prev.turnStep === 'ride') {
     const drew = next.lastCard.seq !== prev.lastCard.seq
     const id = prev.turn
     const from = prev.players[id]?.position
     const to = next.players[id]?.position
-    const move = from !== undefined && to !== undefined && from !== to ? { player: id, from, walk: [], jump: to, ...(prev.turnStep === 'arrest' && isRide(from, to) ? { ride: true as const } : {}) } : null
+    const move = from !== undefined && to !== undefined && from !== to ? { player: id, from, walk: [], jump: to, ...(prev.turnStep === 'arrest' && !next.broken && isRide(from, to) ? { ride: true as const } : {}) } : null
     return { roll: drew || move ? { dice: null, wait: drew ? CARD_MS : 0, move } : null }
   }
   const [a, b] = next.lastRoll
@@ -59,9 +65,9 @@ export function compare(prev: GameSnapshot | null, next: GameSnapshot): Compared
     const q = prev.players[id]
     if (!q) continue
     // Ra đúng hai mặt cũ thì phải nhìn vào người tung: đã đi, thử thoát thêm một lần, hay có tổng chọn thứ tự.
-    if (p.position !== q.position) {
+    if (p.position !== q.position && id === prev.turn && !STILL.has(prev.turnStep)) {
       rolled = true
-      move = movePath(id, q.position, p.position, a + b)
+      move = movePath(id, q.position, p.position, a + b, next.broken)
     }
     if (p.signalTries > q.signalTries) rolled = true
     if ((p.orderRoll > 0 && p.orderRoll !== q.orderRoll) || (p.mustReroll && !q.mustReroll)) rolled = true

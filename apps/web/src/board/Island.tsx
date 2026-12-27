@@ -181,8 +181,8 @@ function Life({ alive, playing }: { alive: boolean; playing: RefObject<Playing |
 }
 
 /** Hòn đảo và biển quanh bàn. Không đổi theo ván. */
-export const Island = memo(function Island({ alive, playing }: { alive: boolean; playing: RefObject<Playing | null> }) {
-  const land = useMemo(buildIsland, [])
+export const Island = memo(function Island({ alive, playing, docked }: { alive: boolean; /** Tám bè đã cập mép đảo (CN-39) */ docked: boolean; playing: RefObject<Playing | null> }) {
+  const land = useMemo(() => buildIsland(docked), [docked])
   return (
     <>
       <mesh renderOrder={2} geometry={land} castShadow receiveShadow>

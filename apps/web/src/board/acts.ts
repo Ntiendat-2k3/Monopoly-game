@@ -1,13 +1,14 @@
 import type { GameSnapshot, LogEntry, LogReason } from '@benden/protocol'
-import { POSED } from './lake'
+import { EMERGE, POSED } from './lake'
 import { SHOW_MS, STAY_MS, type Omen } from './omens'
 import type { Sound } from './motion'
+import { SUNK } from './sinking'
 
 /**
  * Chuyện bất ngờ diễn lần lượt (CN-38): một lần sang vòng có thể có mấy chuyện, mỗi chuyện một cảnh và một thẻ báo.
  * Chuyện xảy ra khi quân tới nơi thì `block`: thẻ mua, nút Tung chờ diễn xong.
  */
-export type Act = { line: LogEntry; ms: number; sound?: Sound; omen?: Omen; block?: true; /** Chỉ diễn trên bàn, không có thẻ báo */ quiet?: true; /** Bao lâu sau khi cảnh bắt đầu thì chuyện xảy ra: tiền, nhà đổi lúc này; không có là ngay (CN-19/AC-21) */ hit?: number; /** Thẻ báo hiện ngay đầu cảnh, không chờ `hit` */ open?: true }
+export type Act = { line: LogEntry; ms: number; sound?: Sound; omen?: Omen; block?: true; /** Chỉ diễn trên bàn, không có thẻ báo */ quiet?: true; /** Bao lâu sau khi cảnh bắt đầu thì chuyện xảy ra: tiền, nhà đổi lúc này; không có là ngay (CN-19/AC-21) */ hit?: number; /** Thẻ báo hiện ngay đầu cảnh, không chờ `hit` */ open?: true; /** Bao lâu sau khi cảnh bắt đầu thì sóng dội qua khe, đẩy người đứng ở đó (CN-39) */ push?: number }
 
 /** Bộ hình không có rồng thì cảnh rồng chỉ còn thẻ báo, giữ chừng này. */
 export const CARD_ONLY_MS = 2600
@@ -20,7 +21,7 @@ export const STORM_MS = 5200
 const GRAB_MS = 450
 const RAIN_MS = POSED * 1000 + 600
 
-export const ACT_REASONS: ReadonlySet<LogReason> = new Set(['thief', 'rob', 'catch', 'spray', 'storm', 'storm-warn', 'drift-in', 'drift', 'kin', 'tribute', 'snatch'])
+export const ACT_REASONS: ReadonlySet<LogReason> = new Set(['thief', 'rob', 'catch', 'spray', 'storm', 'storm-warn', 'drift-in', 'drift', 'kin', 'tribute', 'snatch', 'anger', 'sink', 'quake', 'wave'])
 
 /** Các chuyện vừa xảy ra giữa hai trạng thái liền nhau, theo đúng thứ tự máy chủ làm. */
 export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null): Act[] {
@@ -48,6 +49,12 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
         break
       case 'storm':
         acts.push({ line, ms: STORM_MS, hit: STRIKE_MS, sound: 'thunder', omen: { kind: 'storm' } })
+        break
+      case 'anger':
+        acts.push({ line, ms: 5000, open: true, sound: 'thunder', omen: { kind: 'roar', angry: true } })
+        break
+      case 'sink':
+        acts.push({ line, ms: SHOW_MS.sink, hit: SUNK * 1000, omen: { kind: 'sink' }, block: true })
         break
       case 'storm-warn':
         acts.push({ line, ms: 2900, sound: 'thunder' })
@@ -78,6 +85,13 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
     if (before?.omen?.kind === 'spray') acts[acts.length - 1] = { ...before, ms: STAY_MS, omen: { kind: 'spray', stay: true } }
     acts.push({ line: { seq: next.stateVersion, from: '', to: '', amount: 0, reason: 'tribute', tile: -1 }, ms: SHOW_MS.demand, quiet: true, omen: { kind: 'demand' } })
   }
+  // Rồng vừa phá nước lên thì sóng dội qua khe; thẻ báo ai bị đẩy đi sau cảnh của rồng.
+  const wave = fresh.find((e) => e.reason === 'wave' && e.from === me) ?? fresh.find((e) => e.reason === 'wave')
+  if (wave) {
+    const at = acts.findIndex((a) => a.omen?.kind === 'spray' || a.omen?.kind === 'demand')
+    if (at >= 0) acts[at] = { ...acts[at]!, push: EMERGE * 1000 }
+    acts.push({ line: wave, ms: 2400, sound: 'wave' })
+  }
   return acts
 }
 
@@ -91,9 +105,19 @@ export type Extras = {
   start: number
   from: number
   hits: readonly number[]
+  /** Đảo đang thấy đã vỡ chưa */
+  broken: boolean
+  /** Người sắp bị sóng đẩy còn đứng ở ô cũ */
+  away: Readonly<Record<string, number>>
 }
 
-export const extrasOf = (s: GameSnapshot): Extras => ({ thief: { tile: s.thief.tile, bag: s.thief.bag }, drift: s.drift, storm: s.storm, act: '', start: 0, from: -1, hits: [] })
+/** Ai vừa bị sóng đẩy, và ô họ đứng trước đó. */
+export function pushedOff(prev: GameSnapshot, next: GameSnapshot): Record<string, number> {
+  const seen = prev.log[prev.log.length - 1]?.seq ?? 0
+  return Object.fromEntries(next.log.flatMap((e) => (e.seq > seen && e.reason === 'wave' ? [[e.from, prev.players[e.from]?.position ?? e.tile]] : [])))
+}
+
+export const extrasOf = (s: GameSnapshot): Extras => ({ broken: s.broken, away: {}, thief: { tile: s.thief.tile, bag: s.thief.bag }, drift: s.drift, storm: s.storm, act: '', start: 0, from: -1, hits: [] })
 
 /** Bàn lúc cảnh `act` bắt đầu diễn; `was` là bàn ngay trước đó. */
 export function actExtras(was: Extras, act: Act, prev: GameSnapshot, next: GameSnapshot, now: number): Extras {

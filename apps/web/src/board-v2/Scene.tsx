@@ -4,22 +4,30 @@ import { Buildings } from './Buildings'
 import { Dragon } from './Dragon'
 import { Ground, islandShape, seabedShape } from './Ground'
 import { PoliceCar } from './PoliceCar'
+import { Ruins, wetStone } from './Ruins'
 import { SEA_DEEP, loadGround } from './shared'
+import { SinkScene } from './SinkScene'
+import { SplitSync } from './SplitSync'
 import { Stage } from './Stage'
 import { Town } from './Town'
 import { Water, seaShape } from './Water'
 
-function Backdrop({ quality, alive, beast, playing, restores, onLit }: BackdropProps) {
+function Backdrop({ quality, alive, beast, playing, late, restores, onLit }: BackdropProps) {
   return (
     <>
       <Stage key={restores} quality={quality} onLit={onLit} />
+      <SplitSync />
       <Ground />
       <Water alive={alive} lite={quality === 0} />
       <Town quality={quality} playing={playing} restores={restores} />
+      {late && <Ruins />}
+      {late && beast && <SinkScene />}
       {beast && <Dragon />}
     </>
   )
 }
+
+const pier = () => wetStone('#b9b09a')
 
 const LOOK: Look = {
   name: 'v2',
@@ -29,6 +37,8 @@ const LOOK: Look = {
   slab: { color: '#D8D2C6', roughness: 0.7 },
   Homes: Buildings,
   Police: PoliceCar,
+  splits: true,
+  stone: pier,
   Backdrop,
 }
 

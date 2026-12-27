@@ -19,7 +19,7 @@
 | AC-10 → AC-16 | Unit | P1.2 | apps/server/src/GameRoom.test.ts |
 | AC-17 | Unit | P2.1 | apps/web/src/board/acts.test.ts |
 | AC-18 | Unit | P2.1 | apps/web/src/board/layout.test.ts |
-| AC-19, AC-20 | E2E | P4.1 | apps/web/e2e/rift.spec.ts |
+| AC-19, AC-20, AC-21 | E2E | P4.1 | apps/web/e2e/rift.spec.ts |
 
 ## Phạm vi ảnh hưởng
 - Điểm sửa: `packages/rules/src/`, `packages/protocol/src/index.ts`, `GameRoom.ts`, `state.ts`, `sim/`, `Game.tsx`, `board/`, `board-v2/`, `Decide.tsx`, `Rules.tsx`, `text.ts`
@@ -46,18 +46,18 @@
 ### Task P2.1: Diễn lại và chữ
 **Phủ:** AC-17, AC-18
 
-- [ ] Đường 48 ô trong `motion.ts`, cảnh `anger`, `sink`, `wave`; bảng chọn người, chọn ô; tên ô, nhật ký, Luật chơi.
+- [x] Đường 48 ô trong `motion.ts`, cảnh `anger`, `sink`, `wave`; bảng chọn người, chọn ô; tên ô, nhật ký, Luật chơi.
 
 ## Phase 3 · Đảo thật
 
 ### Task P3.1: Đảo chìm và vỡ
 **Phủ:** —
 
-- [ ] Đưa phép dời, khe nước, vách đá, tám ô của bản mẫu vào `board-v2`; bộ hình cũ có tám bè.
+- [x] Đưa phép dời, khe nước, vách đá, tám ô của bản mẫu vào `board-v2`; bộ hình cũ có tám bè.
 
 ## Phase 4 · Kiểm
 
 ### Task P4.1: E2E và xem hình
-**Phủ:** AC-19, AC-20
+**Phủ:** AC-19, AC-20, AC-21
 
 - [ ] Hai trang; ảnh điện thoại, máy tính, ba mức đồ họa, giảm chuyển động.
