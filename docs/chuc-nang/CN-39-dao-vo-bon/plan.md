@@ -60,4 +60,4 @@
 ### Task P4.1: E2E và xem hình
 **Phủ:** AC-19, AC-20, AC-21
 
-- [ ] Hai trang; ảnh điện thoại, máy tính, ba mức đồ họa, giảm chuyển động.
+- [x] Hai trang; ảnh điện thoại, máy tính, ba mức đồ họa, giảm chuyển động.

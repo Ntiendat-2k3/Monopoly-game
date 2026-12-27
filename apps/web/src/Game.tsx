@@ -347,7 +347,7 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
       const perform = (i: number, waited = 0) => {
         const act = acts[i]
         if (!act) return settle()
-        const lakeShow = act.omen?.kind === 'spray' || act.omen?.kind === 'demand' || act.omen?.kind === 'snatch'
+        const lakeShow = act.omen?.kind === 'spray' || act.omen?.kind === 'demand' || act.omen?.kind === 'snatch' || act.omen?.kind === 'sink'
         // Mới vào ván, rồng còn đang tải: đợi nó một chút, đừng để tiền về mà không ai thấy rồng (CN-37/AC-18).
         if (lakeShow && omens.coming && waited < COMING_MS) {
           setMoving(true)

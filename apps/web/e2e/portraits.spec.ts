@@ -43,8 +43,8 @@ test('CN-14/AC-02: nét thường theo tình huống, bảy nét khác nhau', ()
 })
 
 test('CN-14/AC-03: trả tiền thuê thì người trả nhăn, người nhận cười, tiền bay khi quân tới nơi', () => {
-  const prev = state()
-  const next = state({ stateVersion: 2, a: { position: 3 }, log: line('rent', 'a', 'b') })
+  const prev = state({ turn: 'a' })
+  const next = state({ stateVersion: 2, turn: 'a', a: { position: 3 }, log: line('rent', 'a', 'b') })
   const change = compare(prev, next)
   if (typeof change === 'string') throw new Error('phải nhận ra lần tung')
   expect(reactions(prev, next, change.roll, false)).toEqual({

@@ -21,7 +21,7 @@ type Change = Partial<Omit<GameSnapshot, 'players'>> & { a?: Partial<PlayerSnaps
 /** Trạng thái gọn: chỉ các trường mà phần diễn lại đọc. */
 function state(change: Change = {}): GameSnapshot {
   const { a, ...rest } = change
-  return { stateVersion: 1, phase: 'playing', lastRoll: [1, 2], log: [], lastCard: { seq: 0 }, players: { a: { ...PLAYER, ...a }, b: PLAYER }, ...rest } as GameSnapshot
+  return { stateVersion: 1, phase: 'playing', turn: 'a', lastRoll: [1, 2], log: [], lastCard: { seq: 0 }, players: { a: { ...PLAYER, ...a }, b: PLAYER }, ...rest } as GameSnapshot
 }
 const next = (change: Change) => state({ stateVersion: 2, ...change })
 

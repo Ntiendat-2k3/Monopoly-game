@@ -30,27 +30,27 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Đảo đã vỡ | Đi hết một vòng | 48 ô: 40, 41 sau ô 5; 42, 43 sau ô 15; 44, 45 sau ô 25; 46, 47 sau ô 35; chưa vỡ thì 40 ô như cũ | YC-166 | Unit | |
-| AC-02 | Chính | Đảo đã vỡ | Tung, ra tù bằng đôi | Đi qua các ô khe, qua ô 00 vẫn có lương | YC-166 | Unit | |
-| AC-03 | Chính | Đảo đã vỡ | Lá đưa quân đi, trộm chạy, vali nằm ở khe | Đều theo đường 48 ô | YC-166 | Unit | |
-| AC-04 | Chính | Các vòng 20, 21, 22 | Sang vòng | Chìm đúng một lần ở vòng 21; ván cũ đã qua vòng 21 thì chìm ở lần sang vòng kế | YC-165 | Unit | |
-| AC-05 | Chính | Mỗi người có nhà nhiều cấp | Đảo chìm | Nhà cao nhất của mỗi người mất một cấp; ai chưa có nhà thì không sao | YC-165 | Unit | |
-| AC-06 | Chính | Đứng ở từng ô khe | Lùi ba ô | Luôn về đất liền: 3, 4, 13, 14, 23, 24, 33, 34 | YC-167 | Unit | |
-| AC-07 | Chính | Vòng 21, 32, 38, 42 | Vào Kho Báu, Miệng Rồng | Kho Báu 100, 200, 300, 500; Miệng Rồng 80, 160, 240, 400 | YC-168 | Unit | |
-| AC-08 | Chính | Đảo đã vỡ | Xoáy Nước cuốn, Cưỡi Rồng | Xoáy không cuốn ra ô 10, 30; cưỡi tới ô nào cũng được trừ chỗ đang đứng và ô 30 | YC-168 | Unit | |
-| AC-09 | Chính | Có người ở tù | Thổi, đổi chỗ | Không chọn được mình và người ở tù | YC-168 | Unit | |
-| AC-10 | Chính | Vòng 19; vòng 20 có nhà | Hết vòng | Vòng 20 ghi `anger`; vòng 21 đảo vỡ, mỗi người mất một cấp ở ô cao nhất, không ai mất CR; người mở vòng có 64 giây | YC-165 | Unit | |
-| AC-11 | Chính | Kính ở ô 42, Mực ở ô 16, vòng 24 | Sang vòng 25 | Kính về ô 13, Mực đứng yên, cả hai được 100 CR | YC-167 | Unit | |
-| AC-12 | Chính | Kính ở ô 41, Mực ở ô 47, vòng 23 | Sang vòng 24 | Về ô 4 và ô 34, vẫn phải góp cống | YC-167 | Unit | |
-| AC-13 | Chính | Kính giữ vảy, ô 39 của Mực | Kính vào ô 39 hai lần | Lần đầu không mất tiền, hết vảy; lần sau trả 50 | YC-168 | Unit | |
-| AC-14 | Chính | Vòng 21 | Vào ô 40, 41, 42, 43, 46 | Có vảy; bị cuốn rồi trả thuê ở ô tới; +100; −80; được tung tiếp | YC-168 | Unit | |
-| AC-15 | Chính | Kính ở ô 44 hay 45 | Chọn Mực | Thổi: Mực lùi ba ô. Đổi: hai người đổi chỗ. Không ai trả thuê. Không có ai chọn được thì bỏ qua | YC-168 | Unit | |
-| AC-16 | Chính | Kính ở ô 47 | Chọn ô 1; ô 39; ô 30 | Ô 1: +250 lương, được mua. Ô 39: không lương, được mua. Ô 30: `bad-target` | YC-168 | Unit | |
-| AC-17 | Chính | Hai trạng thái liền nhau: đảo chìm; sóng đẩy; thổi, đổi chỗ | Xếp cảnh | Cảnh đảo chìm chạy trước, bàn giữ hình cũ tới lúc đảo khuất; người bị đẩy, thổi, đổi chỗ không bị coi là vừa tung | YC-165, YC-167 | Unit | |
-| AC-18 | Chính | Đảo đã vỡ | Vẽ bàn | Tám ô mới không đè lên ô cũ, mỗi ô nằm giữa hai mảnh; quân đứng đúng trên ô | YC-166 | Unit | |
-| AC-19 | Chính | Hai trang điện thoại, vòng 20 | Sang vòng 21, rồi đi vào ô 42 | Cả hai thấy thẻ đảo vỡ; Kính vào Kho Báu, thấy "Kho Báu" và +100 CR | YC-165, YC-168 | E2E | |
-| AC-20 | Chính | Hai trang, Kính ở ô 44, rồi ô 47 | Chọn Mực; chọn ô 1 | Mực lùi ba ô; Kính bay tới ô 1 và thấy thẻ mua | YC-168 | E2E | |
-| AC-21 | Chính | Đảo đã vỡ, có khách sạn ở ô 21 | Chạm vào ô khe, chạm vào ô trên mảnh đã dạt | Thẻ thông tin đúng ô vừa chạm | YC-166 | E2E | |
+| AC-01 | Chính | Đảo đã vỡ | Đi hết một vòng | 48 ô: 40, 41 sau ô 5; 42, 43 sau ô 15; 44, 45 sau ô 25; 46, 47 sau ô 35; chưa vỡ thì 40 ô như cũ | YC-166 | Unit | Pass (27-12-2026) |
+| AC-02 | Chính | Đảo đã vỡ | Tung, ra tù bằng đôi | Đi qua các ô khe, qua ô 00 vẫn có lương | YC-166 | Unit | Pass (27-12-2026) |
+| AC-03 | Chính | Đảo đã vỡ | Lá đưa quân đi, trộm chạy, vali nằm ở khe | Đều theo đường 48 ô | YC-166 | Unit | Pass (27-12-2026) |
+| AC-04 | Chính | Các vòng 20, 21, 22 | Sang vòng | Chìm đúng một lần ở vòng 21; ván cũ đã qua vòng 21 thì chìm ở lần sang vòng kế | YC-165 | Unit | Pass (27-12-2026) |
+| AC-05 | Chính | Mỗi người có nhà nhiều cấp | Đảo chìm | Nhà cao nhất của mỗi người mất một cấp; ai chưa có nhà thì không sao | YC-165 | Unit | Pass (27-12-2026) |
+| AC-06 | Chính | Đứng ở từng ô khe | Lùi ba ô | Luôn về đất liền: 3, 4, 13, 14, 23, 24, 33, 34 | YC-167 | Unit | Pass (27-12-2026) |
+| AC-07 | Chính | Vòng 21, 32, 38, 42 | Vào Kho Báu, Miệng Rồng | Kho Báu 100, 200, 300, 500; Miệng Rồng 80, 160, 240, 400 | YC-168 | Unit | Pass (27-12-2026) |
+| AC-08 | Chính | Đảo đã vỡ | Xoáy Nước cuốn, Cưỡi Rồng | Xoáy không cuốn ra ô 10, 30; cưỡi tới ô nào cũng được trừ chỗ đang đứng và ô 30 | YC-168 | Unit | Pass (27-12-2026) |
+| AC-09 | Chính | Có người ở tù | Thổi, đổi chỗ | Không chọn được mình và người ở tù | YC-168 | Unit | Pass (27-12-2026) |
+| AC-10 | Chính | Vòng 19; vòng 20 có nhà | Hết vòng | Vòng 20 ghi `anger`; vòng 21 đảo vỡ, mỗi người mất một cấp ở ô cao nhất, không ai mất CR; người mở vòng có 64 giây | YC-165 | Unit | Pass (27-12-2026) |
+| AC-11 | Chính | Kính ở ô 42, Mực ở ô 16, vòng 24 | Sang vòng 25 | Kính về ô 13, Mực đứng yên, cả hai được 100 CR | YC-167 | Unit | Pass (27-12-2026) |
+| AC-12 | Chính | Kính ở ô 41, Mực ở ô 47, vòng 23 | Sang vòng 24 | Về ô 4 và ô 34, vẫn phải góp cống | YC-167 | Unit | Pass (27-12-2026) |
+| AC-13 | Chính | Kính giữ vảy, ô 39 của Mực | Kính vào ô 39 hai lần | Lần đầu không mất tiền, hết vảy; lần sau trả 50 | YC-168 | Unit | Pass (27-12-2026) |
+| AC-14 | Chính | Vòng 21 | Vào ô 40, 41, 42, 43, 46 | Có vảy; bị cuốn rồi trả thuê ở ô tới; +100; −80; được tung tiếp | YC-168 | Unit | Pass (27-12-2026) |
+| AC-15 | Chính | Kính ở ô 44 hay 45 | Chọn Mực | Thổi: Mực lùi ba ô. Đổi: hai người đổi chỗ. Không ai trả thuê. Không có ai chọn được thì bỏ qua | YC-168 | Unit | Pass (27-12-2026) |
+| AC-16 | Chính | Kính ở ô 47 | Chọn ô 1; ô 39; ô 30 | Ô 1: +250 lương, được mua. Ô 39: không lương, được mua. Ô 30: `bad-target` | YC-168 | Unit | Pass (27-12-2026) |
+| AC-17 | Chính | Hai trạng thái liền nhau: đảo chìm; sóng đẩy; thổi, đổi chỗ | Xếp cảnh | Cảnh đảo chìm chạy trước, bàn giữ hình cũ tới lúc đảo khuất; người bị đẩy, thổi, đổi chỗ không bị coi là vừa tung | YC-165, YC-167 | Unit | Pass (27-12-2026) |
+| AC-18 | Chính | Đảo đã vỡ | Vẽ bàn | Tám ô mới không đè lên ô cũ, mỗi ô nằm giữa hai mảnh; quân đứng đúng trên ô | YC-166 | Unit | Pass (27-12-2026) |
+| AC-19 | Chính | Hai trang điện thoại, vòng 20 | Sang vòng 21, rồi đi vào ô 42 | Cả hai thấy thẻ đảo vỡ; Kính vào Kho Báu, thấy "Kho Báu" và +100 CR | YC-165, YC-168 | E2E | Pass (27-12-2026) |
+| AC-20 | Chính | Hai trang, Kính ở ô 44, rồi ô 47 | Chọn Mực; chọn ô 1 | Mực lùi ba ô; Kính bay tới ô 1 và thấy thẻ mua | YC-168 | E2E | Pass (27-12-2026) |
+| AC-21 | Chính | Đảo đã vỡ, có khách sạn ở ô 21 | Chạm vào ô khe, chạm vào ô trên mảnh đã dạt | Thẻ thông tin đúng ô vừa chạm | YC-166 | E2E | Pass (27-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN39-01**: Mã ô cũ 0–39 giữ nguyên, nên chủ đất, nhà, ván đang lưu không đổi. Tám ô mới mang mã 40–47, không mua được. (quyết định của Claude)
@@ -98,3 +98,4 @@ Ván dài thêm khoảng 6 đến 14 vòng: đường dài hơn nên ít dẫm �
 ## 9. Lịch sử thay đổi
 - 27-12-2026: Tạo spec (DY-51).
 - 27-12-2026: thêm AC-21 (đảo dời trong shader nên chạm vào lưới là nhầm ô).
+- 27-12-2026: đo bản build trên Intel HD 530, 1920 × 950, đang xoay bàn, đảo nguyên so với đảo vỡ: đồ họa cao nhất 18,0 và 17,4 khung mỗi giây, thấp nhất 31,7 và 30,2. Chưa đo trên Redmi Note 13.

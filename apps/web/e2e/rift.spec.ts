@@ -1,5 +1,20 @@
-import { expect } from '@playwright/test'
+import { expect, type Locator } from '@playwright/test'
 import { openGame, stage, test } from './helpers'
+
+/** Nhãn ô nằm yên chưa: bàn đổi khung nhìn xong thì nhãn mới tới đúng chỗ. */
+async function restingBox(label: Locator) {
+  let last = ''
+  await expect
+    .poll(async () => {
+      const box = await label.boundingBox()
+      const now = JSON.stringify(box)
+      const still = now === last && box !== null && box.x > 5 && box.y > 5
+      last = now
+      return still
+    }, { timeout: 20_000, intervals: [400] })
+    .toBe(true)
+  return (await label.boundingBox())!
+}
 
 test('CN-39/AC-19: sang vòng 21 cả hai thấy đảo vỡ, vào Kho Báu thì được 100 CR', async ({ browser }) => {
   const { a, b } = await openGame(browser, { turn: 'Muc', turnStep: 'end', round: 20, players: { Kinh: { credits: 1000 }, Muc: { credits: 1000 } }, owners: { 1: 'Kinh', 6: 'Muc' }, levels: { 1: 2 } })
@@ -33,7 +48,7 @@ test('CN-39/AC-20: Hơi Rồng thổi Mực lùi ba ô, Cưỡi Rồng bay tới
 test('CN-39/AC-21: đảo đã vỡ, chạm vào ô khe hay ô trên mảnh đã dạt đều ra đúng ô đó', async ({ browser }) => {
   const { a } = await openGame(browser, { broken: true, round: 22, levels: { 21: 5 }, owners: { 21: 'Muc' } }, { viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' })
   for (const name of ['Kho Báu', 'Cưỡi Rồng', 'Quán Bún Quát', 'Xoáy Nước']) {
-    const box = (await a.locator('.tile-label', { hasText: name }).boundingBox({ timeout: 20_000 }))!
+    const box = await restingBox(a.locator('.tile-label', { hasText: name }))
     await a.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
     await expect(a.getByTestId('tile-info')).toContainText(name)
     await a.getByTestId('tile-close').click()
