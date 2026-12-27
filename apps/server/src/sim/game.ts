@@ -589,9 +589,9 @@ class Sim {
   }
 
   private raise(s: Seat, shortfall: number) {
-    const move = botMove({ seat: s.id, turn: s.id, step: 'debt', shortfall, holdings: freeHoldings(this.h, this.loans) })
+    const move = botMove({ seat: s.id, turn: s.id, step: 'debt', shortfall, holdings: freeHoldings(this.h, this.loans), round: this.round })
     if (move?.type !== 'payDebt') throw new Error('bot không trả nợ')
-    const r = checkSales(move.sales, s.id, this.h)
+    const r = checkSales(move.sales, s.id, this.h, this.round)
     if (!r.ok || r.raised < shortfall) throw new Error('hết cách trả nợ khi giá trị thanh lý còn đủ')
     this.h = r.holdings
     this.bank(s, r.raised)
@@ -600,7 +600,7 @@ class Sim {
 
   /** Bán hết phần không làm tin thì có bao nhiêu CR. */
   private worth(s: Seat) {
-    return liquidationValue(s.id, s.credits, freeHoldings(this.h, this.loans).owners, this.h.levels)
+    return liquidationValue(s.id, s.credits, freeHoldings(this.h, this.loans).owners, this.h.levels, this.round)
   }
 
   // ---------- Vay (CN-35) ----------
@@ -617,7 +617,7 @@ class Sim {
   /** Thiếu `need`: hỏi ngân hàng trước, rồi người giàu nhất còn gấp ba số đó, có ô nào thì đưa ra làm tin. */
   private borrow(s: Seat, need: number): boolean {
     const amount = Math.ceil(need / LOAN_STEP) * LOAN_STEP
-    if (this.lending.bank && amount <= bankLimit(s.id, this.h, this.loans)) {
+    if (this.lending.bank && amount <= bankLimit(s.id, this.h, this.loans, this.round)) {
       this.lend(null, s, amount, BANK_RATE, BANK_TERM)
       return true
     }
@@ -649,7 +649,7 @@ class Sim {
     for (let l = dueLoan(s.id, this.round, this.loans); l; l = dueLoan(s.id, this.round, this.loans)) {
       this.loans = this.loans.filter((x) => x !== l)
       const lender = l.lender === '' ? null : this.seats[Number(l.lender)]!
-      if (l.tile >= 0 && this.worth(s) - landSaleValue(l.tile) - levelOf(this.h.levels, l.tile) * houseSaleValue(l.tile) < l.amount) {
+      if (l.tile >= 0 && this.worth(s) - landSaleValue(l.tile, this.round) - levelOf(this.h.levels, l.tile) * houseSaleValue(l.tile, this.round) < l.amount) {
         this.seize(l)
         this.loaned.seized++
         this.ownersChanged()
@@ -670,7 +670,7 @@ class Sim {
   private goBankrupt(s: Seat, to: Seat | null) {
     for (const l of this.loans) if (l.borrower === s.id && l.tile >= 0) this.seize(l)
     this.loans = loansAfterExit(s.id, to?.id ?? '', this.loans)
-    const r = bankrupt(s.id, to?.id ?? '', s.credits, this.h)
+    const r = bankrupt(s.id, to?.id ?? '', s.credits, this.h, this.round)
     this.h = r.holdings
     if (to) {
       to.credits += r.toCreditor

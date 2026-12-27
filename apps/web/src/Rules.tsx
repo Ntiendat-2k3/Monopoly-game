@@ -25,6 +25,7 @@ import {
   STATION_RENT,
   TRANSFER_TILE,
   BANK_CAP,
+  bankCap,
   BANK_RATE,
   BANK_TERM,
   EXTRA_ROUNDS,
@@ -60,6 +61,7 @@ import { PASS_NAME, cr, effectText, tileName } from './text'
 const n = (x: number) => x.toLocaleString('vi-VN')
 /** Mức thuê cuối cùng, để nói rồng tặng và đòi tới bao nhiêu. */
 const LAST_STEP = RENT_STEPS[0]
+const FIRST_STEP = RENT_STEPS[2]
 const feeOf = (tile: Tile) => (tile.kind === 'fee' ? tile.amount : 0)
 /** Ô làm ví dụ cho hình cấp nhà và giá bán lại: Phố Tan Ca. */
 const SAMPLE = BOARD[14] as LotTile
@@ -485,13 +487,13 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
         </p>
         <h3>Vay ngân hàng</h3>
         <p>
-          Vay tối đa nửa giá trị nhà đất, không quá {cr(BANK_CAP)}. Lãi {BANK_RATE}%, trả sau {BANK_TERM} vòng, mỗi lần một khoản.
+          Vay tối đa nửa giá trị nhà đất, không quá {cr(BANK_CAP)}. Từ vòng {FIRST_STEP.round}, mức trần này tăng theo tiền thuê, cao nhất {cr(bankCap(LAST_STEP.round))}. Lãi {BANK_RATE}%, trả sau {BANK_TERM} vòng, mỗi lần một khoản.
         </p>
         <h3>Lì xì</h3>
-        <p>Bấm nút lời thoại, chọn Lì xì để cho ai đó {GIFT_AMOUNTS[0]} đến {cr(GIFT_AMOUNTS.at(-1)!)}, lúc nào cũng được. Người đang thiếu tiền thuê nhận đủ là thoát.</p>
+        <p>Bấm nút lời thoại, chọn Lì xì để cho ai đó {GIFT_AMOUNTS[0]} đến {cr(GIFT_AMOUNTS.at(-1)!)}, lúc nào cũng được. Người đang thiếu tiền nhận đủ là thoát.</p>
         <h3>Tới hạn</h3>
         <p>
-          Đầu lượt, máy tự trừ cả gốc lẫn lãi. Chưa có tiền thì xin khất người cho vay được một lần, thêm {EXTRA_ROUNDS} vòng. Có ô làm tin mà không trả nổi thì ô đó về người cho vay, bạn chơi tiếp. Ô đang làm tin vẫn thu thuê, nhưng không bán và không đổi được.
+          Đầu lượt, máy tự trừ cả gốc lẫn lãi. Chưa có tiền thì xin khất người cho vay được một lần, thêm {EXTRA_ROUNDS} vòng. Có ô làm tin mà không trả nổi thì ô đó về người cho vay, bạn chơi tiếp. Ngân hàng thì không cho khất, nên trước đó một vòng game nhắc bạn số phải trả. Ô đang làm tin vẫn thu thuê, nhưng không bán và không đổi được.
         </p>
       </>
     ),
@@ -503,16 +505,16 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
     body: () => (
       <>
         <ol className="flow">
-          <Step title="Bán nhà">Nhận lại 2/3 tiền xây mỗi cấp.</Step>
-          <Step title="Bán đất, bến xe, công ty">Nhận lại 2/3 giá mua, ô thành vô chủ. Đất còn nhà thì phải bán nhà trước.</Step>
+          <Step title="Bán nhà">Nhận lại 2/3 tiền xây mỗi cấp, từ vòng {FIRST_STEP.round} nhận lại đủ.</Step>
+          <Step title="Bán đất, bến xe, công ty">Nhận lại 2/3 giá mua, từ vòng {FIRST_STEP.round} nhận lại đủ. Ô thành vô chủ. Đất còn nhà thì phải bán nhà trước.</Step>
           <Step title="Đủ thì trả, chơi tiếp">Chưa bấm Trả thì chưa bán thật.</Step>
         </ol>
         <div className="broke">
           <h3>Bán hết vẫn thiếu là phá sản</h3>
-          <p>Thiếu tiền thuê thì còn năn nỉ được chủ nhà một lần: họ lấy đủ, lấy nửa hay cho ghi nợ {OWED_RENT_TERM} vòng. Không xong thì bạn rời ván. Nợ người chơi thì đất về tay họ, nợ ngân hàng thì đất thành vô chủ.</p>
+          <p>Thiếu tiền thuê thì còn năn nỉ được chủ nhà một lần: họ lấy đủ, lấy nửa hay cho ghi nợ {OWED_RENT_TERM} vòng. Tới hạn trả ngân hàng mà thiếu thì còn một nhịp để vay bạn bè hoặc nhận lì xì. Không xong thì bạn rời ván. Nợ người chơi thì đất về tay họ, nợ ngân hàng thì đất thành vô chủ.</p>
         </div>
         <p className="example">
-          Ví dụ {SAMPLE.name}: đất mua {cr(SAMPLE.price)} bán được <b>{cr(landSaleValue(SAMPLE.id))}</b>, nhà xây {cr(buildCostOf(SAMPLE.id))} bán được <b>{cr(houseSaleValue(SAMPLE.id))}</b>.
+          Ví dụ {SAMPLE.name}: đất mua {cr(SAMPLE.price)} trước vòng {FIRST_STEP.round} bán được <b>{cr(landSaleValue(SAMPLE.id, 1))}</b>, nhà xây {cr(buildCostOf(SAMPLE.id))} bán được <b>{cr(houseSaleValue(SAMPLE.id, 1))}</b>.
         </p>
       </>
     ),

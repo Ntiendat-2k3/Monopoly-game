@@ -37,7 +37,7 @@ Xong chức năng này, chủ dự án có số liệu để quyết định gi�
 
 ### 4.1 Luật mới (DY-17, DY-19)
 Chỗ nào ở mục 1, 2, 4 đến 8 trái với mục này hoặc với bảng nghiệm thu thì theo mục này.
-- **BR-CN22-L1**: Máy chơi mua, xây, mua lại, bán theo luật mới; bỏ đấu giá, thế chấp, kho nhà. (nguồn: YC-68, YC-69, YC-70, YC-95)
+- **BR-CN22-L1**: Máy chơi mua, xây, mua lại, bán theo luật mới; bỏ đấu giá, thế chấp, kho nhà. (nguồn: YC-68, YC-69, YC-70, YC-169)
 
 ## 6. Chốt chỗ còn mơ hồ
 | Mã (Q-xx / [Giả định] / BR) | Mơ hồ ở đâu | Chốt |

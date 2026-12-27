@@ -142,7 +142,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-92 | "Thoại game tôi muốn có tiếng nói để tăng độ đặc sắc của game … giọng nghe tự nhiên giống ng thật nhất có thể"; "Thế triển khai đi" (duyệt cách thu sẵn) | Nhân vật và cai ngục nói thành tiếng. Tiếng thu sẵn bằng phần mềm đọc tiếng Việt, mỗi người một giọng; câu đọc không có tên người chơi và số tiền, chữ trên màn hình giữ nguyên. Có nút tắt riêng | Giao diện | Rõ | DY-24 · 24-12-2026 | Hiệu lực |
 | YC-93 | "sửa lần xóc ra đôi mà đi vào nhà của ng khác thì thoại opp hài hước và k bị mất tiền vì trường hợp xóc ra đôi đặc biệt vì nó đc xóc tiếp thì chưa tính là hết lượt" | Vừa ra đôi và còn được tung tiếp thì vào ô của người khác không phải trả thuê; chủ ô nói một câu hài hước. Lần tung không ra đôi thì trả như thường | Chức năng | Rõ | DY-25 · 24-12-2026 | Hiệu lực |
 | YC-94 | "chủ phòng cũng phải đc chọn nhân vật" | Nhân vật gán sẵn lúc vào phòng chưa phải là đã chọn: người khác, kể cả chủ phòng, lấy được và hai bên đổi cho nhau. Chỉ nhân vật đã tự chọn hay đã sẵn sàng mới bị giữ | Chức năng | Rõ | DY-25 · 24-12-2026 | Hiệu lực |
-| YC-95 | "phân phối dòng tiền … đảm bảo k thua quá nhanh dễ bị nản và bán thì đc khoảng 2/3 giá gốc chứ k còn 1 nửa" | Thiếu tiền thì lượt dừng để bán nhà (2/3 tiền xây mỗi cấp), bán đất, bến xe, công ty (2/3 giá mua, về vô chủ) hoặc giao dịch; làm tròn tới 5 CR. Không có thế chấp và chuộc | Chức năng | Rõ | DY-26 · 24-12-2026 | Hiệu lực |
+| YC-95 | "phân phối dòng tiền … đảm bảo k thua quá nhanh dễ bị nản và bán thì đc khoảng 2/3 giá gốc chứ k còn 1 nửa" | Thiếu tiền thì lượt dừng để bán nhà (2/3 tiền xây mỗi cấp), bán đất, bến xe, công ty (2/3 giá mua, về vô chủ) hoặc giao dịch; làm tròn tới 5 CR. Không có thế chấp và chuộc | Chức năng | Rõ | DY-26 · 24-12-2026 | Thay bởi YC-169 (DY-52) |
 | YC-96 | "phân phối dòng tiền … đảm bảo k thua quá nhanh dễ bị nản và bán thì đc khoảng 2/3 giá gốc chứ k còn 1 nửa" (đề xuất vốn, lương trình ngày 24-12-2026) | Người đi trước 2.500 CR, mỗi bậc đi sau thêm 60 CR; tung hai xúc xắc chọn người đi trước; tới hoặc qua ô 00 nhận 250 CR | Chức năng | Rõ | DY-26 · 24-12-2026 | Hiệu lực |
 | YC-97 | "phân phối dòng tiền … đảm bảo k thua quá nhanh dễ bị nản và bán thì đc khoảng 2/3 giá gốc chứ k còn 1 nửa" (đề xuất phí) | Ô Phạt Nguội trả 100 CR, ô Mùa Cưới trả 50 CR cho ngân hàng | Chức năng | Rõ | DY-26 · 24-12-2026 | Hiệu lực |
 | YC-98 | "phân phối dòng tiền … đảm bảo k thua quá nhanh dễ bị nản và bán thì đc khoảng 2/3 giá gốc chứ k còn 1 nửa" (đề xuất thuê theo vòng) | Mọi khoản thuê ×2 từ vòng 30, ×3 từ vòng 35, ×5 từ vòng 40; hiện số vòng và báo trước mỗi lần tăng | Chức năng | Rõ | DY-26 · 24-12-2026 | Hiệu lực |
@@ -175,7 +175,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-125 | "tăng giảm tiền đc cùng dòng đó mặc định là nguyên giá"; "logic nhượng quyền nhà đang là free" | Trong màn Giao dịch, mỗi ô có giá riêng, chỉnh ngay trên dòng của nó; chọn ô là điền sẵn nguyên giá (đất cộng tiền nhà); về 0 là tặng. Máy chủ bù trừ hai bên còn một khoản | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
 | YC-126 | "ok theo đề xuất, làm luôn đi" (duyệt plan ba đợt) | Người được rủ trả giá lại được, qua lại tối đa 3 lần | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
 | YC-127 | "chưa có chế độ vay nợ bạn bè" | Vay bạn bè: thoả thuận số tiền, lãi 0, 10, 20 hay 50%, hạn 3, 5 hay 8 vòng, một ô đất làm tin nếu muốn. Tới hạn tự trừ; không trả nổi thì ô làm tin về người cho vay | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
-| YC-128 | "vay nợ … ngân hàng" | Vay ngân hàng: tối đa nửa giá trị nhà đất, trần 500 CR, lãi 20%, hạn 5 vòng, mỗi người một khoản. Đã mô phỏng 2, 3, 4 người và giữ nguyên các số này (26-12-2026) | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
+| YC-128 | "vay nợ … ngân hàng" | Vay ngân hàng: tối đa nửa giá trị nhà đất, trần 500 CR, lãi 20%, hạn 5 vòng, mỗi người một khoản. Đã mô phỏng 2, 3, 4 người và giữ nguyên các số này (26-12-2026) | Chức năng | Rõ | DY-33 · 26-12-2026 | Thay bởi YC-170 (DY-52) |
 | YC-129 | "ok theo đề xuất, làm luôn đi" (duyệt plan ba đợt) | Xin khất nợ một lần, thêm 2 vòng; năn nỉ tiền thuê khi không đủ trả: chủ nhà lấy đủ, giảm nửa hay cho ghi nợ | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
 | YC-130 | "ok theo đề xuất, làm luôn đi" (duyệt plan ba đợt) | Lì xì: tặng tiền cho nhau kèm một câu có sẵn | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
 | YC-131 | "ok theo đề xuất, làm luôn đi" (duyệt plan ba đợt) | Vài lá thẻ mới cho người rút chọn một người trong bàn | Chức năng | Rõ | DY-33 · 26-12-2026 | Hiệu lực |
@@ -216,6 +216,10 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-166 | "vỡ và làm 4 xog thêm 8 ô mỗi chỗ vỡ 2 ô" | Bốn khe, mỗi khe hai ô mới; từ đó bàn có 48 ô | Chức năng | Rõ | DY-51 · 27-12-2026 | Hiệu lực |
 | YC-167 | "vẫn thưởng, thu bthg như mọi người nhưng ai năm trên sẽ bị lùi về 3 ô" | Rồng thưởng hay đòi cống thì ai đứng ở ô khe bị sóng đẩy lùi ba ô, tiền nong vẫn như mọi người | Chức năng | Rõ | DY-51 · 27-12-2026 | Hiệu lực |
 | YC-168 | "thêm 5 ô đặc biệt để game thú vị hơn"; duyệt bản mẫu "Đảo vỡ bốn" | Tám ô: Vảy Rồng, Xoáy Nước, Kho Báu, Miệng Rồng, Hơi Rồng, Đổi Thuyền, Ngọc Rồng, Cưỡi Rồng | Chức năng | Rõ | DY-51 · 27-12-2026 | Hiệu lực |
+| YC-169 | "càng về sau bán nhà càng ít CR mà giá thuê khi giẫm phải lại quá cao có cân đối lại không" | Thiếu tiền thì lượt dừng để bán nhà, bán đất, bến xe, công ty (về vô chủ) hoặc giao dịch. Trước vòng 30 bán được 2/3 tiền đã bỏ ra, làm tròn tới 5 CR; từ vòng 30, lúc tiền thuê bắt đầu tăng, bán được đủ, không bao giờ lời. Mức thuê giữ nguyên | Chức năng | Rõ | DY-52 · 27-12-2026 | Hiệu lực |
+| YC-170 | "ok làm" (duyệt: trần tăng theo tiền thuê) | Vay ngân hàng: tối đa nửa giá trị nhà đất, trần 500 CR, từ vòng 30 là 1.000, vòng 35 là 1.500, vòng 40 là 2.500; lãi 20%, hạn 5 vòng, mỗi người một khoản | Chức năng | Rõ | DY-52 · 27-12-2026 | Hiệu lực |
+| YC-171 | "ok làm" (duyệt: không thua ngay khi nợ ngân hàng) | Tới hạn trả ngân hàng mà bán hết vẫn thiếu thì có một nhịp để vay bạn bè hoặc nhận lì xì; không xoay được mới thua | Chức năng | Rõ | DY-52 · 27-12-2026 | Hiệu lực |
+| YC-172 | "ok làm" (duyệt: nhắc trước 1 vòng) | Trước hạn một vòng, trên bàn hiện số phải trả ở vòng sau và phần còn thiếu | Chức năng | Rõ | DY-52 · 27-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -229,7 +233,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-05 | Xây nhà và khách sạn | YC-69, YC-63, YC-84, YC-99 | CN-04 | A | chuc-nang/CN-05-xay-nha-va-khach-san/spec.md |
 | CN-06 | Đảo Mất Sóng (tạm giam) | YC-74, YC-88 | CN-02, CN-04 | A | chuc-nang/CN-06-mat-tin-hieu-tam-giam/spec.md |
 | CN-07 | Thẻ sự kiện và phí hạ tầng | YC-89, YC-97, YC-100 | CN-04, CN-05, CN-06 | A | chuc-nang/CN-07-the-su-kien-va-phi-ha-tang/spec.md |
-| CN-08 | Trả nợ, bán tài sản, phá sản và kết thúc ván | YC-01, YC-95, YC-78, YC-84 | CN-05, CN-07 | A | chuc-nang/CN-08-tra-no-the-chap-pha-san-va-ket-thuc-van/spec.md |
+| CN-08 | Trả nợ, bán tài sản, phá sản và kết thúc ván | YC-01, YC-169, YC-78, YC-84 | CN-05, CN-07 | A | chuc-nang/CN-08-tra-no-the-chap-pha-san-va-ket-thuc-van/spec.md |
 | CN-09 | Giao dịch giữa người chơi | YC-80 | CN-05, CN-07, CN-08 | A | chuc-nang/CN-09-giao-dich-giua-nguoi-choi/spec.md |
 | CN-10 | Lưu ván và khôi phục sau khởi động lại | YC-22 | CN-08 | B | chuc-nang/CN-10-luu-van-va-khoi-phuc-sau-khoi-dong-lai/spec.md |
 | CN-11 | Đăng nhập, link mời và Chơi tiếp | YC-26, YC-27, YC-62 | CN-01 | B | chuc-nang/CN-11-dang-nhap-link-moi-va-choi-tiep/spec.md |
@@ -256,7 +260,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-32 | v2: rồng quanh đảo | YC-120, YC-123, YC-155, YC-157, YC-158, YC-161, YC-162 | CN-19, CN-28, CN-29 | G | chuc-nang/CN-32-v2-rong-quanh-dao/spec.md |
 | CN-33 | v2 thành mặc định, chọn hình cũ hay mới | YC-122, YC-123, YC-124, YC-156 | CN-25, CN-30, CN-31, CN-32 | G | chuc-nang/CN-33-v2-thanh-mac-dinh-chon-hinh-cu-hay-moi/spec.md |
 | CN-34 | Giá từng ô khi giao dịch và trả giá | YC-125, YC-126 | CN-08, CN-09, CN-23 | H | chuc-nang/CN-34-gia-tung-o-khi-giao-dich-va-tra-gia/spec.md |
-| CN-35 | Vay bạn bè và ngân hàng | YC-127, YC-128, YC-129 | CN-08, CN-10, CN-13, CN-34 | H | chuc-nang/CN-35-vay-ban-be-va-ngan-hang/spec.md |
+| CN-35 | Vay bạn bè và ngân hàng | YC-127, YC-129, YC-170, YC-171, YC-172 | CN-08, CN-10, CN-13, CN-34 | H | chuc-nang/CN-35-vay-ban-be-va-ngan-hang/spec.md |
 | CN-36 | Lì xì, lá chỉ mặt, danh hiệu đối xử | YC-130, YC-131, YC-132 | CN-07, CN-28, CN-35 | H | chuc-nang/CN-36-li-xi-la-chi-mat-danh-hieu-doi-xu/spec.md |
 | CN-37 | Rồng giữa hồ phun nước, quắp tiền | YC-133, YC-143, YC-148, YC-150, YC-163, YC-162 | CN-24, CN-32, CN-34, CN-35, CN-36 | H | chuc-nang/CN-37-rong-giua-ho-phun-nuoc-quap-tien/spec.md |
 | CN-38 | Chuyện bất ngờ trong ván | YC-138, YC-164, YC-140, YC-141, YC-142, YC-149, YC-163 | CN-07, CN-19, CN-28, CN-32, CN-37 | H | chuc-nang/CN-38-chuyen-bat-ngo-trong-van/spec.md |
@@ -268,7 +272,7 @@ Chỉ ghi quy tắc dùng cho nhiều chức năng. Quy tắc riêng của một
 - **BR-02**: Một `commandId` chỉ được xử lý một lần; gửi lại nhận kết quả cũ. Mỗi lá thẻ, mỗi khoản thuê, mỗi lần mua chỉ làm đổi tiền một lần, kể cả khi nối lại giữa chừng. (nguồn: YC-21, YC-89)
 - **BR-03**: Tiền là CR hư cấu, số nguyên, không âm. (nguồn: YC-04; "số nguyên, không âm" là [Suy luận]: mọi giá trong thiết kế là số nguyên, thiếu tiền thì vào bảng trả nợ chứ không âm)
 - **BR-04**: Luật là hàm thuần trong `packages/rules`; kết quả ngẫu nhiên (xúc xắc, xáo thẻ) do máy chủ tạo rồi truyền vào. (nguồn: [Suy luận] từ thiết kế mục 3 "Hàm luật thuần TypeScript, kiểm thử độc lập với đồ hoạ")
-- **BR-05**: Khi còn nợ chưa xử lý, lượt không chuyển sang người tiếp theo. (nguồn: YC-95)
+- **BR-05**: Khi còn nợ chưa xử lý, lượt không chuyển sang người tiếp theo. (nguồn: YC-169)
 - **BR-06**: Đóng tab hay rớt mạng không bao giờ tự làm người chơi phá sản. Người vắng chỉ rời ván khi mọi người đang có mặt cùng đồng ý; có bot đánh thay thì vẫn phá sản được theo luật thường. (nguồn: YC-23, YC-47, YC-48)
 - **BR-07**: Thứ tự bộ thẻ chỉ ở máy chủ, không đưa vào state công khai hay bản lưu gửi trình duyệt. (nguồn: YC-22, YC-89; đấu giá đã bỏ, DY-17)
 - **BR-08**: Mọi biến động tiền và mọi lần quân đổi vị trí ngoài bước đi thường đều ghi nhật ký kèm lý do. (nguồn: YC-74, YC-31)
@@ -418,6 +422,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 27-12-2026: DY-49 thêm YC-160 (thay YC-159: cống bằng 8 phần 10 mức tặng), YC-161 (đầu, tay, màu vảy rồng), YC-162 (nghe gầm phải thấy rồng). Sửa spec CN-32, CN-37, CN-38.
 - 27-12-2026: DY-50 thêm YC-163 (thay YC-160: góp thiếu không trả lại), YC-164 (thay YC-139: vali theo mức thuê, thêm món). Sửa spec CN-38.
 - 27-12-2026: DY-51 thêm YC-165 → YC-168, CN-39 (vòng 21 đảo vỡ bốn, bàn 48 ô).
+- 27-12-2026: DY-52 thêm YC-169 (thay YC-95: từ vòng 30 bán đủ giá), YC-170 (thay YC-128: trần ngân hàng theo tiền thuê), YC-171, YC-172. Sửa spec CN-08, CN-35.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -475,3 +480,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-49 | 27-12-2026 | "chân hơi lỗi khi đang thưởng, thu tiền, chỉnh lại đầu rồng … màu vảy … mới vào game có tiếng gầm nhưng tôi k nhìn thấy rồng thưởng CR"; "logic lúc thu tiền giống vs thưởng tiền nhưng sẽ ít hơn 1 chút" | sửa YC-159 → YC-160; thêm YC-161, YC-162 | CN-32, CN-37, CN-38 · đã merge | CN-32: thêm AC-17, AC-18, AC-19; CN-37: thêm AC-18; CN-38: sửa AC-01, AC-12, AC-13, AC-14, AC-22, AC-29, AC-30 | Làm trong cùng nhánh |
 | DY-50 | 27-12-2026 | "bỏ logic góp thiếu thì mọi ng đc trả lại tiền đi, vẫn lấy của mọi người … và làm thêm 2 cái bạn gợi ý" | sửa YC-160 → YC-163, YC-139 → YC-164 | CN-38, CN-37 · đã merge | CN-38: sửa AC-03, AC-09, AC-13, AC-22, AC-23, thêm AC-31, AC-32, AC-33 | Làm trong cùng nhánh với DY-49 |
 | DY-51 | 27-12-2026 | "Tôi muốn đảo vỡ và làm 4 xog thêm 8 ô mỗi chỗ vỡ 2 ô"; "vẫn thưởng, thu bthg như mọi người nhưng ai năm trên sẽ bị lùi về 3 ô , Tôi muốn cố định vòng 20, 21 thì chìm" | thêm YC-165 → YC-168 | CN-39 · chưa spec | — | Spec, plan CN-39 trong cùng nhánh |
+| DY-52 | 27-12-2026 | "logic vay nợ ngân hàng các thông số đã phù hợp chưa và khi nào phải trả ngân hàng nếu hết tiền k trả đc thì sao?"; "ok làm, và càng về sau bán nhà càng ít CR mà giá thuê khi giẫm phải lại quá cao có cân đối lại không" | sửa YC-95 → YC-169, YC-128 → YC-170; thêm YC-171, YC-172 | CN-08, CN-35 · đã merge | CN-08: thêm AC-33; CN-35: sửa AC-03, thêm AC-27 → AC-31 | Làm trong cùng nhánh |
