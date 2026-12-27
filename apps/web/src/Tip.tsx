@@ -8,6 +8,7 @@ const TIPS = {
   build: 'Mỗi lần ghé lại đất của mình là một lần được xây thêm.',
   takeover: 'Trả gấp đôi vốn là lấy được ô này, trừ khi nó đã có khách sạn.',
   debt: 'Bấm Bán ở từng món tới khi đủ, rồi bấm nút vàng để trả.',
+  ghost: 'Cháy túi thì thành ma! Bấm Đi ám, chọn ô nào bạn bè sắp đi tới.',
   look: 'Trong lúc chờ, chạm một ô trên bàn để xem giá thuê.',
   slow: 'Máy vẽ hơi chậm. Vào Tuỳ chọn, hạ Đồ họa xuống cho mượt.',
 } as const

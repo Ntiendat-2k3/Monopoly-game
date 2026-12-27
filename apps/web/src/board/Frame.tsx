@@ -12,6 +12,7 @@ import { Watchdog } from './Watchdog'
 import type { Extras } from './acts'
 import { ANGRY_ROUND } from '@benden/rules'
 import { Festival } from './Festival'
+import { Ghosts } from './Ghosts'
 import { Happenings } from './Happenings'
 import { EYE, type Quality } from './look'
 import { split } from './layout'
@@ -264,7 +265,8 @@ export function Frame({
       {late && <RiftTiles broken={broken} compact={compact} shiny={look.film && quality > 0} stone={look.stone} />}
       {shown && <Owners snapshot={shown} />}
       {shown && shown.festival >= 0 && <Festival tile={shown.festival} />}
-      {snapshot && <Tokens snapshot={snapshot} me={me} playing={playing} points={tokens} away={extras?.away} still={board.reduced} Police={look.Police} Chopper={late ? (look.Chopper ?? PoliceChopper) : undefined} />}
+      {snapshot && <Tokens snapshot={snapshot} me={me} playing={playing} points={tokens} away={extras?.away} ghosts={extras?.ghosts} still={board.reduced} Police={look.Police} Chopper={late ? (look.Chopper ?? PoliceChopper) : undefined} />}
+      {extras && extras.ghosts.length > 0 && <Ghosts extras={extras} still={board.reduced} />}
       {extras && <Happenings extras={extras} still={board.reduced} />}
       {snapshot && <Dice values={snapshot.lastRoll} playing={playing} tossing={tossing} />}
       <Spares />

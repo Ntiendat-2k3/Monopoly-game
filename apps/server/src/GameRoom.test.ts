@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { CommandResult } from '@benden/protocol'
+import type { CommandResult, GameSnapshot } from '@benden/protocol'
 import { GameRoom } from './GameRoom'
 import { createVerifier } from './auth'
 import { CARDS, bankLimit, takeOverPrice, type Deck } from '@benden/rules'
-import type { SaveData } from './save'
+import { stateFromSnapshot, type SaveData } from './save'
 import { newPlayer } from './lobby'
 import { LoanState, type AfterDebt, type GameState } from './state'
 import { MemoryStore } from './store'
@@ -1491,4 +1491,70 @@ it('CN-39/AC-16: Cưỡi Rồng tới ô chọn, qua ô 00 có lương, ô trố
   const near = onRift({ step: 'ride', K: { position: 47 } })
   expect(await near.send('K', 'rideTo', { tile: 39 })).toEqual(ok)
   expect([near.K.position, near.K.credits, near.state.turnStep]).toEqual([39, 2000, 'buy'])
+})
+
+// ---------- CN-40 ma cháy túi ----------
+
+/** Bàn ba người, Song (S) đã cháy túi ở vòng 5 và chưa ám ai. */
+function haunted(s: Setup = {}) {
+  const t = table(s)
+  const S = newPlayer({ name: 'Song', character: '', connected: true })
+  Object.assign(S, { credits: 0, bankrupt: true, outBy: 'bankrupt', outRound: 5, position: 20 })
+  t.state.players.set('S', S)
+  t.room.accounts.set('S', 'dev:Song')
+  t.state.round = 5
+  return { ...t, S, haunt: (tile: unknown, who = 'S') => t.send(who as 'K', 'haunt', { tile }) }
+}
+
+it('CN-40/AC-04: ma dời chỗ lúc nào cũng được, mỗi vòng một lần, lượt của người đang chơi giữ nguyên', async () => {
+  const t = haunted({ step: 'buy', K: { position: 6 } })
+  expect(await t.haunt(12)).toEqual(ok)
+  expect(await t.haunt(20)).toEqual(refused('already-haunted'))
+  expect([t.S.haunt, t.state.turn, t.state.turnStep]).toEqual([12, 'K', 'buy'])
+  t.state.round = 6
+  expect(await t.haunt(20)).toEqual(ok)
+  expect(t.S.haunt).toBe(20)
+})
+
+it('CN-40/AC-05: người còn chơi, người bỏ cuộc không ám được; ô 10, ô 30, ô ma khác đứng, ô khe thì từ chối', async () => {
+  const t = haunted()
+  expect(await t.haunt(12, 'M')).toEqual(refused('not-ghost'))
+  t.S.outBy = 'surrender'
+  expect(await t.haunt(12)).toEqual(refused('not-ghost'))
+  t.S.outBy = 'bankrupt'
+  Object.assign(t.M, { bankrupt: true, outBy: 'bankrupt', haunt: 12 })
+  for (const tile of [10, 30, 12]) expect(await t.haunt(tile)).toEqual(refused('bad-target'))
+  t.S.haunt = 14
+  expect(await t.haunt(14)).toEqual(refused('bad-target'))
+  for (const tile of [40, -1, '5']) expect(await t.haunt(tile)).toEqual(refused('bad-command'))
+})
+
+it('CN-40/AC-06: dừng ở ô sát ma thì rơi 20 CR cho người nghèo nhất, rồi mới trả thuê', async () => {
+  const t = haunted({ K: { position: 3, credits: 1000 }, M: { credits: 500 }, owners: { 6: 'M' } })
+  t.S.haunt = 5
+  dice(1, 2)
+  expect(await t.send('K', 'roll')).toEqual(ok)
+  const rent = t.state.lastRent.paid
+  expect(rent).toBeGreaterThan(0)
+  expect([t.K.credits, t.M.credits, t.S.credits, t.S.scares]).toEqual([980 - rent, 520 + rent, 0, 1])
+  expect(t.state.log.slice(-2).map((e) => [e.from, e.to, e.reason])).toEqual([['K', 'M', 'scare'], ['K', 'M', 'rent']])
+  expect(t.state.lastScare).toMatchObject({ seq: t.state.stateVersion, ghost: 'S', victim: 'K', to: 'M', amount: 20, tile: 6 })
+})
+
+it('CN-40/AC-07: ghé ô 10 thì ma ở ô 9 không hù được', async () => {
+  const t = haunted({ K: { position: 7, credits: 1000 } })
+  t.S.haunt = 9
+  dice(1, 2)
+  expect(await t.send('K', 'roll')).toEqual(ok)
+  expect([t.K.position, t.K.credits, t.S.scares]).toEqual([10, 1000, 0])
+})
+
+it('CN-40/AC-11: bản lưu từ trước khi có ma: người đã phá sản vào lại là ma, chưa ám ai', () => {
+  const t = haunted()
+  const old = structuredClone(t.state.toJSON()) as GameSnapshot
+  for (const p of Object.values(old.players)) for (const field of ['haunt', 'hauntRound', 'scares'] as const) delete (p as Partial<typeof p>)[field]
+  delete (old as Partial<GameSnapshot>).lastScare
+  const back = stateFromSnapshot(old)
+  expect(back.players.get('S')).toMatchObject({ outBy: 'bankrupt', haunt: -1, hauntRound: 0, scares: 0 })
+  expect(back.lastScare.seq).toBe(0)
 })

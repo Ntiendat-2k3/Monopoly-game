@@ -22,7 +22,7 @@ function player(name: string, position: number, credits: number, cards: string[]
     bankrupt: false,
     absent: false,
     bot: false,
-    idle: false, scale: true, rentIn: 1200, rentOut: 340, jailed: 2, built: 7, taken: 1, lent: 200, borrowed: 0, kind: 50, haggled: 1, given: 100, busted: 2, place: 0, outRound: 0, outBy: '',
+    idle: false, scale: true, haunt: 12, hauntRound: 4, scares: 2, rentIn: 1200, rentOut: 340, jailed: 2, built: 7, taken: 1, lent: 200, borrowed: 0, kind: 50, haggled: 1, given: 100, busted: 2, place: 0, outRound: 0, outBy: '',
   })
 }
 

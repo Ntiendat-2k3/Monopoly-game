@@ -132,6 +132,8 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
       return `${from} đổi chỗ với ${other(e.to)}`
     case 'pearl':
       return `${from} được Ngọc Rồng, tung thêm lượt`
+    case 'scare':
+      return e.to ? `${from} bị ma hù ở ${tile}, rơi tiền cho ${other(e.to)}` : `${from} giật mình vì ma ở ${tile}`
     case 'ride':
       return `${from} cưỡi rồng tới ${tile}`
   }

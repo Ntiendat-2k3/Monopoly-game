@@ -6,6 +6,7 @@ import type { GameSnapshot } from '@benden/protocol'
 import { BOARD } from '@benden/rules'
 import { characterStyle } from '../characters'
 import type { Playing } from './Dice'
+import type { Extras } from './acts'
 import { Fallback } from './Fallback'
 import { split, tokenPlacement } from './layout'
 import { DICE_MS } from './motion'
@@ -19,7 +20,7 @@ import { flood } from './sinking'
 import { CARD, eyeOf, stand } from './stand'
 import { useCompiled } from './warm'
 
-const ART = import.meta.glob<string>('../assets/nhan-vat/quan/*.webp', { query: '?url', import: 'default', eager: true })
+export const ART = import.meta.glob<string>('../assets/nhan-vat/quan/*.webp', { query: '?url', import: 'default', eager: true })
 
 /** Đứng chung ô thì nhỏ lại cho khỏi đè nhau. */
 const CROWDED = 0.72
@@ -65,6 +66,7 @@ function Card({ url, dim }: { url: string; dim: boolean }) {
 }
 
 const NOBODY = {}
+const NO_GHOSTS: Extras['ghosts'] = []
 
 export function Tokens({
   snapshot,
@@ -72,6 +74,7 @@ export function Tokens({
   playing,
   points,
   away = NOBODY,
+  ghosts = NO_GHOSTS,
   still = false,
   Police = PoliceCar,
   Chopper,
@@ -83,6 +86,8 @@ export function Tokens({
   points: readonly Vector3[]
   /** Sóng chưa tới: ai còn đứng ở ô khe nào (CN-39) */
   away?: Readonly<Record<string, number>>
+  /** Ai đã hóa ma thì `Ghosts` vẽ, quân thôi hiện (CN-40) */
+  ghosts?: Extras['ghosts']
   /** Giảm chuyển động: đổi chỗ là đổi ngay */
   still?: boolean
   /** Xe cảnh sát của bộ hình */
@@ -125,11 +130,20 @@ export function Tokens({
     const settled = wasSplit.current === split.on && !still
     wasSplit.current = split.on
     const now = performance.now()
+    const gone = (id: string) => ghosts.some((g) => g.id === id)
     ids.forEach((id, i) => {
       const group = groups.current[i]
       if (!group) return
+      group.visible = !gone(id)
+      if (!group.visible) {
+        // Ma không đè lên nhà: đừng làm mờ nhà ở chỗ quân cũ.
+        points[i]?.set(0, -99, 0)
+        const ring = floats.current[i]
+        if (ring) ring.visible = false
+        return
+      }
       const tile = tileOf(id)
-      const here = ids.filter((other) => tileOf(other) === tile)
+      const here = ids.filter((other) => tileOf(other) === tile && !gone(other))
       const end = tokenPlacement(tile, here.indexOf(id), here.length)
       let walking = false
       if (move?.player === id) {

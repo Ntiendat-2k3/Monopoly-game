@@ -5,6 +5,7 @@ import bao from './assets/nhan-vat/bao.svg?url'
 import rong from './assets/nhan-vat/rong.svg?url'
 import trom from './assets/nhan-vat/trom.svg?url'
 import vali from './assets/nhan-vat/vali.svg?url'
+import { isGhost } from './board/acts'
 import { DISTRICT_NAME } from './board/layout'
 import { rentAt } from './Decide'
 import { signed, type LogLine } from './LogPanel'
@@ -54,6 +55,7 @@ function Cash({ snapshot, id, credits }: { snapshot: GameSnapshot; id: string; c
 function note(snapshot: GameSnapshot, id: string) {
   const p = snapshot.players[id]!
   if (snapshot.phase === 'order') return orderNote(p).replace(/^ · /, '')
+  if (snapshot.phase === 'playing' && isGhost(p)) return 'thành ma'
   if (p.bankrupt) return 'phá sản'
   if (p.bot) return 'bot đánh thay'
   if (!p.connected) return p.absent ? 'vắng' : 'mất kết nối'
@@ -336,6 +338,11 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
       return { title: `${name(e.from)} được Ngọc Rồng`, sub: 'Tung thêm một lượt nữa', who: e.from, mood: 'win' }
     case 'ride':
       return { title: `${name(e.from)} cưỡi rồng`, sub: `Bay tới ${tile}`, who: e.from, mood: 'win' }
+    case 'scare': {
+      const ghost = s.lastScare.victim === e.from && s.lastScare.tile === e.tile ? s.lastScare.ghost : ''
+      const by = ghost === me ? 'Bạn' : `Ma ${ghost ? playerName(s, ghost) : 'cháy túi'}`
+      return { title: `${by} hù ${e.from === me ? 'bạn' : name(e.from)} ở ${tile}`, sub: e.to ? `Rơi tiền cho ${e.to === me ? 'bạn' : name(e.to)}, người nghèo nhất` : 'Nghèo quá, chỉ giật mình thôi', who: ghost || e.from, mood: 'win' }
+    }
     case 'owe':
       return { title: `${name(e.to)} cho ${e.from === me ? 'bạn' : name(e.from)} ghi nợ`, sub: 'Tiền thuê vào sổ, không tính lãi', who: e.to, mood: 'collect' }
     case 'mercy':

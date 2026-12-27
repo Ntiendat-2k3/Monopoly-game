@@ -21,11 +21,13 @@ export type Tally = {
   /** CR đã góp cống cho rồng, số lần bắt được trộm (CN-38) */
   given: number
   busted: number
+  /** Số lần làm ma hù được người (CN-40) */
+  scares: number
   /** Thứ hạng lúc ra khỏi ván; 0 là còn trong ván */
   place: number
 }
 
-export type TitleId = 'lender' | 'borrower' | 'saint' | 'haggler' | 'hunter' | 'bearer' | 'landlord' | 'payer' | 'prisoner' | 'builder' | 'grabber' | 'last' | 'early' | 'tourist'
+export type TitleId = 'ghost' | 'lender' | 'borrower' | 'saint' | 'haggler' | 'hunter' | 'bearer' | 'landlord' | 'payer' | 'prisoner' | 'builder' | 'grabber' | 'last' | 'early' | 'tourist'
 export type Title = { id: TitleId; value: number }
 
 /** Tổng tài sản: tiền mặt, giá mua đất và tiền xây đã bỏ ra (BR-CN28-07). */
@@ -42,6 +44,7 @@ export function ranking<T extends { place: number; bankrupt: boolean }>(players:
 
 /** Danh hiệu lấy theo người đứng đầu từng số liệu; số dưới mức này thì chưa đáng gọi tên. Cách đối xử với nhau xét trước (BR-CN36-03). */
 const RECORDS = [
+  ['ghost', 'scares', 1],
   ['lender', 'lent', 100],
   ['borrower', 'borrowed', 100],
   ['saint', 'kind', 50],

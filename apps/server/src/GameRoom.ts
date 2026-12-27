@@ -102,7 +102,11 @@ import {
   driftAmount,
   takePass,
   TRIBUTE_MS,
+  canHaunt,
   catchThief,
+  ghostAt,
+  scare,
+  type Ghost,
   driftAt,
   kindCard,
   openDrift,
@@ -160,7 +164,7 @@ const SAY_GAP_MS = 1500
 /** Vừa tung thì bot chờ thêm cho các máy xóc xong và quân đi tới nơi (CN-19/AC-06). */
 const BOT_AFTER_ROLL_MS = 4500
 /** Chuyện bất ngờ có cảnh diễn trên bàn (CN-38); trộm chạy mà không móc được ai thì thôi. */
-const STAGED: ReadonlySet<LogReason> = new Set(['spray', 'rob', 'catch', 'storm-warn', 'storm', 'drift-in', 'drift', 'kin', 'tribute', 'snatch', 'anger', 'sink', 'wave'])
+const STAGED: ReadonlySet<LogReason> = new Set(['spray', 'rob', 'catch', 'storm-warn', 'storm', 'drift-in', 'drift', 'kin', 'tribute', 'snatch', 'anger', 'sink', 'wave', 'scare'])
 /** Rồng lặn, chui lên giữa hồ rồi về chỗ lâu hơn các chuyện khác chừng này: bot tung sớm thì cảnh bị cắt ngang (CN-37/AC-16). */
 const DRAGON_EXTRA_MS = 4500
 /** Tới lúc góp cống thì các máy còn diễn rồng chui lên giữa hồ; vòng có phun nước thì diễn cả màn đó trước (BR-CN38-11). */
@@ -183,6 +187,7 @@ type UseCardCommand = Extract<Command, { type: 'useCard' }>
 type PickCardCommand = Extract<Command, { type: 'pickCard' }>
 type PointAtCommand = Extract<Command, { type: 'pointAt' }>
 type RideToCommand = Extract<Command, { type: 'rideTo' }>
+type HauntCommand = Extract<Command, { type: 'haunt' }>
 type GiveGiftCommand = Extract<Command, { type: 'giveGift' }>
 type OfferTributeCommand = Extract<Command, { type: 'offerTribute' }>
 type PickFestivalCommand = Extract<Command, { type: 'pickFestival' }>
@@ -261,6 +266,10 @@ function isGiveGift(x: unknown): x is GiveGiftCommand {
 
 function isRideTo(x: unknown): x is RideToCommand {
   return hasBase(x, 'rideTo') && Number.isInteger((x as Partial<RideToCommand>).tile)
+}
+
+function isHaunt(x: unknown): x is HauntCommand {
+  return hasBase(x, 'haunt') && isTile((x as Partial<HauntCommand>).tile)
 }
 
 function isOfferTribute(x: unknown): x is OfferTributeCommand {
@@ -647,6 +656,8 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.handle(client, payload, isRideTo(payload), (cmd) => this.rideTo(client, cmd as RideToCommand)),
     offerTribute: (client: Client, payload: unknown) =>
       this.handle(client, payload, isOfferTribute(payload), (cmd) => this.offerTribute(client, cmd as OfferTributeCommand)),
+    haunt: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isHaunt(payload), (cmd) => this.haunt(client, cmd as HauntCommand)),
     giveGift: (client: Client, payload: unknown) =>
       this.handle(client, payload, isGiveGift(payload), (cmd) => this.giveGift(client, cmd as GiveGiftCommand)),
     goJail: (client: Client, payload: unknown) =>
@@ -1760,10 +1771,48 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.setLuck('drift', seat, String(item), raised)
     }
     const caught = catchThief(thief, player.position, round)
-    if (!caught) return
-    Object.assign(thief, caught.thief)
-    player.credits += caught.bag
-    this.log('', seat, caught.bag, 'catch', player.position)
+    if (caught) {
+      Object.assign(thief, caught.thief)
+      player.credits += caught.bag
+      this.log('', seat, caught.bag, 'catch', player.position)
+    }
+    this.scare(seat, player)
+  }
+
+  // ---------- Ma cháy túi (CN-40) ----------
+
+  /** Người phá sản đang làm ma; bỏ cuộc hay được cho rời ván thì không (BR-CN40-01). */
+  private ghosts(): Ghost[] {
+    return [...this.state.players].filter(([, p]) => p.bankrupt && p.outBy === 'bankrupt').map(([id, p]) => ({ id, tile: p.haunt }))
+  }
+
+  /** Ma dời chỗ: không cần tới lượt, mỗi vòng một lần (BR-CN40-03). */
+  private haunt(client: Client, cmd: HauntCommand): Result {
+    if (this.state.phase !== 'playing') return { ok: false, reason: 'wrong-phase' }
+    const ghosts = this.ghosts()
+    const seat = this.seatOf(client)
+    if (!ghosts.some((g) => g.id === seat)) return { ok: false, reason: 'not-ghost' }
+    const player = this.state.players.get(seat)!
+    if (player.hauntRound === this.state.round) return { ok: false, reason: 'already-haunted' }
+    if (!canHaunt(cmd.tile, ghosts)) return { ok: false, reason: 'bad-target' }
+    player.haunt = cmd.tile
+    player.hauntRound = this.state.round
+    this.state.stateVersion++
+    return { ok: true }
+  }
+
+  /** Vừa tới chỗ ma ám thì rơi tiền cho người nghèo nhất (BR-CN40-04, -05). */
+  private scare(seat: string, player: PlayerState) {
+    const { players, round, broken } = this.state
+    const ghost = ghostAt(player.position, this.ghosts(), broken)
+    if (!ghost) return
+    const order = [...this.state.order]
+    const { to, amount } = scare(seat, Object.fromEntries(order.map((id) => [id, players.get(id)!.credits])), order, this.holdings(), round)
+    player.credits -= amount
+    if (to) players.get(to)!.credits += amount
+    players.get(ghost)!.scares++
+    this.log(seat, to, amount, 'scare', player.position)
+    Object.assign(this.state.lastScare, { seq: this.state.stateVersion + 1, ghost, victim: seat, to, amount, tile: player.position })
   }
 
   private setLuck(kind: 'drift' | 'kin', player: string, item: string, tile = -1) {

@@ -41,6 +41,10 @@ export const PlayerState = schema(
     haggled: t.uint16(),
     given: t.uint32(),
     busted: t.uint16(),
+    /** Làm ma (CN-40) */
+    haunt: t.int8(),
+    hauntRound: t.uint16(),
+    scares: t.uint16(),
     place: t.uint8(),
     outRound: t.uint16(),
     outBy: t.string(),
@@ -49,7 +53,7 @@ export const PlayerState = schema(
 )
 export type PlayerState = SchemaType<typeof PlayerState>
 
-export const NO_TALLY = { rentIn: 0, rentOut: 0, jailed: 0, built: 0, taken: 0, lent: 0, borrowed: 0, kind: 0, haggled: 0, given: 0, busted: 0, scale: false, place: 0, outRound: 0, outBy: '' as const }
+export const NO_TALLY = { rentIn: 0, rentOut: 0, jailed: 0, built: 0, taken: 0, lent: 0, borrowed: 0, kind: 0, haggled: 0, given: 0, busted: 0, haunt: -1, hauntRound: 0, scares: 0, scale: false, place: 0, outRound: 0, outBy: '' as const }
 
 /** Lần thu thuê gần nhất (CN-04); `tile` -1 là chưa có. */
 export const RentState = schema(
@@ -179,6 +183,8 @@ export const LastTributeState = schema(
   'LastTributeState',
 )
 export const LuckState = schema({ seq: t.uint32(), kind: t.string(), player: t.string(), item: t.string(), tile: t.int8() }, 'LuckState')
+/** Lần ma hù gần nhất (CN-40); `seq` 0 là chưa có. */
+export const ScareState = schema({ seq: t.uint32(), ghost: t.string(), victim: t.string(), to: t.string(), amount: t.uint8(), tile: t.int8() }, 'ScareState')
 
 export const GameState = schema(
   {
@@ -209,6 +215,7 @@ export const GameState = schema(
     tribute: t.ref(TributeState),
     lastTribute: t.ref(LastTributeState),
     lastLuck: t.ref(LuckState),
+    lastScare: t.ref(ScareState),
     /** Vì sao bị cai ngục bắt (CN-06); rỗng là không. */
     arrest: t.string(),
     lastSignal: t.ref(SignalState),
@@ -256,6 +263,7 @@ export function newGameState(): GameState {
     tribute: new TributeState(),
     lastTribute: new LastTributeState({ seq: 0, need: 0, total: 0, victim: '' }),
     lastLuck: new LuckState({ seq: 0, kind: '', player: '', item: '', tile: -1 }),
+    lastScare: new ScareState({ seq: 0, ghost: '', victim: '', to: '', amount: 0, tile: -1 }),
     arrest: '',
     lastSignal: new SignalState({ player: '', reason: '', tries: 0, paid: 0, fee: 0 }),
     lastCard: new CardState({ seq: 0, player: '', card: '', amount: 0, paid: 0, index: 0, tile: -1, target: '' }),

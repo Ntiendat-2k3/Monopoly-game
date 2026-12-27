@@ -20,10 +20,11 @@ import { EndScreen, endRows } from './EndScreen'
 import { Clock, FlyingMoney, Icon, Mine, Rivals, RoundPill, SayPanel, Speaker, ToldCard, canTell } from './Hud'
 import { DebtPanel, FestivalPanel, LandPanel, RidePanel, raisedBy, salesOf, type Sold } from './Land'
 import { DueNote, LoanForm, LoanPanel, RequestNotice } from './Loans'
+import { HauntPanel, hauntSpots } from './Haunt'
 import { Lobby } from './Lobby'
 import { GiftPanel, PointPanel } from './Social'
 import { TributePanel, TributeReveal } from './Tribute'
-import { ACT_REASONS, CARD_ONLY_MS, actExtras, actsOf, extrasOf, pushedOff, type Extras } from './board/acts'
+import { ACT_REASONS, CARD_ONLY_MS, actExtras, actsOf, extrasOf, isGhost, pushedOff, type Extras } from './board/acts'
 import { LogPanel, mergeLog, type LogLine } from './LogPanel'
 import { MeterPanel, type Measuring } from './MeterPanel'
 import { Arrest, PickCard } from './Overlays'
@@ -52,7 +53,7 @@ const NO_TILES: readonly number[] = []
 const COMPACT_ZOOM = 45
 
 /** Bảng đang mở trong thẻ đáy (điện thoại) hay cột phải (máy tính); `trade` phủ cả màn hình. */
-type Panel = 'bag' | 'trade' | 'loan' | 'gift' | 'land' | 'log' | 'menu' | 'say'
+type Panel = 'haunt' | 'bag' | 'trade' | 'loan' | 'gift' | 'land' | 'log' | 'menu' | 'say'
 const NAV = [
   ['trade', 'Giao dịch'],
   ['loan', 'Vay nợ'],
@@ -88,6 +89,8 @@ const COMMAND_ERROR_TEXT: Record<string, string> = {
   'must-offer': 'Rồng đang đòi cống, góp xong mới chơi tiếp',
   'no-tribute': 'Rồng nhận cống xong rồi',
   'already-offered': 'Bạn góp rồi',
+  'not-ghost': 'Chưa cháy túi thì chưa làm ma được',
+  'already-haunted': 'Vòng này ám rồi, chờ vòng sau',
   'bad-target': 'Không chọn được chỗ này, thử chỗ khác',
 }
 
@@ -601,7 +604,10 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   const hud = useRef<HTMLDivElement>(null)
   // Chạm ô trên bàn thì thông tin ô phải hiện ra: đóng bảng đang mở.
   const choosing = useRef<readonly number[]>(NO_TILES)
+  /** Đang mở bảng Đi ám: chạm ô thì đổi chỗ, bảng vẫn mở */
+  const aiming = useRef(false)
   const selectOnBoard = useCallback((tile: number) => {
+    if (aiming.current && choosing.current.includes(tile)) return setFair(tile)
     setPanel(null)
     // Đang chọn chỗ mở hội chợ: chạm ô của mình là chọn ô đó.
     if (choosing.current.includes(tile)) {
@@ -618,7 +624,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     setPanel((p) => (p === next ? null : next))
   }
   const onZoom = useCallback((zoom: number) => setCompact(zoom < COMPACT_ZOOM), [])
-  const { status, snapshot: live, sessionId, lastResult, joinError, moved, pending, said, say, roomId, leave, hop, pickCharacter, setReady, startGame, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, build, skipBuild, takeOver, declineTakeOver, pickFestival, pickCard, goJail, refuseJail, payDebt, payJail, playCard, proposeTrade, counterTrade, askLoan, pointAt, rideTo, giveGift, offerTribute, counterLoan, repayLoan, askExtend, begRent, acceptTrade, declineTrade, cancelTrade } =
+  const { status, snapshot: live, sessionId, lastResult, joinError, moved, pending, said, say, roomId, leave, hop, pickCharacter, setReady, startGame, newGame, requestPause, requestRemove, requestBot, answerVote, resume, surrender, orderRoll, roll, endTurn, buy, decline, build, skipBuild, takeOver, declineTakeOver, pickFestival, pickCard, goJail, refuseJail, payDebt, payJail, playCard, proposeTrade, counterTrade, askLoan, pointAt, rideTo, giveGift, offerTribute, haunt, counterLoan, repayLoan, askExtend, begRent, acceptTrade, declineTrade, cancelTrade } =
     useGame(target, name)
   useTaunts(said, live, sessionId, voice)
   const { playing: playing3d, reaction, moving, flipping, news, telling, landing, held, open, watching, riding, show, closed, skipShow, endShow, staging, extras, standing, purse } = usePlayback(live, sessionId, reduced, sound)
@@ -678,9 +684,20 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   const choices = useSame(acting && snapshot.turnStep === 'festival' ? festivalChoices(sessionId, snapshot.owners) : NO_TILES)
   // Cưỡi rồng thì tới ô nào cũng được, viền hết cả bàn chỉ thêm rối: chỉ viền ô đang chọn (CN-39).
   const rides = useSame(acting && snapshot.turnStep === 'ride' ? [...BOARD, ...RIFTS].map((t) => t.id).filter((id) => canRide(offerTile, id)) : NO_TILES)
+  // Cháy túi rồi thì làm ma: mỗi vòng dời một lần, không cần tới lượt (CN-40).
+  const ghostly = playing && !paused && !!mine && isGhost(mine)
+  // Đọc thẳng `live`: vừa ám xong mà bàn còn đang diễn thì nút vẫn phải đổi ngay.
+  const canHaunt = ghostly && !!live && !!sessionId && live.players[sessionId]?.hauntRound !== live.round
+  const haunting = canHaunt && panel === 'haunt'
   useEffect(() => {
-    choosing.current = rides.length > 0 ? rides : choices
-  }, [choices, rides])
+    if (!canHaunt) setPanel((p) => (p === 'haunt' ? null : p))
+  }, [canHaunt])
+  const spots = useSame(canHaunt ? hauntSpots(snapshot) : NO_TILES)
+  const hauntPick = !haunting || spots.length === 0 ? -1 : spots.includes(fair) ? fair : spots[0]!
+  useEffect(() => {
+    aiming.current = haunting
+    choosing.current = haunting ? spots : rides.length > 0 ? rides : choices
+  }, [choices, rides, haunting, spots])
   // Mặc định là ô đang thu cao nhất.
   const fairRent = (tile: number) => (snapshot ? (rentOf({ tile, owners: snapshot.owners, levels: snapshot.levels, round: snapshot.round, festival: tile })?.rent ?? 0) : 0)
   const fairPick = choices.length === 0 ? -1 : choices.includes(fair) ? fair : choices.reduce((a, b) => (fairRent(b) > fairRent(a) ? b : a))
@@ -814,6 +831,13 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
         off: !canOrderRoll || tossing || moving,
         run: orderRoll,
       }
+    if (ghostly) {
+      if (!canHaunt) return { label: 'Chờ vòng sau', id: 'haunt', off: true }
+      // Đang xem một ô ám được thì ám luôn ô đó, khỏi mở bảng.
+      const aim = haunting ? hauntPick : panel === null && selected !== null && spots.includes(selected) ? selected : -1
+      if (aim < 0) return { label: 'Đi ám', id: 'haunt', run: () => { setSelected(null); setFair(-1); setPanel('haunt') } }
+      return { label: `Ám ${tileName(aim)}`, id: 'haunt-here', busy: pending === 'haunt', run: () => { haunt(aim); closeSheet() } }
+    }
     if (paying) return offering && sheet ? { label: 'Quay lại', id: 'back', run: closeSheet } : { label: mustOffer ? (staging ? 'Chờ chút' : 'Chọn mức góp') : 'Chờ cả xóm góp', id: 'roll', off: true }
     if (!myTurn) return { label: `Chờ ${playerName(snapshot, snapshot.turn)}`, id: 'roll', off: true }
     if (tossing) return { label: 'Đang xóc', id: 'roll', off: true }
@@ -848,7 +872,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     }
   }
   const main = action()
-  const tip: TipId | null = !playing || paused || spinning || moving || lost ? null : inDebt ? 'debt' : (decision?.kind ?? (myTurn ? (snapshot?.turnStep === 'roll' ? 'roll' : null) : mine && !mine.bankrupt ? 'look' : null))
+  const tip: TipId | null = !playing || paused || spinning || moving || lost ? null : inDebt ? 'debt' : (decision?.kind ?? (myTurn ? (snapshot?.turnStep === 'roll' ? 'roll' : null) : canHaunt ? 'ghost' : mine && !mine.bankrupt ? 'look' : null))
   /** Nút phụ bên trái nút chính: bỏ qua, hay chọn lại từ đầu. */
   const skip = !mustAct || sheet || offering
     ? null
@@ -904,7 +928,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
           key={look}
           look={look}
           levels={levels}
-          selected={selected ?? spot ?? (fairPick >= 0 ? fairPick : ridePick >= 0 ? ridePick : null)}
+          selected={selected ?? spot ?? (fairPick >= 0 ? fairPick : ridePick >= 0 ? ridePick : hauntPick >= 0 ? hauntPick : null)}
           choices={choices}
           live={inGame}
           reduced={reduced || finished}
@@ -1150,6 +1174,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
                 />
               </section>
             )}
+            {haunting && <HauntPanel snapshot={snapshot} tiles={spots} pick={hauntPick} onPick={setFair} onClose={() => setPanel(null)} />}
             {inGame && panel === 'log' && (
               <section className="card sheet" aria-label="Nhật ký" data-testid="panel-log">
                 {panelHead('Nhật ký')}
