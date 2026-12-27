@@ -1,4 +1,4 @@
-import { BOARD, type DistrictId, type Tile } from '@benden/rules'
+import { BOARD, type DistrictId, type RiftTile, type Tile } from '@benden/rules'
 
 /** Bàn 12 × 12: bốn góc 1,5 × 1,5, mỗi cạnh chín ô 1 × 1,5 (CN-26). Ô 00 ở góc dưới phải, đi theo chiều kim đồng hồ. */
 const PER_SIDE = 10
@@ -16,7 +16,7 @@ export type TilePlacement = {
   depth: number
 }
 
-export const isCorner = (id: number) => id % PER_SIDE === 0
+export const isCorner = (id: number) => id < BOARD.length && id % PER_SIDE === 0
 
 const PLACES: readonly TilePlacement[] = BOARD.map(({ id }) => {
   const k = id % PER_SIDE
@@ -31,11 +31,51 @@ const PLACES: readonly TilePlacement[] = BOARD.map(({ id }) => {
   }
 })
 
-export const tilePlacement = (id: number): TilePlacement => PLACES[id]!
+/** Đảo đã vỡ bốn chưa; `rafts`: bộ hình không tách được đảo, tám ô mới là bè đậu ngoài mép (CN-39). `Frame` ghi. */
+export const split = { on: false, rafts: false }
+/** Mỗi mảnh dạt ra chừng này theo cả hai chiều: khe rộng đúng hai ô. */
+export const GAP = 1
+/** Bốn mảnh theo chiều đi: ô 36–05, 06–15, 16–25, 26–35. */
+const PIECES = [[1, 1], [-1, 1], [-1, -1], [1, -1]] as const
+const RIFT_DEPTH = 1.45
+const RIFT_WIDTH = 0.94
+const RIFT_OUT = [HALF_BOARD - TILE_DEPTH / 2 + GAP, HALF_BOARD + RIFT_DEPTH / 2 + 0.05] as const
+
+/** Ô khe thứ `k`: mỗi cạnh bàn hai ô, nằm giữa hai mảnh. */
+function riftPlacement(k: number, rafts: boolean): TilePlacement {
+  const rotation = [0, -Math.PI / 2, Math.PI, Math.PI / 2][k >> 1]!
+  const along = k % 2 === 0 ? 0 : -1
+  const out = RIFT_OUT[rafts ? 1 : 0]
+  const c = Math.round(Math.cos(rotation))
+  const s = Math.round(Math.sin(rotation))
+  return { x: along * c + out * s, z: -along * s + out * c, rotation, width: RIFT_WIDTH, depth: RIFT_DEPTH }
+}
+const RIFT_PLACES = [false, true].map((rafts) => Array.from({ length: 8 }, (_, k) => riftPlacement(k, rafts)))
+/** Tám bè của bộ hình cũ. */
+export const RAFTS: readonly TilePlacement[] = RIFT_PLACES[1]!
+
+/** Chỗ của ô trên đảo còn nguyên. Vật gắn liền với đảo dựng theo đây, bộ hình mới tự dời khi đảo vỡ. */
+export const tilePlacement = (id: number): TilePlacement => PLACES[id] ?? RIFT_PLACES[split.rafts ? 1 : 0]![id - BOARD.length]!
+
+/** Mảnh đang chở ô này đã dạt đi bao xa; ô khe thì đứng yên. */
+export function shiftOf(id: number): readonly [number, number] {
+  if (!split.on || split.rafts || id >= BOARD.length) return [0, 0]
+  const [x, z] = PIECES[Math.floor(((id + 4) % BOARD.length) / PER_SIDE)]!
+  return [x * GAP, z * GAP]
+}
+
+/** Chỗ ô đang nằm thật. Quân, trộm, vali, camera theo đây. */
+export function placeNow(id: number): TilePlacement {
+  const p = tilePlacement(id)
+  const [x, z] = shiftOf(id)
+  return { ...p, x: p.x + x, z: p.z + z }
+}
 
 /** Điểm trên ô: `along` dọc theo cạnh bàn, `out` từ giữa ô ra mép ngoài. */
-export function onTile(id: number, along: number, out: number): { x: number; z: number } {
-  const p = tilePlacement(id)
+export const onTile = (id: number, along: number, out: number) => offset(tilePlacement(id), along, out)
+/** Như trên, ở chỗ ô đang nằm thật. */
+export const onTileNow = (id: number, along: number, out: number) => offset(placeNow(id), along, out)
+function offset(p: TilePlacement, along: number, out: number): { x: number; z: number } {
   const c = Math.cos(p.rotation)
   const s = Math.sin(p.rotation)
   return { x: p.x + along * c + out * s, z: p.z - along * s + out * c }
@@ -49,7 +89,7 @@ const TOKEN_OUT = 0.5
 const SHARED = [[0.32, 0.52], [-0.2, 0.14], [0.24, 0.14], [0, 0.52]] as const
 export function tokenPlacement(tile: number, slot = 0, count = 1): { x: number; z: number } {
   const [along, out] = count > 1 ? SHARED[slot % SHARED.length]! : [0, TOKEN_OUT]
-  return onTile(tile, along, out)
+  return onTileNow(tile, along, out)
 }
 
 export const DISTRICT_COLOR: Record<DistrictId, string> = {
@@ -94,9 +134,13 @@ export const STRIP_DEPTH = 0.46
 export function tileColor(tile: Tile): string {
   return tile.kind === 'lot' ? DISTRICT_COLOR[tile.district] : tile.kind === 'station' ? '#9C8FE0' : '#7CC4D8'
 }
+/** Màu riêng của tám ô khe, theo thứ tự mã. */
+export const RIFT_COLOR = ['#1FA39A', '#3B7DD8', '#D9940B', '#D8476E', '#E8672C', '#2E9E5B', '#4A66E0', '#7A4FD0'] as const
+
 /** Tên nhóm và màu đầu thẻ của một ô. */
-export function tileGroup(tile: Tile): { name: string; color: string; ink: string } {
+export function tileGroup(tile: Tile | RiftTile): { name: string; color: string; ink: string } {
   if (tile.kind === 'lot') return { name: DISTRICT_NAME[tile.district], color: DISTRICT_COLOR[tile.district], ink: DISTRICT_INK[tile.district] }
+  if (tile.kind === 'rift') return { name: 'Ô ở khe', color: RIFT_COLOR[tile.id - BOARD.length]!, ink: '#fff' }
   if (tile.kind === 'station') return { name: 'Bến xe', color: '#D5CCF5', ink: INK }
   if (tile.kind === 'utility') return { name: 'Công ty', color: '#BFE3EE', ink: INK }
   if (tile.kind === 'event') return { name: 'Ô rút thẻ', color: '#FFE3A0', ink: INK }
@@ -110,6 +154,8 @@ export const DICE_SPOT = -1
 export const LIGHTHOUSE_SPOT = -2
 /** Hạ thấp máy nhìn rồng trồi lên giữa hồ (CN-37). */
 export const LAKE_SPOT = -3
+/** Đứng xa thấy cả đảo và rồng trên trời, lúc đảo chìm (CN-39). */
+export const SINK_SPOT = -4
 
 export const OWNER_BADGE_RADIUS = 0.17
 /** Huy hiệu của chủ ô: cạnh dòng giá, chỗ không có chữ, nhà hay quân. */

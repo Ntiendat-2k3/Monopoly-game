@@ -1,4 +1,4 @@
-import { BOARD, HOTEL_LEVEL, levelOf, rentFactor, type Title, type TitleId } from '@benden/rules'
+import { tileAt, HOTEL_LEVEL, levelOf, rentFactor, type Title, type TitleId } from '@benden/rules'
 import type { GameSnapshot, LogEntry, LogReason, TurnStep } from '@benden/protocol'
 import { characterStyle } from './characters'
 import type { VoiceMode } from './settings'
@@ -80,7 +80,7 @@ export function utterance(s: GameSnapshot, me: string, news: LogEntry | null, to
     .replaceAll('{ai}', (say.who && s.players[say.who]?.name) || 'mọi người')
     .replaceAll('{tien}', (say.amount ?? 0).toLocaleString('vi-VN'))
     .replaceAll('{lan}', rentFactor(s.round).toLocaleString('vi-VN'))
-    .replaceAll('{o}', BOARD[say.tile ?? -1]?.name ?? 'ô này')
+    .replaceAll('{o}', tileAt(say.tile ?? -1)?.name ?? 'ô này')
   return { text, who, id: at < list.length ? `${say.kind}-${at}` : 'quote', kind: say.kind, key: say.key, by: say.by ?? me }
 }
 

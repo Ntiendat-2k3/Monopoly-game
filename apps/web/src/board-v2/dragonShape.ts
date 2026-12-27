@@ -16,6 +16,8 @@ export const HEAD = 1.22
 export const NAPE = 1.05
 /** Tay gác: gốc ở quãng này của thân, to gấp mấy. */
 export const ARM = { s: 3.1, size: 1.35 }
+/** Hai chân sau. */
+export const LEG = { s: 17.4, size: 1.75, y: -0.16, z: 0.2 }
 
 type V3 = readonly [number, number, number]
 const rgb = (hex: string) => new Color(hex).toArray() as [number, number, number]
@@ -41,7 +43,7 @@ const WHITE: V3 = [1, 1, 1]
 
 function body() {
   const g = new Mesher()
-  const rings = 274, sides = 20
+  const rings = 214, sides = 20
   let u = 0
   const n = new Vector3()
   for (let i = 0; i <= rings; i++) {
@@ -117,7 +119,7 @@ function spikes() {
     const s = 3.3 + row * 0.27, r = girth(s) * 1.02, fade = 1 - smooth(16, 26, row)
     for (let i = 0; i < 6; i++) for (const e of [-1, 1]) {
       const a = e * (0.42 + (i + (row % 2) * 0.5) * 0.33), [up, side] = [cos(a), sin(a)]
-      blade(g, { root: [s, up * r, side * r], toward: [1, up * 0.12, side * 0.12], across: [0, -side, up], length: 0.4, width: 0.105 * (0.35 + 0.65 * fade), thick: 0.22, base: DARK, tip: blend(DEEP, STEEL, 0.55), curl: [0, -up * 0.1 * (1 - fade), -side * 0.1 * (1 - fade)], steps: 3 })
+      blade(g, { root: [s, up * r, side * r], toward: [1, up * 0.12, side * 0.12], across: [0, -side, up], length: 0.4, width: 0.105 * (0.35 + 0.65 * fade), thick: 0.22, base: DARK, tip: blend(DEEP, STEEL, 0.55), curl: [0, -up * 0.1 * (1 - fade), -side * 0.1 * (1 - fade)], steps: 2 })
     }
   }
   // Chót đuôi xoè gai.
@@ -176,9 +178,41 @@ function mouth() {
   return g.done()
 }
 
+/** Lưới thưa hơn: đỉnh nằm chung một ô nhỏ cạnh `cell` thì gộp làm một. Chân sau nhỏ và khuất, không cần dày như tay trước. */
+function thin(parts: readonly Part[], cell: number): Part[] {
+  return parts.map(({ position: p, normal: n, color: c, index }) => {
+    const slots = new Map<string, number>()
+    const sums: number[][] = []
+    const to = Array.from({ length: p.length / 3 }, (_, i) => {
+      const at = [p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!]
+      const key = at.map((v) => Math.round(v / cell)).join()
+      let slot = slots.get(key)
+      if (slot === undefined) {
+        slots.set(key, (slot = sums.length))
+        sums.push([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+      }
+      const sum = sums[slot]!
+      for (let k = 0; k < 3; k++) {
+        sum[k]! += at[k]!
+        sum[3 + k]! += n[i * 3 + k]!
+        sum[6 + k]! += c[i * 3 + k]!
+      }
+      sum[9]!++
+      return slot
+    })
+    const kept: number[] = []
+    for (let i = 0; i < index.length; i += 3) {
+      const [a, b, d] = [to[index[i]!]!, to[index[i + 1]!]!, to[index[i + 2]!]!]
+      if (a !== b && b !== d && d !== a) kept.push(a, b, d)
+    }
+    const take = (from: number, scale: (s: number[]) => number) => Float32Array.from(sums.flatMap((s) => [s[from]! / scale(s), s[from + 1]! / scale(s), s[from + 2]! / scale(s)]))
+    return { position: take(0, (s) => s[9]!), normal: take(3, (s) => Math.hypot(s[3]!, s[4]!, s[5]!) || 1), color: take(6, (s) => s[9]!), index: Uint32Array.from(kept) } as Part
+  })
+}
+
 function carved(models: Models) {
   const g = new Mesher()
-  const put = (parts: readonly Part[], place: (x: number, y: number, z: number) => V3, turn: (x: number, y: number, z: number) => V3, jaw: 0 | 1, arm: 0 | 0.5 | 1, mirrored = false) => {
+  const put = (parts: readonly Part[], place: (x: number, y: number, z: number) => V3, turn: (x: number, y: number, z: number) => V3, jaw: 0 | 1, arm: 0 | 0.5 | 0.6 | 0.65 | 1, mirrored = false) => {
     for (const { position: p, normal: n, color: c, index } of parts) {
       const first = g.count
       for (let i = 0; i < p.length / 3; i++) g.add(place(p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!), turn(n[i * 3]!, n[i * 3 + 1]!, n[i * 3 + 2]!), [0, 0], [jaw || arm ? 0 : smooth(0.34, 0.46, p[i * 3 + 1]!), jaw, arm, 0], [c[i * 3]!, c[i * 3 + 1]!, c[i * 3 + 2]!])
@@ -190,6 +224,10 @@ function carved(models: Models) {
   const k = ARM.size
   put(models.tay!, (x, y, z) => [ARM.s - x * k, y * k + 0.03, z * k + 0.24], flip, 0, 1)
   put(models.tay!, (x, y, z) => [ARM.s - x * k, y * k + 0.03, -z * k - 0.24], (x, y, z) => [-x, y, -z], 0, 0.5, true)
+  const q = LEG.size
+  const leg = thin(models.tay!, 0.05)
+  put(leg, (x, y, z) => [LEG.s - x * q, y * q + LEG.y, z * q + LEG.z], flip, 0, 0.6)
+  put(leg, (x, y, z) => [LEG.s - x * q, y * q + LEG.y, -z * q - LEG.z], (x, y, z) => [-x, y, -z], 0, 0.65, true)
   return g.done()
 }
 

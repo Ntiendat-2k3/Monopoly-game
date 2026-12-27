@@ -1,3 +1,4 @@
+import { SEAM_GLSL } from './seam'
 import { coast as square, coastAlong as squareAlong } from '../board/islandShape'
 
 /*
@@ -77,15 +78,28 @@ const f = (n: number, digits = 3) => n.toFixed(digits)
 /** Cần `uniform float uTime`. `wave()` trả độ dốc theo x, z và độ cao. */
 export const SHORE_GLSL = /* glsl */ `
 uniform float uTime;
+// Vật liệu nào thuộc biển, đáy biển thì ghi hai số này trước khi gọi shore(): bờ rút vào bao xa, đảo đã vỡ chưa.
+float gGone = 0.0, gApart = 0.0;
+${SEAM_GLSL}
 float cape(vec2 p) { return length(vec2(p.x - clamp(p.x, ${f(CAPE.from)}, ${f(CAPE.to)}), p.y - ${f(CAPE.z)})) - ${f(CAPE.r)}; }
-float shore(vec2 p) {
+float shore(vec2 w) {
+  vec2 p = w;
+  float channel = -99.0;
+  if (gApart > 0.5) {
+    // Quy về toạ độ đảo cũ; hai khe chéo nhau và lòng hồ cũ là nước.
+    vec2 old = sign(w) * max(abs(w) - 1.0, 0.0), crack = vec2(-seam(old.y), seam(old.x)), from = w - crack;
+    p = crack + sign(from) * max(abs(from) - 1.0, 0.0);
+    float pond = 2.24 - length(p);
+    channel = max(max(1.0 - abs(from.x), 1.0 - abs(from.y)), max(min(pond, 3.25 - length(w)), min(pond, 0.3)));
+  }
   vec2 q = abs(p) - vec2(4.85);
   float box = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 3.1;
   float a = atan(p.y, p.x);
   float d = box - 0.2 * sin(a * 3.0 + 1.0) - 0.14 * sin(a * 5.0 + 2.3) - 0.07 * sin(a * 11.0);
   float c = cape(p), k = max(${f(CAPE.blend)} - abs(d - c), 0.0);
   d = min(d, c) - k * k / ${f(4 * CAPE.blend)};
-  ${ISLETS.map(([x, z, r]) => `d = min(d, length(p - vec2(${f(x)}, ${f(z)})) - ${f(r)});`).join('\n  ')}
+  d = max(d, channel) + gGone;
+  ${ISLETS.map(([x, z, r]) => `d = min(d, length(w - vec2(${f(x)}, ${f(z)})) - ${f(r)});`).join('\n  ')}
   return d;
 }
 vec3 wave(vec2 p) {

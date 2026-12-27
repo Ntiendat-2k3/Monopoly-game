@@ -14,6 +14,11 @@ WHITE.needsUpdate = true
 /** Uniform dùng chung: đất, đáy biển, mặt nước cùng đọc nên luôn khớp nhau. */
 export const shared = {
   uTime: { value: 8 },
+  /** Đảo chìm và vỡ bốn (CN-39, `sink.ts` ghi): bờ rút vào bao xa, đã vỡ chưa, đất nứt tới đâu, nước xoáy mạnh cỡ nào. */
+  uGone: { value: 0 },
+  uApart: { value: 0 },
+  uCrack: { value: 0 },
+  uWhirlpool: { value: 0 },
   /** Con sóng to đang vào bờ (`board/surf.ts`): còn cách bờ bao xa, bọt dày bao nhiêu, tràn lên cát bao xa. */
   uSwell: { value: new Vector3() },
   uDeep: { value: new Color(SEA_DEEP) },

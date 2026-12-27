@@ -227,6 +227,7 @@ export function useGame(target: GameTarget, name: string) {
   const declineTakeOver = useCallback(() => connection.send('declineTakeOver'), [])
   const pickFestival = useCallback((tile: number) => connection.send('pickFestival', { tile }), [])
   const pickCard = useCallback((index: number) => connection.send('pickCard', { index }), [])
+  const rideTo = useCallback((tile: number) => connection.send('rideTo', { tile }), [])
   const pointAt = useCallback((to: string) => connection.send('pointAt', { to }), [])
   const giveGift = useCallback((to: string, amount: number, line: number) => connection.send('giveGift', { to, amount, line }), [])
   const offerTribute = useCallback((amount: number) => connection.send('offerTribute', { amount }), [])
@@ -292,6 +293,7 @@ export function useGame(target: GameTarget, name: string) {
     counterTrade,
     askLoan,
     pointAt,
+    rideTo,
     giveGift,
     offerTribute,
     counterLoan,

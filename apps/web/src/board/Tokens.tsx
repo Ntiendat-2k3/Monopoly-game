@@ -1,17 +1,21 @@
 import { Suspense, useEffect, useRef, type RefObject, type ComponentType } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
-import { MathUtils, SRGBColorSpace, type Group, type Mesh, type Vector3 } from 'three'
+import { MathUtils, SRGBColorSpace, TorusGeometry, type Group, type Mesh, type Vector3 } from 'three'
 import type { GameSnapshot } from '@benden/protocol'
+import { BOARD } from '@benden/rules'
 import { characterStyle } from '../characters'
 import type { Playing } from './Dice'
 import { Fallback } from './Fallback'
-import { tokenPlacement } from './layout'
+import { split, tokenPlacement } from './layout'
 import { DICE_MS } from './motion'
+import { GLAZE, painted } from './parts'
+import { pin, pinned } from './pinned'
 import { PoliceCar } from './PoliceCar'
 import { placeMoving, placeRiding } from './pose'
 import { moved } from './rest'
 import { carAt, rideMs } from './ride'
+import { flood } from './sinking'
 import { CARD, eyeOf, stand } from './stand'
 import { useCompiled } from './warm'
 
@@ -22,6 +26,15 @@ const CROWDED = 0.72
 /** Quân ngồi trên xe thì nhỏ lại cho vừa thùng; nhìn từ trên xuống thì xe to thêm, quân nhỏ thêm, không thì quân che mất xe. */
 const SEATED = [0.8, 0.6] as const
 const CAR = [1, 1.35] as const
+
+/** Bị sóng đẩy, bị thổi, đổi chỗ: nhảy vòng cung tới chỗ mới. Gần hơn chừng này là nhích chỗ trong cùng ô, không nhảy. */
+const HOP_MS = 1000
+const HOP_FROM = 0.9
+type Hop = { x: number; z: number; start: number }
+
+/** Phao cứu sinh, sọc đỏ trắng: đảo chìm thì quân nổi trên phao (CN-39). */
+const FLOAT = pinned(painted(Array.from({ length: 8 }, (_, i) => [new TorusGeometry(0.34, 0.1, 10, 5, Math.PI / 4).rotateZ((i * Math.PI) / 4).rotateX(Math.PI / 2), i % 2 ? '#FFF6E6' : '#F0432A'] as const)))
+const SEA_Y = -0.24
 
 /** Tấm đứng in hình nhân vật; mất kết nối thì mờ đi. */
 function Card({ url, dim }: { url: string; dim: boolean }) {
@@ -35,17 +48,21 @@ function Card({ url, dim }: { url: string; dim: boolean }) {
   useCompiled(card)
   return (
     <mesh ref={card} castShadow>
-      <planeGeometry args={[...CARD]} />
+      <planeGeometry ref={pin} args={[...CARD]} />
       <meshStandardMaterial map={map} emissiveMap={map} emissive="#FFFFFF" emissiveIntensity={dim ? 0.05 : 0.35} color={dim ? '#7C86B8' : '#FFFFFF'} alphaTest={0.5} roughness={0.6} side={2} />
     </mesh>
   )
 }
+
+const NOBODY = {}
 
 export function Tokens({
   snapshot,
   me,
   playing,
   points,
+  away = NOBODY,
+  still = false,
   Police = PoliceCar,
 }: {
   snapshot: GameSnapshot
@@ -53,6 +70,10 @@ export function Tokens({
   playing: RefObject<Playing | null>
   /** Chỗ quân đang đứng, theo thứ tự ghế; cập nhật tại đây mỗi khung vẽ để công trình biết mà mờ đi */
   points: readonly Vector3[]
+  /** Sóng chưa tới: ai còn đứng ở ô khe nào (CN-39) */
+  away?: Readonly<Record<string, number>>
+  /** Giảm chuyển động: đổi chỗ là đổi ngay */
+  still?: boolean
   /** Xe cảnh sát của bộ hình */
   Police?: ComponentType
 }) {
@@ -60,6 +81,10 @@ export function Tokens({
   const groups = useRef<(Group | null)[]>([])
   /** Chỗ quân đứng ngay trước lúc đi */
   const origins = useRef<{ x: number; z: number }[]>([])
+  const hops = useRef(new Map<string, Hop>())
+  const floats = useRef<(Mesh | null)[]>([])
+  /** Khung trước đảo đã vỡ chưa: lúc đổi thì quân ở luôn chỗ mới, không nhảy */
+  const wasSplit = useRef(split.on)
   const car = useRef<Group>(null)
   // Ưu tiên -1: chạy trước phần làm mờ trong cùng khung vẽ.
   useFrame(({ invalidate, camera }) => {
@@ -79,11 +104,15 @@ export function Tokens({
         car.current.scale.setScalar(carSize)
       }
     }
+    const tileOf = (id: string) => away[id] ?? snapshot.players[id]!.position
+    const settled = wasSplit.current === split.on && !still
+    wasSplit.current = split.on
+    const now = performance.now()
     ids.forEach((id, i) => {
       const group = groups.current[i]
       if (!group) return
-      const tile = snapshot.players[id]!.position
-      const here = ids.filter((other) => snapshot.players[other]!.position === tile)
+      const tile = tileOf(id)
+      const here = ids.filter((other) => tileOf(other) === tile)
       const end = tokenPlacement(tile, here.indexOf(id), here.length)
       let walking = false
       if (move?.player === id) {
@@ -93,8 +122,42 @@ export function Tokens({
           moved()
           invalidate()
         }
-      } else group.position.set(end.x, 0, end.z)
+      } else {
+        const from = origins.current[i]
+        if (from && settled && Math.hypot(from.x - end.x, from.z - end.z) > HOP_FROM) hops.current.set(id, { ...from, start: now })
+        const hop = hops.current.get(id)
+        const f = hop ? (now - hop.start) / HOP_MS : 1
+        if (hop && f < 1 && settled) {
+          const e = MathUtils.smoothstep(f, 0, 1)
+          group.position.set(MathUtils.lerp(hop.x, end.x, e), 1.6 * Math.sin(Math.PI * f), MathUtils.lerp(hop.z, end.z, e))
+          moved()
+          invalidate()
+        } else {
+          hops.current.delete(id)
+          group.position.set(end.x, 0, end.z)
+        }
+      }
       if (!walking) origins.current[i] = end
+      // Đứng trên ô khe thì nhấp nhô theo ô lúc sóng dội.
+      if (!walking && tile >= BOARD.length) group.position.y -= 0.62 * flood.surge
+      const ring = floats.current[i]
+      if (ring) ring.visible = false
+      if (flood.deep > 0) {
+        // Đảo chìm dưới chân: quân nổi trên phao, trôi một vòng theo xoáy rồi về đúng ô.
+        const { x, z } = group.position
+        const ground = flood.tiltX * x + flood.tiltZ * z - flood.deep
+        const a = flood.swirl * Math.PI * 2
+        const pull = 1 - 0.3 * Math.sin(flood.swirl * Math.PI)
+        const bob = SEA_Y + 0.05 * Math.sin(now / 420 + i * 1.9)
+        group.position.set((x * Math.cos(a) - z * Math.sin(a)) * pull, Math.max(ground, flood.deep > 0.2 ? bob : ground), (x * Math.sin(a) + z * Math.cos(a)) * pull)
+        if (ring) {
+          ring.visible = flood.deep > 0.2 && ground < bob + 0.12
+          ring.position.copy(group.position)
+          ring.position.y += 0.02
+          ring.rotation.set(0.12 * Math.sin(now / 590 + i), now / 2000, 0.12 * Math.cos(now / 710 + i))
+          ring.scale.setScalar(size)
+        }
+      }
       const k = size * (walking && move?.ride ? MathUtils.lerp(...SEATED, lean) : !walking && here.length > 1 ? CROWDED : 1)
       stand(group, eye, k)
       points[i]?.copy(group.position)
@@ -105,6 +168,19 @@ export function Tokens({
       <group ref={car} visible={false}>
         <Police />
       </group>
+      {ids.map((id, i) => (
+        <mesh
+          key={`phao-${id}`}
+          ref={(m) => {
+            floats.current[i] = m
+          }}
+          geometry={FLOAT}
+          material={GLAZE}
+          visible={false}
+          renderOrder={6}
+          dispose={null}
+        />
+      ))}
       {ids.map((id, i) => {
         const player = snapshot.players[id]!
         const { id: character } = characterStyle(player.character)
@@ -119,7 +195,7 @@ export function Tokens({
               <Suspense fallback={null}>
                 {id === me && (
                   <mesh position={[0, 0, -0.02]}>
-                    <circleGeometry args={[0.43, 40]} />
+                    <circleGeometry ref={pin} args={[0.43, 40]} />
                     <meshBasicMaterial color="#FFB829" toneMapped={false} />
                   </mesh>
                 )}

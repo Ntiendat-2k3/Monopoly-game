@@ -1,6 +1,8 @@
 import { CLIMB, DISH, DIVE, EMERGE, PLUNGE, POSED, REIGN, SPLASH, SWIRL, type LakeShow } from '../board/lake'
 import { LENGTH, SIZE, adrift, around, breathAt, type Point } from './dragonPose'
+import { GAP } from '../board/layout'
 import { WATER_Y, mix, smooth } from './shore'
+import { island } from './split'
 
 /*
  * Rồng ở đâu (CN-32): ngủ quanh đảo (`dragonPose.ts`); có chuyện thì mở mắt ngẩng đầu gầm, lặn mất, chui lên giữa hồ, quấn hải đăng. Không vẽ gì ở đây.
@@ -229,6 +231,9 @@ export function createSwim(random: () => number = Math.random) {
       // Ngóc đầu ra khỏi vòng quấn.
       const up = smooth(1.6, -1.4, s) * smooth(0.7, 1, climbed / COIL.length)
       out.y += 0.95 * up + 0.05 * sin(time * 1.1 + s) - TALL * sunk
+      // Hải đăng dạt theo mảnh đảo của nó.
+      out.x -= GAP * island.y
+      out.z -= GAP * island.y
       return
     }
     if (mode === 'lake') {
@@ -262,6 +267,13 @@ export function createSwim(random: () => number = Math.random) {
   return {
     state,
     place,
+    /** Đi đâu cũng thôi, ẩn chừng này giây rồi trồi lên nằm quanh đảo (sau cảnh dìm đảo, CN-39). */
+    home(seconds: number) {
+      lake = Infinity
+      roar = Infinity
+      next = null
+      home(seconds)
+    },
     turned,
     /** Chỗ rồng lao xuống nước. */
     entry() {

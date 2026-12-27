@@ -1,4 +1,5 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, IcosahedronGeometry, Shape, ShapeGeometry, SphereGeometry, TorusGeometry } from 'three'
+import { RAFTS } from './layout'
 import { Kit, palm, tree } from './townShape'
 
 /*
@@ -149,8 +150,8 @@ function beachBar(k: Kit) {
 }
 
 /** Thuyền thúng úp, ván lướt, lâu đài cát, phao, bóng. */
-function toys(k: Kit) {
-  for (const [x, z, c] of [[-1.2, 7.28, '#C98A58'], [-0.72, 7.42, '#B5653C']] as const) {
+function toys(k: Kit, docked: boolean) {
+  for (const [x, z, c] of docked ? [] : ([[-1.2, 7.28, '#C98A58'], [-0.72, 7.42, '#B5653C']] as const)) {
     k.put(new SphereGeometry(0.2, 12, 5, 0, TAU, 0, Math.PI / 2), c, x, -0.16, z)
     k.put(new TorusGeometry(0.2, 0.022, 5, 14), '#8A5A3C', x, -0.15, z, Math.PI / 2)
   }
@@ -201,19 +202,21 @@ const PALMS = [[-6.75, -5.1, 1.35], [-7.0, -3.6, 1.15], [-6.65, -0.6, 1.25], [-7
 const TREES = [[-6.62, -4.35, 1.1], [-6.7, -2.4, 1.2], [-6.6, 0.3, 0.9], [-6.65, 2.7, 0.9], [-5.6, -6.75, 1.1], [-3.4, -6.75, 1.2], [-1.1, -6.7, 1.1], [1.6, -6.75, 1.2], [2.4, -6.65, 0.9], [4.5, -6.7, 1.1], [6.75, -4.6, 0.9], [6.7, -3.2, 0.7]] as const
 const GREENS = ['#3FA35C', '#57B75F', '#2F9468', '#7CC04E']
 
-export function buildIsland(): BufferGeometry {
+/** `docked`: tám bè đã cập mép đảo (CN-39), dọn đồ khỏi chỗ bè. */
+export function buildIsland(docked = false): BufferGeometry {
   const k = new Kit()
+  const free = (x: number, z: number) => !docked || RAFTS.every((r) => Math.hypot(r.x - x, r.z - z) > 1.05)
   land(k)
-  for (const [x, z, s] of PALMS) palm(k, x, z, s)
-  TREES.forEach(([x, z, s], i) => tree(k, x, z, s, i === 3 || i === 9 ? '#FF9EBB' : GREENS[i % 4]!))
+  for (const [x, z, s] of PALMS) if (free(x, z)) palm(k, x, z, s)
+  TREES.forEach(([x, z, s], i) => free(x, z) && tree(k, x, z, s, i === 3 || i === 9 ? '#FF9EBB' : GREENS[i % 4]!))
   lighthouse(k)
   pier(k)
-  beachBar(k)
-  toys(k)
+  if (!docked) beachBar(k)
+  toys(k, docked)
   lounger(k, 1.9, 7.22, 0.1, '#F0495A')
   lounger(k, 5.2, 7.0, 0.35, '#3E8EE0')
   lounger(k, 7.2, 4.2, 1.4, '#FFB829')
-  lounger(k, 7.25, 0.4, 1.7, '#35A56B')
+  if (!docked) lounger(k, 7.25, 0.4, 1.7, '#35A56B')
   lounger(k, 7.2, -1.6, 1.5, '#F0495A')
   for (const [x, z, s] of [[7.9, 6.2, 0.2], [8.15, 5.7, 0.13], [-7.9, 6.6, 0.24], [-8.2, -1.4, 0.2], [2.2, -8.2, 0.22], [8.3, -4.4, 0.24], [8.5, -4.0, 0.15], [-0.2, 8.25, 0.12]] as const) rock(k, x, -0.24, z, s)
   // Bụi hoa thấp viền vỉa hè, chỗ nào cũng có mà không che chữ.
@@ -224,6 +227,7 @@ export function buildIsland(): BufferGeometry {
     const t = (random() * 2 - 1) * 6.4
     const out = 6.33 + random() * 0.32
     const [x, z] = ([[t, out], [t, -out], [out, t], [-out, t]] as const)[side]!
+    if (!free(x, z)) continue
     if (i % 3) k.put(new IcosahedronGeometry(0.05 + random() * 0.05, 0), GREENS[i % 4]!, x, 0.03, z, random() * 3)
     else k.put(new IcosahedronGeometry(0.035, 0), ['#FF7FA6', '#FFE27A', '#FFFDF6'][i % 9 / 3]!, x, 0.06, z)
   }

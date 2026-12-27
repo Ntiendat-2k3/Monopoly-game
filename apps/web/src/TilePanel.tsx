@@ -1,13 +1,15 @@
-import { BOARD, DECK_NAMES, SALARY, STATION_RENT, UTILITY_RENT, rentFactor, tileInfo, type Tile } from '@benden/rules'
+import { BOARD, DECK_NAMES, RIFTS, SALARY, STATION_RENT, UTILITY_RENT, rentFactor, riftOf, tileAt, tileInfo, type RiftTile, type Tile } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { RentSteps, TileHead } from './Decide'
 import { Icon } from './Hud'
-import { cr, levelText, playerName } from './text'
+import { cr, levelText, playerName, riftText } from './text'
 
 const DEAL_TEXT = { buy: 'Mua xong bạn', build: 'Xây thêm một cấp thì bạn', rent: 'Ghé ô này, trả thuê xong bạn' } as const
 
-function about(tile: Tile): string {
+function about(tile: Tile | RiftTile, round: number): string {
   switch (tile.kind) {
+    case 'rift':
+      return riftText(tile.power, round)
     case 'salary':
       return `Tới hay đi qua thì nhận ${cr(SALARY)}.`
     case 'event':
@@ -26,13 +28,13 @@ function about(tile: Tile): string {
 }
 
 /** Chọn ô bằng danh sách, cho người không bấm được trên bàn (YC-30). */
-export function TileSelect({ tile, onSelect }: { tile: number | null; onSelect: (tile: number | null) => void }) {
+export function TileSelect({ broken, tile, onSelect }: { /** Đảo đã vỡ: có thêm tám ô khe */ broken: boolean; tile: number | null; onSelect: (tile: number | null) => void }) {
   return (
     <label className="tile-select">
       Xem thông tin một ô
       <select value={tile ?? ''} onChange={(e) => onSelect(e.target.value === '' ? null : Number(e.target.value))} data-testid="tile-select">
         <option value="">Chạm trên bàn hoặc chọn ở đây</option>
-        {BOARD.map((t) => (
+        {[...BOARD, ...(broken ? RIFTS : [])].map((t) => (
           <option key={t.id} value={t.id}>
             {String(t.id).padStart(2, '0')} {t.name}
           </option>
@@ -44,7 +46,7 @@ export function TileSelect({ tile, onSelect }: { tile: number | null; onSelect: 
 
 /** Thông tin ô đang chọn: chủ, giá, thuê, số dư nếu mua hay trả. */
 export function TileInfoCard({ snapshot, me, id, onClose }: { snapshot: GameSnapshot; me: string | null; id: number; onClose: () => void }) {
-  const tile = BOARD[id]
+  const tile = tileAt(id)
   if (!tile) return null
   const viewer = me ? snapshot.players[me] : undefined
   const info = tileInfo({
@@ -63,12 +65,12 @@ export function TileInfoCard({ snapshot, me, id, onClose }: { snapshot: GameSnap
   const n = (x: number) => x.toLocaleString('vi-VN')
   return (
     <div className="card tile-info" data-testid="tile-info">
-      <TileHead tile={id} state={!info ? `Ô ${String(id).padStart(2, '0')}` : owner ? (info.owner === me ? `Đất của bạn${built}` : `Của ${owner.name}${built}`) : 'Chưa ai mua'} />
+      <TileHead tile={id} state={!info ? `Ô ${riftOf(id) ? 'mới ở khe' : String(id).padStart(2, '0')}` : owner ? (info.owner === me ? `Đất của bạn${built}` : `Của ${owner.name}${built}`) : 'Chưa ai mua'} />
       <button className="close" aria-label="Đóng" onClick={onClose} data-testid="tile-close">
         <Icon name="close" size={22} />
       </button>
       <div className="body">
-        <p className="note">{tile.kind === 'lot' ? `“${tile.joke}”` : about(tile)}</p>
+        <p className="note">{tile.kind === 'lot' ? `“${tile.joke}”` : about(tile, snapshot.round)}</p>
         {info && (
           <p className="price">
             Giá mua <b>{cr(info.price)}</b>

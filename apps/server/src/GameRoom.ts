@@ -11,7 +11,18 @@ import { newRoomCode } from './roomCode'
 import { secureRandom } from './random'
 import { MemoryStore, type GameStore } from './store'
 import {
+  ANGRY_ROUND,
   BOARD,
+  canRide,
+  mawAt,
+  pushedBack,
+  riftOf,
+  riftTargets,
+  sinkHits,
+  sinksAt,
+  stepsTo,
+  treasureAt,
+  whirlTo,
   CARDS,
   CARD_CHOICES,
   FESTIVAL_TILE,
@@ -83,6 +94,7 @@ import {
   purchase,
   rentOf,
   resolveOrder,
+  advance,
   takeRoll,
   rentFactor,
   startCredits,
@@ -111,6 +123,7 @@ import {
   IDLE_TURN_MS,
   TURN_MS,
   type Dice,
+  type RiftPower,
 } from '@benden/rules'
 import {
   COMMAND_RESULT,
@@ -147,11 +160,13 @@ const SAY_GAP_MS = 1500
 /** Vừa tung thì bot chờ thêm cho các máy xóc xong và quân đi tới nơi (CN-19/AC-06). */
 const BOT_AFTER_ROLL_MS = 4500
 /** Chuyện bất ngờ có cảnh diễn trên bàn (CN-38); trộm chạy mà không móc được ai thì thôi. */
-const STAGED: ReadonlySet<LogReason> = new Set(['spray', 'rob', 'catch', 'storm-warn', 'storm', 'drift-in', 'drift', 'kin', 'tribute', 'snatch'])
+const STAGED: ReadonlySet<LogReason> = new Set(['spray', 'rob', 'catch', 'storm-warn', 'storm', 'drift-in', 'drift', 'kin', 'tribute', 'snatch', 'anger', 'sink', 'wave'])
 /** Rồng lặn, chui lên giữa hồ rồi về chỗ lâu hơn các chuyện khác chừng này: bot tung sớm thì cảnh bị cắt ngang (CN-37/AC-16). */
 const DRAGON_EXTRA_MS = 4500
 /** Tới lúc góp cống thì các máy còn diễn rồng chui lên giữa hồ; vòng có phun nước thì diễn cả màn đó trước (BR-CN38-11). */
 const RISE_MS = 4000
+/** Rồng dìm đảo tới lúc tám ô mới mọc xong: bot và đồng hồ của người mở vòng chờ thêm (CN-39). */
+const SINK_MS = 19_000
 const SPRAY_FIRST_MS = 2500
 /** Lệnh vẫn nhận khi ván tạm dừng (BR-CN12-03). */
 const PAUSE_COMMANDS: ReadonlySet<Command['type']> = new Set(['requestPause', 'requestRemove', 'requestBot', 'answerVote', 'resume', 'surrender'])
@@ -167,6 +182,7 @@ type BuildCommand = Extract<Command, { type: 'build' }>
 type UseCardCommand = Extract<Command, { type: 'useCard' }>
 type PickCardCommand = Extract<Command, { type: 'pickCard' }>
 type PointAtCommand = Extract<Command, { type: 'pointAt' }>
+type RideToCommand = Extract<Command, { type: 'rideTo' }>
 type GiveGiftCommand = Extract<Command, { type: 'giveGift' }>
 type OfferTributeCommand = Extract<Command, { type: 'offerTribute' }>
 type PickFestivalCommand = Extract<Command, { type: 'pickFestival' }>
@@ -241,6 +257,10 @@ function isPointAt(x: unknown): x is PointAtCommand {
 function isGiveGift(x: unknown): x is GiveGiftCommand {
   const c = x as Partial<GiveGiftCommand>
   return hasBase(x, 'giveGift') && isSeat(c.to) && Number.isInteger(c.amount) && Number.isInteger(c.line)
+}
+
+function isRideTo(x: unknown): x is RideToCommand {
+  return hasBase(x, 'rideTo') && Number.isInteger((x as Partial<RideToCommand>).tile)
 }
 
 function isOfferTribute(x: unknown): x is OfferTributeCommand {
@@ -387,6 +407,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   static botMs = BOT_MS
   static botAfterRollMs = BOT_AFTER_ROLL_MS
   static botDragonMs = DRAGON_EXTRA_MS
+  static sinkMs = SINK_MS
   /** Mỗi việc được nghĩ bao lâu, mili giây (BR-CN28-01). */
   static turnMs = TURN_MS
   static idleTurnMs = IDLE_TURN_MS
@@ -622,6 +643,8 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.handle(client, payload, isPickCard(payload), (cmd) => this.pickCard(client, cmd as PickCardCommand)),
     pointAt: (client: Client, payload: unknown) =>
       this.handle(client, payload, isPointAt(payload), (cmd) => this.pointAt(client, cmd as PointAtCommand)),
+    rideTo: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isRideTo(payload), (cmd) => this.rideTo(client, cmd as RideToCommand)),
     offerTribute: (client: Client, payload: unknown) =>
       this.handle(client, payload, isOfferTribute(payload), (cmd) => this.offerTribute(client, cmd as OfferTributeCommand)),
     giveGift: (client: Client, payload: unknown) =>
@@ -893,7 +916,11 @@ export class GameRoom extends Room<{ state: GameState }> {
       case 'card':
         return { ok: false, reason: 'must-pick-card' }
       case 'point':
+      case 'blow':
+      case 'swap':
         return { ok: false, reason: 'must-point' }
+      case 'ride':
+        return { ok: false, reason: 'must-ride' }
       case 'tribute':
         return { ok: false, reason: 'must-offer' }
       case 'arrest':
@@ -916,7 +943,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.setLastRoll(dice)
     if (player.signalLost) this.rollWhileLost(this.seatOf(client), player, dice)
     else {
-      const r = takeRoll(player, dice)
+      const r = takeRoll(player, dice, this.state.broken)
       // Bị bắt thì quân còn ở lại chỗ đó tới khi chịu đi theo cai ngục (BR-CN06-M1).
       if (!r.signalLost) player.position = r.position
       else if (r.reason === 'transfer') player.position = TRANSFER_TILE
@@ -939,9 +966,11 @@ export class GameRoom extends Room<{ state: GameState }> {
   /**
    * Xử lý ô vừa đứng sau khi đi; lương đã cộng trước. Mở một bước quyết định, hoặc thu trả xong rồi `finishLanding`.
    */
-  private resolveLanding(playerId: string, tile: number) {
+  private resolveLanding(playerId: string, tile: number): void {
     const player = this.state.players.get(playerId)!
     const owner = this.state.owners.get(String(tile))
+    const rift = riftOf(tile)
+    if (rift) return this.landRift(playerId, player, rift.power)
     const t = BOARD[tile]!
     if (priceOf(tile) !== null) {
       if (owner === undefined) this.state.turnStep = 'buy' satisfies TurnStep
@@ -962,6 +991,85 @@ export class GameRoom extends Room<{ state: GameState }> {
     } else if (tile === FESTIVAL_TILE && festivalChoices(playerId, this.holdings().owners).length > 0) {
       this.state.turnStep = 'festival' satisfies TurnStep
     } else this.finishLanding()
+  }
+
+  /** Vào một ô khe (CN-39). */
+  private landRift(seat: string, player: PlayerState, power: RiftPower): void {
+    const { round } = this.state
+    switch (power) {
+      case 'scale':
+        player.scale = true
+        this.log('', seat, 0, 'scale', player.position)
+        break
+      case 'whirl': {
+        player.position = whirlTo(GameRoom.random)
+        this.log(seat, '', 0, 'whirl', player.position)
+        this.arrive(seat, 1)
+        return this.resolveLanding(seat, player.position)
+      }
+      case 'treasure':
+        player.credits += treasureAt(round)
+        this.log('', seat, treasureAt(round), 'treasure', player.position)
+        break
+      case 'maw':
+        if (!this.chargeFee(seat, mawAt(round))) return
+        break
+      case 'breath':
+      case 'swap':
+        // Người khác ở Đảo Mất Sóng hết thì thôi (BR-CN39-05).
+        if (this.riftRivals(seat).length === 0) break
+        this.state.turnStep = (power === 'breath' ? 'blow' : 'swap') satisfies TurnStep
+        return
+      case 'pearl':
+        this.rollAgainAfterDecision = true
+        this.log('', seat, 0, 'pearl', player.position)
+        break
+      case 'ride':
+        this.state.turnStep = 'ride' satisfies TurnStep
+        return
+    }
+    this.finishLanding()
+  }
+
+  private riftRivals(seat: string): string[] {
+    return riftTargets(seat, this.state.order.map((id) => ({ id, signalLost: this.state.players.get(id)!.signalLost })))
+  }
+
+  /** Hơi Rồng thổi, Đổi Thuyền: không phải lượt của người kia nên họ đứng yên ở chỗ mới, không ai trả thuê (BR-CN39-04). */
+  private moveRival(client: Actor, cmd: PointAtCommand, step: 'blow' | 'swap'): Result {
+    const denied = this.checkStep(client, cmd, step, 'no-point')
+    if (denied) return denied
+    const seat = this.seatOf(client)
+    if (!this.riftRivals(seat).includes(cmd.to)) return { ok: false, reason: 'bad-target' }
+    const player = this.state.players.get(seat)!
+    const other = this.state.players.get(cmd.to)!
+    if (step === 'blow') other.position = pushedBack(other.position)
+    else [player.position, other.position] = [other.position, player.position]
+    this.log(seat, cmd.to, 0, step, step === 'blow' ? other.position : player.position)
+    this.state.stateVersion++
+    this.finishLanding()
+    return { ok: true }
+  }
+
+  /** Cưỡi rồng tới ô đã chọn: bay về phía trước nên qua ô 00 vẫn có lương, tới nơi thì làm theo ô đó. */
+  private rideTo(client: Actor, cmd: RideToCommand): Result {
+    const denied = this.checkStep(client, cmd, 'ride', 'no-ride')
+    if (denied) return denied
+    const seat = this.seatOf(client)
+    const player = this.state.players.get(seat)
+    if (!player) return { ok: false, reason: 'no-seat' }
+    if (!canRide(player.position, cmd.tile)) return { ok: false, reason: 'bad-target' }
+    const move = advance(player.position, stepsTo(player.position, cmd.tile, true), true)
+    player.position = move.position
+    this.log(seat, '', 0, 'ride', move.position)
+    if (move.passedSalary) {
+      player.credits += SALARY
+      this.log('', seat, SALARY, 'salary')
+    }
+    this.arrive(seat, 1)
+    this.resolveLanding(seat, move.position)
+    this.state.stateVersion++
+    return { ok: true }
   }
 
   /** Trả đủ thuê rồi: còn đủ CR thì hỏi mua lại, không thì đi tiếp (BR-CN27-02). */
@@ -1041,7 +1149,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   /** Ghi một dòng nhật ký (BR-08): `from` trả `to`, rỗng là ngân hàng. Gọi ở mọi chỗ đổi CR. */
   private log(from: string, to: string, amount: number, reason: LogReason, tile = -1) {
     addLog(this.state, { from, to, amount, reason, tile })
-    if (STAGED.has(reason)) this.stagedAt = Math.max(this.stagedAt, Date.now() + (reason === 'spray' ? GameRoom.botDragonMs : 0))
+    if (STAGED.has(reason)) this.stagedAt = Math.max(this.stagedAt, Date.now() + (reason === 'spray' ? GameRoom.botDragonMs : reason === 'sink' ? GameRoom.sinkMs : 0))
   }
 
   /** Ghi số đã trả lên dòng thuê, thẻ, phí hay Mất tín hiệu gần nhất. */
@@ -1213,9 +1321,9 @@ export class GameRoom extends Room<{ state: GameState }> {
     const levels = Object.keys(h.owners).filter((tile) => h.owners[tile] === seat).map((tile) => h.levels[tile] ?? 0)
     const amount = cardAmount(card, levels, player.credits)
     last.amount = amount
-    const move = cardMove(card, player.position)
+    const move = cardMove(card, player.position, this.state.broken)
     if (move) {
-      const steps = kind === 'back' ? 1 : (move.position - player.position + BOARD.length) % BOARD.length
+      const steps = kind === 'back' ? 1 : stepsTo(player.position, move.position, this.state.broken)
       player.position = move.position
       last.tile = move.position
       this.log(seat, '', 0, 'card-move', move.position)
@@ -1283,6 +1391,8 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   /** Chọn người cho lá chỉ mặt vừa rút (CN-36). */
   private pointAt(client: Actor, cmd: PointAtCommand): Result {
+    const step = this.state.turnStep
+    if (step === 'blow' || step === 'swap') return this.moveRival(client, cmd, step)
     const denied = this.checkStep(client, cmd, 'point', 'no-point')
     if (denied) return denied
     const seat = this.seatOf(client)
@@ -1410,7 +1520,7 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   /** Tung khi Mất tín hiệu: ra đôi hay trượt lần 3 thì đi và xử lý ô, không tung tiếp; trượt lần 1, 2 thì hết lượt. */
   private rollWhileLost(playerId: string, player: PlayerState, dice: Dice) {
-    const r = rollWhileLost({ position: player.position, credits: player.credits, tries: player.signalTries }, dice)
+    const r = rollWhileLost({ position: player.position, credits: player.credits, tries: player.signalTries }, dice, this.state.broken)
     player.credits = r.credits
     player.signalTries = r.tries
     player.doubles = 0
@@ -1486,6 +1596,14 @@ export class GameRoom extends Room<{ state: GameState }> {
     last.utilities = due.utilities
     last.level = due.level
     last.late = rentFactor(this.state.round) > 1
+    const payer = this.state.players.get(payerId)!
+    if (payer.scale && due.rent > 0) {
+      // Vảy Rồng đỡ cho lần này: không mất tiền, cũng không hỏi mua lại (BR-CN39-03).
+      payer.scale = false
+      this.log(payerId, due.owner, 0, 'shield', tile)
+      this.finishLanding()
+      return false
+    }
     return this.charge(payerId, due.owner, due.rent, 'rent', 'finish')
   }
 
@@ -1531,11 +1649,14 @@ export class GameRoom extends Room<{ state: GameState }> {
     const left = [...this.state.players].filter(([, p]) => !p.bankrupt)
     const purses = () => Object.fromEntries(left.map(([id, p]) => [id, p.credits]))
     this.runThief(left)
+    if (round === ANGRY_ROUND && !this.state.broken) this.log('', '', 0, 'anger')
+    if (sinksAt(round, this.state.broken)) this.sink(left.map(([id]) => id))
     const gift = sprayAt(round)
     if (gift > 0) {
       for (const [, p] of left) p.credits += gift
       this.log('', '', gift, 'spray')
     }
+    if (this.state.broken && (gift > 0 || tributeSeats(round, purses()).length > 0)) this.pushRifts(left)
     this.landStorm()
     const side = stormWarning(round, this.holdings(), GameRoom.random)
     if (side >= 0) {
@@ -1562,11 +1683,32 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.state.tribute.seats.push(...payers)
   }
 
+  /** Rồng dìm đảo; đảo nổi lên vỡ bốn, nhà cao nhất của mỗi người mất một cấp (BR-CN39-02). */
+  private sink(seats: string[]) {
+    this.state.broken = true
+    this.log('', '', 0, 'sink')
+    for (const { seat, tile } of sinkHits(seats, this.holdings())) {
+      const level = this.state.levels.get(String(tile))! - 1
+      if (level > 0) this.state.levels.set(String(tile), level)
+      else this.state.levels.delete(String(tile))
+      this.log(seat, '', 0, 'quake', tile)
+    }
+  }
+
+  /** Rồng lên giữa hồ thì sóng dội qua khe: ai đứng ở đó lùi ba ô, tiền thưởng và cống vẫn như mọi người (BR-CN39-04). */
+  private pushRifts(left: [string, PlayerState][]) {
+    for (const [id, p] of left) {
+      if (!riftOf(p.position)) continue
+      p.position = pushedBack(p.position)
+      this.log(id, '', 0, 'wave', p.position)
+    }
+  }
+
   private runThief(left: [string, PlayerState][]) {
     const { thief, round } = this.state
     const free = left.filter(([, p]) => !p.signalLost).map(([id, p]) => ({ id, position: p.position, credits: p.credits }))
     const was = { tile: thief.tile, bag: thief.bag, back: thief.back }
-    const r = thiefMove(was, round, free, GameRoom.random)
+    const r = thiefMove(was, round, free, GameRoom.random, this.state.broken)
     if (r.thief === was) return
     Object.assign(thief, r.thief)
     this.log('', '', 0, 'thief', r.thief.tile)
@@ -1593,7 +1735,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private arrive(seat: string, steps: number) {
     const player = this.state.players.get(seat)!
     const { drift, thief, round } = this.state
-    if (passes(player.position, steps, drift)) {
+    if (passes(player.position, steps, drift, this.state.broken)) {
       const pass = takePass(this.decks)
       const lot = cardLot('raise', seat, this.holdings())
       const item = openDrift(GameRoom.random, { pass: !!pass, brick: lot !== null })
@@ -2402,6 +2544,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     // Chủ ô đang được hỏi mua lại vừa rời: ô không còn của ai để mua lại, lượt đi tiếp.
     const { turn, turnStep, players } = this.state
     if (turnStep === 'takeover' && !this.state.owners.has(String(players.get(turn)?.position))) this.finishLanding()
+    // Người cuối cùng chọn được vừa rời: không còn ai để thổi hay đổi chỗ.
+    if ((turnStep === 'blow' || turnStep === 'swap') && this.state.turn === turn && this.riftRivals(turn).length === 0) this.finishLanding()
     if (this.state.phase === 'playing') {
       this.leaveTribute(seat)
       this.refreshPause()
@@ -2454,7 +2598,9 @@ export class GameRoom extends Room<{ state: GameState }> {
   }
 
   private rivals(seat: string) {
-    return this.state.order.filter((id) => id !== seat).map((id) => ({ id, credits: this.state.players.get(id)!.credits }))
+    const { turnStep, order } = this.state
+    const others = turnStep === 'blow' || turnStep === 'swap' ? this.riftRivals(seat) : order.filter((id) => id !== seat)
+    return others.map((id) => ({ id, credits: this.state.players.get(id)!.credits }))
   }
 
   /** Nhà đất bot được động tới: đang nợ thì trừ các ô làm tin. */
@@ -2504,6 +2650,8 @@ export class GameRoom extends Room<{ state: GameState }> {
           return this.pickCard(actor, { ...base, type: 'pickCard', index: move.index })
         case 'pointAt':
           return this.pointAt(actor, { ...base, type: 'pointAt', to: move.to })
+        case 'rideTo':
+          return this.rideTo(actor, { ...base, type: 'rideTo', tile: move.tile })
         case 'offerTribute':
           return this.offerTribute(actor, { ...base, type: 'offerTribute', amount: move.amount })
         case 'goJail':
@@ -2579,9 +2727,14 @@ export class GameRoom extends Room<{ state: GameState }> {
       rolledAgo: now - this.rolledAt,
       showMs: GameRoom.botAfterRollMs,
       pace: GameRoom.botMs,
-      full: this.state.turnStep === 'tribute' ? Math.min(TRIBUTE_MS + RISE_MS + (sprayAt(this.state.round) > 0 ? SPRAY_FIRST_MS : 0), GameRoom.turnMs) : GameRoom.turnMs,
-      short: GameRoom.idleTurnMs,
+      full: this.state.turnStep === 'tribute' ? Math.min(TRIBUTE_MS + RISE_MS + (sprayAt(this.state.round) > 0 ? SPRAY_FIRST_MS : 0), GameRoom.turnMs) : GameRoom.turnMs + (this.sinking() ? GameRoom.sinkMs : 0),
+      short: GameRoom.idleTurnMs + (this.sinking() ? GameRoom.sinkMs : 0),
     })
+  }
+
+  /** Người mở vòng 21 còn đang xem đảo chìm. */
+  private sinking() {
+    return this.stagedAt - Date.now() > GameRoom.botDragonMs
   }
 
   private startClock(key: string, ms: number) {

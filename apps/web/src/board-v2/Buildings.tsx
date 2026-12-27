@@ -5,6 +5,7 @@ import { HOTEL_LEVEL } from '@benden/rules'
 import { Block, Buildings as OldBuildings, type BuildingsProps } from '../board/Buildings'
 import { fadingMaterial, hides, type Volume } from '../board/fade'
 import { GROW_MS, growth, stepRow, syncRows, useShown, type RowState } from '../board/growing'
+import { shiftOf } from '../board/layout'
 import { ROW_SHADOW } from '../board/parts'
 import { HOUSE_GAP, placeBuildings, type Levels } from '../board/placement'
 import { moved } from '../board/rest'
@@ -147,7 +148,9 @@ function Homes({ models, placed, live, reduced, tokens, onPick }: BuildingsProps
       if (mode === 'out') continue
       const hotel = item.level === HOTEL_LEVEL
       const volume = hotel ? HOTEL : { ...HOUSE, wide: HOUSE.wide + ((item.level - 1) * HOUSE_GAP) / 2 / HOUSE_SIZE }
-      if (hides(camera, { ...item, scale: hotel ? HOTEL_SIZE : HOUSE_SIZE }, volume, tokens)) hiding.add(item.tile)
+      // Nhà dạt theo mảnh đảo của nó, quân thì đứng ở chỗ thật.
+      const [dx, dz] = shiftOf(item.tile)
+      if (hides(camera, { x: item.x + dx, z: item.z + dz, yaw: item.yaw, scale: hotel ? HOTEL_SIZE : HOUSE_SIZE }, volume, tokens)) hiding.add(item.tile)
     }
     for (const b of batches) fadeOut(b, hiding)
   })

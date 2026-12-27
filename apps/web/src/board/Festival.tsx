@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useThree } from '@react-three/fiber'
-import { onTile } from './layout'
+import { onTileNow } from './layout'
 import { paint } from './look'
 
 const FLAGS = ['#E8476A', '#3E8EE0', '#35A56B', '#FF8A1F', '#6F67C4']
@@ -46,7 +46,7 @@ export function Festival({ tile }: { tile: number }) {
     invalidate()
     return () => invalidate()
   }, [tile, invalidate])
-  const { x, z } = onTile(tile, 0, -0.45)
+  const { x, z } = onTileNow(tile, 0, -0.45)
   return (
     <sprite position={[x, 0.78, z]} scale={[0.8, 0.54, 1]} renderOrder={3}>
       <spriteMaterial map={map} transparent depthWrite={false} />

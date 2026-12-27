@@ -1,5 +1,6 @@
-import { memo, useMemo, useState } from 'react'
-import { AddEquation, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial } from 'three'
+import { memo, useMemo, useRef, useState } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { AddEquation, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, type Group } from 'three'
 import { useAmbient } from '../board/ambient'
 import { lake as show } from '../board/lake'
 import { surf, swell } from '../board/surf'
@@ -7,6 +8,7 @@ import { once } from '../steps'
 import { along, circle, ringMesh, type Ring } from './rings'
 import { SKY_GLSL, shared } from './shared'
 import { SHORE_GLSL, WATER_Y } from './shore'
+import { island } from './split'
 
 /**
  * Mặt nước trong suốt đè lên đất và đáy biển: phản chiếu trời, nắng loé, bọt. Màu nước nông sâu do vật nằm dưới tự pha
@@ -25,8 +27,10 @@ function waterMaterial(lake: boolean, lite: boolean) {
     vertexShader: /* glsl */ `
       varying vec3 vWorld;
       varying float vHigh;
+      uniform float uGone, uApart;
       ${SHORE_GLSL}
       void main() {
+        gGone = uGone; gApart = uApart;
         vec4 world = modelMatrix * vec4(position, 1.0);
         vHigh = 0.0;
         #ifndef LAKE
@@ -41,9 +45,11 @@ function waterMaterial(lake: boolean, lite: boolean) {
       varying float vHigh;
       uniform sampler2D tRipple, tFoam;
       uniform vec3 uSunFrom, uSunLight, uShallow, uSwell;
+      uniform float uGone, uApart, uWhirlpool;
       ${SHORE_GLSL}
       ${SKY_GLSL}
       void main() {
+        gGone = uGone; gApart = uApart;
         vec2 p = vWorld.xz;
         float t = uTime;
         #ifdef LAKE
@@ -110,6 +116,16 @@ function waterMaterial(lake: boolean, lite: boolean) {
           // Đầu sóng bạc ngoài khơi.
           foam = max(foam, smoothstep(0.075, 0.12, vHigh + (patches - 0.5) * 0.07) * smoothstep(0.4, 0.95, lace.r) * 0.6 * open);
         #endif
+        #ifndef LAKE
+        if (uWhirlpool > 0.0) {
+          float r = length(p), a = atan(p.y, p.x);
+          float turn = a * 3.0 + log(r + 0.6) * 6.5 + t * 2.6;
+          float band = pow(0.5 + 0.5 * sin(turn + 2.2 * texture2D(tFoam, p * 0.05).g), 2.0);
+          float near = smoothstep(14.0, 3.0, r) * uWhirlpool * smoothstep(0.0, 1.5, d);
+          foam = max(foam, near * band * smoothstep(0.15, 0.8, lace.r + 0.35 * near) * 0.95);
+          light *= 1.0 - 0.8 * uWhirlpool * smoothstep(2.6, 0.3, r) * step(0.5, d);
+        }
+        #endif
         foam = clamp(foam, 0.0, 1.0);
         vec3 white = (mix(uSunLight, vec3(dot(uSunLight, vec3(0.33))), 0.55) * uSunFrom.y * 0.30 + 0.16) * 0.95;
         gl_FragColor = vec4(light * (1.0 - foam) + through + white * foam * 0.92, clamp(shine * 1.15 + foam * 0.92, 0.0, 1.0));
@@ -146,7 +162,7 @@ export const seaShape = once(() => {
     const least = r
     rings.push((a) => Math.max(least, last(a) + 0.1))
   }
-  return ringMesh([...rings, circle(78)], () => 0)
+  return ringMesh([circle(0.02), circle(0.8), circle(1.6), circle(2.4), circle(3.2), along(-3.4), along(-2.6), along(-1.8), along(-1.1), ...rings, circle(78)], () => 0)
 })
 
 const FLAT = [-Math.PI / 2, 0, 0] as const
@@ -157,6 +173,11 @@ export const Water = memo(function Water({ alive, lite }: { alive: boolean; lite
   const sea = useMemo(() => waterMaterial(false, lite), [lite])
   const lake = useMemo(() => waterMaterial(true, lite), [lite])
   const [bed] = useState(lakebed)
+  // Đảo vỡ thì hồ thông ra biển, không còn mặt hồ riêng (CN-39).
+  const pond = useRef<Group>(null)
+  useFrame(() => {
+    pond.current!.visible = island.x < 0.03 && !island.y
+  })
   useAmbient(alive, (t) => {
     shared.uTime.value = t
     const { off, force, run } = swell(alive ? (performance.now() - surf.at) / 1000 : -1)
@@ -165,12 +186,14 @@ export const Water = memo(function Water({ alive, lite }: { alive: boolean; lite
   return (
     <>
       <mesh geometry={shape} material={sea} position={[0, WATER_Y, 0]} renderOrder={5} frustumCulled={false} raycast={() => null} />
-      <mesh rotation={[...FLAT]} position={[0, -0.09, 0]} material={bed}>
-        <circleGeometry args={[2.3, 48]} />
-      </mesh>
-      <mesh rotation={[...FLAT]} position={[0, -0.055, 0]} material={lake} renderOrder={5}>
-        <circleGeometry args={[2.26, 64]} />
-      </mesh>
+      <group ref={pond}>
+        <mesh rotation={[...FLAT]} position={[0, -0.09, 0]} material={bed}>
+          <circleGeometry args={[2.3, 48]} />
+        </mesh>
+        <mesh rotation={[...FLAT]} position={[0, -0.055, 0]} material={lake} renderOrder={5}>
+          <circleGeometry args={[2.26, 64]} />
+        </mesh>
+      </group>
     </>
   )
 })

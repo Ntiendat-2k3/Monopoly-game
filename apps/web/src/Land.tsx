@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BOARD, DISTRICTS, HOTEL_LEVEL, buildCostOf, houseSaleValue, landSaleValue, levelOf, lotsIn, pledgedTiles, priceOf, saleValue, takeOverPrice, type Sale } from '@benden/rules'
+import { BOARD, DISTRICTS, HOTEL_LEVEL, buildCostOf, houseSaleValue, landSaleValue, levelOf, lotsIn, pledgedTiles, priceOf, saleValue, takeOverPrice, tileAt, type Sale } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { DISTRICT_COLOR, DISTRICT_INK, DISTRICT_NAME, tileColor, tileGroup } from './board/layout'
 import { RentSteps, rentAt } from './Decide'
@@ -99,6 +99,41 @@ export function LandPanel({ snapshot, me }: { snapshot: GameSnapshot; me: string
 }
 
 /** Chọn chỗ mở hội chợ (YC-76): chạm ô trên bàn hay trong danh sách. */
+/** Cưỡi Rồng: chọn ô muốn tới, trong danh sách hay chạm trên bàn (CN-39). */
+export function RidePanel({ snapshot, me, tiles, pick, onPick }: { snapshot: GameSnapshot; me: string; tiles: readonly number[]; pick: number; onPick: (tile: number) => void }) {
+  const about = (tile: number) => {
+    const owner = snapshot.owners[String(tile)]
+    if (owner === me) return 'Đất của bạn'
+    if (owner) return `Của ${playerName(snapshot, owner)}, thuê ${rentAt(snapshot, tile, owner, levelOf(snapshot.levels, tile))}`
+    return priceOf(tile) === null ? tileGroup(tileAt(tile)!).name : `Chưa ai mua, giá ${cr(priceOf(tile)!)}`
+  }
+  // Ô mua được đứng đầu: thường ai cũng muốn tới đó.
+  const free = (tile: number) => Number(priceOf(tile) !== null && !snapshot.owners[String(tile)])
+  const sorted = [...tiles].sort((a, b) => free(b) - free(a) || a - b)
+  return (
+    <section className="card sheet" data-testid="ride-pick">
+      <h2>Cưỡi rồng tới đâu?</h2>
+      <p className="intro">Chạm ô trên bàn cũng được. Qua Lãnh Lương vẫn nhận lương, tới đất người khác vẫn trả thuê.</p>
+      <div className="lands">
+        <section role="radiogroup" aria-label="Chọn ô muốn tới">
+          {sorted.map((tile) => (
+            <button key={tile} className="land-row" role="radio" aria-checked={pick === tile} onClick={() => onPick(tile)} data-testid={`ride-option-${tile}`}>
+              <i className="stripe" style={{ background: tileGroup(tileAt(tile)!).color }} />
+              <span className="what">
+                <strong>{tileName(tile)}</strong>
+                <small>
+                  <span>{about(tile)}</span>
+                </small>
+              </span>
+              <i className="dot" aria-hidden="true" />
+            </button>
+          ))}
+        </section>
+      </div>
+    </section>
+  )
+}
+
 export function FestivalPanel({ snapshot, me, tiles, pick, onPick }: { snapshot: GameSnapshot; me: string; tiles: readonly number[]; pick: number; onPick: (tile: number) => void }) {
   return (
     <section className="card sheet" data-testid="festival-pick">

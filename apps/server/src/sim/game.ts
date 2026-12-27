@@ -12,7 +12,17 @@ import {
   SALARY,
   SIGNAL_FEE,
   SIGNAL_LOST_TILE,
+  advance,
   applyTrade,
+  mawAt,
+  pushedBack,
+  riftOf,
+  riftTargets,
+  sinkHits,
+  sinksAt,
+  stepsTo,
+  treasureAt,
+  whirlTo,
   bankLimit,
   bankrupt,
   bestFestival,
@@ -105,8 +115,8 @@ export type SimOptions = {
   /** Gọi sau mỗi lượt, để test kiểm sổ tiền */
   onTurn?: (g: SimView) => void
 }
-export const HAPPENINGS = ['rong', 'cong', 'trom', 'cua-troi', 'bao', 'ba-con'] as const
-/** Rồng phun nước, rồng đòi cống, tên trộm, của trôi dạt, bão, bà con thương. */
+export const HAPPENINGS = ['rong', 'cong', 'trom', 'cua-troi', 'bao', 'ba-con', 'vo-dao'] as const
+/** Rồng phun nước, rồng đòi cống, tên trộm, của trôi dạt, bão, bà con thương, đảo vỡ bốn (CN-39). */
 export type Happening = (typeof HAPPENINGS)[number]
 export type SimView = { credits: number[]; bankNet: number; holdings: Holdings }
 
@@ -139,6 +149,8 @@ export type SimResult = {
   loaned: { bank: number; friends: number; owed: number; halved: number; seized: number }
   /** Chuyện lúc sang vòng (CN-38): số lần và số CR đổi tay của từng thứ */
   events: Record<Happening, { times: number; moved: number }>
+  /** Ô khe (CN-39): số lần vào từng ô theo thứ tự 40–47, số lần bị sóng đẩy, số CR vảy đỡ cho */
+  rifts: { visits: number[]; pushed: number; shielded: number }
   /** Số lần bắt được trộm, số CR lấy lại */
   caught: { times: number; loot: number }
   /** Số lần đòi cống mà góp thiếu */
@@ -176,6 +188,7 @@ type Seat = {
   /** Lương riêng cho lần đầu qua ô 00; đã nhận hay không thử thì bỏ trống */
   firstSalary: number | undefined
   cards: string[]
+  scale: boolean
   out: boolean
 }
 
@@ -215,6 +228,8 @@ class Sim {
   drift = -1
   storm = -1
   shortTributes = 0
+  broken = false
+  rifts = { visits: Array<number>(8).fill(0), pushed: 0, shielded: 0 }
   readonly events = Object.fromEntries(HAPPENINGS.map((h) => [h, { times: 0, moved: 0 }])) as Record<Happening, { times: number; moved: number }>
 
   constructor(o: SimOptions) {
@@ -235,6 +250,7 @@ class Sim {
       tries: 0,
       firstSalary: o.firstSalary?.[i],
       cards: [],
+      scale: false,
       out: false,
     }))
     this.decks = newDecks(this.random)
@@ -266,16 +282,32 @@ class Sim {
     const on = (h: Happening) => !this.without.has(h)
     const { round, random } = this
     if (on('trom')) {
-      const r = thiefMove(this.thief, round, this.active().filter((s) => !s.signalLost), random)
+      const r = thiefMove(this.thief, round, this.active().filter((s) => !s.signalLost), random, this.broken)
       for (const x of r.robbed) this.bank(this.seats[Number(x.id)]!, -x.amount)
       if (r.from >= 0) this.mark('trom', r.robbed.reduce((n, x) => n + x.amount, 0))
       this.thief = r.thief
+    }
+    if (on('vo-dao') && sinksAt(round, this.broken)) {
+      this.broken = true
+      const hits = sinkHits(this.active().map((s) => s.id), this.h)
+      for (const { tile } of hits) {
+        const level = levelOf(this.h.levels, tile) - 1
+        if (level > 0) this.h.levels[tile] = level
+        else delete this.h.levels[tile]
+      }
+      this.mark('vo-dao', hits.reduce((n, { tile }) => n + buildCostOf(tile), 0))
     }
     const gift = on('rong') ? sprayAt(round) : 0
     if (gift) {
       for (const s of this.active()) this.bank(s, gift)
       this.mark('rong', gift * this.active().length)
     }
+    if (this.broken && (gift > 0 || (on('cong') && tributeSeats(round, this.purses()).length > 0)))
+      for (const s of this.active()) {
+        if (!riftOf(s.position)) continue
+        s.position = pushedBack(s.position)
+        this.rifts.pushed++
+      }
     if (this.storm >= 0) {
       const hit = stormHits(this.storm, this.h)
       for (const tile of hit) {
@@ -313,7 +345,7 @@ class Sim {
 
   /** Vừa đi `steps` ô tới chỗ đang đứng: nhặt vali trên đường, bắt trộm ở đúng ô đó. */
   private arrive(s: Seat, steps: number) {
-    if (passes(s.position, steps, this.drift)) {
+    if (passes(s.position, steps, this.drift, this.broken)) {
       this.drift = -1
       const pass = takePass(this.decks)
       const lot = cardLot('raise', s.id, this.h)
@@ -390,7 +422,7 @@ class Sim {
   }
 
   private normalRoll(s: Seat, dice: Dice): boolean {
-    const r = takeRoll(s, dice)
+    const r = takeRoll(s, dice, this.broken)
     s.position = r.position
     s.doubles = r.doubles
     if (!r.signalLost) this.arrive(s, dice[0] + dice[1])
@@ -401,13 +433,13 @@ class Sim {
       s.tries = 0
       return false
     }
-    this.land(s, r.rollAgain)
+    const more = this.land(s, r.rollAgain)
     // Thẻ Quên đóng cước: hết lượt dù vừa ra đôi.
-    return r.rollAgain && !s.signalLost
+    return (r.rollAgain || more) && !s.signalLost
   }
 
   private lostRoll(s: Seat, dice: Dice): boolean {
-    const r = rollWhileLost({ position: s.position, credits: s.credits, tries: s.tries }, dice)
+    const r = rollWhileLost({ position: s.position, credits: s.credits, tries: s.tries }, dice, this.broken)
     s.tries = r.tries
     if (!r.released) return false
     s.signalLost = false
@@ -416,12 +448,40 @@ class Sim {
     if (r.passedSalary) this.salary(s)
     // Trượt lần thứ ba: nợ đủ 50 rồi mới xử lý ô (BR-CN08-05).
     if (r.reason === 'forced' && !this.charge(s, null, SIGNAL_FEE)) return false
-    this.land(s)
+    return this.land(s)
+  }
+
+  /** `again`: vừa ra đôi, còn được tung tiếp nên khỏi trả thuê (BR-CN04-L5). Trả về có được tung thêm nhờ Ngọc Rồng không. */
+  private land(s: Seat, again = false): boolean {
+    const rift = riftOf(s.position)
+    if (rift) return this.landRift(s, again)
+    this.landTile(s, again)
     return false
   }
 
-  /** `again`: vừa ra đôi, còn được tung tiếp nên khỏi trả thuê (BR-CN04-L5). */
-  private land(s: Seat, again = false) {
+  /** Người chơi máy ở ô khe (CN-39): thổi người giàu nhất, cưỡi rồng về ô 00 lấy lương, đổi chỗ với người đứng ở đất liền. */
+  private landRift(s: Seat, again: boolean): boolean {
+    const { power, id } = riftOf(s.position)!
+    this.rifts.visits[id - BOARD.length]!++
+    const rivals = riftTargets(s.id, this.active()).map((x) => this.seats[Number(x)]!).sort((a, b) => b.credits - a.credits)
+    if (power === 'scale') s.scale = true
+    else if (power === 'treasure') this.bank(s, treasureAt(this.round))
+    else if (power === 'maw') this.charge(s, null, mawAt(this.round))
+    else if (power === 'pearl') return true
+    else if (power === 'breath' && rivals[0]) rivals[0].position = pushedBack(rivals[0].position)
+    else if (power === 'swap' && rivals[0]) [s.position, rivals[0].position] = [rivals[0].position, s.position]
+    else if (power === 'whirl' || power === 'ride') {
+      const to = power === 'whirl' ? whirlTo(this.random) : 0
+      const move = advance(s.position, stepsTo(s.position, to, true), true)
+      s.position = to
+      if (power === 'ride' && move.passedSalary) this.salary(s)
+      this.arrive(s, 1)
+      return this.land(s, again)
+    }
+    return false
+  }
+
+  private landTile(s: Seat, again: boolean) {
     const tile = s.position
     const t = BOARD[tile]!
     const owner = this.h.owners[tile]
@@ -446,6 +506,11 @@ class Sim {
     const due = rentOf({ tile, ...this.h, round: law ? this.round : 1, diceTotal: this.lastDice, festival: this.festival })!
     const rent = Math.ceil(due.rent * this.now(this.rentFrom, 1))
     const d = this.districtOf(tile)
+    if (s.scale && rent > 0) {
+      s.scale = false
+      this.rifts.shielded += rent
+      return false
+    }
     if (d) this.districts[d].rent += rent
     return this.charge(s, owner, this.beg(s, owner, rent))
   }
@@ -460,9 +525,9 @@ class Sim {
       return
     }
     this.decks = returnCard(decks, card)
-    const move = cardMove(card, s.position)
+    const move = cardMove(card, s.position, this.broken)
     if (move) {
-      const steps = kind === 'back' ? 1 : (move.position - s.position + BOARD.length) % BOARD.length
+      const steps = kind === 'back' ? 1 : stepsTo(s.position, move.position, this.broken)
       s.position = move.position
       this.arrive(s, steps)
       if (move.passedSalary) this.salary(s)
@@ -762,6 +827,7 @@ export function simulate(o: SimOptions): SimResult {
     loaned: g.loaned,
     events: g.events,
     shortTributes: g.shortTributes,
+    rifts: g.rifts,
     caught: { times: g.caught, loot: g.loot },
     festivals: g.festivals,
     draws: g.draws,

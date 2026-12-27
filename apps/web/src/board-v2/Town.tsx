@@ -14,7 +14,9 @@ import { materialOf } from './materials'
 import { loadModels } from './loadModels'
 import { merge, toGeometry, type Models, type Part } from './models'
 import { WHITE, shared } from './shared'
+import { sink } from './sink'
 import { WATER_Y, waveHeight } from './shore'
+import { anchored, island } from './split'
 import { tileModels } from './tileLayout'
 import { BOATS, CARS, WHEEL, town, type Plant, type Put } from './townLayout'
 
@@ -99,6 +101,8 @@ function gulls(): InstancedMesh {
       transformed.y += (abs(position.z) * abs(position.z) * 3.2 + abs(position.z) * 0.25) * beat;`,
     )
   }
+  // Chim bay trên trời, không chìm hay dạt theo đảo.
+  feather.defines = { ...feather.defines, FIXED: 1 }
   const flock = new InstancedMesh(shape, feather, GULLS)
   flock.frustumCulled = false
   return flock
@@ -130,7 +134,7 @@ async function build() {
   const still = new Group()
   for (const [key, items] of byMaterial) {
     await pause()
-    const mesh = new Mesh(merge(items), materialOf(items[0]![0].material))
+    const mesh = new Mesh(anchored(merge(items), items), materialOf(items[0]![0].material))
     mesh.castShadow = !key.endsWith(':nhạt')
     mesh.receiveShadow = true
     still.add(mesh)
@@ -233,11 +237,11 @@ function Life({ built, quality, playing, restores }: { built: Built; quality: Qu
       boat.position.set(b.x, WATER_Y + h - 0.03, b.z)
       boat.rotation.set((waveHeight(b.x, b.z + 0.4, t) - h) * 1.8, b.turn + 0.08 * Math.sin(t * 0.3 + b.phase), (h - waveHeight(b.x + 0.4, b.z, t)) * 1.8 + 0.02 * Math.sin(t + b.phase))
     })
-    // Có xe cảnh sát thì nhường đường.
+    // Có xe cảnh sát thì nhường đường; đảo vỡ thì đường đứt, không còn xe chạy.
     const ride = Boolean(playing.current?.move?.ride)
     CARS.forEach(([, start], i) => {
       const car = built.cars[i]!
-      car.visible = !ride
+      car.visible = !ride && !island.y && island.x === 0
       const d = start + t * 0.5
       const back = onLoop(d - 0.12)
       const front = onLoop(d + 0.12)
@@ -262,6 +266,7 @@ function Life({ built, quality, playing, restores }: { built: Built; quality: Qu
       built.flock.setMatrixAt(i, spot.matrix)
     }
     built.flock.instanceMatrix.needsUpdate = true
+    built.flock.visible = sink.dark < 0.15
   })
   return (
     <group ref={holder}>

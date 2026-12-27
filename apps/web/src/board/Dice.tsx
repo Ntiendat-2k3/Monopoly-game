@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { Cup, Plate } from './Cup'
 import { lake } from './lake'
 import { GLAZE, painted } from './parts'
+import { pinned } from './pinned'
 import { moved } from './rest'
 import { COVER_MS, DICE_MS, OPEN_MS, SHAKE_END_MS, type Roll } from './motion'
 import { FACES, restingFace } from './pose'
@@ -46,10 +47,10 @@ function pipMatrices(): Matrix4[] {
 }
 
 /** Chấm của mặt 1 đứng đầu danh sách: to và đỏ. */
-const DIE = painted([
+const DIE = pinned(painted([
   [new RoundedBoxGeometry(SIZE, SIZE, SIZE, 4, 0.11), '#FFFBF2'],
   ...pipMatrices().map((at, i): [BufferGeometry, string] => [new CircleGeometry(SIZE * 0.094, 20).applyMatrix4(at), i === 0 ? '#E8356D' : '#2B2350']),
-])
+]))
 
 /** Một viên xúc xắc, mặt 1 hướng +Z. */
 export const Die = () => <mesh geometry={DIE} material={GLAZE} castShadow dispose={null} />

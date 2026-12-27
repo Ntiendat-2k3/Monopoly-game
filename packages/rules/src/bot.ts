@@ -10,6 +10,7 @@ export type BotMove =
   | { type: 'pickCard'; index: number }
   | { type: 'pickFestival'; tile: number }
   | { type: 'pointAt'; to: string }
+  | { type: 'rideTo'; tile: number }
   | { type: 'offerTribute'; amount: number }
   | { type: 'payDebt'; sales: Sale[] }
 
@@ -62,11 +63,11 @@ export function bestFestival(seat: string, h: Holdings): number | null {
 export function botMove(input: {
   seat: string
   turn: string
-  step: 'roll' | 'buy' | 'build' | 'takeover' | 'festival' | 'card' | 'point' | 'arrest' | 'end' | 'debt' | 'tribute'
+  step: 'roll' | 'buy' | 'build' | 'takeover' | 'festival' | 'card' | 'point' | 'blow' | 'swap' | 'ride' | 'arrest' | 'end' | 'debt' | 'tribute'
   /** Nợ còn thiếu bao nhiêu CR */
   shortfall: number
   holdings: Holdings
-  /** Những người còn lại trong ván, cho lá chỉ mặt (CN-36) */
+  /** Những người còn lại trong ván, cho lá chỉ mặt (CN-36), Hơi Rồng và Đổi Thuyền (CN-39) */
   rivals?: readonly { id: string; credits: number }[]
 }): BotMove | null {
   const { seat, holdings } = input
@@ -86,6 +87,10 @@ export function botMove(input: {
     }
     case 'card':
       return { type: 'pickCard', index: 0 }
+    case 'ride':
+      return { type: 'rideTo', tile: 0 }
+    case 'blow':
+    case 'swap':
     case 'point': {
       // Người nhiều tiền nhất chịu được nhất.
       const [rich] = [...(input.rivals ?? [])].sort((a, b) => b.credits - a.credits)

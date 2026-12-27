@@ -2,12 +2,13 @@ import { memo, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
 import { BufferAttribute, BufferGeometry, Color, Group, LineSegments, MathUtils, Mesh, SRGBColorSpace, SpriteMaterial, type Sprite } from 'three'
-import { BOARD } from '@benden/rules'
+import { pathOf, stepsTo } from '@benden/rules'
 import trom from '../assets/nhan-vat/quan/trom.webp?url'
 import { RUN_MS, STORM_MS, STRIKE_MS, TOSS_MS, type Extras } from './acts'
 import { Fallback } from './Fallback'
-import { isCorner, onTile, tilePlacement } from './layout'
+import { GAP, isCorner, onTileNow, placeNow, split, tilePlacement } from './layout'
 import { paint } from './look'
+import { pin, pinned } from './pinned'
 import { moved } from './rest'
 import { CARD, eyeOf, stand } from './stand'
 import { Kit } from './townShape'
@@ -48,7 +49,7 @@ function Tag({ text, y }: { text: string; y: number }) {
 // ---------- Tên trộm ----------
 
 const THIEF_SIZE = 1.08
-const lurk = (tile: number) => onTile(tile, isCorner(tile) ? -0.36 : -0.24, -0.02)
+const lurk = (tile: number) => onTileNow(tile, isCorner(tile) ? -0.36 : -0.24, -0.02)
 
 /** Tấm hình tên trộm: chạy từng ô theo chiều đi, bị bắt thì xoay tít rồi biến mất. */
 function Thief({ extras, still }: { extras: Extras; still: boolean }) {
@@ -84,11 +85,14 @@ function Thief({ extras, still }: { extras: Extras; still: boolean }) {
       const f = t / RUN_MS
       if (from < 0) y = (1 - f) ** 2 * 2.2
       else {
-        const steps = (tile - from + BOARD.length) % BOARD.length
+        // Đảo vỡ rồi thì trộm cũng chạy qua các ô khe.
+        const path = pathOf(split.on)
+        const first = path.indexOf(from)
+        const steps = stepsTo(from, tile, split.on)
         const at = f * steps
         const i = Math.floor(at)
-        const a = lurk((from + i) % BOARD.length)
-        const b = lurk((from + i + 1) % BOARD.length)
+        const a = lurk(path[(first + i) % path.length]!)
+        const b = lurk(path[(first + i + 1) % path.length]!)
         spot = { x: lerp(a.x, b.x, at - i), z: lerp(a.z, b.z, at - i) }
         y = Math.abs(Math.sin(at * Math.PI)) * 0.16
         spin = Math.sin(at * Math.PI) * 0.16
@@ -111,7 +115,7 @@ function Thief({ extras, still }: { extras: Extras; still: boolean }) {
   return (
     <group ref={root}>
       <mesh ref={card} castShadow>
-        <planeGeometry args={[...CARD]} />
+        <planeGeometry ref={pin} args={[...CARD]} />
         <meshStandardMaterial map={map} emissiveMap={map} emissive="#FFFFFF" emissiveIntensity={0.12} alphaTest={0.5} roughness={0.6} side={2} />
       </mesh>
       {extras.thief.bag > 0 && <Tag text={`${extras.thief.bag} CR`} y={0.52} />}
@@ -136,7 +140,7 @@ function suitcase() {
   // Mấy miếng dán du lịch.
   k.box(0.09, 0.07, 0.17, '#FFF6E6', 0, 0.06, 0)
   k.box(0.05, 0.03, 0.175, '#35A5C9', 0, 0.08, 0)
-  return k.merge()
+  return pinned(k.merge())
 }
 
 const LIE = { along: 0.2, out: 0.02 }
@@ -163,14 +167,14 @@ function Suitcase({ extras, still }: { extras: Extras; still: boolean }) {
       moved()
     }
     if (!group.visible) return
-    const end = onTile(tile, LIE.along, LIE.out)
-    const yaw = tilePlacement(tile).rotation + 0.35
+    const end = onTileNow(tile, LIE.along, LIE.out)
+    const yaw = placeNow(tile).rotation + 0.35
     group.position.set(end.x, 0.02, end.z)
     group.rotation.set(0, yaw, 0)
     group.scale.setScalar(size)
     if (act === 'drift-in' && t < TOSS_MS[1]) {
       const f = (t - TOSS_MS[0]) / (TOSS_MS[1] - TOSS_MS[0])
-      const sea = onTile(tile, LIE.along, 2.4)
+      const sea = onTileNow(tile, LIE.along, 2.4)
       group.position.set(lerp(sea.x, end.x, f), 0.02 + Math.sin(Math.PI * f) * 1.3, lerp(sea.z, end.z, f))
       group.rotation.set(f * Math.PI * 2, yaw, 0)
     } else if (taken) {
@@ -243,7 +247,7 @@ function boltShape() {
   const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(new Float32Array(position), 3))
   g.setIndex(index)
-  return g
+  return pinned(g)
 }
 
 function rainShape() {
@@ -256,7 +260,7 @@ function rainShape() {
   }
   const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(at, 3))
-  return g
+  return pinned(g)
 }
 
 function Storm({ extras, still }: { extras: Extras; still: boolean }) {
@@ -298,7 +302,7 @@ function Storm({ extras, still }: { extras: Extras; still: boolean }) {
     const arriving = extras.act === 'storm-warn' ? 1 - smoothstep(t, 0, 1800) : 0
     const gone = raging ? smoothstep(t, STORM_MS - 1300, STORM_MS - 200) : 0
     const eye = eyeOf(camera)
-    const d = lerp(lerp(...OFFSHORE, eye.lean), OVER, near) + arriving * 3.5
+    const d = lerp(lerp(...OFFSHORE, eye.lean), OVER, near) + arriving * 3.5 + (split.on && !split.rafts ? GAP : 0)
     const y = lerp(PARKED_Y, STRIKE_Y, near)
     group.position.set(out.x * d, y, out.z * d)
     const flash = raging ? Math.max(0, ...FLASHES.map((at) => (t < at ? 0 : 1 - (t - at) / 260))) : still ? 0 : Math.max(0, Math.sin(now / 430) * Math.sin(now / 1370) - 0.86) * 4
@@ -358,7 +362,7 @@ function Storm({ extras, still }: { extras: Extras; still: boolean }) {
       </group>
       {FLASHES.map((_, i) => {
         const tile = extras.hits.length > 0 ? extras.hits[i % extras.hits.length]! : extras.storm * 10 + 5
-        const { x, z } = onTile(tile, i === 2 ? 0.2 : 0, -0.4)
+        const { x, z } = onTileNow(tile, i === 2 ? 0.2 : 0, -0.4)
         return (
           <mesh
             key={i}

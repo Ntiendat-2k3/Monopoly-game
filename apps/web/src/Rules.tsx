@@ -1,8 +1,15 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  ANGRY_ROUND,
   BOARD,
   BUILD_COST,
+  PUSH_BACK,
+  RIFTS,
+  SINK_ROUND,
+  mawAt,
+  treasureAt,
+  type RiftPower,
   CARDS,
   CARD_CHOICES,
   DISTRICTS,
@@ -48,7 +55,7 @@ import {
   type Tile,
 } from '@benden/rules'
 import { DISTRICT_COLOR, DISTRICT_INK, DISTRICT_NAME, STRIP_DEPTH, tileGroup, tilePlacement } from './board/layout'
-import { PASS_NAME, cr, effectText } from './text'
+import { PASS_NAME, cr, effectText, tileName } from './text'
 
 const n = (x: number) => x.toLocaleString('vi-VN')
 /** Mức thuê cuối cùng, để nói rồng tặng và đòi tới bao nhiêu. */
@@ -106,6 +113,18 @@ const Icon = ({ mark }: { mark: Mark }) => (
     <MarkShape mark={mark} />
   </svg>
 )
+
+/** Ô khe làm gì, kể chung cho cả ván: số tiền nhân theo mức thuê. */
+const RIFT_RULES: Record<RiftPower, string> = {
+  scale: 'giữ một chiếc vảy, lần trả thuê kế tiếp được miễn.',
+  whirl: 'bị cuốn tới một ô bất kỳ trên đảo rồi làm theo ô đó.',
+  treasure: `nhận ${cr(treasureAt(1))}, nhân theo mức thuê của vòng.`,
+  maw: `một mình nộp một phần cống cho rồng: ${cr(mawAt(1))}, nhân theo mức thuê của vòng.`,
+  breath: `chọn một người, thổi họ lùi ${PUSH_BACK} ô.`,
+  swap: 'chọn một người để đổi chỗ.',
+  pearl: 'được tung thêm một lượt.',
+  ride: 'bay tới ô bất kỳ, qua Lãnh Lương vẫn nhận lương.',
+}
 
 /** Sơ đồ 40 ô nhìn từ trên xuống, xếp đúng như bàn 3D (12 × 12 đơn vị, mỗi đơn vị 30). */
 function BoardMap() {
@@ -310,6 +329,16 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
         <p>Cứ {TRIBUTE_EVERY} vòng rồng đòi cống, ít hơn mức đang tặng một chút: vòng {TRIBUTE_EVERY} mỗi nhà {cr(tributeShare(TRIBUTE_EVERY))}, từ vòng {2 * TRIBUTE_EVERY} mỗi nhà {cr(tributeShare(2 * TRIBUTE_EVERY))}, bốn nhà là {cr(4 * tributeShare(2 * TRIBUTE_EVERY))}. Ai cũng chọn trong bụng: không góp, góp một phần hay góp hai phần, rồi lật cùng lúc.</p>
         <p>Tiền thuê nhân mấy thì rồng tặng và đòi nhân bấy nhiêu. Vòng {LAST_STEP.round} trở đi: tặng {cr(SPRAY_GIFT * LAST_STEP.factor)}, đòi {cr(tributeShare(LAST_STEP.round))} mỗi nhà.</p>
         <p>Đủ hay thiếu, rồng cũng giữ tiền đã góp. Thiếu thì người góp ít nhất phải trả đủ cả phần cống: cần {cr(4 * tributeShare(2 * TRIBUTE_EVERY))} mà góp chưa đủ thì người đó mất trọn {cr(4 * tributeShare(2 * TRIBUTE_EVERY))}. Túi không đủ một phần thì được miễn, không kịp chọn thì tính là góp đủ phần.</p>
+        <h3>Đảo vỡ bốn</h3>
+        <p>Vòng {ANGRY_ROUND} rồng nổi giận. Vòng {SINK_ROUND} nó từ trên trời lao xuống dìm cả đảo: nhà cao nhất của mỗi người mất một cấp, rồi đảo nổi lên thành bốn mảnh. Bốn khe thêm tám ô, bàn thành {BOARD.length + RIFTS.length} ô.</p>
+        <ul>
+          {RIFTS.map((r) => (
+            <li key={r.id}>
+              <b>{r.name}</b> (sau {tileName([5, 15, 25, 35][(r.id - BOARD.length) >> 1]!)}): {RIFT_RULES[r.power]}
+            </li>
+          ))}
+        </ul>
+        <p>Đứng ở khe lúc rồng thưởng hay đòi cống thì vẫn được, vẫn góp như mọi người, nhưng sóng đẩy lùi {PUSH_BACK} ô. Bị đẩy, bị thổi hay đổi chỗ thì đứng yên, không ai trả thuê.</p>
         <h3>Chuyện bất ngờ</h3>
         <ul>
           <li>

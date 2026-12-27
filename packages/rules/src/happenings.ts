@@ -1,4 +1,4 @@
-import { BOARD, SIGNAL_LOST_TILE, TRANSFER_TILE } from './board'
+import { BOARD, SIGNAL_LOST_TILE, TRANSFER_TILE, advance, stepsTo } from './board'
 import { CARDS, isPass, returnCard, type Decks } from './cards'
 import { liquidationValue, type Holdings } from './debt'
 import { rentFactor } from './rent'
@@ -8,7 +8,6 @@ import { rentFactor } from './rent'
  * Mỗi việc có vòng riêng trong nhịp 10 vòng, để một lần sang vòng không dồn nhiều chuyện.
  */
 
-const N = BOARD.length
 const pick = <T>(items: readonly T[], random: () => number): T | undefined => items[Math.floor(random() * items.length)]
 
 // ---------- Tên trộm ----------
@@ -38,6 +37,7 @@ export function thiefMove(
   round: number,
   seats: readonly { id: string; position: number; credits: number }[],
   random: () => number,
+  broken = false,
 ): { thief: Thief; from: number; robbed: { id: string; amount: number }[] } {
   if (thief.tile < 0) {
     if (round < thief.back) return { thief, from: -1, robbed: [] }
@@ -45,10 +45,10 @@ export function thiefMove(
     return { thief: { tile: pick(free, random)!, bag: THIEF_BAG, back: 0 }, from: -1, robbed: [] }
   }
   const steps = THIEF_MIN_STEPS + Math.floor(random() * (THIEF_MAX_STEPS - THIEF_MIN_STEPS + 1))
-  const tile = stop((thief.tile + steps) % N)
-  const run = (tile - thief.tile + N) % N
+  const tile = stop(advance(thief.tile, steps, broken).position)
+  const run = stepsTo(thief.tile, tile, broken)
   const robbed = seats
-    .map((s) => ({ id: s.id, ahead: (s.position - thief.tile + N) % N, amount: Math.min(THIEF_TAKE, s.credits) }))
+    .map((s) => ({ id: s.id, ahead: stepsTo(thief.tile, s.position, broken), amount: Math.min(THIEF_TAKE, s.credits) }))
     .filter((s) => s.ahead > 0 && s.ahead <= run && s.amount > 0)
     .sort((a, b) => a.ahead - b.ahead)
     .map(({ id, amount }) => ({ id, amount }))
@@ -111,8 +111,8 @@ export function takePass(decks: Decks): { card: string; decks: Decks } | null {
 }
 
 /** Quân đi tới `to` thì có tới hay đi ngang ô `tile` không; `steps` là số ô vừa đi. */
-export function passes(to: number, steps: number, tile: number): boolean {
-  return tile >= 0 && (to - tile + N) % N < steps
+export function passes(to: number, steps: number, tile: number, broken = false): boolean {
+  return tile >= 0 && stepsTo(tile, to, broken) < steps
 }
 
 // ---------- Bão ----------

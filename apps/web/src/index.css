@@ -334,6 +334,8 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 @keyframes drain { to { transform: scaleX(0); } }
 
 .players li, .mine { position: relative; }
+.scale { position: absolute; left: 4px; bottom: 3px; width: 17px; height: 18px; fill: #1FA39A; stroke: #fff; stroke-width: 2.5; }
+.mine .scale { left: 40px; bottom: 5px; width: 21px; height: 23px; }
 .hud .said { pointer-events: none; }
 .said { position: absolute; z-index: 5; left: 0; top: calc(100% + 8px); width: max-content; max-width: 210px; padding: 9px 14px; border-radius: 4px 16px 16px 16px; background: #fff; box-shadow: 0 3px 0 rgb(6 20 58 / .35), 0 8px 18px rgb(4 16 48 / .3); font-size: 16px; font-weight: 600; line-height: 1.2; animation: pop .22s ease-out; }
 .players li:last-child:not(:first-child) .said { left: auto; right: 0; border-radius: 16px 4px 16px 16px; }
