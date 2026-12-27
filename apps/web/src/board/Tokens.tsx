@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef, type RefObject, type ComponentType } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
-import { MathUtils, SRGBColorSpace, TorusGeometry, type Group, type Mesh, type Vector3 } from 'three'
+import { CylinderGeometry, MathUtils, SRGBColorSpace, TorusGeometry, Vector3, type Group, type Mesh } from 'three'
 import type { GameSnapshot } from '@benden/protocol'
 import { BOARD } from '@benden/rules'
 import { characterStyle } from '../characters'
@@ -12,9 +12,9 @@ import { DICE_MS } from './motion'
 import { GLAZE, painted } from './parts'
 import { pin, pinned } from './pinned'
 import { PoliceCar } from './PoliceCar'
-import { placeMoving, placeRiding } from './pose'
+import { placeLifted, placeMoving, placeRiding } from './pose'
 import { moved } from './rest'
-import { carAt, rideMs } from './ride'
+import { carAt, chopperAt, rideMs } from './ride'
 import { flood } from './sinking'
 import { CARD, eyeOf, stand } from './stand'
 import { useCompiled } from './warm'
@@ -26,6 +26,16 @@ const CROWDED = 0.72
 /** Quân ngồi trên xe thì nhỏ lại cho vừa thùng; nhìn từ trên xuống thì xe to thêm, quân nhỏ thêm, không thì quân che mất xe. */
 const SEATED = [0.8, 0.6] as const
 const CAR = [1, 1.35] as const
+
+/** Dây cẩu của trực thăng, dài 1, gốc ở đầu dưới. */
+const ROPE = pinned(painted([[new CylinderGeometry(0.012, 0.012, 1, 6).translate(0, 0.5, 0), '#3A3F45']]))
+const CHOPPER = [1.7, 1.75] as const
+/** Trực thăng cao hơn chân quân bao nhiêu; nhìn thẳng từ trên xuống thì dạt lên phía trên màn hình bấy nhiêu, không thì che mất quân. */
+const ABOVE = [1.75, 1.3] as const
+const BESIDE = 1
+const UP = new Vector3(0, 1, 0)
+const low = new Vector3()
+const high = new Vector3()
 
 /** Bị sóng đẩy, bị thổi, đổi chỗ: nhảy vòng cung tới chỗ mới. Gần hơn chừng này là nhích chỗ trong cùng ô, không nhảy. */
 const HOP_MS = 1000
@@ -64,6 +74,7 @@ export function Tokens({
   away = NOBODY,
   still = false,
   Police = PoliceCar,
+  Chopper,
 }: {
   snapshot: GameSnapshot
   me: string | null
@@ -76,6 +87,8 @@ export function Tokens({
   still?: boolean
   /** Xe cảnh sát của bộ hình */
   Police?: ComponentType
+  /** Trực thăng cảnh sát; chỉ dựng khi đảo sắp vỡ hay đã vỡ */
+  Chopper?: ComponentType
 }) {
   const ids = Object.keys(snapshot.players)
   const groups = useRef<(Group | null)[]>([])
@@ -86,6 +99,8 @@ export function Tokens({
   /** Khung trước đảo đã vỡ chưa: lúc đổi thì quân ở luôn chỗ mới, không nhảy */
   const wasSplit = useRef(split.on)
   const car = useRef<Group>(null)
+  const chopper = useRef<Group>(null)
+  const rope = useRef<Mesh>(null)
   // Ưu tiên -1: chạy trước phần làm mờ trong cùng khung vẽ.
   useFrame(({ invalidate, camera }) => {
     const move = playing.current?.move
@@ -94,7 +109,9 @@ export function Tokens({
     const { lean, size } = eye
     const t = elapsed - DICE_MS
     const carSize = size * MathUtils.lerp(...CAR, lean)
-    const riding = !!move?.ride && t < rideMs(move.from)
+    const riding = !!move?.ride && !move.air && t < rideMs(move.from)
+    if (chopper.current) chopper.current.visible = false
+    if (rope.current) rope.current.visible = false
     if (car.current) {
       car.current.visible = riding
       if (riding) {
@@ -117,7 +134,7 @@ export function Tokens({
       let walking = false
       if (move?.player === id) {
         const from = origins.current[i] ?? tokenPlacement(move.from)
-        walking = move.ride ? placeRiding(group.position, move.from, from, end, t, carSize) : placeMoving(group.position, move, from, tokenPlacement, end, elapsed)
+        walking = move.air ? placeLifted(group.position, from, end, t) : move.ride ? placeRiding(group.position, move.from, from, end, t, carSize) : placeMoving(group.position, move, from, tokenPlacement, end, elapsed)
         if (walking) {
           moved()
           invalidate()
@@ -158,9 +175,29 @@ export function Tokens({
           ring.scale.setScalar(size)
         }
       }
-      const k = size * (walking && move?.ride ? MathUtils.lerp(...SEATED, lean) : !walking && here.length > 1 ? CROWDED : 1)
+      const k = size * (walking && move?.ride && !move.air ? MathUtils.lerp(...SEATED, lean) : !walking && here.length > 1 ? CROWDED : 1)
       stand(group, eye, k)
       points[i]?.copy(group.position)
+      if (walking && move?.air && chopper.current && rope.current) {
+        const fly = chopperAt(origins.current[i] ?? tokenPlacement(move.from), end, Math.max(0, t))
+        const side = -BESIDE * lean * size
+        chopper.current.visible = true
+        chopper.current.position.set(
+          fly.x + Math.sin(fly.heading) * fly.ahead + Math.sin(eye.facing) * side,
+          fly.y + MathUtils.lerp(...ABOVE, lean) * size + fly.rise,
+          fly.z + Math.cos(fly.heading) * fly.ahead + Math.cos(eye.facing) * side,
+        )
+        chopper.current.rotation.set(fly.pitch, fly.heading, 0, 'YXZ')
+        chopper.current.scale.setScalar(size * MathUtils.lerp(...CHOPPER, lean))
+        // Dây nối từ đỉnh đầu quân lên bụng trực thăng.
+        rope.current.visible = fly.rope
+        low.set(0, (CARD[1] / 2 - 0.08) * k, 0).applyQuaternion(group.quaternion).add(group.position)
+        high.copy(chopper.current.position)
+        rope.current.position.copy(low)
+        high.sub(low)
+        rope.current.scale.set(size, high.length(), size)
+        rope.current.quaternion.setFromUnitVectors(UP, high.normalize())
+      }
     })
   }, -1)
   return (
@@ -168,6 +205,14 @@ export function Tokens({
       <group ref={car} visible={false}>
         <Police />
       </group>
+      {Chopper && (
+        <>
+          <group ref={chopper} visible={false}>
+            <Chopper />
+          </group>
+          <mesh ref={rope} geometry={ROPE} material={GLAZE} visible={false} dispose={null} />
+        </>
+      )}
       {ids.map((id, i) => (
         <mesh
           key={`phao-${id}`}

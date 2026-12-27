@@ -19,8 +19,8 @@ export const CARD_MS = 3200
 const REDUCED_ARRIVAL_MS = 500
 const WIN_DELAY_MS = 900
 
-/** Quân đi `walk` lần lượt từng ô, rồi chuyển thẳng tới `jump` nếu bị đưa tới ô khác; `ride` là xe cảnh sát chở tới đó. */
-export type Move = { player: string; from: number; walk: number[]; jump: number | null; ride?: true }
+/** Quân đi `walk` lần lượt từng ô, rồi chuyển thẳng tới `jump` nếu bị đưa tới ô khác; `ride` là xe cảnh sát chở tới đó, `air` là đảo đã vỡ nên đi bằng trực thăng. */
+export type Move = { player: string; from: number; walk: number[]; jump: number | null; ride?: true; air?: true }
 /** `dice` null là quân đổi chỗ mà không xóc: vừa lật thẻ (chờ `wait` cho đọc lá), hay đi theo cai ngục. */
 export type Roll = { dice: [number, number] | null; wait?: number; move: Move | null; /** Bỏ bớt bao nhiêu mili giây lúc xóc */ skip?: number }
 
@@ -51,7 +51,7 @@ export function compare(prev: GameSnapshot | null, next: GameSnapshot): Compared
     const id = prev.turn
     const from = prev.players[id]?.position
     const to = next.players[id]?.position
-    const move = from !== undefined && to !== undefined && from !== to ? { player: id, from, walk: [], jump: to, ...(prev.turnStep === 'arrest' && !next.broken && isRide(from, to) ? { ride: true as const } : {}) } : null
+    const move = from !== undefined && to !== undefined && from !== to ? { player: id, from, walk: [], jump: to, ...(prev.turnStep === 'arrest' && isRide(from, to) ? { ride: true as const, ...(next.broken && { air: true as const }) } : {}) } : null
     return { roll: drew || move ? { dice: null, wait: drew ? CARD_MS : 0, move } : null }
   }
   const [a, b] = next.lastRoll
@@ -79,10 +79,10 @@ export function compare(prev: GameSnapshot | null, next: GameSnapshot): Compared
 export function arrivalMs(roll: Roll | null, reduced: boolean): number {
   if (!roll) return 0
   if (reduced) return roll.dice ? REDUCED_ARRIVAL_MS : (roll.wait ?? 0)
-  return (roll.dice ? DICE_MS - (roll.skip ?? 0) : (roll.wait ?? 0)) + (roll.move ? roll.move.walk.length * STEP_MS + (roll.move.jump === null ? 0 : roll.move.ride ? rideMs(roll.move.from) : JUMP_MS) : 0)
+  return (roll.dice ? DICE_MS - (roll.skip ?? 0) : (roll.wait ?? 0)) + (roll.move ? roll.move.walk.length * STEP_MS + (roll.move.jump === null ? 0 : roll.move.ride ? rideMs(roll.move.from, roll.move.air) : JUMP_MS) : 0)
 }
 
-export type Sound = 'turn' | 'roll' | 'step' | 'siren' | 'buy' | 'rent' | 'bankrupt' | 'win' | 'roar' | 'dive' | 'pearl' | 'wave' | 'sneak' | 'thunder' | 'cheer' | 'erupt' | 'splash' | 'slap'
+export type Sound = 'turn' | 'roll' | 'step' | 'siren' | 'chopper' | 'buy' | 'rent' | 'bankrupt' | 'win' | 'roar' | 'dive' | 'pearl' | 'wave' | 'sneak' | 'thunder' | 'cheer' | 'erupt' | 'splash' | 'slap'
 /** `at`: mili giây kể từ lúc nhận trạng thái; `ms`: kéo dài bao lâu, còi xe và tiếng xóc cần. */
 export type Cue = { sound: Sound; at: number; ms?: number }
 
@@ -104,7 +104,10 @@ export function cues(prev: GameSnapshot, next: GameSnapshot, roll: Roll | null, 
     list.push({ sound: 'roll', at: 0, ms: SHAKE_END_MS - skip })
     if (!reduced) roll.move?.walk.forEach((_, i) => list.push({ sound: 'step', at: DICE_MS - skip + (i + 1) * STEP_MS }))
   }
-  if (roll?.move?.ride && !reduced) list.push({ sound: 'siren', at: 0, ms: rideMs(roll.move.from) })
+  if (roll?.move?.ride && !reduced) {
+    const ms = rideMs(roll.move.from, roll.move.air)
+    list.push({ sound: 'siren', at: 0, ms }, ...(roll.move.air ? [{ sound: 'chopper' as const, at: 0, ms }] : []))
+  }
   const arrival = arrivalMs(roll, reduced)
   const seen = prev.log[prev.log.length - 1]?.seq ?? 0
   const fresh = new Set(next.log.filter((e) => e.seq > seen).map((e) => LOG_SOUND[e.reason]))

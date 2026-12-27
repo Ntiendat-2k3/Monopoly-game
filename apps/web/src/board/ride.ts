@@ -47,8 +47,51 @@ function trip(tile: number): { start: number; length: number } {
 
 const driveMs = (tile: number) => 700 + Math.abs(trip(tile).length) * 130
 
-/** Từ lúc quân nhảy lên xe tới lúc đứng ở ô 10. */
-export const rideMs = (tile: number) => GET_IN_MS + driveMs(tile) + GET_OUT_MS
+/*
+ * Đảo vỡ rồi thì đường đứt: trực thăng tới thả dây, kéo quân lên, bay thẳng qua khe nước, thả xuống ô 10 rồi bay đi (YC-175).
+ */
+const COME = 800
+const HOIST = 400
+const FLY = 1650
+const LOWER = 450
+const LEAVE = 500
+export const AIR_MS = COME + HOIST + FLY + LOWER + LEAVE
+/** Treo cao chừng này: qua khỏi nóc khách sạn. */
+const HIGH = 1.5
+/** Hiện ra và bay mất ở cách quân chừng này. */
+const AWAY = 8
+
+/** Từ lúc quân lên xe (hay `air`: từ lúc trực thăng bay tới) tới lúc đứng ở ô 10. */
+export const rideMs = (tile: number, air = false) => (air ? AIR_MS : GET_IN_MS + driveMs(tile) + GET_OUT_MS)
+
+const ease = (v: number) => {
+  const k = Math.min(1, Math.max(0, v))
+  return k * k * (3 - 2 * k)
+}
+
+/**
+ * Trực thăng sau `t` mili giây. `x`, `z`, `y`: chân quân ở đâu, treo cao bao nhiêu; `ahead`: trực thăng còn cách chỗ ngay trên đầu quân
+ * bao xa theo hướng bay (âm là đang tới); `rise`: bay cao hơn lúc treo quân bao nhiêu; `pitch`: chúi mũi; `rope`: dây đang thả.
+ */
+export function chopperAt(from: Spot, end: Spot, t: number): Spot & { y: number; heading: number; ahead: number; rise: number; pitch: number; rope: boolean } {
+  const come = Math.min(1, Math.max(0, t / COME))
+  const gone = Math.min(1, Math.max(0, (t - AIR_MS + LEAVE) / LEAVE))
+  const flown = (t - COME - HOIST) / FLY
+  const k = ease(flown)
+  const y = HIGH * ease((t - COME) / HOIST) * (1 - ease((t - AIR_MS + LEAVE + LOWER) / LOWER))
+  const still = (1 - come) ** 2
+  return {
+    x: from.x + (end.x - from.x) * k,
+    z: from.z + (end.z - from.z) * k,
+    y,
+    heading: Math.atan2(end.x - from.x, end.z - from.z),
+    ahead: AWAY * (gone ** 2 - still),
+    rise: 2.4 * still + 3 * gone ** 2,
+    // Tăng tốc thì chúi mũi, sắp dừng thì ngóc lên.
+    pitch: 0.3 * (gone > 0 ? gone : come < 1 ? -(1 - come) : flown > 0 && flown < 1 ? Math.sin(flown * Math.PI * 2) : 0),
+    rope: t >= COME && gone === 0,
+  }
+}
 
 /** Xe ở đâu, quay hướng nào sau `t` mili giây; `drive` từ 0 (đang đón) tới 1 (tới cổng). */
 export function carAt(tile: number, t: number): Spot & { heading: number; drive: number } {

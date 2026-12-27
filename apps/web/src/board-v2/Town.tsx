@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { BufferGeometry, Color, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, Quaternion, Vector3, type WebGLRenderTarget } from 'three'
+import { BufferGeometry, Color, Euler, Float32BufferAttribute, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, Quaternion, Vector3, type WebGLRenderTarget } from 'three'
+import { makeChopper, makeShade } from '../board/chopper'
 import type { Playing } from '../board/Dice'
 import type { Quality } from '../board/look'
 import { ROW_SHADOW } from '../board/parts'
@@ -13,12 +14,12 @@ import { crown } from './crown'
 import { materialOf } from './materials'
 import { loadModels } from './loadModels'
 import { merge, toGeometry, type Models, type Part } from './models'
-import { WHITE, shared } from './shared'
+import { SUN, WHITE, shared } from './shared'
 import { sink } from './sink'
 import { WATER_Y, waveHeight } from './shore'
-import { anchored, island } from './split'
+import { anchored, island, spread } from './split'
 import { tileModels } from './tileLayout'
-import { BOATS, CARS, WHEEL, town, type Plant, type Put } from './townLayout'
+import { BOATS, CARS, CHOPPERS, WHEEL, town, type Plant, type Put } from './townLayout'
 
 const matrix = new Matrix4()
 const at = new Vector3()
@@ -62,6 +63,8 @@ function single(models: Models, name: string, size: number, shadow = false): Gro
 }
 
 const GULLS = 9
+/** Vệt bóng của trực thăng nằm sát mặt ô. */
+const SHADE_Y = 0.03
 /** Hải âu: thân thon, mỗi cánh hai khúc, đầu cánh sẫm. Cánh vỗ trong shader. */
 function gulls(): InstancedMesh {
   const position: number[] = []
@@ -160,6 +163,12 @@ async function build() {
     const under = new Mesh(new BufferGeometry().setFromPoints([[-0.09, -0.2], [0.09, -0.2], [0.09, 0.2], [-0.09, 0.2]].map(([x, z]) => new Vector3(x, 0.004, z))).setIndex([0, 2, 1, 0, 3, 2]), blob)
     return car.add(body, under)
   })
+  const choppers = CHOPPERS.map(({ body, trim }) => {
+    const chopper = makeChopper(materialOf('gop'), body, trim, false, false)
+    const shade = makeShade()
+    chopper.all.visible = shade.visible = false
+    return { ...chopper, shade }
+  })
   const wheel = new Group()
   wheel.position.set(WHEEL.x, WHEEL.y, WHEEL.z)
   wheel.rotation.y = WHEEL.turn
@@ -174,10 +183,10 @@ async function build() {
   })
   wheel.add(spokes, ...cabins)
   const flock = gulls()
-  const all = new Group().add(still, trees, small, ...boats, ...cars, wheel, flock)
+  const all = new Group().add(still, trees, small, ...boats, ...cars, ...choppers.flatMap((c) => [c.all, c.shade]), wheel, flock)
   // Chạm vào phố, cây là chạm vào ô phía sau.
   all.traverse((o) => void (o.raycast = () => {}))
-  return { all, still, small, boats, cars, spokes, cabins, flock }
+  return { all, still, small, boats, cars, choppers, spokes, cabins, flock }
 }
 
 type Built = Awaited<ReturnType<typeof build>>
@@ -229,6 +238,8 @@ function Life({ built, quality, playing, restores }: { built: Built; quality: Qu
     }
   }, [gl, built, quality, restores, invalidate])
 
+  /** Đảo còn đang chìm lúc nào: nổi hẳn lên rồi trực thăng mới cất cánh; vào ván đã vỡ sẵn thì đang bay rồi */
+  const wet = useRef(-Infinity)
   useFrame(() => {
     const t = shared.uTime.value
     BOATS.forEach((b, i) => {
@@ -237,7 +248,7 @@ function Life({ built, quality, playing, restores }: { built: Built; quality: Qu
       boat.position.set(b.x, WATER_Y + h - 0.03, b.z)
       boat.rotation.set((waveHeight(b.x, b.z + 0.4, t) - h) * 1.8, b.turn + 0.08 * Math.sin(t * 0.3 + b.phase), (h - waveHeight(b.x + 0.4, b.z, t)) * 1.8 + 0.02 * Math.sin(t + b.phase))
     })
-    // Có xe cảnh sát thì nhường đường; đảo vỡ thì đường đứt, không còn xe chạy.
+    // Có xe cảnh sát thì nhường đường; đảo vỡ thì đường đứt, trực thăng thay xe (YC-175).
     const ride = Boolean(playing.current?.move?.ride)
     CARS.forEach(([, start], i) => {
       const car = built.cars[i]!
@@ -247,6 +258,26 @@ function Life({ built, quality, playing, restores }: { built: Built; quality: Qu
       const front = onLoop(d + 0.12)
       car.position.set((back.x + front.x) / 2, 0, (back.z + front.z) / 2)
       car.rotation.y = Math.atan2(front.x - back.x, front.z - back.z)
+    })
+    // Mức thấp thì đồng hồ dừng ngay khi đảo nổi lại: treo sẵn trên cao, không chờ cất cánh.
+    if (quality > 0 && island.x > 0.02) wet.current = t
+    const lift = MathUtils.smoothstep(t - wet.current, 0.2, 4)
+    CHOPPERS.forEach(({ start, high, size }, i) => {
+      const { all, spin, shade } = built.choppers[i]!
+      all.visible = shade.visible = island.y > 0 && island.x < 0.02 && lift > 0
+      if (!all.visible) return
+      const d = start + t * 0.55
+      const [back, now, front] = [onLoop(d - 0.7), onLoop(d), onLoop(d + 0.7)]
+      const [dx, dz] = [front.x - back.x, front.z - back.z]
+      all.position.set(spread((back.x + 2 * now.x + front.x) / 4), 0.14 + lift * (high + 0.07 * Math.sin(t * 1.3 + i * 2)), spread((back.z + 2 * now.z + front.z) / 4))
+      // Bóng dạt theo hướng nắng, bay càng cao càng xa.
+      const up = (all.position.y - SHADE_Y) / SUN.from.y
+      shade.position.set(all.position.x - SUN.from.x * up, SHADE_Y, all.position.z - SUN.from.z * up)
+      // Vào cua thì nghiêng mình.
+      const bank = (now.x - back.x) * (front.z - now.z) - (now.z - back.z) * (front.x - now.x)
+      all.rotation.set(0.1 * lift, Math.atan2(dx, dz), bank * 0.7, 'YXZ')
+      all.scale.setScalar(size)
+      spin(t * 17 + i)
     })
     const spin = t * 0.16
     built.spokes.rotation.z = spin

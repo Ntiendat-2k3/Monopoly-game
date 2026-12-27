@@ -116,6 +116,20 @@ function siren(ctx: BaseAudioContext, out: AudioNode, at: number, seconds: numbe
   osc.stop(at + seconds + 0.02)
 }
 
+/** Cánh quạt trực thăng: phành phạch đều, tới gần thì to, bay đi thì nhỏ dần. */
+function chopper(ctx: BaseAudioContext, out: AudioNode, at: number, seconds: number) {
+  const near = ctx.createGain()
+  near.gain.setValueAtTime(0.05, at)
+  near.gain.linearRampToValueAtTime(1, at + 0.8)
+  near.gain.setValueAtTime(1, at + seconds - 0.9)
+  near.gain.linearRampToValueAtTime(0.03, at + seconds)
+  near.connect(out)
+  for (let s = 0; s < seconds - 0.08; s += 0.085) {
+    rush(ctx, near, at + s, 0.075, 420, 120, 0.5)
+    tone(ctx, near, at + s, 92, 58, 0.07, 'triangle', 0.3)
+  }
+}
+
 /** Tiếng ào của nước hay hơi thở: nhiễu qua lọc dải trượt từ `from` tới `to`. */
 function rush(ctx: BaseAudioContext, out: AudioNode, at: number, seconds: number, from: number, to: number, volume: number) {
   const source = ctx.createBufferSource()
@@ -213,6 +227,9 @@ export function schedule(ctx: BaseAudioContext, out: AudioNode, sound: Sound, at
       break
     case 'siren':
       siren(ctx, out, at, seconds)
+      break
+    case 'chopper':
+      chopper(ctx, out, at, seconds)
       break
     case 'turn':
       ;[659, 880, 1175].forEach((f, i) => tone(ctx, out, at + i * 0.12, f, f, 0.3, 'triangle', 0.34))
