@@ -144,7 +144,7 @@ export function stormWarning(round: number, h: Holdings, random: () => number): 
 export function poorestAt(round: number, credits: Readonly<Record<string, number>>, h: Holdings): string {
   if (round % 10 !== 7) return ''
   const [least, next] = Object.keys(credits)
-    .map((id) => ({ id, worth: liquidationValue(id, credits[id]!, h.owners, h.levels) }))
+    .map((id) => ({ id, worth: liquidationValue(id, credits[id]!, h.owners, h.levels, round) }))
     .sort((a, b) => a.worth - b.worth)
   return least && next && least.worth < next.worth ? least.id : ''
 }

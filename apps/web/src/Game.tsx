@@ -19,7 +19,7 @@ import { Tip, type TipId } from './Tip'
 import { EndScreen, endRows } from './EndScreen'
 import { Clock, FlyingMoney, Icon, Mine, Rivals, RoundPill, SayPanel, Speaker, ToldCard, canTell } from './Hud'
 import { DebtPanel, FestivalPanel, LandPanel, RidePanel, raisedBy, salesOf, type Sold } from './Land'
-import { LoanForm, LoanPanel, RequestNotice } from './Loans'
+import { DueNote, LoanForm, LoanPanel, RequestNotice } from './Loans'
 import { Lobby } from './Lobby'
 import { GiftPanel, PointPanel } from './Social'
 import { TributePanel, TributeReveal } from './Tribute'
@@ -667,7 +667,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
   // Quân tới nơi, chuyện dọc đường diễn xong rồi mới đòi.
   const inDebt = playing && !moving && !!sessionId && snapshot.debt.debtor === sessionId
   const sales = snapshot && inDebt ? salesOf(snapshot, sold) : []
-  const raised = raisedBy(sales)
+  const raised = raisedBy(sales, snapshot?.round ?? 1)
   const lack = inDebt ? Math.max(0, snapshot.debt.amount - credits - raised) : 0
   useEffect(() => {
     if (!inDebt) setSold({})
@@ -993,6 +993,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
           <div className="status">
             {playing && <RoundPill round={snapshot.round} broken={snapshot.broken} />}
             {seconds !== null && !spinning && !moving && !(paying && staging) && (playing || snapshot.phase === 'order') && <Clock seconds={seconds} who={(paying ? mustOffer : playing ? myTurn : canOrderRoll) ? 'Bạn' : paying ? 'Cả xóm' : playing ? playerName(snapshot, snapshot.turn) : 'Mọi người'} />}
+            {playing && mine && !mine.bankrupt && !inDebt && sessionId && <DueNote snapshot={snapshot} me={sessionId} onOpen={() => toggle('loan')} />}
           </div>
           {myTurn && !paying && !!called && !staging && !revealing && <Flash key={called} />}
           <button className="tool menu-button" aria-label="Tuỳ chọn" aria-pressed={panel === 'menu'} onClick={() => toggle('menu')} data-testid="tab-menu">

@@ -911,7 +911,7 @@ it('CN-35/AC-08: Mực đòi lãi 50%, Kính gật thì vay theo giá của Mự
 
 it('CN-35/AC-09: vay ngân hàng nhận tiền ngay, mỗi người một khoản; ngoài lượt thì không vay được', async () => {
   const t = table({ owners: { 39: 'K' }, K: { credits: 0 } })
-  const max = bankLimit('K', { owners: { 39: 'K' }, levels: {} }, [])
+  const max = bankLimit('K', { owners: { 39: 'K' }, levels: {} }, [], 1)
   expect(await t.send('K', 'askLoan', { to: '', ...terms(max + 10) })).toEqual(refused('bank-limit'))
   expect(await t.send('K', 'askLoan', { to: '', ...terms(max) })).toEqual(ok)
   expect(t.K.credits).toBe(max)
@@ -1043,6 +1043,36 @@ it('CN-35/AC-20: trả sớm đủ cả lãi thì hết nợ', async () => {
   expect(await t.send('M', 'repayLoan', { loanId: 'l0' })).toEqual(refused('not-your-turn'))
   await t.send('K', 'repayLoan', { loanId: 'l0' })
   expect([t.K.credits, t.M.credits, t.state.loans.length]).toEqual([1760, 2240, 0])
+})
+
+/** Kính 0 CR, không có gì để bán, tới hạn `amount` của ngân hàng. */
+async function brokeOnBank(amount: number, bot = false) {
+  const t = table({ turn: 'M', step: 'end', K: { credits: 0 } })
+  t.M.bot = bot
+  owe(t, { lender: '', amount })
+  await nextRound(t)
+  return t
+}
+
+it('CN-35/AC-28: tới hạn ngân hàng mà bán hết vẫn thiếu thì chờ Kính vay Mực hoặc nhận lì xì, đủ là tung tiếp', async () => {
+  const t = await brokeOnBank(240)
+  expect([t.K.bankrupt, t.state.turnStep, t.state.debt.creditor, t.state.debt.broke]).toEqual([false, 'debt', '', true])
+  expect(await t.send('K', 'askExtend', { loanId: 'l0' })).toEqual(refused('bank-loan'))
+  await t.send('K', 'askLoan', { to: 'M', ...terms(240) })
+  await t.send('M', 'acceptTrade', { tradeId: t.state.trade.id })
+  expect([t.K.credits, t.M.credits, t.state.turn, t.state.turnStep, t.state.debt.debtor]).toEqual([0, 1760, 'K', 'roll', ''])
+  expect(book(t)).toEqual([['M', 'K', 288, 7, -1]])
+
+  const u = await brokeOnBank(50)
+  await u.send('M', 'giveGift', { to: 'K', amount: 50, line: 0 })
+  expect([u.K.credits, u.state.turnStep, u.state.loans.length]).toEqual([0, 'roll', 0])
+})
+
+it('CN-35/AC-28: chịu thua thì phá sản; trong ván chỉ còn bot thì không ai cho vay, thua ngay', async () => {
+  const t = await brokeOnBank(240)
+  await t.send('K', 'payDebt', { sales: [] })
+  expect([t.K.bankrupt, t.state.winner]).toEqual([true, 'M'])
+  expect((await brokeOnBank(240, true)).K.bankrupt).toBe(true)
 })
 
 // ---------- CN-36 chơi với nhau ----------

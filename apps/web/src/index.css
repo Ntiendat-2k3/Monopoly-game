@@ -321,6 +321,8 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 .status { position: absolute; display: flex; gap: 6px; }
 .round, .clock { padding: 7px 12px; border-radius: 999px; background: rgb(var(--night-rgb) / .88); color: var(--cream); font-size: 14px; line-height: 1; font-weight: 500; }
 .round span { color: #FFD26B; }
+/* Nhắc khoản vay sắp tới hạn: hàng riêng ngay dưới vòng và đồng hồ. */
+.due { pointer-events: auto; position: absolute; left: 0; top: calc(100% + 6px); min-height: 0; padding: 7px 12px; border-radius: 999px; background: #FFE0D6; color: #A8123F; box-shadow: none; font-size: 14px; line-height: 1; font-weight: 500; white-space: nowrap; }
 .players { z-index: 1; }
 /* Cai ngục hay bốn lá đang phủ kín: đồng hồ vẫn phải thấy. */
 .hud:has(> .over) .status { z-index: 5; }
@@ -530,7 +532,8 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
 
 @media (orientation: portrait) {
   .players { left: 10px; right: 62px; top: max(10px, 4px + env(safe-area-inset-top)); gap: 6px; }
-  .status { left: 10px; top: max(66px, 60px + env(safe-area-inset-top)); }
+  .status { left: 10px; right: 66px; top: max(66px, 60px + env(safe-area-inset-top)); }
+  .due { max-width: 100%; padding-block: 6px; border-radius: 15px; line-height: 1.2; text-align: left; white-space: normal; }
   .menu-button { right: 10px; top: max(10px, 4px + env(safe-area-inset-top)); }
   .say-button { right: 10px; top: max(122px, 116px + env(safe-area-inset-top)); }
   .zoom-button { right: 10px; top: max(66px, 60px + env(safe-area-inset-top)); }
@@ -559,7 +562,7 @@ input, select { width: 100%; height: 56px; padding: 0 16px; border: 3px solid va
   .players .name { font-size: 15.5px; }
   .mine .name, .choices small, .land-row .pays small { font-size: 15.5px; }
   .status { left: 14px; top: 76px; }
-  .round, .clock { font-size: 16px; }
+  .round, .clock, .due { font-size: 16px; }
   .tools { gap: 6px; }
   .tools button { height: 57px; font-size: 16px; }
   .tip button, .hud .close { min-height: 57px; }

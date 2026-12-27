@@ -5,7 +5,7 @@ import { checkSales, liquidationValue, type Holdings } from './debt'
 const empty: Holdings = { owners: {}, levels: {} }
 type Input = Parameters<typeof botMove>[0]
 const at = (step: Input['step'], more: Partial<Input> = {}) =>
-  botMove({ seat: 'm', turn: 'm', step, shortfall: 0, holdings: empty, ...more })
+  botMove({ seat: 'm', turn: 'm', step, shortfall: 0, holdings: empty, round: 1, ...more })
 
 describe('bot thay tạm', () => {
   it('CN-13/AC-01: bot tung, bỏ qua, để sau, thôi, chọn lá đầu, đi theo cai ngục, kết thúc lượt; lượt người khác thì không làm gì', () => {
@@ -28,11 +28,11 @@ describe('bot thay tạm', () => {
 
   it('CN-13/AC-03: bán nhà trước, còn thiếu mới bán đất; luôn đủ trả khi giá trị thanh lý đủ', () => {
     const h: Holdings = { owners: { 1: 'm', 3: 'm', 14: 'm' }, levels: { 1: 2, 3: 1, 14: 3 } }
-    const all = liquidationValue('m', 0, h.owners, h.levels)
+    const all = liquidationValue('m', 0, h.owners, h.levels, 1)
     for (let debt = 1; debt <= all; debt++) {
       const move = at('debt', { shortfall: debt, holdings: h })
       if (move?.type !== 'payDebt') throw new Error('bot hết cách khi chưa đủ tiền')
-      const r = checkSales(move.sales, 'm', h)
+      const r = checkSales(move.sales, 'm', h, 1)
       expect(r.ok && r.raised).toBeGreaterThanOrEqual(debt)
       // Nhà bán hết được 300 CR (3 × 35 + 3 × 65): trong mức đó thì không mất đất.
       if (debt <= 300) expect(move.sales.some((s) => s.land)).toBe(false)

@@ -30,7 +30,7 @@ function leastEnough<T extends { value: number }>(items: readonly T[], shortfall
 }
 
 /** Danh sách bán vừa đủ bù `shortfall`: bán nhà trước vì còn giữ được đất (BR-CN13-L1). */
-export function planSales(seat: string, shortfall: number, h: Holdings): Sale[] {
+export function planSales(seat: string, shortfall: number, h: Holdings, round: number): Sale[] {
   const own = BOARD.filter((t) => h.owners[String(t.id)] === seat).map((t) => ({ tile: t.id, left: levelOf(h.levels, t.id) }))
   const plan = new Map<number, Sale>()
   let need = shortfall
@@ -39,13 +39,13 @@ export function planSales(seat: string, shortfall: number, h: Holdings): Sale[] 
     need -= value
   }
   while (need > 0) {
-    const house = leastEnough(own.filter((o) => o.left > 0).map((o) => ({ o, value: houseSaleValue(o.tile) })), need)
+    const house = leastEnough(own.filter((o) => o.left > 0).map((o) => ({ o, value: houseSaleValue(o.tile, round) })), need)
     if (house) {
       house.o.left--
       sell(house.o.tile, house.value, (s) => ({ ...s, levels: s.levels + 1 }))
       continue
     }
-    const land = leastEnough(own.filter((o) => !plan.get(o.tile)?.land).map((o) => ({ o, value: landSaleValue(o.tile) })), need)
+    const land = leastEnough(own.filter((o) => !plan.get(o.tile)?.land).map((o) => ({ o, value: landSaleValue(o.tile, round) })), need)
     if (!land) break
     sell(land.o.tile, land.value, (s) => ({ ...s, land: true }))
   }
@@ -67,6 +67,8 @@ export function botMove(input: {
   /** Nợ còn thiếu bao nhiêu CR */
   shortfall: number
   holdings: Holdings
+  /** Vòng đang chơi, cho giá bán lại */
+  round: number
   /** Những người còn lại trong ván, cho lá chỉ mặt (CN-36), Hơi Rồng và Đổi Thuyền (CN-39) */
   rivals?: readonly { id: string; credits: number }[]
 }): BotMove | null {
@@ -104,6 +106,6 @@ export function botMove(input: {
       // Cả bàn cùng góp, không theo lượt: máy chủ hỏi riêng từng ghế.
       return null
     case 'debt':
-      return { type: 'payDebt', sales: planSales(seat, input.shortfall, holdings) }
+      return { type: 'payDebt', sales: planSales(seat, input.shortfall, holdings, input.round) }
   }
 }

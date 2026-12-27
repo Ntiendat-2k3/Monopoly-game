@@ -1137,12 +1137,18 @@ export class GameRoom extends Room<{ state: GameState }> {
   /** CR cộng tiền bán hết phần nhà đất không làm tin (BR-CN35-03). */
   private worth(seat: string): number {
     const h = freeHoldings(this.holdings(), this.loanBook())
-    return liquidationValue(seat, this.state.players.get(seat)!.credits, h.owners, h.levels)
+    return liquidationValue(seat, this.state.players.get(seat)!.credits, h.owners, h.levels, this.state.round)
   }
 
-  /** Bán hết cũng thiếu, mà chủ nợ là người chơi còn năn nỉ được: chờ người nợ xoay thay vì loại ngay (BR-CN35-06). */
+  /**
+   * Bán hết cũng thiếu mà còn chỗ xoay thì chờ người nợ thay vì loại ngay (BR-CN35-06): chủ nợ là người chơi còn năn nỉ được,
+   * hay khoản vay ngân hàng mà trong ván còn ai đó để hỏi vay (YC-171).
+   */
   private canBeg(debtorId: string, creditorId: string, reason: DebtReason, loan: string): boolean {
-    if (!creditorId || this.state.players.get(debtorId)?.bot || this.state.players.get(creditorId)?.bot) return false
+    const human = (id: string) => !this.state.players.get(id)?.bot
+    if (!human(debtorId)) return false
+    if (!creditorId) return reason === 'repay' && this.state.order.some((id) => id !== debtorId && human(id))
+    if (!human(creditorId)) return false
     return reason === 'rent' || (reason === 'repay' && !this.loanBook().find((l) => l.id === loan)?.extended)
   }
 
@@ -1201,11 +1207,11 @@ export class GameRoom extends Room<{ state: GameState }> {
     // Ô làm tin về đúng người cho vay trước, phần còn lại mới chia (BR-CN35-07).
     for (const l of this.loanBook()) if (l.borrower === playerId) this.seize(l)
     this.setLoans(loansAfterExit(playerId, creditorId, this.loanBook()))
-    const r = bankrupt(playerId, creditorId, player.credits, this.holdings())
+    const r = bankrupt(playerId, creditorId, player.credits, this.holdings(), this.state.round)
     this.applyHoldings(r.holdings)
     if (creditorId) this.state.players.get(creditorId)!.credits += r.toCreditor
     this.log(playerId, creditorId, player.credits, reason || 'bankrupt')
-    // Nửa phí công trình là ngân hàng trả thẳng cho chủ nợ (BR-CN08-06).
+    // Tiền bán nhà là ngân hàng trả thẳng cho chủ nợ (BR-CN08-06).
     if (creditorId && r.toCreditor > player.credits) this.log('', creditorId, r.toCreditor - player.credits, 'bankrupt')
     player.credits = 0
     player.bankrupt = true
@@ -1268,12 +1274,12 @@ export class GameRoom extends Room<{ state: GameState }> {
     }
     const pledged = pledgedTiles(this.loanBook())
     if (cmd.sales.some((s) => pledged.includes(s.tile))) return { ok: false, reason: 'tile-pledged' }
-    const r = checkSales(cmd.sales, seat, this.holdings())
+    const r = checkSales(cmd.sales, seat, this.holdings(), this.state.round)
     if (!r.ok) return { ok: false, reason: r.reason }
     if (player.credits + r.raised < this.state.debt.amount) return { ok: false, reason: 'not-enough-credits' }
     for (const { tile, levels, land } of cmd.sales) {
-      if (levels > 0) this.log('', seat, levels * houseSaleValue(tile), 'sell', tile)
-      if (land) this.log('', seat, landSaleValue(tile), 'sell-land', tile)
+      if (levels > 0) this.log('', seat, levels * houseSaleValue(tile, this.state.round), 'sell', tile)
+      if (land) this.log('', seat, landSaleValue(tile, this.state.round), 'sell-land', tile)
     }
     player.credits += r.raised
     this.applyHoldings(r.holdings)
@@ -2195,7 +2201,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private loanCheck(lender: string, borrower: string, { amount, rate, term, tile }: LoanTerms): Result {
     return checkLoan(
       { lender, borrower, amount, rate, term, tile },
-      { holdings: this.holdings(), loans: this.loanBook(), lenderCredits: this.state.players.get(lender)?.credits ?? 0, active: [...this.state.order] },
+      { holdings: this.holdings(), loans: this.loanBook(), lenderCredits: this.state.players.get(lender)?.credits ?? 0, active: [...this.state.order], round: this.state.round },
     )
   }
 
@@ -2590,6 +2596,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         step: turnStep as TurnStep,
         shortfall: debt.debtor === seat ? debt.amount - p.credits : 0,
         holdings: this.botHoldings(),
+        round: this.state.round,
         rivals: this.rivals(seat),
       })
       if (move) return { seat, move: debt.broke ? { type: 'payDebt', sales: [] } : move }
@@ -2765,7 +2772,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     }
     const p = players.get(turn)!
     p.idle = true
-    const move = botMove({ seat: turn, turn, step: turnStep as TurnStep, shortfall: debt.debtor === turn ? debt.amount - p.credits : 0, holdings: this.botHoldings(), rivals: this.rivals(turn) })
+    const move = botMove({ seat: turn, turn, step: turnStep as TurnStep, shortfall: debt.debtor === turn ? debt.amount - p.credits : 0, holdings: this.botHoldings(), round: this.state.round, rivals: this.rivals(turn) })
     if (move) this.act(turn, debt.broke ? { type: 'payDebt', sales: [] } : move)
   }
 

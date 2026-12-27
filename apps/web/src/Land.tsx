@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BOARD, DISTRICTS, HOTEL_LEVEL, buildCostOf, houseSaleValue, landSaleValue, levelOf, lotsIn, pledgedTiles, priceOf, saleValue, takeOverPrice, tileAt, type Sale } from '@benden/rules'
+import { BOARD, DISTRICTS, HOTEL_LEVEL, buildCostOf, houseSaleValue, landSaleValue, levelOf, lotsIn, pledgedTiles, priceOf, rentFactor, saleValue, takeOverPrice, tileAt, type Sale } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { DISTRICT_COLOR, DISTRICT_INK, DISTRICT_NAME, tileColor, tileGroup } from './board/layout'
 import { RentSteps, rentAt } from './Decide'
@@ -178,7 +178,7 @@ export function salesOf(snapshot: GameSnapshot, sold: Sold): Sale[] {
     return { tile, levels: Math.min(taps, level), land: taps > level }
   })
 }
-export const raisedBy = (sales: readonly Sale[]) => sales.reduce((sum, s) => sum + saleValue(s), 0)
+export const raisedBy = (sales: readonly Sale[], round: number) => sales.reduce((sum, s) => sum + saleValue(s, round), 0)
 
 /** Vì sao mắc nợ, một câu. */
 function debtReason(s: GameSnapshot): string {
@@ -215,7 +215,7 @@ export function DebtPanel({
   onGiveUp: () => void
 }) {
   const { debt, owners, levels } = snapshot
-  const lack = Math.max(0, debt.amount - (snapshot.players[me]?.credits ?? 0) - raisedBy(salesOf(snapshot, sold)))
+  const lack = Math.max(0, debt.amount - (snapshot.players[me]?.credits ?? 0) - raisedBy(salesOf(snapshot, sold), snapshot.round))
   /** Chịu thua phải bấm hai lần: lỡ tay một cái là mất ván. */
   const [sure, setSure] = useState(false)
   const pledged = pledgedTiles(snapshot.loans)
@@ -226,7 +226,7 @@ export function DebtPanel({
   return (
     <section className="card sheet" data-testid="debt-panel">
       <h2 data-testid="debt-lack">{lack > 0 ? `Bạn còn thiếu ${cr(lack)}` : `Đủ tiền trả${debt.creditor ? ` ${playerName(snapshot, debt.creditor)}` : ''} rồi`}</h2>
-      <p className="intro">{debtReason(snapshot)} {debt.broke ? 'Bán hết cũng không đủ, phải nhờ người khác thôi.' : 'Bán nhà hoặc đất cho đủ, giá bằng 2/3 lúc mua.'}</p>
+      <p className="intro">{debtReason(snapshot)} {debt.broke ? 'Bán hết cũng không đủ, phải nhờ người khác thôi.' : `Bán nhà hoặc đất cho đủ, ${rentFactor(snapshot.round) > 1 ? 'được đủ giá lúc mua' : 'giá bằng 2/3 lúc mua'}.`}</p>
       <div className="ways">
         {human && debt.reason === 'rent' && (
           <button disabled={!canAsk || debt.begged} onClick={onBeg} data-testid="beg-rent">
@@ -253,7 +253,7 @@ export function DebtPanel({
           const taps = sold[tile] ?? 0
           const left = level - taps
           const kind = BOARD[tile]!.kind
-          const value = left > 0 ? houseSaleValue(tile) : landSaleValue(tile)
+          const value = left > 0 ? houseSaleValue(tile, snapshot.round) : landSaleValue(tile, snapshot.round)
           const act = left > 0 ? (left >= HOTEL_LEVEL ? 'Bán 1 cấp' : 'Bán 1 nhà') : kind === 'lot' ? 'Bán đất' : 'Bán'
           return (
             <li key={tile} data-testid="sale-row">

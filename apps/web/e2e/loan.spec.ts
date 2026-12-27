@@ -68,3 +68,26 @@ test('CN-35/AC-25: chủ nhà đòi đủ thì hết năn nỉ được, bấm C
   await a.getByTestId('give-up').click()
   await expect(a.getByTestId('phase')).toHaveText('Ván đã kết thúc')
 })
+
+const owed = (due: number) => ({ id: 'l0', lender: '', borrower: 'Kinh', amount: 240, due, tile: -1, extended: false })
+
+test('CN-35/AC-30: còn một vòng nữa tới hạn thì nhắc số phải trả và phần còn thiếu, bấm vào mở bảng Vay nợ', async ({ browser }) => {
+  const { a, b } = await openGame(browser, { round: 29, loans: [owed(30)], players: seats({ credits: 200 }) })
+  await expect(a.getByTestId('due-note')).toHaveText(/^Vòng sau trả ngân hàng 240\sCR, thiếu 40\sCR$/)
+  await expect(b.getByTestId('due-note')).toHaveCount(0)
+  await a.getByTestId('due-note').click()
+  await expect(a.getByTestId('loan-row')).toContainText('Trả ở vòng 30, còn 1 vòng')
+})
+
+test('CN-35/AC-31: tới hạn ngân hàng mà bán hết vẫn thiếu thì còn hỏi vay bạn được, đủ là chơi tiếp', async ({ browser }) => {
+  const { a, b } = await openGame(browser, { round: 30, owners: { 1: 'Kinh' }, loans: [owed(30)], turnStep: 'debt', debt: { debtor: 'Kinh', creditor: '', amount: 240, reason: 'repay', loan: 'l0', broke: true }, players: seats({ credits: 100 }) })
+  await expect(a.getByTestId('debt-panel')).toContainText(/Khoản vay ngân hàng tới hạn, phải trả 240\sCR mà chỉ có 100\sCR\. Bán hết cũng không đủ/)
+  await expect(a.getByTestId('sell-1')).toContainText('+60')
+  await expect(a.getByTestId('ask-extend')).toHaveCount(0)
+  await a.getByTestId('debt-borrow').click()
+  await expect(a.getByTestId('loan-amount')).toHaveValue('140')
+  await a.getByTestId('send-loan').click()
+  await b.getByTestId('accept-trade').click()
+  await expect(a.getByTestId('debt-panel')).toHaveCount(0)
+  await expect(a.getByTestId('phase')).not.toHaveText('Ván đã kết thúc')
+})

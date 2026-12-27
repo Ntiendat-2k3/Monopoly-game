@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import { matchMaker } from 'colyseus'
 import { deckOf, type Decks } from '@benden/rules'
 import { GameRoom as Room, type GameRoom } from './GameRoom'
-import { LogState, type GameState } from './state'
+import { LoanState, LogState, type GameState } from './state'
 
 /**
  * Máy chủ cho Playwright: như `index.ts`, thêm cổng 2568 để dựng sẵn tình huống của một ván thay vì tung tới khi gặp.
@@ -20,11 +20,12 @@ export type Stage = {
   levels?: Record<string, number>
   order?: string[]
   log?: Record<string, unknown>[]
+  loans?: Record<string, unknown>[]
   [field: string]: unknown
 }
 
 function apply(state: GameState, stage: Stage) {
-  const { players = {}, owners, levels, order, log = [], ...rest } = stage
+  const { players = {}, owners, levels, order, log = [], loans = [], ...rest } = stage
   const seatOf = (name: unknown) => (typeof name === 'string' ? ([...state.players.entries()].find(([, p]) => p.name === name)?.[0] ?? name) : name)
   const put = (target: object, values: object) => {
     for (const [k, v] of Object.entries(values)) (target as Record<string, unknown>)[k] = seatOf(v)
@@ -46,6 +47,11 @@ function apply(state: GameState, stage: Stage) {
     const entry = new LogState({ seq: (state.log[state.log.length - 1]?.seq ?? 0) + 1, from: '', to: '', amount: 0, reason: '', tile: -1 })
     put(entry, line)
     state.log.push(entry)
+  }
+  for (const l of loans) {
+    const entry = new LoanState({ id: '', lender: '', borrower: '', amount: 0, due: 0, tile: -1, extended: false })
+    put(entry, l)
+    state.loans.push(entry)
   }
   // Trộm chạy ngẫu nhiên sẽ làm lệch số tiền của bài khác: bài nào cần thì tự đặt `thief`.
   if (!rest.thief && state.thief.tile < 0) state.thief.back = 9999

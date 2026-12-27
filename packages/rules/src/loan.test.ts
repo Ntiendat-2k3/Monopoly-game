@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { bankLimit, checkLoan, dueLoan, freeHoldings, loansAfterExit, loanTotal, type Loan } from './loan'
+import { bankLimit, checkLoan, dueLoan, freeHoldings, loansAfterExit, loansDueSoon, loanTotal, type Loan } from './loan'
 
 const loan = (l: Partial<Loan> = {}): Loan => ({ id: 'l1', lender: 'M', borrower: 'K', amount: 240, due: 9, tile: -1, extended: false, ...l })
-const world = (over: Partial<Parameters<typeof checkLoan>[1]> = {}) => ({ holdings: { owners: { 39: 'K', 37: 'K', 1: 'M' }, levels: {} }, loans: [] as Loan[], lenderCredits: 1000, active: ['K', 'M'], ...over })
+const world = (over: Partial<Parameters<typeof checkLoan>[1]> = {}) => ({ holdings: { owners: { 39: 'K', 37: 'K', 1: 'M' }, levels: {} }, loans: [] as Loan[], lenderCredits: 1000, active: ['K', 'M'], round: 1, ...over })
 const terms = { lender: 'M', borrower: 'K', amount: 200, rate: 20, term: 5, tile: -1 }
 
 describe('CN-35 vay', () => {
@@ -28,15 +28,28 @@ describe('CN-35 vay', () => {
 
   it('CN-35/AC-03: ngân hàng cho vay nửa giá trị nhà đất, không quá 500, mỗi người một khoản', () => {
     const one = { owners: { 1: 'K' }, levels: {} }
-    const price = bankLimit('K', one, [])
+    const price = bankLimit('K', one, [], 1)
     expect(price).toBe(30)
-    expect(bankLimit('K', { owners: { 39: 'K', 37: 'K', 34: 'K', 32: 'K', 31: 'K' }, levels: { 39: 4 } }, [])).toBe(500)
-    expect(bankLimit('K', one, [loan({ tile: 1 })])).toBe(0)
-    expect(bankLimit('K', one, [loan({ lender: '' })])).toBe(0)
+    expect(bankLimit('K', { owners: { 39: 'K', 37: 'K', 34: 'K', 32: 'K', 31: 'K' }, levels: { 39: 4 } }, [], 1)).toBe(500)
+    expect(bankLimit('K', one, [loan({ tile: 1 })], 1)).toBe(0)
+    expect(bankLimit('K', one, [loan({ lender: '' })], 1)).toBe(0)
     const bank = { ...terms, lender: '', amount: 30, rate: 20, term: 5 }
     expect(checkLoan(bank, world({ holdings: one }))).toEqual({ ok: true })
     expect(checkLoan({ ...bank, amount: 40 }, world({ holdings: one }))).toEqual({ ok: false, reason: 'bank-limit' })
     expect(checkLoan({ ...bank, rate: 0 }, world({ holdings: one }))).toEqual({ ok: false, reason: 'bad-loan' })
+  })
+
+  it('CN-35/AC-27: trần ngân hàng tăng theo tiền thuê, vẫn không quá nửa giá trị nhà đất', () => {
+    const rich = { owners: { 39: 'K', 37: 'K', 34: 'K', 32: 'K', 31: 'K' }, levels: { 39: 5, 37: 5, 34: 5, 32: 5, 31: 5 } }
+    expect([29, 30, 35, 40].map((round) => bankLimit('K', rich, [], round))).toEqual([500, 1000, 1500, 2500])
+    expect(bankLimit('K', { owners: { 1: 'K' }, levels: {} }, [], 40)).toBe(30)
+    const bank = { ...terms, lender: '', amount: 510 }
+    expect([29, 30].map((round) => checkLoan(bank, world({ holdings: rich, round })))).toEqual([{ ok: false, reason: 'bank-limit' }, { ok: true }])
+  })
+
+  it('CN-35/AC-29: khoản hẹn vòng 9 được nhắc từ vòng 8, vòng 7 chưa nhắc; nợ của người khác thì không', () => {
+    const loans = [loan({ id: 'a', due: 9 }), loan({ id: 'b', borrower: 'M', due: 8 })]
+    expect([7, 8, 9].map((round) => loansDueSoon('K', round, loans).map((l) => l.id))).toEqual([[], ['a'], ['a']])
   })
 
   it('CN-35/AC-04: tới đúng vòng hẹn mới tới hạn, khoản hẹn sớm hơn trước', () => {
