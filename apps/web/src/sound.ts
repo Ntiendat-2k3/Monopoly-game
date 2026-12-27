@@ -304,6 +304,14 @@ export function schedule(ctx: BaseAudioContext, out: AudioNode, sound: Sound, at
         rush(ctx, out, at + s, 1.4, 320, 70, volume * 1.3)
       }
       break
+    case 'haunt':
+      // Tiếng hú kéo lên rồi hạ xuống, hai giọng lệch nhau cho rợn.
+      for (const [f, volume] of [[330, 0.2], [337, 0.14]] as const) {
+        tone(ctx, out, at, f, f * 2.1, 0.55, 'sine', volume)
+        tone(ctx, out, at + 0.5, f * 2.1, f * 0.8, 0.9, 'sine', volume)
+      }
+      rush(ctx, out, at, 1.3, 500, 1400, 0.1)
+      break
     case 'cheer':
       ;[659, 784, 988, 1319].forEach((f, i) => tone(ctx, out, at + i * 0.08, f, f, i === 3 ? 0.4 : 0.14, 'triangle', 0.26))
       break

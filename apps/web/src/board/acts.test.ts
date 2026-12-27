@@ -10,6 +10,22 @@ const game = (over: Partial<GameSnapshot> = {}) => ({ stateVersion: 7, thief: { 
 const next = (over: Partial<GameSnapshot> = {}) => game({ stateVersion: 8, ...over })
 const names = (prev: GameSnapshot, now: GameSnapshot) => actsOf(prev, now, 'a').map((x) => x.line.reason)
 
+describe('CN-40: ma cháy túi', () => {
+  it('CN-40/AC-09: bị hù là một cảnh, thẻ mua chờ diễn xong; bàn biết ma nào hù ở ô nào', () => {
+    const ghost = { bankrupt: true, outBy: 'bankrupt', character: 'lua', position: 3, haunt: 12 }
+    const players = { a: { bankrupt: false, outBy: '', position: 12 }, g: ghost, q: { ...ghost, outBy: 'surrender' } } as unknown as GameSnapshot['players']
+    const scared = line(1, 'scare', 'a', 20, 12)
+    const now = next({ players, log: [scared], lastScare: { seq: 8, ghost: 'g', victim: 'a', to: 'b', amount: 20, tile: 12 } })
+    const acts = actsOf(game({ players }), now, 'a')
+    expect(acts).toHaveLength(1)
+    expect(acts[0]).toMatchObject({ line: scared, block: true, sound: 'haunt' })
+    const was = extrasOf(game({ players }))
+    expect(was.ghosts).toEqual([{ id: 'g', character: 'lua', tile: 12, haunting: true }])
+    expect(actExtras(was, acts[0]!, game({ players }), now, 100)).toMatchObject({ act: 'scare', from: 12, scarer: 'g', start: 100 })
+    expect(extrasOf(game({ players: { g: { ...ghost, haunt: -1 } } as unknown as GameSnapshot['players'] })).ghosts).toEqual([{ id: 'g', character: 'lua', tile: 3, haunting: false }])
+  })
+})
+
 describe('CN-38: chuyện bất ngờ diễn lần lượt', () => {
   it('CN-38/AC-25: mỗi chuyện một cảnh, theo đúng thứ tự máy chủ làm', () => {
     const log = [line(1, 'thief', '', 0, 12), line(2, 'rob', 'a', 20), line(3, 'rob', 'b', 20), line(4, 'spray', '', 80), line(5, 'storm', 'a', 0, 6), line(6, 'storm', 'b', 0, 3), line(7, 'drift-in', '', 0, 8)]

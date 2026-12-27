@@ -5,6 +5,7 @@ import {
   BOARD,
   BUILD_COST,
   PUSH_BACK,
+  SCARE_TAKE,
   RIFTS,
   SINK_ROUND,
   mawAt,
@@ -292,7 +293,7 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
     title: 'Làm sao để thắng?',
     body: () => (
       <>
-        <p className="lead">Mua đất, xây nhà, thu tiền thuê. Ai cháy túi thì rời ván, người còn lại cuối cùng thắng.</p>
+        <p className="lead">Mua đất, xây nhà, thu tiền thuê. Ai cháy túi thì thành ma, người còn lại cuối cùng thắng.</p>
         <dl className="facts">
           <div><dt>Vốn đầu ván</dt><dd>{cr(START_CREDITS)}</dd></div>
           <div><dt>Lương mỗi vòng</dt><dd>{cr(SALARY)}</dd></div>
@@ -354,6 +355,9 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
           </li>
           <li>
             <b>Bà con thương:</b> lâu lâu người nghèo nhất xóm được dúi cho một lá Hên Xui có tiền.
+          </li>
+          <li>
+            <b>Ma cháy túi:</b> cháy túi thì thành ma, mỗi vòng dời tới một ô để ám. Ai dừng ở ô đó hay ô sát bên thì rơi {cr(SCARE_TAKE)} cho người nghèo nhất; chính người nghèo nhất thì chỉ giật mình. Ma không tới được {BOARD[SIGNAL_LOST_TILE]!.name} và {BOARD[TRANSFER_TILE]!.name}. Bỏ cuộc thì không thành ma.
           </li>
         </ul>
       </>

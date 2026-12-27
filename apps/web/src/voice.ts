@@ -1,5 +1,6 @@
 import { tileAt, HOTEL_LEVEL, levelOf, rentFactor, type Title, type TitleId } from '@benden/rules'
 import type { GameSnapshot, LogEntry, LogReason, TurnStep } from '@benden/protocol'
+import { isGhost } from './board/acts'
 import { characterStyle } from './characters'
 import type { VoiceMode } from './settings'
 import { LINES, QUOTES, shown, type Kind, type Line } from './lines'
@@ -36,6 +37,8 @@ export function situation(s: GameSnapshot, me: string, news: LogEntry | null, to
   if (!mine || s.phase === 'lobby') return null
   if (s.phase === 'order') return { kind: 'order', key: 'order' }
   if (s.phase === 'ended') return s.winner === me ? { kind: 'win', key: 'win' } : { kind: 'lose', key: 'lose', who: s.winner }
+  // Thành ma thì còn chơi tiếp: nút Đi ám và mẹo đã nói đủ (CN-40).
+  if (isGhost(mine)) return null
   if (mine.bankrupt) return { kind: 'out', key: 'out' }
   if (s.pause.reason) return { kind: 'paused', key: 'paused' }
   const next = s.order[(s.order.indexOf(me) + 1) % s.order.length]
@@ -112,6 +115,7 @@ const TITLES: Record<TitleId, (n: string) => { title: string; why: string }> = {
   hunter: (n) => ({ title: 'Thợ săn trộm', why: `tóm trộm ${n} lần` }),
   bearer: (n) => ({ title: 'Người gánh cả xóm', why: `góp cống ${n}` }),
   last: () => ({ title: 'Trùm cuối', why: 'còn tiền tới phút chót' }),
+  ghost: (n) => ({ title: 'Ma ám dai nhất', why: `hù trúng ${n} lần` }),
   early: () => ({ title: 'Về sớm nghỉ khoẻ', why: 'ra khỏi ván sớm nhất' }),
   tourist: () => ({ title: 'Khách du lịch', why: 'đi dạo quanh đảo là chính' }),
 }

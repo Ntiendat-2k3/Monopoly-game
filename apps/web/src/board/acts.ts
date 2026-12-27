@@ -1,4 +1,4 @@
-import type { GameSnapshot, LogEntry, LogReason } from '@benden/protocol'
+import type { GameSnapshot, LogEntry, LogReason, PlayerSnapshot } from '@benden/protocol'
 import { EMERGE, POSED } from './lake'
 import { SHOW_MS, STAY_MS, type Omen } from './omens'
 import type { Sound } from './motion'
@@ -17,11 +17,13 @@ export const RUN_MS = 1400
 export const TOSS_MS = [2100, 3000] as const
 export const STRIKE_MS = 1700
 export const STORM_MS = 5200
+/** Ma lao tới ô có người, phóng to hết cỡ lúc này, rồi tan (CN-40). */
+export const BOO_MS = 700
 /** Tiền góp bay khỏi túi sau khi rồng gầm chừng này; phun nước thì chờ mưa rơi xuống đảo. */
 const GRAB_MS = 450
 const RAIN_MS = POSED * 1000 + 600
 
-export const ACT_REASONS: ReadonlySet<LogReason> = new Set(['thief', 'rob', 'catch', 'spray', 'storm', 'storm-warn', 'drift-in', 'drift', 'kin', 'tribute', 'snatch', 'anger', 'sink', 'quake', 'wave'])
+export const ACT_REASONS: ReadonlySet<LogReason> = new Set(['thief', 'rob', 'catch', 'spray', 'storm', 'storm-warn', 'drift-in', 'drift', 'kin', 'tribute', 'snatch', 'anger', 'sink', 'quake', 'wave', 'scare'])
 
 /** Các chuyện vừa xảy ra giữa hai trạng thái liền nhau, theo đúng thứ tự máy chủ làm. */
 export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null): Act[] {
@@ -69,6 +71,9 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
       case 'catch':
         acts.push({ line, ms: 2600, sound: line.from ? 'sneak' : 'cheer', block: true })
         break
+      case 'scare':
+        acts.push({ line, ms: 3000, hit: BOO_MS, open: true, sound: 'haunt', block: true })
+        break
       case 'tribute':
         // Góp thiếu: phần của các nhà bay chung một cảnh với phần bị quắp.
         if (fresh.some((e) => e.reason === 'snatch')) break
@@ -105,6 +110,10 @@ export type Extras = {
   start: number
   from: number
   hits: readonly number[]
+  /** Người đã cháy túi đang làm ma (CN-40): đứng ở ô nào, đang ám hay mới hóa ma */
+  ghosts: readonly { id: string; character: string; tile: number; haunting: boolean }[]
+  /** Ma đang hù, khi cảnh là `scare` */
+  scarer: string
   /** Đảo đang thấy đã vỡ chưa */
   broken: boolean
   /** Người sắp bị sóng đẩy còn đứng ở ô cũ */
@@ -117,7 +126,13 @@ export function pushedOff(prev: GameSnapshot, next: GameSnapshot): Record<string
   return Object.fromEntries(next.log.flatMap((e) => (e.seq > seen && e.reason === 'wave' ? [[e.from, prev.players[e.from]?.position ?? e.tile]] : [])))
 }
 
-export const extrasOf = (s: GameSnapshot): Extras => ({ broken: s.broken, away: {}, thief: { tile: s.thief.tile, bag: s.thief.bag }, drift: s.drift, storm: s.storm, act: '', start: 0, from: -1, hits: [] })
+/** Phá sản mới thành ma; bỏ cuộc hay được cho rời ván thì không (BR-CN40-01). */
+export const isGhost = (p: PlayerSnapshot) => p.bankrupt && p.outBy === 'bankrupt'
+
+const ghostsOf = (s: GameSnapshot): Extras['ghosts'] =>
+  Object.entries(s.players ?? {}).flatMap(([id, p]) => (isGhost(p) ? [{ id, character: p.character, tile: p.haunt >= 0 ? p.haunt : p.position, haunting: p.haunt >= 0 }] : []))
+
+export const extrasOf = (s: GameSnapshot): Extras => ({ ghosts: ghostsOf(s), scarer: '', broken: s.broken, away: {}, thief: { tile: s.thief.tile, bag: s.thief.bag }, drift: s.drift, storm: s.storm, act: '', start: 0, from: -1, hits: [] })
 
 /** Bàn lúc cảnh `act` bắt đầu diễn; `was` là bàn ngay trước đó. */
 export function actExtras(was: Extras, act: Act, prev: GameSnapshot, next: GameSnapshot, now: number): Extras {
@@ -128,6 +143,8 @@ export function actExtras(was: Extras, act: Act, prev: GameSnapshot, next: GameS
       return { ...base, thief: { tile: next.thief.tile, bag: next.thief.bag }, from: prev.thief.tile }
     case 'catch':
       return { ...base, thief: { tile: -1, bag: 0 }, from: act.line.tile }
+    case 'scare':
+      return { ...base, from: act.line.tile, scarer: next.lastScare.ghost }
     case 'drift-in':
       return { ...base, drift: next.drift }
     case 'drift':
