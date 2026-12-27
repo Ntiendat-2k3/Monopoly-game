@@ -222,6 +222,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-172 | "ok làm" (duyệt: nhắc trước 1 vòng) | Trước hạn một vòng, trên bàn hiện số phải trả ở vòng sau và phần còn thiếu | Chức năng | Rõ | DY-52 · 27-12-2026 | Hiệu lực |
 | YC-173 | "vali thêm thẻ trả thuê kế tiếp đc miễn" | Mở vali có thể ra Vảy Rồng: lần trả thuê kế tiếp được miễn, cùng luật với ô Vảy Rồng (mỗi người giữ một chiếc, tự dùng) | Chức năng | Rõ | DY-53 · 27-12-2026 | Hiệu lực |
 | YC-174 | "thêm tính năng balo có để biết có những đồ gì" | Nút balo có số món đang giữ; mở ra thấy từng món, công dụng, lúc nào dùng được, và người khác đang giữ gì | Giao diện | Rõ | DY-53 · 27-12-2026 | Hiệu lực |
+| YC-175 | "lúc vỡ đảo k đi đc ô tô thì thay bằng máy bay trực thăng" | Đảo đã vỡ thì trực thăng thay ô tô: trực thăng cảnh sát cẩu quân bị bắt ra tù, ba trực thăng bay quanh phố thay ba ô tô | Giao diện | Rõ | DY-54 · 28-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -266,7 +267,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-36 | Lì xì, lá chỉ mặt, danh hiệu đối xử | YC-130, YC-131, YC-132 | CN-07, CN-28, CN-35 | H | chuc-nang/CN-36-li-xi-la-chi-mat-danh-hieu-doi-xu/spec.md |
 | CN-37 | Rồng giữa hồ phun nước, quắp tiền | YC-133, YC-143, YC-148, YC-150, YC-163, YC-162 | CN-24, CN-32, CN-34, CN-35, CN-36 | H | chuc-nang/CN-37-rong-giua-ho-phun-nuoc-quap-tien/spec.md |
 | CN-38 | Chuyện bất ngờ trong ván | YC-138, YC-164, YC-140, YC-141, YC-142, YC-149, YC-163, YC-173 | CN-07, CN-19, CN-28, CN-32, CN-37 | H | chuc-nang/CN-38-chuyen-bat-ngo-trong-van/spec.md |
-| CN-39 | Đảo vỡ bốn | YC-165, YC-166, YC-167, YC-168 | CN-26, CN-32, CN-37, CN-38 | H | chuc-nang/CN-39-dao-vo-bon/spec.md |
+| CN-39 | Đảo vỡ bốn | YC-165, YC-166, YC-167, YC-168, YC-175 | CN-26, CN-32, CN-37, CN-38 | H | chuc-nang/CN-39-dao-vo-bon/spec.md |
 
 ## 5. Quy tắc chung
 Chỉ ghi quy tắc dùng cho nhiều chức năng. Quy tắc riêng của một chức năng nằm trong spec của chức năng đó.
@@ -426,6 +427,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 27-12-2026: DY-51 thêm YC-165 → YC-168, CN-39 (vòng 21 đảo vỡ bốn, bàn 48 ô).
 - 27-12-2026: DY-52 thêm YC-169 (thay YC-95: từ vòng 30 bán đủ giá), YC-170 (thay YC-128: trần ngân hàng theo tiền thuê), YC-171, YC-172. Sửa spec CN-08, CN-35.
 - 27-12-2026: DY-53 thêm YC-173 (vali có Vảy Rồng), YC-174 (balo). Sửa spec CN-38, CN-25.
+- 28-12-2026: DY-54 thêm YC-175 (trực thăng thay ô tô khi đảo vỡ). Sửa spec CN-39, CN-19.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -485,3 +487,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-51 | 27-12-2026 | "Tôi muốn đảo vỡ và làm 4 xog thêm 8 ô mỗi chỗ vỡ 2 ô"; "vẫn thưởng, thu bthg như mọi người nhưng ai năm trên sẽ bị lùi về 3 ô , Tôi muốn cố định vòng 20, 21 thì chìm" | thêm YC-165 → YC-168 | CN-39 · chưa spec | — | Spec, plan CN-39 trong cùng nhánh |
 | DY-52 | 27-12-2026 | "logic vay nợ ngân hàng các thông số đã phù hợp chưa và khi nào phải trả ngân hàng nếu hết tiền k trả đc thì sao?"; "ok làm, và càng về sau bán nhà càng ít CR mà giá thuê khi giẫm phải lại quá cao có cân đối lại không" | sửa YC-95 → YC-169, YC-128 → YC-170; thêm YC-171, YC-172 | CN-08, CN-35 · đã merge | CN-08: thêm AC-33; CN-35: sửa AC-03, thêm AC-27 → AC-31 | Làm trong cùng nhánh |
 | DY-53 | 27-12-2026 | "vali thêm thẻ trả thuê kế tiếp đc miễn, và thêm tính năng balo có để biết có những đồ gì" | thêm YC-173, YC-174 | CN-38, CN-25 · đã merge | CN-38: sửa AC-31, thêm AC-34; CN-25: thêm AC-30, AC-31 | Làm trong cùng nhánh |
+| DY-54 | 28-12-2026 | "lúc vỡ đảo k đi đc ô tô thì thay bằng máy bay trực thăng" | thêm YC-175 | CN-39, CN-19 · đã merge | CN-39: thêm AC-22, AC-23, AC-24 | Làm trong cùng nhánh |

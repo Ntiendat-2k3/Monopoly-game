@@ -14,6 +14,12 @@ export type Plant = Spot & { tint: number }
 export const WHEEL = { x: -2.95, y: 0.8, z: -2.95, turn: Math.PI * 0.19, size: 0.1, reach: 0.6 }
 /** Xe chạy vòng quanh phố: mẫu, chỗ xuất phát trên đường. */
 export const CARS = [['xe0', 3], ['xe1', 14], ['xe2', 25]] as const
+/** Đảo vỡ thì trực thăng thay xe, cùng màu và cùng vòng đường cũ (YC-175): màu sơn, màu sọc, chỗ cất cánh, bay cao bao nhiêu, cỡ. */
+export const CHOPPERS = [
+  { body: '#C4342A', trim: '#F4F1E8', start: 3, high: 1.35, size: 1.1 },
+  { body: '#E8B13A', trim: '#23272E', start: 14, high: 1.75, size: 1.1 },
+  { body: '#EDF1F2', trim: '#1E8A83', start: 25, high: 1.5, size: 1.1 },
+] as const
 /** Thuyền: mẫu, chỗ neo, hướng mũi, cỡ, chìm thêm bao nhiêu, nhịp lắc. */
 export const BOATS = [
   { model: 'tauca', x: -1.95, z: 9.35, turn: 2.75, size: 0.115, sink: 0, phase: 0 },

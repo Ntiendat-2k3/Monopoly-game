@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from 'three'
 import { DICE_MS, JUMP_MS, STEP_MS, type Move } from './motion'
-import { BED, BED_BACK, GET_IN_MS, GET_OUT_MS, carAt, rideMs } from './ride'
+import { AIR_MS, BED, BED_BACK, GET_IN_MS, GET_OUT_MS, carAt, chopperAt, rideMs } from './ride'
 
 // Tách khỏi `motion.ts` để gói màn đầu không kéo theo three (CN-17).
 
@@ -49,6 +49,15 @@ export function placeRiding(target: Vector3, tile: number, from: Spot, end: Spot
   else if (t < total - GET_OUT_MS) target.set(seat.x, bed, seat.z)
   else hop(seat, end, (t - total + GET_OUT_MS) / GET_OUT_MS, bed, 0)
   return true
+}
+
+/** Quân được trực thăng cẩu ra ô 10: treo dưới dây, không ngồi lên đâu. Trả true tới khi trực thăng bay khuất. */
+export function placeLifted(target: Vector3, from: Spot, end: Spot, t: number): boolean {
+  const { x, y, z } = chopperAt(from, end, Math.max(0, t))
+  target.set(x, y, z)
+  if (t < AIR_MS) return true
+  target.set(end.x, 0, end.z)
+  return false
 }
 
 /** Mặt xúc xắc nằm về phía nào của khối; hai mặt đối nhau cộng lại bằng 7. */

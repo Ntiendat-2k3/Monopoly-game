@@ -4,6 +4,7 @@ import { Buildings } from './Buildings'
 import { Dragon } from './Dragon'
 import { Ground, islandShape, seabedShape } from './Ground'
 import { PoliceCar } from './PoliceCar'
+import { PoliceChopper } from './PoliceChopper'
 import { Ruins, wetStone } from './Ruins'
 import { SEA_DEEP, loadGround } from './shared'
 import { SinkScene } from './SinkScene'
@@ -37,6 +38,7 @@ const LOOK: Look = {
   slab: { color: '#D8D2C6', roughness: 0.7 },
   Homes: Buildings,
   Police: PoliceCar,
+  Chopper: PoliceChopper,
   splits: true,
   stone: pier,
   Backdrop,

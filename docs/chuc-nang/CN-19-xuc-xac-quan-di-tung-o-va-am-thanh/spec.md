@@ -126,3 +126,4 @@ Phạm vi ảnh hưởng
 - 25-12-2026 · DY-28: sửa AC-06 (lần của người khác xóc ngắn hơn).
 - 26-12-2026 · DY-35: thêm AC-18, AC-19, BR-CN19-L3 (tiếng sóng to vỗ bờ).
 - 26-12-2026 · DY-38: sửa AC-07, AC-12, BR-CN19-01, BR-CN19-03, thêm AC-20 → AC-22 (quân tới nơi, cảnh diễn tới lúc mới đổi tiền).
+- 28-12-2026 · DY-54: AC-16, AC-17 chỉ áp dụng khi đảo chưa vỡ; đảo vỡ rồi thì trực thăng chở, xem CN-39/AC-22, AC-23.

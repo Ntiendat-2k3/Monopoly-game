@@ -17,6 +17,7 @@ import { EYE, type Quality } from './look'
 import { split } from './layout'
 import { Meter } from './Meter'
 import { Owners } from './Owners'
+import { PoliceChopper } from './PoliceChopper'
 import { RiftTiles } from './RiftTiles'
 import { Spares } from './Spares'
 import type { Levels } from './placement'
@@ -94,6 +95,8 @@ export type Look = {
   /** Nhà, khách sạn và xe cảnh sát; bỏ trống thì dùng của v1 */
   Homes?: ComponentType<BuildingsProps>
   Police?: ComponentType
+  /** Trực thăng cảnh sát, thay xe khi đảo đã vỡ */
+  Chopper?: ComponentType
   /** Tách được đảo làm bốn mảnh; không thì đảo giữ nguyên, tám ô mới là bè đậu ngoài mép (CN-39) */
   splits?: boolean
   /** Đá ngập nước, cho chân các ô khe */
@@ -261,7 +264,7 @@ export function Frame({
       {late && <RiftTiles broken={broken} compact={compact} shiny={look.film && quality > 0} stone={look.stone} />}
       {shown && <Owners snapshot={shown} />}
       {shown && shown.festival >= 0 && <Festival tile={shown.festival} />}
-      {snapshot && <Tokens snapshot={snapshot} me={me} playing={playing} points={tokens} away={extras?.away} still={board.reduced} Police={look.Police} />}
+      {snapshot && <Tokens snapshot={snapshot} me={me} playing={playing} points={tokens} away={extras?.away} still={board.reduced} Police={look.Police} Chopper={late ? (look.Chopper ?? PoliceChopper) : undefined} />}
       {extras && <Happenings extras={extras} still={board.reduced} />}
       {snapshot && <Dice values={snapshot.lastRoll} playing={playing} tossing={tossing} />}
       <Spares />

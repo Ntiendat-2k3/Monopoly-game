@@ -51,6 +51,9 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-19 | Chính | Hai trang điện thoại, vòng 20 | Sang vòng 21, rồi đi vào ô 42 | Cả hai thấy thẻ đảo vỡ; Kính vào Kho Báu, thấy "Kho Báu" và +100 CR | YC-165, YC-168 | E2E | Pass (27-12-2026) |
 | AC-20 | Chính | Hai trang, Kính ở ô 44, rồi ô 47 | Chọn Mực; chọn ô 1 | Mực lùi ba ô; Kính bay tới ô 1 và thấy thẻ mua | YC-168 | E2E | Pass (27-12-2026) |
 | AC-21 | Chính | Đảo đã vỡ, có khách sạn ở ô 21 | Chạm vào ô khe, chạm vào ô trên mảnh đã dạt | Thẻ thông tin đúng ô vừa chạm | YC-166 | E2E | Pass (27-12-2026) |
+| AC-22 | Chính | Bị bắt ở ô 33 | Bấm "Đi" khi đảo đã vỡ; khi chưa vỡ | Đã vỡ: trực thăng cảnh sát tới chở, có còi và tiếng cánh quạt. Chưa vỡ: xe cảnh sát như cũ. Bật giảm chuyển động thì quân tới ngay, không tiếng | YC-175 | Unit | Pass (28-12-2026) |
+| AC-23 | Chính | Trực thăng chở quân từ ô bất kỳ | Theo dõi đường bay | Dưới 4 giây; quân được dây kéo lên từ chỗ đang đứng, bay thẳng ở độ cao 1,5 qua nóc nhà, xuống đúng chỗ đứng ở ô 10, không giật | YC-175 | Unit | Pass (28-12-2026) |
+| AC-24 | Trạng thái | Bộ hình v2, đảo vừa vỡ xong, hoặc vào ván đã vỡ | Nhìn phố | Ba trực thăng đỏ, vàng, trắng bay vòng quanh phố thay ba ô tô; lúc đảo đang chìm thì chưa bay. Mức đồ họa thấp vẫn có, đứng yên trên không | YC-175 | Không (Demo) | |
 
 ## 4. Quy tắc riêng
 - **BR-CN39-01**: Mã ô cũ 0–39 giữ nguyên, nên chủ đất, nhà, ván đang lưu không đổi. Tám ô mới mang mã 40–47, không mua được. (quyết định của Claude)
@@ -99,3 +102,4 @@ Ván dài thêm khoảng 6 đến 14 vòng: đường dài hơn nên ít dẫm �
 - 27-12-2026: Tạo spec (DY-51).
 - 27-12-2026: thêm AC-21 (đảo dời trong shader nên chạm vào lưới là nhầm ô).
 - 27-12-2026: đo bản build trên Intel HD 530, 1920 × 950, đang xoay bàn, đảo nguyên so với đảo vỡ: đồ họa cao nhất 18,0 và 17,4 khung mỗi giây, thấp nhất 31,7 và 30,2. Chưa đo trên Redmi Note 13.
+- 28-12-2026 · DY-54: thêm AC-22, AC-23, AC-24 (trực thăng thay ô tô khi đảo vỡ). Bộ hình cũ (`?v2=0`) giữ ô tô trong phố vì đường của nó không bị cắt. (quyết định của Claude)
