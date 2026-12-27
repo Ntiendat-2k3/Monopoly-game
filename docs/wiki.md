@@ -223,6 +223,8 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-173 | "vali thêm thẻ trả thuê kế tiếp đc miễn" | Mở vali có thể ra Vảy Rồng: lần trả thuê kế tiếp được miễn, cùng luật với ô Vảy Rồng (mỗi người giữ một chiếc, tự dùng) | Chức năng | Rõ | DY-53 · 27-12-2026 | Hiệu lực |
 | YC-174 | "thêm tính năng balo có để biết có những đồ gì" | Nút balo có số món đang giữ; mở ra thấy từng món, công dụng, lúc nào dùng được, và người khác đang giữ gì | Giao diện | Rõ | DY-53 · 27-12-2026 | Hiệu lực |
 | YC-175 | "lúc vỡ đảo k đi đc ô tô thì thay bằng máy bay trực thăng" | Đảo đã vỡ thì trực thăng thay ô tô: trực thăng cảnh sát cẩu quân bị bắt ra tù, ba trực thăng bay quanh phố thay ba ô tô | Giao diện | Rõ | DY-54 · 28-12-2026 | Hiệu lực |
+| YC-176 | "ok làm ma cháy túi trước đi"; "Ok duyệt" (bảng luật trình ngày 28-12-2026) | Cháy túi thì thành ma, mỗi vòng được dời tới một ô; ai dừng ở ô đó hay ô sát bên thì rơi 20 CR cho người nghèo nhất. Bỏ cuộc hay bị mời ra thì không thành ma | Chức năng | Rõ | DY-55 · 28-12-2026 | Hiệu lực |
+| YC-177 | "Ok duyệt" (phần trên màn hình trình ngày 28-12-2026) | Quân hóa ma mờ bay lơ lửng, có nút Đi ám, chạm ô để chọn; hù trúng thì ma phóng to, có tiếng hú và thẻ báo; cuối ván có danh hiệu "Ma ám dai nhất" | Giao diện | Rõ | DY-55 · 28-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -268,6 +270,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-37 | Rồng giữa hồ phun nước, quắp tiền | YC-133, YC-143, YC-148, YC-150, YC-163, YC-162 | CN-24, CN-32, CN-34, CN-35, CN-36 | H | chuc-nang/CN-37-rong-giua-ho-phun-nuoc-quap-tien/spec.md |
 | CN-38 | Chuyện bất ngờ trong ván | YC-138, YC-164, YC-140, YC-141, YC-142, YC-149, YC-163, YC-173 | CN-07, CN-19, CN-28, CN-32, CN-37 | H | chuc-nang/CN-38-chuyen-bat-ngo-trong-van/spec.md |
 | CN-39 | Đảo vỡ bốn | YC-165, YC-166, YC-167, YC-168, YC-175 | CN-26, CN-32, CN-37, CN-38 | H | chuc-nang/CN-39-dao-vo-bon/spec.md |
+| CN-40 | Ma cháy túi | YC-176, YC-177 | CN-08, CN-28, CN-38, CN-39 | H | chuc-nang/CN-40-ma-chay-tui/spec.md |
 
 ## 5. Quy tắc chung
 Chỉ ghi quy tắc dùng cho nhiều chức năng. Quy tắc riêng của một chức năng nằm trong spec của chức năng đó.
@@ -353,7 +356,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 | E. Luật mới | CN-26 trước, cùng phần sửa của CN-02, CN-04, CN-06, CN-07, CN-15, CN-16, CN-18, CN-19; rồi CN-03, CN-05, CN-08, CN-09, CN-24; rồi CN-27; cuối cùng CN-13, CN-22, CN-23 | Theo DY-17. Bản đang chạy giữ luật cũ tới khi xong cả đợt, vì nửa cũ nửa mới không chơi được |
 | F. Dễ chơi hơn | CN-28 | Theo DY-28, DY-29 |
 | G. Hình mới (v2) | CN-29 → CN-30 → CN-31 → CN-32 → CN-33 | Theo DY-32. Ẩn sau `?v2` tới hết CN-32; mỗi CN xong thì lên bản thật mà vẫn ẩn. CN-30, CN-31, CN-32 làm song song được. Nhân vật và quân cờ để sau đợt này |
-| H. Chơi với nhau | CN-34 → CN-35 → CN-36 → CN-37 → CN-38 → CN-39 | Theo DY-33, DY-34, DY-36, DY-51. Xong CN nào lên bản thật CN đó. CN-35 phải chạy mô phỏng 2, 3, 4 người trước khi chốt lãi và trần vay |
+| H. Chơi với nhau | CN-34 → CN-35 → CN-36 → CN-37 → CN-38 → CN-39 → CN-40 | Theo DY-33, DY-34, DY-36, DY-51, DY-55. Xong CN nào lên bản thật CN đó. CN-35 phải chạy mô phỏng 2, 3, 4 người trước khi chốt lãi và trần vay |
 
 ## 9. Lịch sử thay đổi
 - 21-12-2026: Bản đầu theo khuôn quy trình `qt-*`, lập từ thiết kế 20-12-2026. Chế độ Demo. Phần kỹ thuật của wiki cũ (cách chạy, kiến trúc, giao thức, máy chủ, web, mô hình 3D, công cụ AI, kiểm thử, xử lý sự cố, quy ước) chuyển sang `docs/code.md`.
@@ -428,6 +431,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 27-12-2026: DY-52 thêm YC-169 (thay YC-95: từ vòng 30 bán đủ giá), YC-170 (thay YC-128: trần ngân hàng theo tiền thuê), YC-171, YC-172. Sửa spec CN-08, CN-35.
 - 27-12-2026: DY-53 thêm YC-173 (vali có Vảy Rồng), YC-174 (balo). Sửa spec CN-38, CN-25.
 - 28-12-2026: DY-54 thêm YC-175 (trực thăng thay ô tô khi đảo vỡ). Sửa spec CN-39, CN-19.
+- 28-12-2026: DY-55 thêm YC-176, YC-177, CN-40 (cháy túi thì thành ma, ở lại chơi tiếp).
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -488,3 +492,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-52 | 27-12-2026 | "logic vay nợ ngân hàng các thông số đã phù hợp chưa và khi nào phải trả ngân hàng nếu hết tiền k trả đc thì sao?"; "ok làm, và càng về sau bán nhà càng ít CR mà giá thuê khi giẫm phải lại quá cao có cân đối lại không" | sửa YC-95 → YC-169, YC-128 → YC-170; thêm YC-171, YC-172 | CN-08, CN-35 · đã merge | CN-08: thêm AC-33; CN-35: sửa AC-03, thêm AC-27 → AC-31 | Làm trong cùng nhánh |
 | DY-53 | 27-12-2026 | "vali thêm thẻ trả thuê kế tiếp đc miễn, và thêm tính năng balo có để biết có những đồ gì" | thêm YC-173, YC-174 | CN-38, CN-25 · đã merge | CN-38: sửa AC-31, thêm AC-34; CN-25: thêm AC-30, AC-31 | Làm trong cùng nhánh |
 | DY-54 | 28-12-2026 | "lúc vỡ đảo k đi đc ô tô thì thay bằng máy bay trực thăng" | thêm YC-175 | CN-39, CN-19 · đã merge | CN-39: thêm AC-22, AC-23, AC-24 | Làm trong cùng nhánh |
+| DY-55 | 28-12-2026 | "ok làm ma cháy túi trước đi"; "Ok duyệt" | thêm YC-176, YC-177 | CN-40 · đã spec | AC-01 → AC-12 | Làm trong cùng nhánh |

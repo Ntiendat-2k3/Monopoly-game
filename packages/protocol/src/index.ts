@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 30
+export const PROTOCOL_VERSION = 31
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -32,6 +32,7 @@ export type Command =
   | (CommandBase & { type: 'rideTo'; tile: number })
   | (CommandBase & { type: 'giveGift'; to: string; amount: number; line: number })
   | (CommandBase & { type: 'offerTribute'; amount: number })
+  | (CommandBase & { type: 'haunt'; tile: number })
   | (CommandBase & { type: 'goJail' })
   | (CommandBase & { type: 'refuseJail' })
   | (CommandBase & { type: 'payDebt'; sales: SaleCommand[] })
@@ -184,6 +185,9 @@ export type LastTributeSnapshot = { seq: number; need: number; total: number; vi
 /** Của trời cho gần nhất (CN-38): `item` là số thứ tự món trong vali (`drift`), hay mã lá bà con dúi cho (`kin`); `tile` là ô được thêm nhà nhờ thùng gạch, -1 là không. */
 export type LuckSnapshot = { seq: number; kind: '' | 'drift' | 'kin'; player: string; item: string; tile: number }
 
+/** Lần ma hù gần nhất (CN-40): ma nào, ai bị hù ở ô nào, rơi bao nhiêu cho ai; `to` rỗng là chỉ giật mình. `seq` 0 là chưa có. */
+export type ScareSnapshot = { seq: number; ghost: string; victim: string; to: string; amount: number; tile: number }
+
 /** Phạt Nguội hay Mùa Cưới vừa trả (CN-07); `player` rỗng là chưa có. `fee − paid` là phần thiếu. */
 export type FeeSnapshot = { player: string; fee: number; paid: number }
 
@@ -215,6 +219,7 @@ export type VoteSnapshot = { id: string; kind: '' | 'pause' | 'remove' | 'bot'; 
  * `loan`: cho vay, `repay`: trả nợ vay; `seize`: ô làm tin của `from` về `to`; `extend`: `to` cho `from` khất; `owe`, `mercy`: `to` cho `from` ghi nợ hay giảm nửa tiền thuê; bốn việc sau 0 CR (CN-35).
  * `spray`: rồng phun nước, `amount` là phần của mỗi người còn trong ván, `from` và `to` đều rỗng; `snatch`: rồng quắp tiền của `from` (CN-37).
  * CN-38: `tribute`: `from` góp cống; `thief`: trộm tới hay chạy tới ô `tile`, 0 CR; `rob`: trộm móc của `from`; `catch`: `to` bắt được trộm; `drift-in`: vali dạt vào ô `tile`, 0 CR; `drift`: `to` mở vali, trúng ổ kiến thì `from` mất tiền; `storm-warn`: bão sắp vào cạnh có ô `tile`, 0 CR; `storm`: `from` mất một cấp ở ô `tile`, 0 CR; `kin`: bà con dúi cho `to`.
+ * CN-40: `scare`: `from` bị ma hù ở ô `tile`, rơi tiền cho `to`; 0 CR và `to` rỗng là chỉ giật mình.
  * CN-39, đều 0 CR trừ `treasure`: `anger`: rồng nổi giận; `sink`: đảo chìm rồi vỡ bốn; `quake`: `from` mất một cấp ở ô `tile` vì đảo chìm; `wave`: `from` bị sóng đẩy lùi về ô `tile`; `scale`: `to` được Vảy Rồng; `shield`: vảy đỡ tiền thuê cho `from`, `to` là chủ ô `tile`; `whirl`: `from` bị cuốn tới ô `tile`; `treasure`: `to` mở Kho Báu; `blow`: `from` thổi `to` lùi về ô `tile`; `swap`: `from` đổi chỗ với `to`; `pearl`: `to` được tung thêm; `ride`: `from` cưỡi rồng tới ô `tile`. */
 export type LogReason =
   | 'salary'
@@ -270,6 +275,7 @@ export type LogReason =
   | 'swap'
   | 'pearl'
   | 'ride'
+  | 'scare'
 
 /**
  * Một khoản tiền từ `from` sang `to` (CN-15, BR-08); rỗng là ngân hàng. `tile` -1 là không gắn ô.
@@ -366,6 +372,10 @@ export type PlayerSnapshot = {
   /** CR đã góp cống, số lần bắt được trộm (CN-38) */
   given: number
   busted: number
+  /** Làm ma (CN-40): đang ám ô nào, -1 là chưa ám; vòng dời chỗ gần nhất, 0 là chưa; số lần hù được người */
+  haunt: number
+  hauntRound: number
+  scares: number
   /** Thứ hạng, vòng và lý do lúc ra khỏi ván; 0 và rỗng là còn trong ván. */
   place: number
   outRound: number
@@ -401,6 +411,7 @@ export type GameSnapshot = {
   tribute: TributeSnapshot
   lastTribute: LastTributeSnapshot
   lastLuck: LuckSnapshot
+  lastScare: ScareSnapshot
   /** Vì sao bị cai ngục bắt, khi bước là `arrest`; rỗng là không (CN-06) */
   arrest: '' | ArrestReason
   lastSignal: SignalSnapshot

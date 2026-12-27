@@ -6,7 +6,7 @@ import { report } from './report'
 const USAGE = `Cách dùng: pnpm mo-phong [--nguoi 2|3|4] [--van 2000] [--hat 1] [--khong-giao-dich] [--khong-vay] [--khong <chuyện>]… [--sua <khu>.<gia|thue|xay>=<hệ số>]…
                  [--tien-dau <CR theo thứ tự đi>] [--luong-dau <CR lần lương đầu, theo thứ tự đi>]
                  [--luong-tu <vòng>=<CR>]… [--thue-tu <vòng>=<hệ số>]…
-Chuyện lúc sang vòng tắt được: rong, cong, trom, cua-troi, bao, ba-con, vo-dao; --khong tat-ca là tắt hết.
+Chuyện lúc sang vòng tắt được: rong, cong, trom, cua-troi, bao, ba-con, vo-dao, ma; --khong tat-ca là tắt hết.
 Ví dụ: pnpm mo-phong --nguoi 4 --sua dinh-xa-hoi.thue=1.2 --sua dinh-xa-hoi.xay=0.8
        pnpm mo-phong --nguoi 4 --tien-dau 2000,2020,2040,2060
        pnpm mo-phong --nguoi 4 --luong-tu 20=100 --thue-tu 20=1.5 --thue-tu 30=2

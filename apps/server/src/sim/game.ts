@@ -37,6 +37,10 @@ import {
   checkTrade,
   dueLoan,
   catchThief,
+  canHaunt,
+  ghostAt,
+  hauntOdds,
+  scare,
   DRIFTS,
   driftAmount,
   takePass,
@@ -115,8 +119,8 @@ export type SimOptions = {
   /** Gọi sau mỗi lượt, để test kiểm sổ tiền */
   onTurn?: (g: SimView) => void
 }
-export const HAPPENINGS = ['rong', 'cong', 'trom', 'cua-troi', 'bao', 'ba-con', 'vo-dao'] as const
-/** Rồng phun nước, rồng đòi cống, tên trộm, của trôi dạt, bão, bà con thương, đảo vỡ bốn (CN-39). */
+export const HAPPENINGS = ['rong', 'cong', 'trom', 'cua-troi', 'bao', 'ba-con', 'vo-dao', 'ma'] as const
+/** Rồng phun nước, rồng đòi cống, tên trộm, của trôi dạt, bão, bà con thương, đảo vỡ bốn (CN-39), ma cháy túi (CN-40). */
 export type Happening = (typeof HAPPENINGS)[number]
 export type SimView = { credits: number[]; bankNet: number; holdings: Holdings }
 
@@ -190,6 +194,8 @@ type Seat = {
   cards: string[]
   scale: boolean
   out: boolean
+  /** Làm ma thì đang ám ô nào, -1 là chưa */
+  haunt: number
 }
 
 /**
@@ -252,6 +258,7 @@ class Sim {
       cards: [],
       scale: false,
       out: false,
+      haunt: -1,
     }))
     this.decks = newDecks(this.random)
     this.districts = Object.fromEntries(
@@ -326,6 +333,7 @@ class Sim {
       this.bank(this.seats[Number(poor)]!, cardAmount(card, []))
       this.mark('ba-con', cardAmount(card, []))
     }
+    this.hauntAll()
     const payers = on('cong') ? tributeSeats(round, this.purses()) : []
     if (!payers.length) return
     const r = settleTribute(Object.fromEntries(payers.map((id) => [id, this.offering(this.seats[Number(id)]!)])), this.purses(), tributeShare(round), random)
@@ -361,11 +369,31 @@ class Sim {
       if (DRIFTS[item]!.gift === 'brick' && lot !== null) this.h.levels[lot] = levelOf(this.h.levels, lot) + 1
     }
     const caught = catchThief(this.thief, s.position, this.round)
-    if (!caught) return
-    this.thief = caught.thief
-    this.caught++
-    this.loot += caught.bag
-    this.bank(s, caught.bag)
+    if (caught) {
+      this.thief = caught.thief
+      this.caught++
+      this.loot += caught.bag
+      this.bank(s, caught.bag)
+    }
+    if (!ghostAt(s.position, this.ghosts(), this.broken)) return
+    const { to, amount } = scare(s.id, this.purses(), this.active().map((x) => x.id), this.h, this.round)
+    s.credits -= amount
+    if (to) this.seats[Number(to)]!.credits += amount
+    this.mark('ma', amount)
+  }
+
+  private ghosts() {
+    return this.seats.filter((s) => s.out).map((s) => ({ id: s.id, tile: s.haunt }))
+  }
+
+  /** Người chơi máy làm ma: đầu vòng dời tới chỗ dễ trúng nhất. */
+  private hauntAll() {
+    if (this.without.has('ma')) return
+    const odds = (tile: number) => this.active().reduce((n, s) => n + (s.signalLost ? 0 : hauntOdds(tile, s.position, this.broken)), 0)
+    for (const g of this.seats.filter((s) => s.out)) {
+      const free = BOARD.map((t) => t.id).filter((t) => t === g.haunt || canHaunt(t, this.ghosts()))
+      g.haunt = free.reduce((a, b) => (odds(b) > odds(a) ? b : a))
+    }
   }
   caught = 0
   loot = 0
