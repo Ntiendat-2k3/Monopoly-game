@@ -50,13 +50,13 @@ export type TurnRoll = {
 }
 
 /** Một lần tung trong lượt: đi quân, nhận lương, đếm đôi; đôi lần thứ ba thì ra ô 10 (BR-CN02-03). */
-export function takeRoll(p: { position: number; credits: number; doubles: number }, dice: Dice): TurnRoll {
+export function takeRoll(p: { position: number; credits: number; doubles: number }, dice: Dice, broken = false): TurnRoll {
   const isDouble = dice[0] === dice[1]
   const doubles = isDouble ? p.doubles + 1 : p.doubles
   if (isDouble && doubles >= MAX_DOUBLES) {
     return { position: SIGNAL_LOST_TILE, credits: p.credits, doubles, signalLost: true, rollAgain: false, passedSalary: false, reason: 'triple-double' }
   }
-  const moved = advance(p.position, dice[0] + dice[1])
+  const moved = advance(p.position, dice[0] + dice[1], broken)
   if (moved.position === TRANSFER_TILE) {
     // Vào Mất tín hiệu thì hết lượt dù vừa ra đôi; từ 30 về 10 không tính là qua ô 00 nên không lương (BR-CN06-02).
     const credits = p.credits + (moved.passedSalary ? SALARY : 0)

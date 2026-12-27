@@ -22,6 +22,8 @@ export const PlayerState = schema(
     signalLost: t.boolean(),
     signalTries: t.uint8(),
     cards: t.array('string'),
+    /** Đang giữ Vảy Rồng (CN-39). */
+    scale: t.boolean(),
     bankrupt: t.boolean(),
     absent: t.boolean(),
     bot: t.boolean(),
@@ -47,7 +49,7 @@ export const PlayerState = schema(
 )
 export type PlayerState = SchemaType<typeof PlayerState>
 
-export const NO_TALLY = { rentIn: 0, rentOut: 0, jailed: 0, built: 0, taken: 0, lent: 0, borrowed: 0, kind: 0, haggled: 0, given: 0, busted: 0, place: 0, outRound: 0, outBy: '' as const }
+export const NO_TALLY = { rentIn: 0, rentOut: 0, jailed: 0, built: 0, taken: 0, lent: 0, borrowed: 0, kind: 0, haggled: 0, given: 0, busted: 0, scale: false, place: 0, outRound: 0, outBy: '' as const }
 
 /** Lần thu thuê gần nhất (CN-04); `tile` -1 là chưa có. */
 export const RentState = schema(
@@ -198,6 +200,8 @@ export const GameState = schema(
     levels: t.map('uint8'),
     /** Ô đang có hội chợ, -1 là chưa có (CN-26). */
     festival: t.int16(),
+    /** Đảo đã vỡ bốn (CN-39). */
+    broken: t.boolean(),
     thief: t.ref(ThiefState),
     /** Ô có vali dạt vào, cạnh bão sắp vào; -1 là không (CN-38). */
     drift: t.int16(),
@@ -245,6 +249,7 @@ export function newGameState(): GameState {
     lastRent: new RentState({ tile: -1, payer: '', owner: '', rent: 0, paid: 0, doubled: false, festival: false, stations: 0, utilities: 0, level: 0, late: false }),
     levels: new MapSchema<number>(),
     festival: -1,
+    broken: false,
     thief: new ThiefState({ ...NO_THIEF }),
     drift: -1,
     storm: -1,

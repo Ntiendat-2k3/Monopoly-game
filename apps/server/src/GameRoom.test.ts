@@ -1344,3 +1344,105 @@ it('CN-21/AC-17: mỗi kết nối tối đa 20 tin một giây; xúc xắc và 
   expect(guess).not.toHaveBeenCalled()
   for (const face of [1, 2, 3, 4, 5, 6]) expect(Math.abs(rolls.filter((r) => r === face).length - 1000)).toBeLessThan(200)
 })
+
+// ---------- CN-39 đảo vỡ bốn ----------
+
+const lines = (t: { state: GameState }) => t.state.log.map((e) => [e.from, e.to, e.amount, e.reason, e.tile])
+/** Mực kết thúc lượt cuối của vòng `round`: sang vòng kế. */
+async function toRound(round: number, s: Setup, broken = false) {
+  const t = table({ turn: 'M', step: 'end', ...s })
+  t.state.round = round
+  t.state.broken = broken
+  expect(await t.send('M', 'endTurn')).toEqual(ok)
+  return t
+}
+function onRift(s: Setup = {}) {
+  const t = table(s)
+  t.state.broken = true
+  t.state.round = 21
+  return t
+}
+
+it('CN-39/AC-10: vòng 20 rồng nổi giận; vòng 21 đảo vỡ, nhà cao nhất của mỗi người mất một cấp, không ai mất tiền', async () => {
+  const angry = await toRound(19, {})
+  expect([angry.state.broken, lines(angry).map((l) => l[3])]).toEqual([false, ['anger', 'spray']])
+  const t = await toRound(20, { owners: { 1: 'K', 3: 'K', 6: 'M' }, levels: { 1: 2, 3: 5, 6: 1 } })
+  expect([t.state.broken, t.K.credits, t.M.credits, t.state.turnStep]).toEqual([true, 2000, 2000, 'roll'])
+  expect(Object.fromEntries(t.state.levels.entries())).toEqual({ 1: 2, 3: 4 })
+  expect(lines(t)).toEqual([['', '', 0, 'sink', -1], ['K', '', 0, 'quake', 3], ['M', '', 0, 'quake', 6]])
+  expect(t.state.turnMs).toBe(64_000)
+  expect((await toRound(24, {}, true)).state.log.some((e) => e.reason === 'sink')).toBe(false)
+})
+
+it('CN-39/AC-11: rồng thưởng thì ai ở khe lùi ba ô mà vẫn được thưởng; người ở đất liền đứng yên', async () => {
+  const t = await toRound(24, { K: { position: 42 }, M: { position: 16 } }, true)
+  expect([t.K.position, t.M.position, t.K.credits, t.M.credits]).toEqual([13, 16, 2100, 2100])
+  expect(lines(t)).toEqual([['', '', 100, 'spray', -1], ['K', '', 0, 'wave', 13]])
+})
+
+it('CN-39/AC-12: rồng đòi cống thì ai ở khe cũng lùi ba ô và vẫn phải góp', async () => {
+  const t = await toRound(23, { K: { position: 41 }, M: { position: 47 } }, true)
+  expect([t.K.position, t.M.position, t.state.turnStep, [...t.state.tribute.seats]]).toEqual([4, 34, 'tribute', ['K', 'M']])
+})
+
+it('CN-39/AC-13: Vảy Rồng đỡ một lần trả thuê, lần sau trả như thường', async () => {
+  const t = onRift({ K: { position: 36 }, owners: { 39: 'M' } })
+  t.K.scale = true
+  dice(1, 2)
+  expect(await t.send('K', 'roll')).toEqual(ok)
+  expect([t.K.position, t.K.scale, t.K.credits, t.M.credits, t.state.turnStep]).toEqual([39, false, 2000, 2000, 'end'])
+  expect(lines(t)).toEqual([['K', 'M', 0, 'shield', 39]])
+  t.K.position = 36
+  t.state.turnStep = 'roll'
+  dice(1, 2)
+  expect(await t.send('K', 'roll')).toEqual(ok)
+  expect(t.K.credits).toBe(1950)
+})
+
+it('CN-39/AC-14: Kho Báu được 100, Miệng Rồng mất 80, Ngọc Rồng tung thêm, Xoáy Nước cuốn đi rồi làm theo ô đó', async () => {
+  const at = async (position: number, a: number, b: number, more: number[] = []) => {
+    const t = onRift({ K: { position }, owners: { 39: 'M' } })
+    dice(a, b)
+    for (const x of more) vi.mocked(GameRoom.random).mockReturnValueOnce(x)
+    expect(await t.send('K', 'roll')).toEqual(ok)
+    vi.restoreAllMocks()
+    return t
+  }
+  const treasure = await at(14, 1, 2)
+  expect([treasure.K.position, treasure.K.credits, treasure.state.turnStep]).toEqual([43, 1920, 'end'])
+  const maw = await at(13, 1, 2)
+  expect([maw.K.position, maw.K.credits, maw.state.turnStep]).toEqual([42, 2100, 'end'])
+  const pearl = await at(33, 1, 2)
+  expect([pearl.K.position, pearl.state.turnStep]).toEqual([46, 'roll'])
+  const whirl = await at(4, 1, 2, [0.999])
+  expect([whirl.K.position, whirl.K.credits, whirl.state.lastRent.rent]).toEqual([39, 1950, 50])
+  const scale = await at(3, 1, 2)
+  expect([scale.K.position, scale.K.scale, scale.state.turnStep]).toEqual([40, true, 'end'])
+})
+
+it('CN-39/AC-15: Hơi Rồng thổi người được chọn lùi ba ô; Đổi Thuyền đổi chỗ hai người; không ai trả thuê', async () => {
+  const blow = onRift({ step: 'blow', K: { position: 44 }, M: { position: 2 }, owners: { 39: 'K' } })
+  expect(await blow.send('K', 'roll')).toEqual(refused('must-point'))
+  expect(await blow.send('K', 'pointAt', { to: 'K' })).toEqual(refused('bad-target'))
+  expect(await blow.send('K', 'pointAt', { to: 'M' })).toEqual(ok)
+  expect([blow.K.position, blow.M.position, blow.M.credits, blow.state.turnStep]).toEqual([44, 39, 2000, 'end'])
+  const swap = onRift({ step: 'swap', K: { position: 45 }, M: { position: 39 }, owners: { 39: 'M' } })
+  expect(await swap.send('K', 'pointAt', { to: 'M' })).toEqual(ok)
+  expect([swap.K.position, swap.M.position, swap.K.credits, swap.state.turnStep]).toEqual([39, 45, 2000, 'end'])
+  const jailed = onRift({ K: { position: 24 }, M: { position: 10, signalLost: true } })
+  dice(1, 2)
+  expect(await jailed.send('K', 'roll')).toEqual(ok)
+  expect([jailed.K.position, jailed.state.turnStep]).toEqual([45, 'end'])
+})
+
+it('CN-39/AC-16: Cưỡi Rồng tới ô chọn, qua ô 00 có lương, ô trống thì được mua; ô 30 thì không cho', async () => {
+  const t = onRift({ step: 'ride', K: { position: 47 } })
+  expect(await t.send('K', 'roll')).toEqual(refused('must-ride'))
+  expect(await t.send('K', 'rideTo', { tile: 30 })).toEqual(refused('bad-target'))
+  expect(await t.send('K', 'rideTo', { tile: 1.5 })).toEqual(refused('bad-command'))
+  expect(await t.send('K', 'rideTo', { tile: 1 })).toEqual(ok)
+  expect([t.K.position, t.K.credits, t.state.turnStep]).toEqual([1, 2250, 'buy'])
+  const near = onRift({ step: 'ride', K: { position: 47 } })
+  expect(await near.send('K', 'rideTo', { tile: 39 })).toEqual(ok)
+  expect([near.K.position, near.K.credits, near.state.turnStep]).toEqual([39, 2000, 'buy'])
+})

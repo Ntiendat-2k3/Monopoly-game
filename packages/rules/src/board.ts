@@ -114,9 +114,29 @@ export function lotsIn(district: DistrictId): LotTile[] {
   return BOARD.filter((t): t is LotTile => t.kind === 'lot' && t.district === district)
 }
 
-export function advance(position: number, steps: number): { position: number; passedSalary: boolean } {
-  const raw = position + steps
-  return { position: raw % BOARD.length, passedSalary: raw >= BOARD.length }
+/** Đảo vỡ bốn (CN-39): sau mỗi ô này là một khe, mọc thêm hai ô. Mã ô cũ giữ nguyên, ô mới đánh số từ 40. */
+export const RIFT_AFTER = [5, 15, 25, 35] as const
+const WHOLE: readonly number[] = BOARD.map((t) => t.id)
+const SPLIT: readonly number[] = WHOLE.flatMap((id) => {
+  const gap = (RIFT_AFTER as readonly number[]).indexOf(id)
+  return gap < 0 ? [id] : [id, BOARD.length + 2 * gap, BOARD.length + 2 * gap + 1]
+})
+
+/** Các ô theo thứ tự đi: 40 ô, đảo vỡ rồi thì 48 ô. */
+export const pathOf = (broken = false): readonly number[] => (broken ? SPLIT : WHOLE)
+
+/** Đi `steps` ô, âm là lùi. Đi tới mà qua hay dừng ở ô 00 thì có lương. */
+export function advance(position: number, steps: number, broken = false): { position: number; passedSalary: boolean } {
+  const path = pathOf(broken)
+  const n = path.length
+  const raw = path.indexOf(position) + steps
+  return { position: path[((raw % n) + n) % n]!, passedSalary: raw >= n }
+}
+
+/** Đi tới bao nhiêu ô thì từ `from` tới `to`; cùng một ô là 0. */
+export function stepsTo(from: number, to: number, broken = false): number {
+  const path = pathOf(broken)
+  return (path.indexOf(to) - path.indexOf(from) + path.length) % path.length
 }
 
 /** Giá mua của ô; null với ô không bán (thẻ, mất tiền, bốn góc). */
