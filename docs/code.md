@@ -23,7 +23,7 @@ Yêu cầu, chức năng, lộ trình nằm ở docs/wiki.md, không ở đây.
 │   │   ├── src/TilePanel.tsx      thông tin ô đang chọn, danh sách chọn ô
 │   │   ├── src/LogPanel.tsx       nhật ký tiền
 │   │   ├── src/settings.ts        tùy chọn trên máy này (giảm chuyển động, âm thanh)
-│   │   ├── src/Hud.tsx            thẻ đối thủ, thẻ của mình, nhân vật nói, thẻ báo việc vừa xảy ra; Decide.tsx (thẻ mua, xây, mua lại), Overlays.tsx (cai ngục, bốn lá úp), Land.tsx (Đất của tôi, chọn chỗ hội chợ, bán để trả nợ), Trade.tsx (màn giao dịch), text.ts (câu ghi thẳng việc), voice.ts (chọn lời hài hước), lines.ts (mọi lời thoại kèm câu đọc), talk.ts (phát giọng nói)
+│   │   ├── src/Hud.tsx            thẻ đối thủ, thẻ của mình, nhân vật nói, thẻ báo việc vừa xảy ra; Decide.tsx (thẻ mua, xây, mua lại), Overlays.tsx (cai ngục, bốn lá úp), Bag.tsx (balo), Land.tsx (Đất của tôi, chọn chỗ hội chợ, bán để trả nợ), Trade.tsx (màn giao dịch), text.ts (câu ghi thẳng việc), voice.ts (chọn lời hài hước), lines.ts (mọi lời thoại kèm câu đọc), talk.ts (phát giọng nói)
 │   │   ├── src/Portrait.tsx       chân dung, hình lớn, hình tách lớp từ `assets/nhan-vat`; moods.ts (việc trong ván → nét mặt, tiền bay)
 │   │   ├── src/sound.ts           tiếng hiệu ứng tổng hợp bằng Web Audio; riêng tiếng rồng gầm là tệp ghi âm ở `assets/am-thanh/`
 │   │   ├── src/Pause.tsx          dải tạm dừng, phiếu, Lưu và tạm dừng, Bỏ cuộc

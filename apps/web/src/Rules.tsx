@@ -347,7 +347,7 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
             <b>Tên trộm:</b> từ vòng {THIEF_FROM}, cứ hết vòng hắn chạy một quãng, móc {cr(THIEF_TAKE)} của mỗi quân trên đường. Dừng đúng ô hắn đứng là tóm được, lấy cả bao; hắn trốn biệt {THIEF_REST} vòng.
           </li>
           <li>
-            <b>Vali dạt bờ:</b> sóng to đánh vali lên một ô. Ai đi tới hay đi ngang trước thì được mở: thường là tiền, nhân theo mức thuê của vòng; có khi là Thẻ thông hành, thùng gạch cho thêm một cấp nhà, hay xui trúng ổ kiến lửa.
+            <b>Vali dạt bờ:</b> sóng to đánh vali lên một ô. Ai đi tới hay đi ngang trước thì được mở: thường là tiền, nhân theo mức thuê của vòng; có khi là Thẻ thông hành, Vảy Rồng miễn một lần trả thuê, thùng gạch cho thêm một cấp nhà, hay xui trúng ổ kiến lửa.
           </li>
           <li>
             <b>Bão:</b> từ vòng {STORM_FROM}, có tin bão trước một vòng. Bão vào thì {STORM_HITS} ô nhà cao nhất cạnh đó mất một cấp.

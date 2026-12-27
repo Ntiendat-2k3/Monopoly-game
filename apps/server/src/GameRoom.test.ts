@@ -1317,13 +1317,29 @@ it('CN-38/AC-33: vali ra Thẻ thông hành thì vào tay, thùng gạch thì th
     await t.send('K', 'roll')
     return t
   }
-  const pass = await open(0.83)
+  const pass = await open(0.8)
   expect([[...pass.K.cards], pass.K.credits]).toEqual([['hen-xui-6'], 100])
-  const brick = await open(0.88)
+  const brick = await open(0.86)
   expect([brick.state.levels.get('1'), brick.K.credits, brick.state.lastLuck.tile]).toEqual([1, 100, 1])
-  const ants = await open(0.999)
+  const ants = await open(0.93)
   expect([ants.K.credits, ants.state.log.map((e) => [e.from, e.to, e.amount, e.reason])]).toEqual([80, [['K', '', 20, 'drift']]])
   expect((await open(0.77, {}, 42)).K.credits).toBe(1100)
+})
+
+it('CN-38/AC-34: vali ra Vảy Rồng thì đỡ luôn lần trả thuê ở ô vừa tới; tới ô không phải trả thì giữ lại', async () => {
+  const open = async (owners: Record<number, 'K' | 'M'>) => {
+    const t = table({ K: { position: 0, credits: 100 }, owners })
+    t.state.drift = 4
+    t.state.round = 12
+    vi.spyOn(GameRoom, 'random').mockReturnValueOnce(0.1).mockReturnValueOnce(0.7).mockReturnValueOnce(0.999)
+    await t.send('K', 'roll')
+    return t
+  }
+  const used = await open({ 1: 'K', 6: 'M' })
+  expect([used.K.credits, used.K.scale, used.state.turnStep]).toEqual([100, false, 'end'])
+  expect(used.state.log.map((e) => e.reason)).toEqual(['drift', 'shield'])
+  const kept = await open({ 1: 'K' })
+  expect([kept.K.credits, kept.K.scale, kept.state.lastLuck.item]).toEqual([100, true, '9'])
 })
 
 it('CN-38/AC-20: vòng 13 báo bão, vòng 14 giật một cấp của hai ô cao nhất cạnh đó', async () => {

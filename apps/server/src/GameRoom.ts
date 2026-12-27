@@ -1744,7 +1744,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (passes(player.position, steps, drift, this.state.broken)) {
       const pass = takePass(this.decks)
       const lot = cardLot('raise', seat, this.holdings())
-      const item = openDrift(GameRoom.random, { pass: !!pass, brick: lot !== null })
+      const item = openDrift(GameRoom.random, { pass: !!pass, brick: lot !== null, scale: !player.scale })
       const { gift } = DRIFTS[item]!
       const amount = driftAmount(item, round, player.credits)
       this.state.drift = -1
@@ -1753,6 +1753,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.decks = pass.decks
         player.cards.push(pass.card)
       }
+      if (gift === 'scale') player.scale = true
       const raised = gift === 'brick' && lot !== null ? lot : -1
       if (raised >= 0) this.state.levels.set(String(raised), levelOf(this.holdings().levels, raised) + 1)
       this.log(amount < 0 ? seat : '', amount < 0 ? '' : seat, Math.abs(amount), 'drift', drift)
