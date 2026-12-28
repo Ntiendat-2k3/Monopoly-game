@@ -125,7 +125,7 @@ export const Gaze = memo(function Gaze() {
   const [board] = useState(sign)
   const written = useRef(0)
   useFrame(({ camera, size }, dt) => {
-    const want = show.phase === 'troi' && !show.flight && kid.born && !kid.no ? 1 : 0
+    const want = show.phase === 'troi' && show.bless && !show.flight && kid.born && !kid.no ? 1 : 0
     u.uOn.value += (want - u.uOn.value) * (1 - Math.exp(-dt * 5))
     m.visible = u.uOn.value > 0.01
     const l = SIDES[show.side]!

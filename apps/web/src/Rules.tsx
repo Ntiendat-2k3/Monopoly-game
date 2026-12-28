@@ -8,6 +8,7 @@ import {
   SCARE_TAKE,
   RIFTS,
   SINK_ROUND,
+  BLESS_END,
   BLESS_GIFT,
   EGG_CRACKS,
   GROWN_ROUND,
@@ -363,7 +364,7 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
           <b>Vòng sen:</b> {LOTUS_COUNT} ô quanh ổ rồng. Dừng ở bến xe thì được chọn lên. Ở đó không ai thu thuê; đi hết một vòng hay tung ra đôi thì xuống lại bến vừa lên.
         </p>
         <p>
-          <b>Trứng rồng:</b> mỗi lần rồng thưởng hay đòi cống, trứng nứt một vết, đủ {EGG_CRACKS} vết thì nở. Từ đó rồng nhìn cạnh nào thì cạnh đó được chúc phúc: dừng ở nhà mình được {cr(BLESS_GIFT)}, vào nhà người khác chỉ trả nửa.
+          <b>Trứng rồng:</b> mỗi lần rồng thưởng hay đòi cống, trứng nứt một vết, đủ {EGG_CRACKS} vết thì nở. Từ đó rồng nhìn cạnh nào thì cạnh đó được chúc phúc: dừng ở nhà mình được {cr(BLESS_GIFT)}, vào nhà người khác chỉ trả nửa. Từ vòng {BLESS_END} rồng thôi chúc phúc.
         </p>
         <p>
           <b>Rồng con:</b> mỗi vòng ăn {cr(HATCHLING_FOOD)} của mỗi người. Từ vòng {GROWN_ROUND} nó lớn, thôi ăn, mỗi vòng đậu lên một nhà; ai vào nhà đó khỏi trả thuê.

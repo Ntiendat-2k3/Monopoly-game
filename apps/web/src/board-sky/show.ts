@@ -42,6 +42,8 @@ export const show = {
   tiles: [] as readonly number[],
   side: 0,
   next: 0,
+  /** Rồng mẹ còn chúc phúc cạnh đang nhìn; hết rồi thì đầu nó vẫn quay về `side` */
+  bless: true,
   anger: 0,
   /** Bốn góc vỡ tới đâu; thác đổ xuống tới đâu */
   vo: 0,

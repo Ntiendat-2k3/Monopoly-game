@@ -348,7 +348,7 @@ class Sim {
       if (this.isle === 'sky') {
         this.thief = NO_THIEF
         this.storm = -1
-        this.sky.side = nextSide(-1, random)
+        this.sky.side = nextSide(-1, this.round, random)
         this.mark('vo-dao', 0)
       }
     }
@@ -502,7 +502,7 @@ class Sim {
     const { sky, round, random } = this
     const on = (h: Happening) => !this.without.has(h)
     if (flies) {
-      sky.side = nextSide(sky.side, random)
+      sky.side = nextSide(sky.side, round, random)
       if (sky.hatched === 0 && ++sky.cracks >= EGG_CRACKS) sky.hatched = round
       if (!on('chuc-phuc')) sky.side = -1
     }

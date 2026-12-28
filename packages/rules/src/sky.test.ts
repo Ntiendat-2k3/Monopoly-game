@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { advance, pathOf, stepsTo } from './board'
 import { cardMove } from './cards'
+import { sprayAt } from './dragon'
 import { hauntOdds } from './ghost'
 import { passes } from './happenings'
 import { tileAt } from './rift'
-import { SKY_TILES, STATIONS, blessed, canMirror, cometLot, eatsAt, isleChooser, lockChoices, lotusAt, nextSide, onLotus, peachLot, perchAt, ringRoll, sideOf, skyOf, skyRent, thunderLot, treatOf, type SkyLaw } from './sky'
+import { BLESS_END, SKY_TILES, STATIONS, blessed, canMirror, cometLot, eatsAt, isleChooser, lockChoices, lotusAt, nextSide, onLotus, peachLot, perchAt, ringRoll, sideOf, skyOf, skyRent, thunderLot, treatOf, type SkyLaw } from './sky'
 import { takeRoll } from './turn'
 
 const law = (x: Partial<SkyLaw> = {}): SkyLaw => ({ hatched: 0, side: 0, home: -1, eclipse: 0, locks: {}, ...x })
@@ -48,7 +49,14 @@ describe('Đảo bay thánh quang', () => {
   it('CN-41/AC-09: cạnh chúc phúc chỉ có sau khi trứng nở, không tính ô góc; rồng về thì nhìn cạnh khác', () => {
     expect([sideOf(0), sideOf(1), sideOf(19), sideOf(20), sideOf(35), sideOf(48), sideOf(-1)]).toEqual([-1, 0, 1, -1, 3, -1, -1])
     expect([blessed(5, law()), blessed(5, law({ hatched: 30 })), blessed(15, law({ hatched: 30 }))]).toEqual([false, true, false])
-    expect([0, 1, 2, 3].flatMap((s) => [0, 0.5, 0.99].map((x) => nextSide(s, () => x) !== s))).not.toContain(false)
+    expect([0, 1, 2, 3].flatMap((s) => [0, 0.5, 0.99].map((x) => nextSide(s, 59, () => x) !== s))).not.toContain(false)
+  })
+
+  it('CN-41/AC-24: từ vòng 60 rồng mẹ thôi nhìn: không cạnh nào được chúc phúc, ô góc và ô mây cũng không; vòng đó chắc chắn có thưởng', () => {
+    expect([nextSide(2, 59, () => 0), nextSide(2, 60, () => 0), nextSide(-1, 65, () => 0.9)]).toEqual([0, -1, -1])
+    expect([5, 15, 25, 35, 10, 50, 60].filter((t) => blessed(t, law({ hatched: 30, side: -1 })))).toEqual([])
+    expect(skyRent(105, 5, 60, law({ hatched: 30, side: -1 }), false)).toEqual({ rent: 105, cut: '' })
+    expect(sprayAt(BLESS_END)).toBeGreaterThan(0)
   })
 
   it('CN-41/AC-10: rồng đậu hay bị khóa thì miễn thuê; Nguyệt Thực, Chúc Phúc, thẻ không giảm chồng, có sẵn nửa giá thì giữ thẻ', () => {

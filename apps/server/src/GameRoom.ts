@@ -2031,7 +2031,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.state.isle = 'sky' satisfies Isle
     Object.assign(this.state.thief, { ...NO_THIEF, back: 0 })
     this.state.storm = -1
-    sky.side = nextSide(-1, GameRoom.random)
+    sky.side = nextSide(-1, this.state.round, GameRoom.random)
     this.log('', '', 0, 'lift')
   }
 
@@ -2040,7 +2040,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const { sky, round } = this.state
     for (const [tile, until] of [...sky.locks]) if (until < round) sky.locks.delete(tile)
     if (flies) {
-      sky.side = nextSide(sky.side, GameRoom.random)
+      sky.side = nextSide(sky.side, round, GameRoom.random)
       if (sky.hatched === 0) {
         sky.cracks++
         if (sky.cracks >= EGG_CRACKS) sky.hatched = round

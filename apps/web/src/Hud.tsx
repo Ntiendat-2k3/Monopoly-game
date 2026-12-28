@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { BLESS_GIFT, BOARD, CARDS, DRIFTS, EGG_CRACKS, GROWN_ROUND, HATCHLING_FOOD, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, SINK_ROUND, buildCostOf, levelOf, rentFactor, riftOf, type CardEffect, type Isle } from '@benden/rules'
+import { BLESS_END, BLESS_GIFT, BOARD, CARDS, DRIFTS, EGG_CRACKS, GROWN_ROUND, HATCHLING_FOOD, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, SINK_ROUND, buildCostOf, levelOf, rentFactor, riftOf, type CardEffect, type Isle } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import bao from './assets/nhan-vat/bao.svg?url'
 import rong from './assets/nhan-vat/rong.svg?url'
@@ -270,7 +270,7 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
     case 'lost-card':
       return { title: `${name(e.from)} ra Đảo Mất Sóng`, sub: { transfer: 'Đi trúng ô Bị Tóm', 'triple-double': 'Ra đôi ba lần liền', 'lost-card': 'Quên đóng cước' }[e.reason], who: e.from, mood: 'trouble' }
     case 'spray':
-      return { title: s.isle === 'sky' ? 'Rồng mẹ thưởng cả bàn' : 'Rồng phun nước tặng cả bàn', sub: `Vòng ${s.round}, mỗi nhà ${cr(e.amount)}`, who: me ?? s.turn, mood: 'collect', art: 'rong' }
+      return { title: s.isle === 'sky' ? 'Rồng mẹ thưởng cả bàn' : 'Rồng phun nước tặng cả bàn', sub: s.isle === 'sky' && s.round === BLESS_END ? `Mỗi nhà ${cr(e.amount)}. Từ giờ rồng thôi chúc phúc` : `Vòng ${s.round}, mỗi nhà ${cr(e.amount)}`, who: me ?? s.turn, mood: 'collect', art: 'rong' }
     case 'thief': {
       const robbed = []
       for (const x of s.log) if (x.seq > e.seq && x.reason === 'rob') robbed.push(x.from)

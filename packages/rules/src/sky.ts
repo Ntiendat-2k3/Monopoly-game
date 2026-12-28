@@ -99,14 +99,17 @@ export const BLESS_GIFT = 200
 /** Cạnh của một ô: 0 là ô 1–9, 1 là 11–19, 2 là 21–29, 3 là 31–39; -1 là ô góc hay ô ngoài 40 ô. */
 export const sideOf = (tile: number): number => (tile > 0 && tile < BOARD.length && tile % 10 !== 0 ? Math.floor(tile / 10) : -1)
 
-/** Rồng mẹ bay về thì nhìn sang một cạnh khác. */
-export function nextSide(side: number, random: () => number): number {
+/** Từ vòng này rồng mẹ bay về thì thôi chúc phúc: thuê về đủ giá cho ván sớm ngã ngũ (BR-CN41-10). Cả bàn được thưởng ở vòng này nên chắc chắn có bay. */
+export const BLESS_END = 60
+/** Rồng mẹ bay về thì nhìn sang một cạnh khác; -1 là thôi nhìn. */
+export function nextSide(side: number, round: number, random: () => number): number {
+  if (round >= BLESS_END) return -1
   const others = [0, 1, 2, 3].filter((s) => s !== side)
   return others[Math.floor(random() * others.length)]!
 }
 
 export type SkyLaw = {
-  /** Vòng trứng nở, 0 là chưa; cạnh rồng mẹ nhìn; ô rồng con đậu, -1 là không */
+  /** Vòng trứng nở, 0 là chưa; cạnh rồng mẹ nhìn, -1 là thôi nhìn; ô rồng con đậu, -1 là không */
   hatched: number
   side: number
   home: number
@@ -115,7 +118,7 @@ export type SkyLaw = {
   /** Mã ô → hết vòng nào thì mở khóa */
   locks: Readonly<Record<string, number>>
 }
-export const blessed = (tile: number, sky: Pick<SkyLaw, 'hatched' | 'side'>): boolean => sky.hatched > 0 && sideOf(tile) === sky.side
+export const blessed = (tile: number, sky: Pick<SkyLaw, 'hatched' | 'side'>): boolean => sky.hatched > 0 && sky.side >= 0 && sideOf(tile) === sky.side
 
 export type RentCut = '' | 'perch' | 'lock' | 'eclipse' | 'bless' | 'card'
 /** Tiền thuê sau khi giảm, và vì sao. Không bao giờ giảm chồng: đang có nửa giá sẵn thì thẻ Nửa Thuê được giữ lại (BR-CN41-04). */

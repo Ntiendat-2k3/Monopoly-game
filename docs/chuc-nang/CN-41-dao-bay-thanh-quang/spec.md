@@ -5,7 +5,7 @@
 
 ## 1. Mục tiêu và phạm vi
 Vòng 21 có hai kiểu đảo, chủ phòng chọn. Kiểu cũ là đảo vỡ bốn (CN-39). Kiểu mới: rồng chui từ hồ lên, kéo cả đảo qua cổng trời, chín rồng quấn trụ giăng xích giữ đảo trên không, rồng hóa thánh quang nằm ấp trứng giữa vườn.
-- **Nguồn:** YC-178 → YC-186; BR-01, BR-02, BR-07, BR-08, BR-12, BR-13
+- **Nguồn:** YC-178 → YC-190; BR-01, BR-02, BR-07, BR-08, BR-12, BR-13
 - **Phụ thuộc:** CN-32 (rồng), CN-37 (rồng thưởng), CN-38 (rồng đòi cống, trộm, bão, vali), CN-39 (đảo vỡ), CN-40 (ma)
 - **Không làm:** trộm và bão trên trời (người dùng bỏ); mua ô mây, ô sen; đổi kiểu đảo sau khi đã chọn.
 
@@ -14,7 +14,7 @@ Vòng 21 có hai kiểu đảo, chủ phòng chọn. Kiểu cũ là đảo vỡ 
 2. Vòng 21 cả bàn chờ chủ phòng chọn "Đảo vỡ bốn" hay "Đảo bay". Quá 20 giây thì máy chọn ngẫu nhiên.
 3. Chọn đảo bay: nhà cửa giữ nguyên, trộm biến mất, bốn góc đảo vỡ ra, tám ô mây mọc trước và sau mỗi ô góc. Đường đi thành 48 ô.
 4. Mỗi lần rồng mẹ bay thưởng hay đòi cống thì trứng nứt một vết và rồng nhìn sang cạnh khác. Đủ ba vết thì nở.
-5. Nở rồi: cạnh rồng nhìn được chúc phúc; rồng con mỗi vòng ăn 50 CR của mỗi người; từ vòng 40 rồng con đậu lên một nhà, ai dừng ở đó khỏi trả thuê.
+5. Nở rồi: cạnh rồng nhìn được chúc phúc; rồng con mỗi vòng ăn 50 CR của mỗi người; từ vòng 40 rồng con đậu lên một nhà, ai dừng ở đó khỏi trả thuê. Tới vòng 60 rồng mẹ thôi chúc phúc.
 6. Dừng ở bến xe thì được hỏi lên vòng sen mười hai ô quanh ổ rồng.
 
 | Mã ô | Ô | Chỗ | Vào thì |
@@ -60,6 +60,8 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-21 | Trạng thái | Đảo đang bay | Nhìn bàn, ba mức đồ họa | Giống bản mẫu đã duyệt: đêm sao, vườn, rồng ấp trứng, chín trụ, suối bốn góc. Mức thấp vẫn đủ mọi vật | YC-178, YC-185 | Không (Demo) | Đạt 28-12-2026, so ảnh chụp với bản mẫu; chưa xem trên điện thoại thật |
 | AC-22 | Chính | Tiền thuê của ô là 9.000 CR; 60 CR | Tính tiền mừng ở vòng 21, 30, 35, 40; lúc Nguyệt Thực; ô bị khóa, rồng con đậu | 100, 200, 300, 500 CR; 60 CR, lúc Nguyệt Thực 30 CR; 0 CR | YC-187 | Unit | Đạt 28-12-2026 |
 | AC-23 | Chính | Trứng đã nở, rồng nhìn một cạnh | Nhìn bàn; xem một ô ở cạnh đó | Biển ở cạnh đó ghi còn mấy vòng, tính cả vòng đang chơi: vòng 30 còn 5, vòng 34 "hết vòng này"; thẻ ô ghi tới hết vòng nào | YC-188 | Unit | Đạt 28-12-2026 |
+| AC-24 | Chính | Vòng 59, trứng đã nở, rồng nhìn cạnh dưới | Sang vòng 60; về ô 06 của mình | Rồng thưởng xong thì không nhìn cạnh nào: không có 200 CR, thuê đủ giá, bàn không còn dải sáng và biển đếm vòng | YC-189 | Unit | Đạt 28-12-2026 |
+| AC-25 | Chính | Đảo đang bay | Tung rồi đi 12 ô; tung mà không đi | Xúc xắc nằm lại tới khi quân tới nơi; không đi thì nằm thêm hơn một giây rồi mới ẩn | YC-190 | Unit | Đạt 28-12-2026 |
 
 ## 4. Quy tắc riêng
 - **BR-CN41-01**: Chủ phòng chọn kiểu đảo trong 20 giây; quá giờ thì ngẫu nhiên. Chủ phòng đã rời ván hay mất mạng thì tới người vào phòng kế tiếp. (nguồn: YC-179)
@@ -71,6 +73,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 - **BR-CN41-07**: Tòa Sen đỡ rồi mà chỉ còn một nhà phải góp thì lần đó rồng tha luôn. (quyết định của Claude)
 - **BR-CN41-08**: Sao Băng kéo về ô đất ngẫu nhiên của người kéo; người ở tù không bị kéo. (quyết định của Claude)
 - **BR-CN41-09**: Hết giờ hay là bot: Khóa Xích khóa ô thuê cao nhất, Sao Băng kéo người giàu nhất, Thang Xuống về bến 05, Cầu Vồng đi 7 ô, không lên vòng sen. (quyết định của Claude)
+- **BR-CN41-10**: Từ vòng 60 rồng mẹ bay về thì không chúc phúc cạnh nào nữa; nó vẫn thưởng và đòi cống. Vòng 60 luôn có thưởng nên Chúc Phúc dứt đúng vòng đó. Rồng con, Nguyệt Thực, thẻ Nửa Thuê vẫn như cũ. (nguồn: YC-189)
 
 ## 5. Màn hình
 - Theo bản mẫu "Đảo bay thánh quang" đã duyệt lần 6 (28-12-2026), chân sau của rồng cùng dáng chân trước.
@@ -108,7 +111,10 @@ Mô phỏng 1.000 ván mỗi cột, số vòng 10% / giữa / 90%:
 
 Đảo bay dài hơn khoảng 15 đến 20%. Tắt riêng ô mây và ô sen thì về 93 vòng, tắt riêng Chúc Phúc thì về 98 vòng, nên mỗi thứ góp chừng một nửa: cả hai đều làm nhẹ tiền thuê. Thứ tự đi không lệch (24 đến 26% mỗi ghế).
 
+Hết chúc phúc từ vòng 60 (DY-59), 1.000 ván, hạt 1: 2 người 47 / 76 / 127, chưa dứt 0,2%; 4 người 69 / 104 / 171, chưa dứt 0,9%. Ngay trước đó là 47 / 80 / 142, 0,5% và 71 / 109 / 189, 3,9%.
+
 ## 9. Lịch sử thay đổi
 - 28-12-2026: Tạo spec (DY-56).
 - 28-12-2026: DY-57: Chuông Trời và Sao Băng thu tiền mừng có trần thay cho tiền thuê; sửa AC-12, AC-14, BR-CN41-06, thêm AC-22.
 - 28-12-2026: DY-58: biển đếm vòng Chúc Phúc ở cạnh rồng nhìn; thêm AC-23.
+- 28-12-2026: DY-59: hết chúc phúc từ vòng 60, xúc xắc nằm lại tới khi quân đi xong; thêm AC-24, AC-25, BR-CN41-10.

@@ -56,11 +56,12 @@ export function jump() {
   settleScene()
 }
 
-/** Rồng mẹ rời ổ bay một vòng; xong thì hạ xuống, đầu nhìn về cạnh `side`. */
+/** Rồng mẹ rời ổ bay một vòng; xong thì hạ xuống, đầu nhìn về cạnh `side`; -1 là thôi chúc phúc, đầu quay về cạnh cũ. */
 export function depart(gift: boolean, side: number, tiles: readonly number[]) {
   const kind = gift ? 'thuong' : 'phat'
-  plan(kind, show.side, side)
-  Object.assign(show, { next: side, flight: kind, fly: 0, since: 0, paid: false, tiles })
+  const next = side < 0 ? show.side : side
+  plan(kind, show.side, next)
+  Object.assign(show, { next, bless: side >= 0, flight: kind, fly: 0, since: 0, paid: false, tiles })
 }
 
 const go = (a: number, b: number) => smooth(a, b, show.t)
