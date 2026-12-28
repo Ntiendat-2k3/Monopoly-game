@@ -1700,11 +1700,19 @@ it('CN-41/AC-11: ô mây: Đào Tiên thêm nhà, Sét Trời bớt nhà, Gió L
   expect([mirror.K.position, mirror.state.turnStep]).toEqual([14, 'buy'])
 })
 
-it('CN-41/AC-12: Chuông Trời thu thuê của người đang đứng trên đất mình, họ thiếu thì trả hết chứ không nợ; Khóa Xích khóa hai vòng', async () => {
+it('CN-41/AC-12: Chuông Trời đòi tiền mừng của người đang đứng trên đất mình, họ thiếu thì trả hết chứ không nợ; Khóa Xích khóa hai vòng', async () => {
   const bell = onSky({ K: { position: 8 }, M: { position: 39, credits: 10 }, owners: { 39: 'K' }, levels: { 39: 5 } })
   dice(1, 3)
   await bell.send('K', 'roll')
   expect([bell.K.position, bell.K.credits, bell.M.credits, bell.state.turnStep, bell.state.debt.debtor]).toEqual([50, 2010, 0, 'end', ''])
+  const rich = onSky({ K: { position: 8 }, M: { position: 39, credits: 3000 }, owners: { 39: 'K' }, levels: { 39: 5 } })
+  rich.state.round = 40
+  Object.assign(rich.M, { scale: true, half: true })
+  dice(1, 3)
+  await rich.send('K', 'roll')
+  // Khách sạn đắt nhất ở vòng 40 mà chỉ mất 500; Vảy Rồng và thẻ Nửa Thuê còn nguyên.
+  expect([rich.K.credits, rich.M.credits, rich.M.scale, rich.M.half]).toEqual([2500, 2500, true, true])
+  expect(rich.state.log.at(-1)).toMatchObject({ reason: 'rent', from: 'M', to: 'K', amount: 500, tile: 50 })
   const lock = onSky({ K: { position: 7 }, owners: { 39: 'M', 1: 'K' } })
   dice(1, 2)
   await lock.send('K', 'roll')
@@ -1742,7 +1750,7 @@ it('CN-41/AC-13: tới bến thì được hỏi lên vòng sen; lên thì đứ
   expect([stay.K.position, stay.state.turnStep]).toEqual([5, 'end'])
 })
 
-it('CN-41/AC-14: Sao Băng kéo người ta về nhà mình trả thuê; Thang Xuống chọn bến; Nguyệt Thực cả vòng trả nửa', async () => {
+it('CN-41/AC-14: Sao Băng kéo người ta về nhà mình trả tiền mừng; Thang Xuống chọn bến; Nguyệt Thực cả vòng trả nửa', async () => {
   const ring = (position: number, s: Setup = {}) => {
     const t = onSky({ ...s, K: { position } })
     Object.assign(t.K, { ringFrom: 25, ringLeft: 12 })
@@ -1756,8 +1764,7 @@ it('CN-41/AC-14: Sao Băng kéo người ta về nhà mình trả thuê; Thang X
   expect(await pull.send('K', 'endTurn')).toEqual(refused('must-point'))
   expect(await pull.send('K', 'pointAt', { to: 'M' })).toEqual(ok)
   expect([pull.M.position, pull.M.ringFrom, pull.state.turnStep]).toEqual([39, -1, 'end'])
-  expect(pull.K.credits - 2000).toBe(2000 - pull.M.credits)
-  expect(pull.K.credits).toBeGreaterThan(2000)
+  expect([pull.K.credits, pull.M.credits]).toEqual([2100, 1900])
   const ladder = ring(58)
   dice(1, 2)
   await ladder.send('K', 'roll')

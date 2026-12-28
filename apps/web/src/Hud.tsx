@@ -11,7 +11,7 @@ import { rentAt } from './Decide'
 import { signed, type LogLine } from './LogPanel'
 import { restingMood, type Mood, type Reaction } from './moods'
 import { Portrait } from './Portrait'
-import { CUT_TEXT, cr, PASS_NAME, cardOutcome, levelText, orderNote, ownedBy, playerName, tileName } from './text'
+import { CUT_TEXT, cr, isTreat, PASS_NAME, cardOutcome, levelText, orderNote, ownedBy, playerName, tileName } from './text'
 import { GIFT_SAYS, SAID_MS, SAYS } from './says'
 import { sayOnce } from './talk'
 import type { VoiceMode } from './settings'
@@ -237,7 +237,7 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
     case 'rent': {
       const built = s.lastRent.tile === e.tile && s.lastRent.level > 0 ? `, ${levelText(s.lastRent.level)}` : ''
       const cut = s.lastRent.tile === e.tile && s.lastRent.payer === e.from ? CUT_TEXT[s.lastRent.cut] : ''
-      const sub = `Thuê ${tile}${built}${cut ? `, ${cut}` : ''}`
+      const sub = isTreat(e.tile) ? `Tiền mừng, ${tile}` : `Thuê ${tile}${built}${cut ? `, ${cut}` : ''}`
       return e.from === me ? { title: `Bạn trả ${name(e.to)}`, sub, who: e.to, mood: 'collect' } : { title: `${name(e.from)} trả ${e.to === me ? 'bạn' : name(e.to)}`, sub, who: e.from, mood: 'pay' }
     }
     case 'buy':
@@ -361,7 +361,7 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
     case 'star':
       return { title: `${name(e.to)} được thẻ Nửa Thuê`, sub: 'Lần trả thuê kế tiếp còn một nửa', who: e.to, mood: 'win' }
     case 'comet':
-      return { title: `${name(e.from)} kéo ${e.to === me ? 'bạn' : name(e.to)} về ${tile}`, sub: 'Sao Băng: tới nơi thì trả thuê', who: e.from, mood: 'collect' }
+      return { title: `${name(e.from)} kéo ${e.to === me ? 'bạn' : name(e.to)} về ${tile}`, sub: 'Sao Băng: tới nơi thì đưa tiền mừng', who: e.from, mood: 'collect' }
     case 'eclipse':
       return { title: 'Nguyệt Thực!', sub: `${name(e.to)} vừa gọi, hết vòng này ai cũng trả nửa tiền thuê`, who: e.to, mood: 'win' }
     case 'climb':

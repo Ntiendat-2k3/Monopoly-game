@@ -42,7 +42,7 @@ export function PointPanel({ snapshot, me, busy, onPoint }: { snapshot: GameSnap
 const PICKS = {
   blow: { name: 'Hơi Rồng', ask: 'thổi ai?', about: 'Người bị thổi lùi 3 ô rồi đứng yên, không ai trả thuê.' },
   swap: { name: 'Đổi Thuyền', ask: 'đổi với ai?', about: 'Hai người đổi chỗ rồi đứng yên, không ai trả thuê.' },
-  comet: { name: 'Sao Băng', ask: 'kéo ai sang chơi?', about: 'Người bị kéo về một ô đất của bạn và trả thuê ở đó. Có bao nhiêu trả bấy nhiêu.' },
+  comet: { name: 'Sao Băng', ask: 'kéo ai sang chơi?', about: 'Người bị kéo về một ô đất của bạn và đưa tiền mừng, nhiều nhất bằng một lần rồng thưởng.' },
 } as const
 
 /** Hơi Rồng thổi ai, Đổi Thuyền với ai, Sao Băng kéo ai: thấy trước mỗi người đang ở đâu, sẽ đứng ở đâu (CN-39, CN-41). */

@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { buildCostOf, tileAt } from '@benden/rules'
 import type { GameSnapshot, LogEntry } from '@benden/protocol'
-import { cr } from './text'
+import { cr, isTreat } from './text'
 
 /** Dòng nhật ký để hiện: mua rồi xây ngay trong một lần ghé thì gộp làm một. */
 export type LogLine = LogEntry & { built?: boolean; /** Đổi gì lấy gì, cho thẻ báo giao dịch */ note?: string }
@@ -33,6 +33,7 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
     case 'takeover':
       return `${from} mua lại ${tile} của ${other(e.to)}`
     case 'rent':
+      if (isTreat(e.tile)) return `${from} đưa tiền mừng ${e.to === me ? 'bạn' : to}, ${tile}`
       return e.to === me ? `${from} trả thuê ${tile}` : `${from} trả ${e.to ? to : 'ngân hàng'} tiền thuê ${tile}`
     case 'fee':
       return tile ? `${from} vào ô ${tile}` : `${from} trả phí`
@@ -157,7 +158,7 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
     case 'lock':
       return `${from} khóa ${tile} của ${other(e.to)}`
     case 'bell':
-      return `${to} rung Chuông Trời đòi thuê`
+      return `${to} rung Chuông Trời đòi tiền mừng`
     case 'wind':
       return `Gió Lành đưa ${other(e.from)} tới ${tile}`
     case 'rainbow':

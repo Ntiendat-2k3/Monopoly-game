@@ -79,7 +79,7 @@ export function report(results: readonly SimResult[]): string {
         ['Bị sóng đẩy khỏi khe', num(mean(results.map((r) => r.rifts.pushed)), 1), '–'],
         ['Vào ô khe; vảy đỡ', num(mean(results.map((r) => r.rifts.visits.reduce((a, b) => a + b, 0))), 1), num(mean(results.map((r) => r.rifts.shielded)))],
         ['Lên vòng sen; thuê được giảm', num(mean(results.map((r) => r.sky.climbs)), 1), num(mean(results.map((r) => r.sky.cut)))],
-        ['Trả thuê ngoài lượt', num(mean(results.map((r) => r.sky.visited)), 1), num(results.reduce((s, r) => s + r.sky.visitPaid, 0) / results.reduce((s, r) => s + r.sky.visited, 0))],
+        ['Tiền mừng ngoài lượt', num(mean(results.map((r) => r.sky.visited)), 1), num(results.reduce((s, r) => s + r.sky.visitPaid, 0) / results.reduce((s, r) => s + r.sky.visited, 0))],
         ['Góp cống thiếu', num(mean(results.map((r) => r.shortTributes)), 1), '–'],
       ],
     ),

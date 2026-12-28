@@ -4,7 +4,7 @@ import { cardMove } from './cards'
 import { hauntOdds } from './ghost'
 import { passes } from './happenings'
 import { tileAt } from './rift'
-import { SKY_TILES, STATIONS, blessed, canMirror, cometLot, eatsAt, isleChooser, lockChoices, lotusAt, nextSide, onLotus, peachLot, perchAt, ringRoll, sideOf, skyOf, skyRent, thunderLot, type SkyLaw } from './sky'
+import { SKY_TILES, STATIONS, blessed, canMirror, cometLot, eatsAt, isleChooser, lockChoices, lotusAt, nextSide, onLotus, peachLot, perchAt, ringRoll, sideOf, skyOf, skyRent, thunderLot, treatOf, type SkyLaw } from './sky'
 import { takeRoll } from './turn'
 
 const law = (x: Partial<SkyLaw> = {}): SkyLaw => ({ hatched: 0, side: 0, home: -1, eclipse: 0, locks: {}, ...x })
@@ -69,6 +69,12 @@ describe('Đảo bay thánh quang', () => {
     expect([lockChoices('a', h), lockChoices('b', h)]).toEqual([[39, 6], [1, 5, 3]])
     expect([cometLot('a', h, () => 0.99), cometLot('c', h, () => 0)]).toEqual([3, null])
     expect([canMirror(-1), canMirror(10), canMirror(54), canMirror(60), canMirror(39), canMirror(51)]).toEqual([false, false, false, false, true, true])
+  })
+
+  it('CN-41/AC-22: tiền mừng không quá một lần rồng thưởng, không quá tiền thuê; ô bị khóa hay rồng con đậu thì khỏi', () => {
+    expect([21, 30, 35, 40].map((round) => treatOf(9000, 39, round, law()))).toEqual([100, 200, 300, 500])
+    expect([treatOf(60, 39, 40, law()), treatOf(60, 39, 40, law({ eclipse: 40 })), treatOf(9000, 39, 40, law({ eclipse: 40 }))]).toEqual([60, 30, 500])
+    expect([treatOf(9000, 39, 40, law({ home: 39 })), treatOf(9000, 39, 40, law({ locks: { 39: 41 } }))]).toEqual([0, 0])
   })
 
   it('CN-41/AC-13: lên từ bến thì đứng ở ô sen trước mặt; hết vòng hay ra đôi thì xuống lại bến đó, đôi lần ba thì bị bắt', () => {

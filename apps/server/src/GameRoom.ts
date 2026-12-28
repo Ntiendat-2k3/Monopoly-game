@@ -50,6 +50,7 @@ import {
   skyOf,
   skyRent,
   thunderLot,
+  treatOf,
   type Isle,
   type RingRoll,
   type SkyPower,
@@ -2060,31 +2061,26 @@ export class GameRoom extends Room<{ state: GameState }> {
   /** Tiền thuê ở ô này sau khi giảm; dưới đất thì giữ nguyên. */
   private cutRent(payer: string, tile: number, rent: number) {
     if (this.isle() !== 'sky') return { rent, cut: '' as const }
-    const { sky, round } = this.state
-    const law = { hatched: sky.hatched, side: sky.side, home: sky.home, eclipse: sky.eclipse, locks: Object.fromEntries(sky.locks) }
-    return skyRent(rent, tile, round, law, this.state.players.get(payer)!.half)
+    return skyRent(rent, tile, this.state.round, this.skyLaw(), this.state.players.get(payer)!.half)
   }
 
-  /** Trả thuê ngoài lượt của mình: có bao nhiêu trả bấy nhiêu, không ai mang nợ (BR-CN41-06). */
-  private payVisit(visitor: string, tile: number) {
+  private skyLaw() {
+    const { sky } = this.state
+    return { hatched: sky.hatched, side: sky.side, home: sky.home, eclipse: sky.eclipse, locks: Object.fromEntries(sky.locks) }
+  }
+
+  /** Tiền mừng, trả ngoài lượt của mình: có bao nhiêu trả bấy nhiêu, không ai mang nợ (BR-CN41-06). */
+  private payVisit(visitor: string, tile: number, /** Ô Chuông Trời hay Sao Băng: ghi vào nhật ký để biết là tiền mừng */ from: number) {
     const due = rentOf({ tile, ...this.holdings(), round: this.state.round, diceTotal: [...this.state.lastRoll].reduce((a, b) => a + b, 0), festival: this.state.festival })
     const guest = this.state.players.get(visitor)!
     if (!due || due.rent === 0) return
-    const { rent, cut } = this.cutRent(visitor, tile, due.rent)
-    if (rent === 0) return this.log(visitor, due.owner, 0, 'free', tile)
-    if (guest.scale) {
-      guest.scale = false
-      return this.log(visitor, due.owner, 0, 'shield', tile)
-    }
-    if (cut === 'card') {
-      guest.half = false
-      this.log(visitor, due.owner, 0, 'half', tile)
-    }
-    const paid = Math.min(rent, guest.credits)
+    const treat = treatOf(due.rent, tile, this.state.round, this.skyLaw())
+    if (treat === 0) return this.log(visitor, due.owner, 0, 'free', tile)
+    const paid = Math.min(treat, guest.credits)
     if (paid === 0) return
     guest.credits -= paid
     this.state.players.get(due.owner)!.credits += paid
-    this.log(visitor, due.owner, paid, 'rent', tile)
+    this.log(visitor, due.owner, paid, 'rent', from)
   }
 
   /** Vào ô mây hay ô sen (BR-CN41-06). */
@@ -2111,7 +2107,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.log('', seat, 0, 'bell', here)
         for (const id of this.state.order) {
           const at = this.state.players.get(id)!.position
-          if (id !== seat && h.owners[at] === seat) this.payVisit(id, at)
+          if (id !== seat && h.owners[at] === seat) this.payVisit(id, at, here)
         }
         break
       case 'wind':
@@ -2181,7 +2177,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     return { ok: true }
   }
 
-  /** Sao Băng kéo một người về một ô đất của mình; họ trả thuê ở đó. */
+  /** Sao Băng kéo một người về một ô đất của mình; họ trả tiền mừng ở đó. */
   private pullTo(client: Actor, cmd: PointAtCommand): Result {
     const denied = this.checkStep(client, cmd, 'comet', 'no-point')
     if (denied) return denied
@@ -2193,7 +2189,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.leaveRing(guest)
       guest.position = lot
       this.log(seat, cmd.to, 0, 'comet', lot)
-      this.payVisit(cmd.to, lot)
+      this.payVisit(cmd.to, lot, this.state.players.get(seat)!.position)
     }
     this.state.stateVersion++
     this.finishLanding()
