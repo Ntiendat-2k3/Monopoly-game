@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { settleTribute, sprayAt, tributeChoices, tributeSeats, tributeShare } from './dragon'
+import { nextFlight, settleTribute, sprayAt, tributeChoices, tributeSeats, tributeShare } from './dragon'
 
 describe('CN-37: rồng giữa hồ', () => {
   it('CN-37/AC-01: vòng 1 và 5 tặng 50, rồi cứ 5 vòng tặng 100, nhân theo hệ số tiền thuê', () => {
     expect([1, 2, 3, 4, 5, 6, 9, 10, 15, 25, 30, 35, 40, 41, 60].map(sprayAt)).toEqual([50, 0, 0, 0, 50, 0, 0, 100, 100, 100, 200, 300, 500, 0, 500])
+  })
+})
+
+describe('CN-41: rồng nhìn một cạnh tới lần bay kế tiếp', () => {
+  it('CN-41/AC-23: lần bay kế tiếp là vòng thưởng hay vòng đòi cống gần nhất', () => {
+    expect([30, 34, 35, 36, 40, 42, 45, 48, 50, 54, 55, 59].map(nextFlight)).toEqual([35, 35, 36, 40, 42, 45, 48, 50, 54, 55, 60, 60])
   })
 })
 
