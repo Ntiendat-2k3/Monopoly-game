@@ -54,6 +54,13 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-22 | Chính | Bị bắt ở ô 33 | Bấm "Đi" khi đảo đã vỡ; khi chưa vỡ | Đã vỡ: trực thăng cảnh sát tới chở, có còi và tiếng cánh quạt. Chưa vỡ: xe cảnh sát như cũ. Bật giảm chuyển động thì quân tới ngay, không tiếng | YC-175 | Unit | Pass (28-12-2026) |
 | AC-23 | Chính | Trực thăng chở quân từ ô bất kỳ | Theo dõi đường bay | Dưới 4 giây; quân được dây kéo lên từ chỗ đang đứng, bay thẳng ở độ cao 1,5 qua nóc nhà, xuống đúng chỗ đứng ở ô 10, không giật | YC-175 | Unit | Pass (28-12-2026) |
 | AC-24 | Trạng thái | Bộ hình v2, đảo vừa vỡ xong, hoặc vào ván đã vỡ | Nhìn phố | Ba trực thăng đỏ, vàng, trắng bay vòng quanh phố thay ba ô tô; lúc đảo đang chìm thì chưa bay. Mức đồ họa thấp vẫn có, đứng yên trên không | YC-175 | Không (Demo) | |
+| AC-25 | Chính | Đảo đã vỡ | Rồng tới ở các vòng 39, 40, 59, 60 | Vòng 40 tới 59 một mảnh ngập, lần sau là mảnh khác; trước và sau đó không mảnh nào. Ô khe không ngập | YC-191 | Unit | Pass (29-12-2026) |
+| AC-26 | Chính | Vòng 44, 45, 59 | Sang vòng | Vòng 45 rồng thưởng: một mảnh ngập, ghi `flood` kèm ô đầu mảnh. Vòng 46 rồng không tới: giữ nguyên. Vòng 60: ghi `ebb`, hết ngập. Đảo bay thì không có | YC-191 | Unit | Pass (29-12-2026) |
+| AC-27 | Chính | Ô 39 của Mực, mảnh có ô 39 đang ngập; mảnh khác ngập | Kính dừng ở ô 39 | Ngập: không trả đồng nào, không hỏi mua lại, vảy còn nguyên, ghi `free`. Khô: trả 50 | YC-191 | Unit | Pass (29-12-2026) |
+| AC-28 | Lỗi | Bản lưu trước giao thức 33 | Mở lại | Chưa mảnh nào ngập | YC-191 | Unit | Pass (29-12-2026) |
+| AC-29 | Chính | Vòng có rồng phun, có người ở khe, có nước dâng | Xếp cảnh | Rồng, rồi sóng đẩy, rồi nước dâng; mảnh cũ còn ngập tới lúc cảnh nước dâng bắt đầu | YC-191 | Unit | Pass (29-12-2026) |
+| AC-30 | Chính | Hai trang, vòng 44 | Sang vòng 45; Kính vào ô ngập của Mực | Cả hai thấy thẻ "Nước dâng ngập ô …"; Kính thấy "khỏi trả thuê", "Ô này đang ngập nước" | YC-191 | E2E | Pass (29-12-2026) |
+| AC-31 | Trạng thái | Bộ hình mới, một mảnh đang ngập, điện thoại và máy tính | Nhìn bàn, chạm ô ngập | Cả mảnh lún xuống dưới mặt nước, vẫn đọc được số ô; quân ở đó đeo phao, trộm lội nước, vali nổi; đầu rồng vẫn gác trên cát khô. Thẻ ô ghi ngập tới hết vòng nào. Bộ hình cũ phủ màu nước lên các ô | YC-191 | Không (Demo) | Pass (29-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN39-01**: Mã ô cũ 0–39 giữ nguyên, nên chủ đất, nhà, ván đang lưu không đổi. Tám ô mới mang mã 40–47, không mua được. (quyết định của Claude)
@@ -63,6 +70,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 - **BR-CN39-05**: Người ở Đảo Mất Sóng không bị thổi, không bị đổi chỗ. Không còn ai chọn được thì ô đó không có gì xảy ra. (quyết định của Claude)
 - **BR-CN39-06**: Hết giờ hay là bot: thổi, đổi chỗ thì chọn người giàu nhất; cưỡi rồng thì về ô 00. (quyết định của Claude)
 - **BR-CN39-07**: Người mở vòng 21 có thêm 19 giây cho cảnh đảo chìm. (quyết định của Claude)
+- **BR-CN39-08**: Nước dâng từ vòng 40 tới hết vòng 59. Mỗi lần rồng thưởng hay đòi cống, một mảnh khác ngập và mảnh cũ nổi lên. Ai dừng ở mảnh ngập khỏi trả thuê, không được mua lại ô; vảy giữ nguyên. Nhà không mất cấp, mua và xây ở đó như thường. (nguồn: YC-191; vòng 60 rút hẳn là quyết định của Claude, vì để tới hết ván thì ván bốn người dài thêm 21 vòng)
 
 ## 5. Màn hình
 - Giống bản mẫu "Đảo vỡ bốn" đã duyệt: đảo thật tách làm bốn mảnh, nước chảy vào khe, vách đá, cột đá, san hô, tám ô viền vàng.
@@ -98,8 +106,20 @@ Mô phỏng 800 ván mỗi cột, số vòng 10% / giữa / 90%, có đảo vỡ
 
 Ván dài thêm khoảng 6 đến 14 vòng: đường dài hơn nên ít dẫm đất nhau hơn, ít qua ô 00 hơn, và vảy đỡ trung bình 1.500 đến 4.200 CR tiền thuê mỗi ván. Bốn người: 0,1% ván chưa dứt ở số vòng tối đa của mô phỏng.
 
+Nước dâng, mô phỏng 1.000 ván mỗi dòng, số vòng 10% / giữa / 90%:
+
+| Cách | 2 người | 4 người |
+| --- | --- | --- |
+| Chưa có | 46 / 69 / 111 | 62 / 93 / 149 |
+| Vòng 40 tới hết ván | 49 / 81 / 138 | 71 / 114 / 183 |
+| Vòng 40 tới 69 | 49 / 79 / 122 | 71 / 101 / 154 |
+| **Vòng 40 tới 59 (chọn)** | 49 / 76 / 113 | 68 / 97 / 154 |
+
+Bốn người: 0,4% ván chưa dứt ở số vòng tối đa của mô phỏng, trung bình 6,6 lần mỗi ván có người được miễn thuê nhờ nước.
+
 ## 9. Lịch sử thay đổi
 - 27-12-2026: Tạo spec (DY-51).
 - 27-12-2026: thêm AC-21 (đảo dời trong shader nên chạm vào lưới là nhầm ô).
 - 27-12-2026: đo bản build trên Intel HD 530, 1920 × 950, đang xoay bàn, đảo nguyên so với đảo vỡ: đồ họa cao nhất 18,0 và 17,4 khung mỗi giây, thấp nhất 31,7 và 30,2. Chưa đo trên Redmi Note 13.
 - 28-12-2026 · DY-54: thêm AC-22, AC-23, AC-24 (trực thăng thay ô tô khi đảo vỡ). Bộ hình cũ (`?v2=0`) giữ ô tô trong phố vì đường của nó không bị cắt. (quyết định của Claude)
+- 29-12-2026 · DY-60: thêm AC-25 → AC-31, BR-CN39-08 (nước dâng). Giao thức 33: thêm `flood`.

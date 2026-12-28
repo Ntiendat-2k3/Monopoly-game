@@ -222,6 +222,8 @@ export const GameState = schema(
     /** Hình của đảo: nguyên, vỡ bốn (CN-39), bay trên trời (CN-41). */
     isle: t.string(),
     sky: t.ref(SkyState),
+    /** Mảnh đảo đang ngập, -1 là không (CN-39). */
+    flood: t.int8(),
     thief: t.ref(ThiefState),
     /** Ô có vali dạt vào, cạnh bão sắp vào; -1 là không (CN-38). */
     drift: t.int16(),
@@ -272,6 +274,7 @@ export function newGameState(): GameState {
     festival: -1,
     isle: '' satisfies Isle,
     sky: new SkyState({ cracks: 0, hatched: 0, side: 0, home: -1, eclipse: 0, last: -1, locks: new MapSchema<number>() }),
+    flood: -1,
     thief: new ThiefState({ ...NO_THIEF }),
     drift: -1,
     storm: -1,

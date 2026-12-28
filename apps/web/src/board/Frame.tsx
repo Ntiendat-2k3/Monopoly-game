@@ -24,6 +24,7 @@ import { SkyTiles } from './SkyTiles'
 import { Spares } from './Spares'
 import type { Levels } from './placement'
 import { TileFaces, type Finish } from './TileFaces'
+import { Puddles } from './Puddles'
 import { Tokens } from './Tokens'
 import { View } from './View'
 import { sharpness } from './pace'
@@ -247,7 +248,7 @@ export function Frame({
   const view = useMemo(() => ({ fitKey, focus, onZoom }), [fitKey, focus, onZoom])
   const isle = extras?.isle ?? shown?.isle ?? ''
   // Nhiều chỗ đọc vị trí ô ngoài React (khung vẽ, camera): ghi trước khi dựng con.
-  Object.assign(split, { on: isle === 'broken', sky: isle === 'sky', rafts: !look.splits })
+  Object.assign(split, { on: isle === 'broken', sky: isle === 'sky', rafts: !look.splits, flood: isle === 'broken' ? (extras?.flood ?? -1) : -1 })
   const late = isle !== '' || (snapshot?.phase === 'playing' && snapshot.round >= ANGRY_ROUND - 1)
   /** Đã chọn kiểu kia rồi thì khỏi dựng cảnh của kiểu này */
   const chosen = snapshot?.isle || isle
@@ -287,11 +288,13 @@ export function Frame({
       {shown && shown.festival >= 0 && <Festival tile={shown.festival} />}
       {snapshot && <Tokens snapshot={snapshot} me={me} playing={playing} points={tokens} away={extras?.away} ghosts={extras?.ghosts} still={board.reduced} Police={look.Police} Chopper={late ? (look.Chopper ?? PoliceChopper) : undefined} />}
       {extras && extras.ghosts.length > 0 && <Ghosts extras={extras} still={board.reduced} />}
+      {!look.splits && isle === 'broken' && extras && extras.flood >= 0 && <Puddles piece={extras.flood} />}
       {extras && <Happenings extras={extras} still={board.reduced} />}
       {snapshot && <Dice values={snapshot.lastRoll} playing={playing} tossing={tossing} />}
       <Spares />
       <Invalidate deps={snapshot} />
       <Invalidate deps={shown} />
+      <Invalidate deps={extras} />
       <Invalidate deps={warm} />
       <LabelTracker key={`o-${isle}`} layer={labels} isle={isle} />
       {!air && <View fitKey={fitKey} focus={focus} isle={isle} reduced={board.reduced} onZoom={onZoom} />}

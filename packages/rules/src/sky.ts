@@ -120,7 +120,7 @@ export type SkyLaw = {
 }
 export const blessed = (tile: number, sky: Pick<SkyLaw, 'hatched' | 'side'>): boolean => sky.hatched > 0 && sky.side >= 0 && sideOf(tile) === sky.side
 
-export type RentCut = '' | 'perch' | 'lock' | 'eclipse' | 'bless' | 'card'
+export type RentCut = '' | 'flood' | 'perch' | 'lock' | 'eclipse' | 'bless' | 'card'
 /** Tiền thuê sau khi giảm, và vì sao. Không bao giờ giảm chồng: đang có nửa giá sẵn thì thẻ Nửa Thuê được giữ lại (BR-CN41-04). */
 export function skyRent(rent: number, tile: number, round: number, sky: SkyLaw, half: boolean): { rent: number; cut: RentCut } {
   if (rent === 0) return { rent, cut: '' }

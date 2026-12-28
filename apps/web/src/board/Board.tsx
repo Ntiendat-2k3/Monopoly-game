@@ -1,12 +1,13 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ComponentType } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ComponentType, type ReactNode } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
-import { BoxGeometry, Matrix4, Object3D, Path, Shape, type InstancedMesh, type MeshBasicMaterial, type Vector3 } from 'three'
+import { BoxGeometry, Matrix4, Object3D, Path, Shape, type Group, type InstancedMesh, type MeshBasicMaterial, type Vector3 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { BOARD, HOTEL_LEVEL, RIFTS, SKY_TILES, type Isle } from '@benden/rules'
 import { Buildings, type BuildingsProps } from './Buildings'
 import { TILE_DEPTH, isCorner, placeNow, shiftOf, tilePlacement } from './layout'
 import { pin } from './pinned'
 import { placeBuildings, type Levels } from './placement'
+import { sagAt } from './sinking'
 import type { Finish } from './TileFaces'
 
 /** Một nhịp sáng khi chọn ô (YC-32), giây. */
@@ -45,6 +46,13 @@ export function Outline({ color, width, depth = TILE_DEPTH, pulse }: { color: st
       <meshBasicMaterial ref={material} color={color} toneMapped={false} transparent opacity={pulse ? 0.15 : 1} />
     </mesh>
   )
+}
+
+/** Viền chọn ô theo mảnh đất đang lún (nước dâng, CN-39). */
+function Sagging({ x, z, children }: { x: number; z: number; children: ReactNode }) {
+  const group = useRef<Group>(null)
+  useFrame(() => void group.current!.position.setY(-sagAt(x, z)))
+  return <group ref={group}>{children}</group>
 }
 
 /** Đế kem của ô: ô cạnh và ô góc khác cỡ nên là hai lệnh vẽ (CN-17/AC-06). */
@@ -189,7 +197,9 @@ export const Board = memo(function Board({
         const chosen = selected === id
         return (
           <group key={`${id}:${chosen}`} position={[p.x, p.y ?? 0, p.z]} rotation={[0, p.rotation, 0]}>
-            <Outline color={chosen ? SELECTED_COLOR : CHOICE_COLOR} width={p.width} depth={p.depth} pulse={chosen && !reduced} />
+            <Sagging x={p.x} z={p.z}>
+              <Outline color={chosen ? SELECTED_COLOR : CHOICE_COLOR} width={p.width} depth={p.depth} pulse={chosen && !reduced} />
+            </Sagging>
           </group>
         )
       })}

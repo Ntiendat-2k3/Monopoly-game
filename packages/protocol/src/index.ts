@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 32
+export const PROTOCOL_VERSION = 33
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -158,8 +158,8 @@ export type RentSnapshot = {
   festival: boolean
   /** Thuê đã tăng theo vòng (CN-24) */
   late: boolean
-  /** Vì sao được giảm trên đảo bay (CN-41); rỗng là không giảm. `rent` là số sau khi giảm. */
-  cut: '' | 'perch' | 'lock' | 'eclipse' | 'bless' | 'card'
+  /** Vì sao được giảm: ô ngập nước (CN-39), hay trên đảo bay (CN-41); rỗng là không giảm. `rent` là số sau khi giảm. */
+  cut: '' | 'flood' | 'perch' | 'lock' | 'eclipse' | 'bless' | 'card'
 }
 
 /** Vì sao bị đưa ra ô 10: đứng ô Bị Tóm, ra đôi lần thứ ba, rút thẻ (CN-06). */
@@ -233,6 +233,7 @@ export type VoteSnapshot = { id: string; kind: '' | 'pause' | 'remove' | 'bot'; 
  * `loan`: cho vay, `repay`: trả nợ vay; `seize`: ô làm tin của `from` về `to`; `extend`: `to` cho `from` khất; `owe`, `mercy`: `to` cho `from` ghi nợ hay giảm nửa tiền thuê; bốn việc sau 0 CR (CN-35).
  * `spray`: rồng phun nước, `amount` là phần của mỗi người còn trong ván, `from` và `to` đều rỗng; `snatch`: rồng quắp tiền của `from` (CN-37).
  * CN-38: `tribute`: `from` góp cống; `thief`: trộm tới hay chạy tới ô `tile`, 0 CR; `rob`: trộm móc của `from`; `catch`: `to` bắt được trộm; `drift-in`: vali dạt vào ô `tile`, 0 CR; `drift`: `to` mở vali, trúng ổ kiến thì `from` mất tiền; `storm-warn`: bão sắp vào cạnh có ô `tile`, 0 CR; `storm`: `from` mất một cấp ở ô `tile`, 0 CR; `kin`: bà con dúi cho `to`.
+ * CN-39, nước dâng, 0 CR: `flood`: mảnh có ô đầu là `tile` vừa ngập; `ebb`: nước rút hẳn.
  * CN-40: `scare`: `from` bị ma hù ở ô `tile`, rơi tiền cho `to`; 0 CR và `to` rỗng là chỉ giật mình.
  * CN-39, đều 0 CR trừ `treasure`: `anger`: rồng nổi giận; `sink`: đảo chìm rồi vỡ bốn; `quake`: `from` mất một cấp ở ô `tile` vì đảo chìm; `wave`: `from` bị sóng đẩy lùi về ô `tile`; `scale`: `to` được Vảy Rồng; `shield`: vảy đỡ tiền thuê cho `from`, `to` là chủ ô `tile`; `whirl`: `from` bị cuốn tới ô `tile`; `treasure`: `to` mở Kho Báu; `blow`: `from` thổi `to` lùi về ô `tile`; `swap`: `from` đổi chỗ với `to`; `pearl`: `to` được tung thêm; `ride`: `from` cưỡi rồng tới ô `tile`. * CN-41, 0 CR trừ `feed`, `bless`: `lift`: đảo bay lên trời; `crack`, `hatch`: trứng nứt, nở; `feed`: rồng con ăn của `from`; `perch`: rồng đậu ở ô `tile`; `bless`: `to` về nhà mình trên cạnh chúc phúc;
  * `free`: `from` khỏi trả thuê ô `tile`; `half`: `from` dùng thẻ Nửa Thuê; `climb`, `descend`: lên, xuống vòng sen; `steer`: tự chọn số bước; còn lại là tên ô mây, ô sen, `tile` là ô bị tác động; `pardoned`: Tòa Sen đỡ cống cho `from`.
@@ -292,6 +293,8 @@ export type LogReason =
   | 'pearl'
   | 'ride'
   | 'scare'
+  | 'flood'
+  | 'ebb'
   | 'lift'
   | 'crack'
   | 'hatch'
@@ -451,6 +454,8 @@ export type GameSnapshot = {
   /** Hình của đảo: còn nguyên, `broken` là vỡ bốn (ô khe mã 40–47, CN-39), `sky` là bay trên trời (ô mây 48–55, ô sen 56–67, CN-41) */
   isle: '' | 'broken' | 'sky'
   sky: SkySnapshot
+  /** Mảnh đảo đang ngập, 0–3 theo chiều đi từ mảnh có ô 00; -1 là không (CN-39) */
+  flood: number
   /** Chuyện bất ngờ trong ván (CN-38): `drift` là ô có vali, `storm` là cạnh bão sắp vào (0–3); -1 là không */
   thief: ThiefSnapshot
   drift: number

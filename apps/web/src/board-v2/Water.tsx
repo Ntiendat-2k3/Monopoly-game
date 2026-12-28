@@ -9,7 +9,7 @@ import { Sinking } from './Sinking'
 import { along, circle, ringMesh, type Ring } from './rings'
 import { SKY_GLSL, shared } from './shared'
 import { SHORE_GLSL, WATER_Y } from './shore'
-import { island } from './split'
+import { SAG_GLSL, SAG_DEEP, island } from './split'
 
 /**
  * Mặt nước trong suốt đè lên đất và đáy biển: phản chiếu trời, nắng loé, bọt. Màu nước nông sâu do vật nằm dưới tự pha
@@ -51,7 +51,9 @@ function waterMaterial(lake: boolean, lite: boolean) {
       uniform float uGone, uApart, uWhirlpool, uNear, uReachAir;
       uniform vec2 uWay;
       uniform vec3 uAir;
+      uniform vec4 uSag;
       ${SHORE_GLSL}
+      ${SAG_GLSL}
       ${SKY_GLSL}
       void main() {
         gGone = uGone; gApart = uApart;
@@ -64,7 +66,14 @@ function waterMaterial(lake: boolean, lite: boolean) {
           float d = 2.0, open = 0.0;
           vec2 slope = vec2(0.0);
         #else
-          float d = shore(p), open = smoothstep(0.1, 3.0, d);
+          float d = shore(p), tide = 0.0;
+          if (uApart > 0.5 && uSag.x + uSag.y + uSag.z + uSag.w > 0.0) {
+            // Mảnh đang ngập: trên phố cũng là nước, không có mép bọt của bờ cũ.
+            vec2 old = sign(p) * max(abs(p) - 1.0, 0.0), from = p - vec2(-seam(old.y), seam(old.x));
+            tide = sagOf(old, sign(from)) / ${SAG_DEEP.toFixed(2)} * smoothstep(0.75, 1.5, min(abs(from.x), abs(from.y)));
+            d = mix(d, max(d, 2.0), tide);
+          }
+          float open = smoothstep(0.1, 3.0, d);
           vec2 slope = wave(p).xy * open;
         #endif
 
@@ -121,6 +130,8 @@ function waterMaterial(lake: boolean, lite: boolean) {
               foam = max(foam, smoothstep(-0.05, 0.0, q) * smoothstep(0.42 * k + 0.08, 0.0, q) * force * smoothstep(0.2, 0.85, lace.r + 0.3 * smoothstep(0.08, 0.0, q)) * 0.85);
             }
           }
+          // Bọt lững lờ trên phố ngập.
+          foam = max(foam, tide * smoothstep(0.62, 0.95, lace.r) * smoothstep(0.35, 0.6, patches) * 0.32);
           // Đầu sóng bạc ngoài khơi.
           foam = max(foam, smoothstep(0.075, 0.12, vHigh + (patches - 0.5) * 0.07) * smoothstep(0.4, 0.95, lace.r) * 0.6 * open);
         #endif

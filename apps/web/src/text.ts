@@ -1,4 +1,4 @@
-import { CARDS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, TRANSFER_TILE, levelOf, mawAt, skyOf, tileAt, tradeNet, treasureAt, type CardEffect, type RentCut, type RiftPower, type SkyPower, type TradeOffer } from '@benden/rules'
+import { CARDS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, TRANSFER_TILE, levelOf, mawAt, pieceTiles, skyOf, tileAt, tradeNet, treasureAt, type CardEffect, type RentCut, type RiftPower, type SkyPower, type TradeOffer } from '@benden/rules'
 import type { GameSnapshot, TradeSnapshot } from '@benden/protocol'
 
 // Câu chữ ghi thẳng việc đã xảy ra và lý do (BR-08), dùng chung cho các bảng. Lời đùa nằm ở `voice.ts`.
@@ -59,9 +59,16 @@ export function skyText(power: SkyPower): string {
 /** Dòng `rent` ghi ở ô Chuông Trời hay Sao Băng là tiền mừng, không phải tiền thuê (BR-CN41-06). */
 export const isTreat = (tile: number) => skyOf(tile) !== undefined
 
-/** Vì sao tiền thuê được giảm trên đảo bay; rỗng là trả đủ. */
+/** Các ô của mảnh đang ngập, như in trên bàn: "36 đến 05". */
+export const floodedTiles = (piece: number) => {
+  const tiles = pieceTiles(piece)
+  return [tiles[0]!, tiles[tiles.length - 1]!].map((t) => String(t).padStart(2, '0')).join(' đến ')
+}
+
+/** Vì sao tiền thuê được giảm; rỗng là trả đủ. */
 export const CUT_TEXT: Record<RentCut, string> = {
   '': '',
+  flood: 'ô đang ngập nước, khỏi trả',
   perch: 'rồng con đang đậu, khỏi trả',
   lock: 'ô đang bị khóa, khỏi trả',
   eclipse: 'Nguyệt Thực, trả nửa',

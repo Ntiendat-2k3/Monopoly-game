@@ -39,6 +39,8 @@ import {
   nextSide,
   onLotus,
   peachLot,
+  floodAt,
+  isFlooded,
   perchAt,
   ringRoll,
   ringWalk,
@@ -147,7 +149,7 @@ export type SimOptions = {
   /** Gọi sau mỗi lượt, để test kiểm sổ tiền */
   onTurn?: (g: SimView) => void
 }
-export const HAPPENINGS = ['rong', 'cong', 'trom', 'cua-troi', 'bao', 'ba-con', 'vo-dao', 'ma', 'rong-con', 'chuc-phuc', 'may'] as const
+export const HAPPENINGS = ['rong', 'cong', 'trom', 'cua-troi', 'bao', 'ba-con', 'vo-dao', 'ma', 'rong-con', 'chuc-phuc', 'may', 'nuoc-dang'] as const
 /** Rồng phun nước, rồng đòi cống, tên trộm, của trôi dạt, bão, bà con thương, đảo đổi hình ở vòng 21 (CN-39, CN-41), ma cháy túi (CN-40); trên đảo bay: rồng con ăn, về nhà mình được chúc phúc, ô mây và ô sen (CN-41). */
 export type Happening = (typeof HAPPENINGS)[number]
 export type SimView = { credits: number[]; bankNet: number; holdings: Holdings }
@@ -270,6 +272,7 @@ class Sim {
   thief: Thief = NO_THIEF
   drift = -1
   storm = -1
+  flood = -1
   shortTributes = 0
   /** Vòng đảo vỡ bốn. */
   sunk = 0
@@ -374,6 +377,7 @@ class Sim {
         s.position = pushedBack(s.position)
         this.rifts.pushed++
       }
+    if (this.isle === 'broken' && flies && on('nuoc-dang')) this.flood = floodAt(round, this.flood, random)
     if (this.storm >= 0) {
       const hit = stormHits(this.storm, this.h)
       for (const tile of hit) {
@@ -751,6 +755,10 @@ class Sim {
     const due = rentOf({ tile, ...this.h, round: law ? this.round : 1, diceTotal: this.lastDice, festival: this.festival })!
     const full = Math.ceil(due.rent * this.now(this.rentFrom, 1))
     const { rent, cut } = this.isle === 'sky' ? skyRent(full, tile, this.round, this.sky, s.half) : { rent: full, cut: '' }
+    if (this.isle === 'broken' && isFlooded(tile, this.flood)) {
+      this.mark('nuoc-dang', full)
+      return false
+    }
     this.skyStats.cut += full - rent
     if (cut && rent === 0) return false
     const d = this.districtOf(tile)

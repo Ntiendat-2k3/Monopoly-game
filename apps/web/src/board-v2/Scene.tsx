@@ -30,7 +30,7 @@ function Backdrop({ quality, alive, beast, playing, late, restores, onLit, ...sk
   return (
     <>
       <Stage key={restores} quality={quality} onLit={onLit} />
-      <SplitSync />
+      <SplitSync still={sky.still} />
       <Ground />
       <Water alive={alive} lite={quality === 0} />
       <Town quality={quality} playing={playing} restores={restores} />

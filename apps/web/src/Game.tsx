@@ -102,7 +102,7 @@ const COMMAND_ERROR_TEXT: Record<string, string> = {
 }
 
 /** Việc đáng nói nhất trong các dòng nhật ký vừa có, xếp từ quan trọng nhất. */
-const NEWS: LogReason[] = ['bankrupt', 'surrender', 'removed', 'trade', 'takeover', 'seize', 'loan', 'mercy', 'owe', 'extend', 'rent', 'repay', 'gift', 'spared', 'card', 'shield', 'treasure', 'blow', 'swap', 'scale', 'pearl', 'ride', 'whirl', 'lock', 'peach', 'mirror', 'triple-double', 'transfer', 'lost-card', 'refuse', 'fee', 'buy', 'build', 'festival', 'bless', 'free', 'star', 'rainbow', 'pardon', 'climb', 'descend', 'pardoned', 'salary']
+const NEWS: LogReason[] = ['bankrupt', 'surrender', 'removed', 'trade', 'takeover', 'seize', 'loan', 'mercy', 'owe', 'extend', 'rent', 'repay', 'gift', 'spared', 'free', 'card', 'shield', 'treasure', 'blow', 'swap', 'scale', 'pearl', 'ride', 'whirl', 'lock', 'peach', 'mirror', 'triple-double', 'transfer', 'lost-card', 'refuse', 'fee', 'buy', 'build', 'festival', 'bless', 'star', 'rainbow', 'pardon', 'climb', 'descend', 'pardoned', 'salary']
 /** Việc gắn với một ô: bàn còn phóng vào ô đó trong lúc thẻ báo hiện. */
 const AT_TILE: ReadonlySet<LogReason> = new Set(['takeover', 'rent', 'spared', 'buy', 'build', 'treasure', 'blow', 'seize', 'drift-in', 'drift', 'catch', 'lock', 'peach', 'mirror', 'bless', 'free', 'climb', 'descend', 'comet', 'thunder', 'perch'])
 /** Thẻ báo hiện chừng này rồi nhường chỗ cho lời nhân vật. */

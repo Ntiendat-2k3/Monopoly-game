@@ -1398,10 +1398,11 @@ it('CN-21/AC-17: mỗi kết nối tối đa 20 tin một giây; xúc xắc và 
 
 const lines = (t: { state: GameState }) => t.state.log.map((e) => [e.from, e.to, e.amount, e.reason, e.tile])
 /** Mực kết thúc lượt cuối của vòng `round`: sang vòng kế. */
-async function toRound(round: number, s: Setup, isle: 'broken' | 'sky' | '' = '') {
+async function toRound(round: number, s: Setup, isle: 'broken' | 'sky' | '' = '', flood = -1) {
   const t = table({ turn: 'M', step: 'end', ...s })
   t.state.round = round
   t.state.isle = isle
+  t.state.flood = flood
   expect(await t.send('M', 'endTurn')).toEqual(ok)
   return t
 }
@@ -1434,6 +1435,44 @@ it('CN-39/AC-11: rồng thưởng thì ai ở khe lùi ba ô mà vẫn được 
 it('CN-39/AC-12: rồng đòi cống thì ai ở khe cũng lùi ba ô và vẫn phải góp', async () => {
   const t = await toRound(23, { K: { position: 41 }, M: { position: 47 } }, 'broken')
   expect([t.K.position, t.M.position, t.state.turnStep, [...t.state.tribute.seats]]).toEqual([4, 34, 'tribute', ['K', 'M']])
+})
+
+it('CN-39/AC-26: rồng tới ở vòng 45 thì một mảnh ngập, không thưởng hay đòi thì nước đứng yên, vòng 60 rút hẳn', async () => {
+  const t = await toRound(44, {}, 'broken')
+  const { flood } = t.state
+  expect(flood).toBeGreaterThanOrEqual(0)
+  expect(lines(t)).toContainEqual(['', '', 0, 'flood', (flood * 10 + 36) % 40])
+  const dry = await toRound(38, {}, 'broken')
+  expect([dry.state.round, dry.state.flood]).toEqual([39, -1])
+  const ebb = await toRound(59, {}, 'broken', 2)
+  expect(ebb.state.flood).toBe(-1)
+  expect(lines(ebb)).toContainEqual(['', '', 0, 'ebb', -1])
+  const still = await toRound(45, {}, 'broken', 2)
+  expect([still.state.round, still.state.flood]).toEqual([46, 2])
+  const sky = await toRound(44, {}, 'sky')
+  expect(sky.state.flood).toBe(-1)
+})
+
+it('CN-39/AC-27: dừng ở ô ngập thì khỏi trả thuê, không hỏi mua lại, Vảy Rồng giữ nguyên; mảnh khô vẫn trả', async () => {
+  const land = async (flood: number) => {
+    const t = onRift({ K: { position: 36 }, owners: { 39: 'M' } })
+    t.state.flood = flood
+    t.K.scale = flood === 0
+    dice(1, 2)
+    expect(await t.send('K', 'roll')).toEqual(ok)
+    return t
+  }
+  const wet = await land(0)
+  expect([wet.K.position, wet.K.credits, wet.M.credits, wet.K.scale, wet.state.turnStep, wet.state.lastRent.cut]).toEqual([39, 2000, 2000, true, 'end', 'flood'])
+  expect(lines(wet)).toEqual([['K', 'M', 0, 'free', 39]])
+  const dry = await land(1)
+  expect([dry.K.credits, dry.state.lastRent.cut]).toEqual([1950, ''])
+})
+
+it('CN-39/AC-28: bản lưu từ trước khi có nước dâng mở ra thì chưa mảnh nào ngập', () => {
+  const old = structuredClone(onRift({ K: { position: 1 } }).state.toJSON()) as GameSnapshot
+  delete (old as Partial<GameSnapshot>).flood
+  expect(stateFromSnapshot(old).flood).toBe(-1)
 })
 
 it('CN-39/AC-13: Vảy Rồng đỡ một lần trả thuê, lần sau trả như thường', async () => {

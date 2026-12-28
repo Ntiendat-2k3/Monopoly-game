@@ -25,6 +25,7 @@ const HAPPENING_NAMES: Record<Happening, string> = {
   'rong-con': 'Rồng con ăn',
   'chuc-phuc': 'Về nhà được chúc phúc',
   may: 'Ô mây, ô sen',
+  'nuoc-dang': 'Nước dâng, khỏi trả thuê',
 }
 
 const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN)

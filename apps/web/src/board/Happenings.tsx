@@ -10,6 +10,7 @@ import { GAP, isCorner, onTileNow, placeNow, split, tilePlacement } from './layo
 import { paint } from './look'
 import { pin, pinned } from './pinned'
 import { moved } from './rest'
+import { afloat } from './sinking'
 import { CARD, eyeOf, stand } from './stand'
 import { Kit } from './townShape'
 import { useCompiled } from './warm'
@@ -105,7 +106,7 @@ function Thief({ extras, still }: { extras: Extras; still: boolean }) {
     }
     group.visible = tile >= 0
     if (tile < 0) return
-    group.position.set(spot.x, y, spot.z)
+    group.position.set(spot.x, y + afloat(spot.x, spot.z), spot.z)
     stand(group, eye, Math.max(0.001, k))
     if (card.current) {
       card.current.rotation.z = spin
@@ -169,7 +170,8 @@ function Suitcase({ extras, still }: { extras: Extras; still: boolean }) {
     if (!group.visible) return
     const end = onTileNow(tile, LIE.along, LIE.out)
     const yaw = placeNow(tile).rotation + 0.35
-    group.position.set(end.x, 0.02, end.z)
+    // Vali nổi được: mảnh ngập thì nó dập dềnh trên mặt nước.
+    group.position.set(end.x, 0.02 + afloat(end.x, end.z, still ? 0 : 0.03 * Math.sin(performance.now() / 610)), end.z)
     group.rotation.set(0, yaw, 0)
     group.scale.setScalar(size)
     if (act === 'drift-in' && t < TOSS_MS[1]) {

@@ -1,7 +1,7 @@
 import { memo } from 'react'
-import { buildCostOf, tileAt } from '@benden/rules'
+import { buildCostOf, pieceAt, tileAt } from '@benden/rules'
 import type { GameSnapshot, LogEntry } from '@benden/protocol'
-import { cr, isTreat } from './text'
+import { cr, floodedTiles, isTreat } from './text'
 
 /** Dòng nhật ký để hiện: mua rồi xây ngay trong một lần ghé thì gộp làm một. */
 export type LogLine = LogEntry & { built?: boolean; /** Đổi gì lấy gì, cho thẻ báo giao dịch */ note?: string }
@@ -137,6 +137,10 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
       return e.to ? `${from} bị ma hù ở ${tile}, rơi tiền cho ${other(e.to)}` : `${from} giật mình vì ma ở ${tile}`
     case 'ride':
       return `${from} cưỡi rồng tới ${tile}`
+    case 'flood':
+      return `Nước dâng ngập ô ${floodedTiles(pieceAt(e.tile))}, dừng ở đó khỏi trả thuê`
+    case 'ebb':
+      return 'Nước rút hẳn, ô nào cũng thu thuê như thường'
     case 'lift':
       return 'Rồng kéo cả đảo bay lên trời'
     case 'crack':
