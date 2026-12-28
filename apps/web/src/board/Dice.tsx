@@ -7,7 +7,7 @@ import { lake } from './lake'
 import { GLAZE, painted } from './parts'
 import { pinned } from './pinned'
 import { moved } from './rest'
-import { COVER_MS, DICE_MS, OPEN_MS, SHAKE_END_MS, type Roll } from './motion'
+import { COVER_MS, DICE_MS, OPEN_MS, SHAKE_END_MS, lingerMs, type Roll } from './motion'
 import { FACES, restingFace } from './pose'
 
 /** Lần tung đang diễn; `start` theo `performance.now()`. */
@@ -97,8 +97,12 @@ export function Dice({ values, playing, tossing }: { values: readonly number[]; 
     const power = busy && down === 1 && lift === 0 ? 1 : 0
     // Chìm xuống: xoáy theo nước, lún dần rồi khuất dưới đáy hồ.
     const sunk = lake.clear * lake.clear * (3 - 2 * lake.clear)
-    // Trên trời thì đĩa chỉ hiện lúc tung, lơ lửng phía trên ổ rồng (CN-41).
-    const goal = lake.aloft && !busy ? 0 : 1
+    // Trên trời thì đĩa chỉ hiện lúc tung, lơ lửng phía trên ổ rồng, quân đi xong mới ẩn (CN-41).
+    const last = playing.current
+    const resting = lake.aloft > 0 && !busy && Boolean(last?.dice) && now - last!.start < lingerMs(last!)
+    // Nằm yên thì không ai xin vẽ: tự xin để tới giờ còn ẩn.
+    if (resting) invalidate()
+    const goal = lake.aloft && !busy && !resting ? 0 : 1
     if (seen.current.high !== lake.aloft) seen.current = { high: lake.aloft, k: goal, at: now }
     const s = seen.current
     if (s.k !== goal) {

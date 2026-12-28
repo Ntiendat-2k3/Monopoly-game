@@ -11,6 +11,8 @@ export const OPEN_MS = 500
 export const DICE_MS = 3900
 /** Lần xóc của người khác thì bỏ bớt chừng này cho cả bàn khỏi chờ; lượt mình vẫn xóc đủ (CN-28/AC-09). */
 export const QUICK_MS = 1600
+/** Trên trời đĩa hiện nhờ phía trên ổ rồng (CN-41): không quân nào đi thì còn nằm lại chừng này cho đọc kịp số. */
+const LINGER_MS = 1200
 export const STEP_MS = 160
 export const JUMP_MS = 400
 /** Lá vừa chọn lật ra và nằm đó chừng này cho đọc xong, rồi việc trên lá mới diễn (CN-19/AC-15). */
@@ -107,10 +109,17 @@ function steered(prev: GameSnapshot, next: GameSnapshot): Roll | null {
   return { dice: null, wait: 0, move: movePath(id, q.position, to, stepsTo(q.position, stop, next.isle), next.isle) }
 }
 
+/** Quân đi hết bao lâu, tính từ lúc rời ô. */
+const travelMs = ({ move }: Roll): number =>
+  move ? move.walk.length * STEP_MS + (move.jump === null ? 0 : move.ride ? rideMs(move.from, move.air) : JUMP_MS) : 0
+
+/** Trên trời xúc xắc nằm lại tới khi quân đi xong rồi mới ẩn; mili giây kể từ `Playing.start`. */
+export const lingerMs = (roll: Roll): number => DICE_MS + Math.max(LINGER_MS, travelMs(roll))
+
 export function arrivalMs(roll: Roll | null, reduced: boolean): number {
   if (!roll) return 0
   if (reduced) return roll.dice ? REDUCED_ARRIVAL_MS : (roll.wait ?? 0)
-  return (roll.dice ? DICE_MS - (roll.skip ?? 0) : (roll.wait ?? 0)) + (roll.move ? roll.move.walk.length * STEP_MS + (roll.move.jump === null ? 0 : roll.move.ride ? rideMs(roll.move.from, roll.move.air) : JUMP_MS) : 0)
+  return (roll.dice ? DICE_MS - (roll.skip ?? 0) : (roll.wait ?? 0)) + travelMs(roll)
 }
 
 export type Sound = 'turn' | 'roll' | 'step' | 'siren' | 'chopper' | 'buy' | 'rent' | 'bankrupt' | 'win' | 'roar' | 'dive' | 'pearl' | 'wave' | 'sneak' | 'thunder' | 'cheer' | 'erupt' | 'splash' | 'slap' | 'haunt'

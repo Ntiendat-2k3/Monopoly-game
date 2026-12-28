@@ -22,7 +22,7 @@ import { Altar, Rock, Sky } from './Sky'
 import { SkyView } from './SkyView'
 
 const EXPOSURE = 0.92
-/** Đĩa xúc xắc bay phía trên ổ rồng, chỉ hiện lúc tung. */
+/** Đĩa xúc xắc bay phía trên ổ rồng, hiện từ lúc tung tới khi quân đi xong. */
 const DICE_HIGH = 4.6
 /** Máy khựng hay tab vừa ẩn thì diễn bù cho kịp thẻ báo và tiếng, không diễn trễ. */
 const CATCH_UP = 30
@@ -150,7 +150,7 @@ export function SkyShow({ isle, sky, levels, round, view, still, quality, air, o
     if (busy && !lake.busy) invalidate()
     lake.busy = busy
     const len = show.phase === 'len'
-    // Rồng phá mặt hồ thì đĩa xúc xắc chìm; ở trên trời nó hiện trên cao, chỉ lúc tung.
+    // Rồng phá mặt hồ thì đĩa xúc xắc chìm; ở trên trời nó hiện trên cao, từ lúc tung tới khi quân đi xong.
     lake.clear = len ? smooth(DIVED, 3.1, show.t) : 0
     const want = len ? 1 - 0.36 * smooth(0, 2, show.t) * (1 - smooth(9, 13, show.t)) : 1
     c.dark += (want - c.dark) * (1 - Math.exp(-Math.min(0.1, flowed + 0.001) * 2.2))

@@ -1631,6 +1631,24 @@ it('CN-41/AC-07: mỗi lần rồng mẹ thưởng hay đòi cống thì trứng
   expect((await toRound(24, {}, 'broken')).state.sky.cracks).toBe(0)
 })
 
+it('CN-41/AC-24: tới vòng 60 rồng mẹ thưởng xong thì thôi chúc phúc, về nhà mình không còn 200', async () => {
+  const t = onSky({ turn: 'M', step: 'end', K: { position: 3 }, owners: { 6: 'K' } }, { hatched: 30, side: 0 })
+  t.state.round = 58
+  await t.send('M', 'endTurn')
+  expect([t.state.round, t.state.sky.side]).toEqual([59, 0])
+  t.state.turn = 'M'
+  t.state.turnStep = 'end'
+  await t.send('M', 'endTurn')
+  expect([t.state.round, t.state.sky.side]).toEqual([60, -1])
+  t.state.turn = 'K'
+  t.state.turnStep = 'roll'
+  t.K.position = 3
+  dice(1, 2)
+  await t.send('K', 'roll')
+  expect(t.K.position).toBe(6)
+  expect(inSky(t).some((l) => l[3] === 'bless')).toBe(false)
+})
+
 it('CN-41/AC-08: nở rồi thì mỗi vòng rồng con lấy 50 của mỗi người, thiếu thì lấy hết; vòng 40 đậu lên một nhà', async () => {
   const t = await toRound(31, { M: { credits: 30 } }, 'sky')
   t.state.sky.hatched = 30

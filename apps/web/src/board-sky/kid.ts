@@ -110,7 +110,9 @@ export function keepUp(sky: SkyNow, round: number, jump: boolean) {
     kid.born = Boolean(sky.hatched)
   }
   if (kid.perch === 0) kid.home = sky.home
-  if (!show.flight) show.side = show.next = sky.side
+  if (show.flight) return
+  show.bless = sky.side >= 0
+  if (show.bless) show.side = show.next = sky.side
 }
 
 const p = new Vector3()
