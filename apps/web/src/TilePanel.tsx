@@ -1,13 +1,18 @@
-import { BOARD, DECK_NAMES, RIFTS, SALARY, STATION_RENT, UTILITY_RENT, rentFactor, riftOf, tileAt, tileInfo, type RiftTile, type Tile } from '@benden/rules'
+import { DECK_NAMES, SALARY, STATION_RENT, UTILITY_RENT, rentFactor, riftOf, tileAt, tileInfo, skyOf, type Isle, type RiftTile, type SkyTile, type Tile } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { RentSteps, TileHead } from './Decide'
 import { Icon } from './Hud'
-import { cr, levelText, playerName, riftText } from './text'
+import { skyNote } from './Sky'
+import { tilesOf } from './board/Labels'
+import { cr, levelText, playerName, riftText, skyText } from './text'
 
 const DEAL_TEXT = { buy: 'Mua xong bạn', build: 'Xây thêm một cấp thì bạn', rent: 'Ghé ô này, trả thuê xong bạn' } as const
 
-function about(tile: Tile | RiftTile, round: number): string {
+function about(tile: Tile | RiftTile | SkyTile, round: number): string {
   switch (tile.kind) {
+    case 'cloud':
+    case 'lotus':
+      return skyText(tile.power)
     case 'rift':
       return riftText(tile.power, round)
     case 'salary':
@@ -28,13 +33,13 @@ function about(tile: Tile | RiftTile, round: number): string {
 }
 
 /** Chọn ô bằng danh sách, cho người không bấm được trên bàn (YC-30). */
-export function TileSelect({ broken, tile, onSelect }: { /** Đảo đã vỡ: có thêm tám ô khe */ broken: boolean; tile: number | null; onSelect: (tile: number | null) => void }) {
+export function TileSelect({ isle, tile, onSelect }: { isle: Isle; tile: number | null; onSelect: (tile: number | null) => void }) {
   return (
     <label className="tile-select">
       Xem thông tin một ô
       <select value={tile ?? ''} onChange={(e) => onSelect(e.target.value === '' ? null : Number(e.target.value))} data-testid="tile-select">
         <option value="">Chạm trên bàn hoặc chọn ở đây</option>
-        {[...BOARD, ...(broken ? RIFTS : [])].map((t) => (
+        {tilesOf(isle).map((t) => (
           <option key={t.id} value={t.id}>
             {String(t.id).padStart(2, '0')} {t.name}
           </option>
@@ -63,9 +68,10 @@ export function TileInfoCard({ snapshot, me, id, onClose }: { snapshot: GameSnap
   const built = info && info.level > 0 ? `, ${levelText(info.level)}` : ''
   const factor = rentFactor(snapshot.round)
   const n = (x: number) => x.toLocaleString('vi-VN')
+  const now = skyNote(snapshot, id, me)
   return (
     <div className="card tile-info" data-testid="tile-info">
-      <TileHead tile={id} state={!info ? `Ô ${riftOf(id) ? 'mới ở khe' : String(id).padStart(2, '0')}` : owner ? (info.owner === me ? `Đất của bạn${built}` : `Của ${owner.name}${built}`) : 'Chưa ai mua'} />
+      <TileHead tile={id} state={!info ? `Ô ${riftOf(id) ? 'mới ở khe' : skyOf(id)?.kind === 'lotus' ? 'sen quanh ổ rồng' : skyOf(id) ? 'mây' : String(id).padStart(2, '0')}` : owner ? (info.owner === me ? `Đất của bạn${built}` : `Của ${owner.name}${built}`) : 'Chưa ai mua'} />
       <button className="close" aria-label="Đóng" onClick={onClose} data-testid="tile-close">
         <Icon name="close" size={22} />
       </button>
@@ -93,6 +99,7 @@ export function TileInfoCard({ snapshot, me, id, onClose }: { snapshot: GameSnap
             Khách trả {n(UTILITY_RENT[1] * factor)} lần điểm tung, {n(UTILITY_RENT[2] * factor)} lần nếu có cả hai công ty.
           </p>
         )}
+        {now && <p className="hint" data-testid="tile-sky">{now}</p>}
         {pledge && <p className="hint" data-testid="tile-pledged">Đang làm tin cho {pledge.lender ? playerName(snapshot, pledge.lender) : 'ngân hàng'}, tới vòng {pledge.due}.</p>}
         {info?.takeOver != null && <p className="hint">Muốn mua lại phải trả chủ {cr(info.takeOver)}. Lên khách sạn thì không ai mua lại được.</p>}
         {viewer && !viewer.bankrupt && info?.deal && (

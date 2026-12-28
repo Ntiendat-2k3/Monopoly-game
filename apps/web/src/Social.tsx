@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CARDS, GIFT_AMOUNTS, pushedBack, riftTargets } from '@benden/rules'
+import { BOARD, CARDS, GIFT_AMOUNTS, pushedBack, riftTargets } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { Portrait } from './Portrait'
 import { GIFT_SAYS } from './says'
@@ -10,7 +10,7 @@ import { cr, playerName, tileName } from './text'
 /** Rút trúng lá chỉ mặt: chọn một người trong bàn. */
 export function PointPanel({ snapshot, me, busy, onPoint }: { snapshot: GameSnapshot; me: string; busy: boolean; onPoint: (to: string) => void }) {
   const { turnStep: step } = snapshot
-  if (step === 'blow' || step === 'swap') return <RiftPick snapshot={snapshot} me={me} step={step} busy={busy} onPoint={onPoint} />
+  if (step === 'blow' || step === 'swap' || step === 'comet') return <RiftPick snapshot={snapshot} me={me} step={step} busy={busy} onPoint={onPoint} />
   const card = CARDS[snapshot.lastCard.card]
   if (card?.effect.kind !== 'pick') return null
   const { act, amount } = card.effect
@@ -39,13 +39,26 @@ export function PointPanel({ snapshot, me, busy, onPoint }: { snapshot: GameSnap
   )
 }
 
-/** Hơi Rồng thổi ai, Đổi Thuyền với ai: thấy trước mỗi người sẽ đứng ở đâu (CN-39). */
-function RiftPick({ snapshot, me, step, busy, onPoint }: { snapshot: GameSnapshot; me: string; step: 'blow' | 'swap'; busy: boolean; onPoint: (to: string) => void }) {
+const PICKS = {
+  blow: { name: 'Hơi Rồng', ask: 'thổi ai?', about: 'Người bị thổi lùi 3 ô rồi đứng yên, không ai trả thuê.' },
+  swap: { name: 'Đổi Thuyền', ask: 'đổi với ai?', about: 'Hai người đổi chỗ rồi đứng yên, không ai trả thuê.' },
+  comet: { name: 'Sao Băng', ask: 'kéo ai sang chơi?', about: 'Người bị kéo về một ô đất của bạn và trả thuê ở đó. Có bao nhiêu trả bấy nhiêu.' },
+} as const
+
+/** Hơi Rồng thổi ai, Đổi Thuyền với ai, Sao Băng kéo ai: thấy trước mỗi người đang ở đâu, sẽ đứng ở đâu (CN-39, CN-41). */
+function RiftPick({ snapshot, me, step, busy, onPoint }: { snapshot: GameSnapshot; me: string; step: keyof typeof PICKS; busy: boolean; onPoint: (to: string) => void }) {
   const targets = riftTargets(me, snapshot.order.map((id) => ({ id, signalLost: snapshot.players[id]!.signalLost })))
+  const { name, ask, about } = PICKS[step]
+  const lots = BOARD.filter((t) => t.kind === 'lot' && snapshot.owners[String(t.id)] === me)
   return (
-    <section className="card sheet" aria-label={step === 'blow' ? 'Hơi Rồng' : 'Đổi Thuyền'} data-testid="point-panel">
-      <h2>{step === 'blow' ? 'Hơi Rồng: thổi ai?' : 'Đổi Thuyền: đổi với ai?'}</h2>
-      <p className="intro">{step === 'blow' ? 'Người bị thổi lùi 3 ô rồi đứng yên, không ai trả thuê.' : 'Hai người đổi chỗ rồi đứng yên, không ai trả thuê.'}</p>
+    <section className="card sheet" aria-label={name} data-testid="point-panel">
+      <h2>
+        {name}: {ask}
+      </h2>
+      <p className="intro">
+        {about}
+        {step === 'comet' && lots.length === 1 && ` Họ sẽ tới ${lots[0]!.name}.`}
+      </p>
       <div className="faces">
         {targets.map((id) => {
           const { character, position } = snapshot.players[id]!
@@ -53,7 +66,7 @@ function RiftPick({ snapshot, me, step, busy, onPoint }: { snapshot: GameSnapsho
             <button key={id} disabled={busy} onClick={() => onPoint(id)} data-testid={`point-${playerName(snapshot, id)}`}>
               <Portrait character={character} mood="trouble" size={56} />
               <strong>{playerName(snapshot, id)}</strong>
-              <small>{step === 'blow' ? `về ${tileName(pushedBack(position))}` : `ở ${tileName(position)}`}</small>
+              <small>{step === 'blow' ? `về ${tileName(pushedBack(position))}` : step === 'comet' ? `có ${cr(snapshot.players[id]!.credits)}` : `ở ${tileName(position)}`}</small>
             </button>
           )
         })}

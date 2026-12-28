@@ -86,9 +86,9 @@ function Thief({ extras, still }: { extras: Extras; still: boolean }) {
       if (from < 0) y = (1 - f) ** 2 * 2.2
       else {
         // Đảo vỡ rồi thì trộm cũng chạy qua các ô khe.
-        const path = pathOf(split.on)
+        const path = pathOf(split.on ? 'broken' : '')
         const first = path.indexOf(from)
-        const steps = stepsTo(from, tile, split.on)
+        const steps = stepsTo(from, tile, split.on ? 'broken' : '')
         const at = f * steps
         const i = Math.floor(at)
         const a = lurk(path[(first + i) % path.length]!)
@@ -382,6 +382,30 @@ function Storm({ extras, still }: { extras: Extras; still: boolean }) {
   )
 }
 
+/** Sét Trời đánh xuống một ô (CN-41). */
+function Thunder({ extras }: { extras: Extras }) {
+  const bolt = useRef<Mesh>(null)
+  const [shape] = useState(boltShape)
+  useEffect(() => () => shape.dispose(), [shape])
+  useCompiled(bolt)
+  const { x, z } = onTileNow(extras.hits[0]!, 0, -0.4)
+  const holder = useRef<Group>(null)
+  useFrame(({ camera, invalidate }) => {
+    const t = performance.now() - extras.start
+    holder.current!.visible = THUNDER.some((from) => t > from && t < from + 220)
+    holder.current!.rotation.y = eyeOf(camera).facing
+    if (t < THUNDER[1]! + 400) invalidate()
+  })
+  return (
+    <group ref={holder} position={[x, 0.05, z]} scale={[1.8, 3.4, 1.8]} visible={false}>
+      <mesh ref={bolt} geometry={shape} renderOrder={9}>
+        <meshBasicMaterial color="#FFF7C2" toneMapped={false} side={2} />
+      </mesh>
+    </group>
+  )
+}
+const THUNDER = [520, 860] as const
+
 /** Tên trộm, vali dạt bờ và cơn bão (CN-38); hai bộ hình dùng chung. Lỗi hay chưa tải xong thì bàn vẫn chơi được, thẻ báo đã nói đủ. */
 export const Happenings = memo(function Happenings({ extras, still }: { extras: Extras; still: boolean }) {
   const invalidate = useThree((s) => s.invalidate)
@@ -391,6 +415,7 @@ export const Happenings = memo(function Happenings({ extras, still }: { extras: 
     <Fallback fallback={null}>
       <Suspense fallback={null}>{(thief.tile >= 0 || act === 'catch') && <Thief extras={extras} still={still} />}</Suspense>
       {(drift >= 0 || act === 'drift') && <Suitcase extras={extras} still={still} />}
+      {act === 'thunder' && extras.hits.length > 0 && !still && <Thunder key={extras.start} extras={extras} />}
       {storm >= 0 && <Storm key={storm} extras={extras} still={still} />}
     </Fallback>
   )

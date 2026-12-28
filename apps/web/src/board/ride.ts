@@ -1,12 +1,10 @@
 import { SIGNAL_LOST_TILE } from '@benden/rules'
-import { TILE_DEPTH, onTile } from './layout'
+import { TILE_DEPTH, onTile, type Spot } from './layout'
 
 /*
  * Xe cảnh sát chở quân ra ô 10 (YC-91). Đường nhựa là hình vuông sát mép trong các ô, có nhánh rẽ vào cổng tù.
  * Không dùng three: `motion.ts` cần biết xe chạy bao lâu.
  */
-
-type Spot = { x: number; z: number }
 
 /** Từ tâm bàn tới tim đường, và bề rộng đường. */
 export const ROAD = 4.24
@@ -73,12 +71,13 @@ const ease = (v: number) => {
  * Trực thăng sau `t` mili giây. `x`, `z`, `y`: chân quân ở đâu, treo cao bao nhiêu; `ahead`: trực thăng còn cách chỗ ngay trên đầu quân
  * bao xa theo hướng bay (âm là đang tới); `rise`: bay cao hơn lúc treo quân bao nhiêu; `pitch`: chúi mũi; `rope`: dây đang thả.
  */
-export function chopperAt(from: Spot, end: Spot, t: number): Spot & { y: number; heading: number; ahead: number; rise: number; pitch: number; rope: boolean } {
+export function chopperAt(from: Spot, end: Spot, t: number): { x: number; z: number; y: number; heading: number; ahead: number; rise: number; pitch: number; rope: boolean } {
   const come = Math.min(1, Math.max(0, t / COME))
   const gone = Math.min(1, Math.max(0, (t - AIR_MS + LEAVE) / LEAVE))
   const flown = (t - COME - HOIST) / FLY
   const k = ease(flown)
-  const y = HIGH * ease((t - COME) / HOIST) * (1 - ease((t - AIR_MS + LEAVE + LOWER) / LOWER))
+  const ground = (from.y ?? 0) + ((end.y ?? 0) - (from.y ?? 0)) * k
+  const y = ground + HIGH * ease((t - COME) / HOIST) * (1 - ease((t - AIR_MS + LEAVE + LOWER) / LOWER))
   const still = (1 - come) ** 2
   return {
     x: from.x + (end.x - from.x) * k,

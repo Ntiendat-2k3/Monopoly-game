@@ -8,6 +8,12 @@ import {
   SCARE_TAKE,
   RIFTS,
   SINK_ROUND,
+  BLESS_GIFT,
+  EGG_CRACKS,
+  GROWN_ROUND,
+  HATCHLING_FOOD,
+  LOTUS_COUNT,
+  SKY_TILES,
   mawAt,
   treasureAt,
   type RiftPower,
@@ -57,7 +63,7 @@ import {
   type Tile,
 } from '@benden/rules'
 import { DISTRICT_COLOR, DISTRICT_INK, DISTRICT_NAME, STRIP_DEPTH, tileGroup, tilePlacement } from './board/layout'
-import { PASS_NAME, cr, effectText, tileName } from './text'
+import { PASS_NAME, cr, effectText, skyText, tileName } from './text'
 
 const n = (x: number) => x.toLocaleString('vi-VN')
 /** Mức thuê cuối cùng, để nói rồng tặng và đòi tới bao nhiêu. */
@@ -332,8 +338,10 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
         <p>Cứ {TRIBUTE_EVERY} vòng rồng đòi cống, ít hơn mức đang tặng một chút: vòng {TRIBUTE_EVERY} mỗi nhà {cr(tributeShare(TRIBUTE_EVERY))}, từ vòng {2 * TRIBUTE_EVERY} mỗi nhà {cr(tributeShare(2 * TRIBUTE_EVERY))}, bốn nhà là {cr(4 * tributeShare(2 * TRIBUTE_EVERY))}. Ai cũng chọn trong bụng: không góp, góp một phần hay góp hai phần, rồi lật cùng lúc.</p>
         <p>Tiền thuê nhân mấy thì rồng tặng và đòi nhân bấy nhiêu. Vòng {LAST_STEP.round} trở đi: tặng {cr(SPRAY_GIFT * LAST_STEP.factor)}, đòi {cr(tributeShare(LAST_STEP.round))} mỗi nhà.</p>
         <p>Đủ hay thiếu, rồng cũng giữ tiền đã góp. Thiếu thì người góp ít nhất phải trả đủ cả phần cống: cần {cr(4 * tributeShare(2 * TRIBUTE_EVERY))} mà góp chưa đủ thì người đó mất trọn {cr(4 * tributeShare(2 * TRIBUTE_EVERY))}. Túi không đủ một phần thì được miễn, không kịp chọn thì tính là góp đủ phần.</p>
-        <h3>Đảo vỡ bốn</h3>
-        <p>Vòng {ANGRY_ROUND} rồng nổi giận. Vòng {SINK_ROUND} nó từ trên trời lao xuống dìm cả đảo: nhà cao nhất của mỗi người mất một cấp, rồi đảo nổi lên thành bốn mảnh. Bốn khe thêm tám ô, bàn thành {BOARD.length + RIFTS.length} ô.</p>
+        <h3>Vòng {SINK_ROUND}: đảo đổi hình</h3>
+        <p>Vòng {ANGRY_ROUND} rồng nổi giận. Vòng {SINK_ROUND} chủ phòng chọn cho cả bàn: đảo chìm xuống biển hay bay lên trời. Quá 20 giây thì rồng tự chọn.</p>
+        <h3>Đảo chìm, vỡ bốn</h3>
+        <p>Rồng từ trên trời lao xuống dìm cả đảo: nhà cao nhất của mỗi người mất một cấp, rồi đảo nổi lên thành bốn mảnh. Bốn khe thêm tám ô, bàn thành {BOARD.length + RIFTS.length} ô.</p>
         <ul>
           {RIFTS.map((r) => (
             <li key={r.id}>
@@ -342,6 +350,25 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
           ))}
         </ul>
         <p>Đứng ở khe lúc rồng thưởng hay đòi cống thì vẫn được, vẫn góp như mọi người, nhưng sóng đẩy lùi {PUSH_BACK} ô. Bị đẩy, bị thổi hay đổi chỗ thì đứng yên, không ai trả thuê.</p>
+        <h3>Đảo bay lên trời</h3>
+        <p>Rồng kéo đảo qua cổng trời, nhà giữ nguyên. Bốn góc vỡ ra thêm tám ô mây, bàn thành {BOARD.length + RIFTS.length} ô. Trên trời không có bão và trộm.</p>
+        <ul>
+          {SKY_TILES.filter((t, i, all) => all.findIndex((x) => x.power === t.power) === i).map((t) => (
+            <li key={t.id}>
+              <b>{t.name}</b> ({t.kind === 'cloud' ? 'ô mây' : 'ô sen'}): {skyText(t.power).replace(/^./, (c) => c.toLowerCase())}
+            </li>
+          ))}
+        </ul>
+        <p>
+          <b>Vòng sen:</b> {LOTUS_COUNT} ô quanh ổ rồng. Dừng ở bến xe thì được chọn lên. Ở đó không ai thu thuê; đi hết một vòng hay tung ra đôi thì xuống lại bến vừa lên.
+        </p>
+        <p>
+          <b>Trứng rồng:</b> mỗi lần rồng thưởng hay đòi cống, trứng nứt một vết, đủ {EGG_CRACKS} vết thì nở. Từ đó rồng nhìn cạnh nào thì cạnh đó được chúc phúc: dừng ở nhà mình được {cr(BLESS_GIFT)}, vào nhà người khác chỉ trả nửa.
+        </p>
+        <p>
+          <b>Rồng con:</b> mỗi vòng ăn {cr(HATCHLING_FOOD)} của mỗi người. Từ vòng {GROWN_ROUND} nó lớn, thôi ăn, mỗi vòng đậu lên một nhà; ai vào nhà đó khỏi trả thuê.
+        </p>
+        <p>Giảm nửa không cộng dồn: chỗ đang giảm sẵn thì thẻ Nửa Thuê được giữ lại.</p>
         <h3>Chuyện bất ngờ</h3>
         <ul>
           <li>

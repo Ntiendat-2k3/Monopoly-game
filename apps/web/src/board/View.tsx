@@ -3,7 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { Vector3, type OrthographicCamera } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js'
-import { DICE_SPOT, GAP, LAKE_SPOT, LIGHTHOUSE_SPOT, SINK_SPOT, placeNow, split } from './layout'
+import type { Isle } from '@benden/rules'
+import { CORNER_DRIFT, DICE_SPOT, GAP, LAKE_SPOT, LIFT_SPOT, NEST_SPOT, LIGHTHOUSE_SPOT, SINK_SPOT, placeNow, split } from './layout'
 import { lake } from './lake'
 import { EYE } from './look'
 
@@ -18,7 +19,7 @@ const FRONT: Eye = [0, 34, 14]
 const LOW: Eye = [8, 17, 24]
 /** Đứng xa và hạ thấp: thấy cả đảo lẫn con rồng trên trời (CN-39). */
 const FAR: Eye = [13, 17, 24]
-const eyeFor = (width: number, height: number, tile: number | null): Eye => (tile === LAKE_SPOT ? LOW : tile === SINK_SPOT ? FAR : width < height && tile === null ? FRONT : EYE)
+const eyeFor = (width: number, height: number, tile: number | null): Eye => (tile === LAKE_SPOT ? LOW : tile === SINK_SPOT || tile === LIFT_SPOT || tile === NEST_SPOT ? FAR : width < height && tile === null ? FRONT : EYE)
 
 /** Góc máy cho khung cỡ này: cả bàn, đĩa xúc xắc, hoặc một ô (màn ngang chỉ phóng nhẹ). Số lấy từ bản mẫu 390 × 844 và 1440 × 900. */
 function shotFor(width: number, height: number, tile: number | null): Shot {
@@ -27,9 +28,10 @@ function shotFor(width: number, height: number, tile: number | null): Shot {
     return width < height
       ? { x: 0, z: 0, zoom: Math.min(width / 7.9, height / 14), shiftX: 0, shiftY: height * 0.1 }
       : { x: 0, z: 0, zoom: Math.min(width / 13, height / 9.8), shiftX: -width * 0.1, shiftY: height * 0.25 }
-  if (tile === SINK_SPOT) return { x: 0, z: 0, zoom: Math.min(width / (width < height ? 25 : 33), height / 26), shiftX: 0, shiftY: height * 0.06 }
+  if (tile === NEST_SPOT) return { x: 0, z: 0, zoom: Math.min(width / 13, height / 12), shiftX: 0, shiftY: 0 }
+  if (tile === SINK_SPOT || tile === LIFT_SPOT) return { x: 0, z: 0, zoom: Math.min(width / (width < height ? 25 : 33), height / 26), shiftX: 0, shiftY: height * 0.06 }
   // Đảo vỡ thì hải đăng dạt theo mảnh của nó.
-  const drift = split.on && !split.rafts ? GAP : 0
+  const drift = split.rafts ? 0 : split.on ? GAP : split.sky ? CORNER_DRIFT : 0
   if (tile === LIGHTHOUSE_SPOT) return { x: -7.1 - drift, z: -7.4 - drift, zoom: Math.min(width / 7.4, height / 9.5), shiftX: 0, shiftY: height * 0.02 }
   if (tile !== null) {
     const p = placeNow(tile)
@@ -41,8 +43,8 @@ function shotFor(width: number, height: number, tile: number | null): Shot {
     return { x: p.x * 0.9, z: p.z * 0.9, zoom: Math.min(width / 4.43, height / 8), shiftX: 0, shiftY: -height * 0.047 }
   }
   // Bốn mảnh dạt ra (hay tám bè đậu ngoài mép) thì bàn rộng hơn.
-  if (width < height) return { x: 0, z: 0, zoom: Math.min(width / (!split.on ? 13 : split.rafts ? 16.6 : 15), height / (split.on ? 20 : 18)), shiftX: 0, shiftY: -height * 0.0355 }
-  return { x: 0, z: 0, zoom: Math.min(width / 24, height / (split.on ? 16.6 : 15)), shiftX: -width * 0.132, shiftY: height * 0.011 }
+  if (width < height) return { x: 0, z: 0, zoom: Math.min(width / (split.sky ? 16.6 : !split.on ? 13 : split.rafts ? 16.6 : 15), height / (split.on || split.sky ? 20 : 18)), shiftX: 0, shiftY: -height * 0.0355 }
+  return { x: 0, z: 0, zoom: Math.min(width / 24, height / (split.on || split.sky ? 16.6 : 15)), shiftX: -width * 0.132, shiftY: height * 0.011 }
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
@@ -52,14 +54,14 @@ const from = new Vector3()
  * Góc nhìn: bay tới ô `focus` hay về toàn bàn (YC-55). Người chơi đã tự xoay thì giữ nguyên tới khi có việc kế tiếp
  * hoặc bấm nút (`fitKey`).
  */
-export function View({ fitKey, focus, broken, reduced, onZoom }: { /** Đảo đã vỡ: bàn rộng hơn */ broken: boolean; fitKey: number; focus: number | null; reduced: boolean; onZoom: (zoom: number) => void }) {
+export function View({ fitKey, focus, isle, reduced, onZoom }: { /** Đảo vỡ hay đảo bay thì bàn rộng hơn */ isle: Isle; fitKey: number; focus: number | null; reduced: boolean; onZoom: (zoom: number) => void }) {
   const camera = useThree((s) => s.camera) as OrthographicCamera
   const controls = useThree((s) => s.controls) as OrbitControlsImpl | null
   const width = useThree((s) => s.size.width)
   const height = useThree((s) => s.size.height)
   const invalidate = useThree((s) => s.invalidate)
   const touched = useRef(false)
-  const last = useRef<{ fitKey: number; focus: number | null; broken: boolean; width: number; height: number } | null>(null)
+  const last = useRef<{ fitKey: number; focus: number | null; isle: Isle; width: number; height: number } | null>(null)
   const now = useRef<Shot | null>(null)
   const fly = useRef<{ from: Shot; eye: Vector3; to: Shot; toEye: Eye; start: number } | null>(null)
 
@@ -81,9 +83,9 @@ export function View({ fitKey, focus, broken, reduced, onZoom }: { /** Đảo đ
   useEffect(() => {
     if (!controls || !width || !height) return
     const before = last.current
-    const asked = !before || before.fitKey !== fitKey || before.focus !== focus || before.broken !== broken
+    const asked = !before || before.fitKey !== fitKey || before.focus !== focus || before.isle !== isle
     const resized = !before || before.width !== width || before.height !== height
-    last.current = { fitKey, focus, broken, width, height }
+    last.current = { fitKey, focus, isle, width, height }
     if (asked) touched.current = false
     if (touched.current) {
       // Đổi cỡ khung mà người chơi đang tự ngắm: giữ hướng, chỉ sửa phần lệch theo khung mới.
@@ -108,7 +110,7 @@ export function View({ fitKey, focus, broken, reduced, onZoom }: { /** Đảo đ
     }
     invalidate()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fitKey, focus, broken, width, height, camera, controls, invalidate, reduced])
+  }, [fitKey, focus, isle, width, height, camera, controls, invalidate, reduced])
 
   // Rồng phá nước, gầm: rung màn hình. Chỉ lệch khung nhìn, không đụng hướng máy người chơi đang ngắm.
   const shaken = useRef(false)

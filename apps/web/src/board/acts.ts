@@ -1,8 +1,10 @@
-import type { GameSnapshot, LogEntry, LogReason, PlayerSnapshot } from '@benden/protocol'
+import type { GameSnapshot, LogEntry, LogReason, PlayerSnapshot, SkySnapshot } from '@benden/protocol'
+import { SKY_TILES, type Isle } from '@benden/rules'
 import { EMERGE, POSED } from './lake'
 import { SHOW_MS, STAY_MS, type Omen } from './omens'
 import type { Sound } from './motion'
 import { SUNK } from './sinking'
+import { BITE_AT, BURST_AT, COINS_AT, FEED_SECONDS, FLIGHT_SECONDS, PERCH_SECONDS, REAR_MS, SPLIT_AT } from './skyShow'
 
 /**
  * Chuyện bất ngờ diễn lần lượt (CN-38): một lần sang vòng có thể có mấy chuyện, mỗi chuyện một cảnh và một thẻ báo.
@@ -21,9 +23,11 @@ export const STORM_MS = 5200
 export const BOO_MS = 700
 /** Tiền góp bay khỏi túi sau khi rồng gầm chừng này; phun nước thì chờ mưa rơi xuống đảo. */
 const GRAB_MS = 450
+/** Gió Lành thổi, Sao Băng kéo, sét đánh (CN-41): quân bay đi, nhà đổ lúc này. */
+const GUST_MS = 700
 const RAIN_MS = POSED * 1000 + 600
 
-export const ACT_REASONS: ReadonlySet<LogReason> = new Set(['thief', 'rob', 'catch', 'spray', 'storm', 'storm-warn', 'drift-in', 'drift', 'kin', 'tribute', 'snatch', 'anger', 'sink', 'quake', 'wave', 'scare'])
+export const ACT_REASONS: ReadonlySet<LogReason> = new Set(['thief', 'rob', 'catch', 'spray', 'storm', 'storm-warn', 'drift-in', 'drift', 'kin', 'tribute', 'snatch', 'anger', 'sink', 'quake', 'wave', 'scare', 'lift', 'crack', 'hatch', 'feed', 'perch', 'wind', 'bell', 'thunder', 'comet', 'eclipse'])
 
 /** Các chuyện vừa xảy ra giữa hai trạng thái liền nhau, theo đúng thứ tự máy chủ làm. */
 export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null): Act[] {
@@ -31,6 +35,9 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
   const seen = prev.log[prev.log.length - 1]?.seq ?? 0
   const fresh = next.log.filter((e) => e.seq > seen)
   const acts: Act[] = []
+  const sky = next.isle === 'sky'
+  /** Rồng mẹ bay một vòng trên trời: thưởng cho cả bàn, hay thu cống ở những ô `tiles`. */
+  const fly = (gift: boolean, tiles: readonly number[]) => ({ ms: FLIGHT_SECONDS * 1000, hit: COINS_AT * 1000, omen: { kind: 'fly' as const, gift, side: next.sky.side, tiles } })
   /** Tiền cống bay ra từ ô của từng nhà phải trả. */
   const payers = (reason: LogReason) => fresh.flatMap((e) => (e.reason === reason ? [next.players[e.from]?.position ?? 0] : []))
   const done = new Set<LogReason>()
@@ -47,7 +54,7 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
         break
       }
       case 'spray':
-        acts.push({ line, ms: SHOW_MS.spray, hit: RAIN_MS, omen: { kind: 'spray' } })
+        acts.push(sky ? { line, ...fly(true, Object.values(next.players).flatMap((p) => (p.bankrupt ? [] : [p.position]))) } : { line, ms: SHOW_MS.spray, hit: RAIN_MS, omen: { kind: 'spray' } })
         break
       case 'storm':
         acts.push({ line, ms: STORM_MS, hit: STRIKE_MS, sound: 'thunder', omen: { kind: 'storm' } })
@@ -77,10 +84,43 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
       case 'tribute':
         // Góp thiếu: phần của các nhà bay chung một cảnh với phần bị quắp.
         if (fresh.some((e) => e.reason === 'snatch')) break
-        acts.push({ line, ms: SHOW_MS.snatch, hit: GRAB_MS, open: true, sound: 'cheer', omen: { kind: 'snatch', from: payers('tribute') }, block: true })
+        acts.push(sky ? { line, ...fly(false, payers('tribute')), open: true, sound: 'cheer' } : { line, ms: SHOW_MS.snatch, hit: GRAB_MS, open: true, sound: 'cheer', omen: { kind: 'snatch', from: payers('tribute') }, block: true })
         break
       case 'snatch':
-        acts.push({ line, ms: SHOW_MS.snatch, hit: GRAB_MS, open: true, omen: { kind: 'snatch', from: [...payers('tribute'), ...payers('snatch')] }, block: true })
+        acts.push(sky ? { line, ...fly(false, [...payers('tribute'), ...payers('snatch')]), open: true } : { line, ms: SHOW_MS.snatch, hit: GRAB_MS, open: true, omen: { kind: 'snatch', from: [...payers('tribute'), ...payers('snatch')] }, block: true })
+        break
+      case 'lift':
+        acts.push({ line, ms: SHOW_MS.lift, hit: SPLIT_AT * 1000, omen: { kind: 'lift' }, block: true })
+        break
+      case 'crack':
+        acts.push({ line, ms: 2400 })
+        break
+      case 'hatch':
+        acts.push({ line, ms: SHOW_MS.hatch, hit: BURST_AT * 1000, omen: { kind: 'hatch' }, block: true })
+        break
+      case 'feed': {
+        const mine = fresh.find((e) => e.reason === 'feed' && e.from === me)
+        acts.push({ line: mine ?? line, ms: FEED_SECONDS * 1000, hit: BITE_AT * 1000, open: true, omen: { kind: 'feed', tiles: payers('feed') } })
+        break
+      }
+      case 'perch': {
+        const first = prev.sky.home < 0
+        const ms = (first ? PERCH_SECONDS.first : PERCH_SECONDS.next) * 1000
+        acts.push({ line, ms, hit: ms - 1200, omen: { kind: 'perch', tile: line.tile, first } })
+        break
+      }
+      case 'wind':
+        acts.push({ line: { ...line, from: prev.turn }, ms: 2600, hit: GUST_MS, open: true, sound: 'wave', block: true })
+        break
+      case 'comet':
+        acts.push({ line, ms: 2600, hit: GUST_MS, open: true, sound: 'cheer', block: true })
+        break
+      case 'thunder':
+        acts.push({ line, ms: 2800, hit: GUST_MS, sound: 'thunder', block: true })
+        break
+      case 'bell':
+      case 'eclipse':
+        acts.push({ line, ms: 2400, sound: line.reason === 'bell' ? 'cheer' : 'sneak', block: true })
         break
     }
   }
@@ -88,7 +128,7 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
   if (next.turnStep === 'tribute' && prev.turnStep !== 'tribute') {
     const before = acts[acts.length - 1]
     if (before?.omen?.kind === 'spray') acts[acts.length - 1] = { ...before, ms: STAY_MS, omen: { kind: 'spray', stay: true } }
-    acts.push({ line: { seq: next.stateVersion, from: '', to: '', amount: 0, reason: 'tribute', tile: -1 }, ms: SHOW_MS.demand, quiet: true, omen: { kind: 'demand' } })
+    acts.push({ line: { seq: next.stateVersion, from: '', to: '', amount: 0, reason: 'tribute', tile: -1 }, ms: sky ? REAR_MS : SHOW_MS.demand, quiet: true, omen: { kind: sky ? 'rear' : 'demand' } })
   }
   // Rồng vừa phá nước lên thì sóng dội qua khe; thẻ báo ai bị đẩy đi sau cảnh của rồng.
   const wave = fresh.find((e) => e.reason === 'wave' && e.from === me) ?? fresh.find((e) => e.reason === 'wave')
@@ -114,16 +154,27 @@ export type Extras = {
   ghosts: readonly { id: string; character: string; tile: number; haunting: boolean }[]
   /** Ma đang hù, khi cảnh là `scare` */
   scarer: string
-  /** Đảo đang thấy đã vỡ chưa */
-  broken: boolean
-  /** Người sắp bị sóng đẩy còn đứng ở ô cũ */
+  /** Hình của đảo đang thấy, và trứng, rồng con, cạnh rồng mẹ nhìn khi đảo bay (CN-41) */
+  isle: Isle
+  sky: SkyNow
+  /** Người sắp bị sóng đẩy, bị thổi, bị kéo còn đứng ở ô cũ */
   away: Readonly<Record<string, number>>
 }
 
-/** Ai vừa bị sóng đẩy, và ô họ đứng trước đó. */
+export type SkyNow = Pick<SkySnapshot, 'cracks' | 'hatched' | 'side' | 'home'>
+const NO_SKY: SkyNow = { cracks: 0, hatched: 0, side: 0, home: -1 }
+const WIND_TILE = SKY_TILES.find((t) => t.power === 'wind')!.id
+
+/** Ai vừa bị sóng đẩy, bị Gió Lành thổi, bị Sao Băng kéo, và ô họ đứng trước đó. Người vừa đi vào ô gió thì đang đứng ở ô gió. */
 export function pushedOff(prev: GameSnapshot, next: GameSnapshot): Record<string, number> {
   const seen = prev.log[prev.log.length - 1]?.seq ?? 0
-  return Object.fromEntries(next.log.flatMap((e) => (e.seq > seen && e.reason === 'wave' ? [[e.from, prev.players[e.from]?.position ?? e.tile]] : [])))
+  const away: Record<string, number> = {}
+  for (const e of next.log) {
+    if (e.seq <= seen) continue
+    const id = e.reason === 'wave' || e.reason === 'wind' ? e.from : e.reason === 'comet' ? e.to : ''
+    if (id) away[id] = e.reason === 'wind' && id === prev.turn ? WIND_TILE : (prev.players[id]?.position ?? e.tile)
+  }
+  return away
 }
 
 /** Phá sản mới thành ma; bỏ cuộc hay được cho rời ván thì không (BR-CN40-01). */
@@ -132,7 +183,7 @@ export const isGhost = (p: PlayerSnapshot) => p.bankrupt && p.outBy === 'bankrup
 const ghostsOf = (s: GameSnapshot): Extras['ghosts'] =>
   Object.entries(s.players ?? {}).flatMap(([id, p]) => (isGhost(p) ? [{ id, character: p.character, tile: p.haunt >= 0 ? p.haunt : p.position, haunting: p.haunt >= 0 }] : []))
 
-export const extrasOf = (s: GameSnapshot): Extras => ({ ghosts: ghostsOf(s), scarer: '', broken: s.broken, away: {}, thief: { tile: s.thief.tile, bag: s.thief.bag }, drift: s.drift, storm: s.storm, act: '', start: 0, from: -1, hits: [] })
+export const extrasOf = (s: GameSnapshot): Extras => ({ ghosts: ghostsOf(s), scarer: '', isle: s.isle, sky: s.sky ?? NO_SKY, away: {}, thief: { tile: s.thief.tile, bag: s.thief.bag }, drift: s.drift, storm: s.storm, act: '', start: 0, from: -1, hits: [] })
 
 /** Bàn lúc cảnh `act` bắt đầu diễn; `was` là bàn ngay trước đó. */
 export function actExtras(was: Extras, act: Act, prev: GameSnapshot, next: GameSnapshot, now: number): Extras {
@@ -151,6 +202,18 @@ export function actExtras(was: Extras, act: Act, prev: GameSnapshot, next: GameS
       return { ...base, drift: -1, from: act.line.tile }
     case 'storm-warn':
       return { ...base, storm: next.storm }
+    case 'crack':
+      return { ...base, sky: { ...was.sky, cracks: next.sky.cracks } }
+    case 'hatch':
+      return { ...base, sky: { ...was.sky, cracks: next.sky.cracks, hatched: next.sky.hatched } }
+    case 'perch':
+      return { ...base, sky: { ...was.sky, home: next.sky.home } }
+    case 'spray':
+    case 'tribute':
+    case 'snatch':
+      return next.isle === 'sky' ? { ...base, sky: { ...was.sky, side: next.sky.side } } : base
+    case 'thunder':
+      return { ...base, hits: act.line.tile >= 0 ? [act.line.tile] : [] }
     case 'storm':
       return { ...base, storm: prev.storm, hits: next.log.filter((e) => e.seq > seen && e.reason === 'storm').map((e) => e.tile) }
     default:

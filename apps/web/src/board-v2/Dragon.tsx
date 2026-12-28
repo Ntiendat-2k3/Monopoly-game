@@ -5,7 +5,7 @@ import dragonPack from '../assets/v2/rong.bin?url'
 import { characterStyle } from '../characters'
 import { placeNow, split } from '../board/layout'
 import { EMERGE, lake } from '../board/lake'
-import { omens } from '../board/omens'
+import { isSky, omens } from '../board/omens'
 import { moved } from '../board/rest'
 import { SINK_SECONDS, flood } from '../board/sinking'
 import { useCompiled } from '../board/warm'
@@ -113,6 +113,7 @@ function Life({ built }: { built: Built }) {
         clock.current.until = performance.now() + STIR_MS
         lake.busy = true
         invalidate()
+        if (isSky(omen)) return false
         if (omen.kind === 'sink') {
           clock.current.until = performance.now() + SINK_SECONDS * 1000
           startSink(swim)
