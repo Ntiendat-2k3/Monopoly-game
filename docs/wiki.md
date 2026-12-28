@@ -235,6 +235,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-185 | "tôi thích UI đêm sao nhất"; "khi vào tù rồng con chở (rồng con này k phải từ trứng nhé)"; "làm lại 2 chân sau của rồng giống 2 chân trước" | Hình theo bản mẫu đã duyệt: đêm sao, vườn địa đàng, suối đổ ở bốn góc, rồng bốn chân, cánh có khớp, nằm quấn quanh trứng; rồng nhỏ chở vào tù | Giao diện | Rõ | DY-56 · 28-12-2026 | Hiệu lực |
 | YC-186 | "vs map trên trời bỏ logic đấm mây đen thì thụt 1 cấp và trộm đi nhé, map trên trời sẽ k có 2 tính năng đí" | Trên đảo bay không có bão và không có tên trộm | Chức năng | Rõ | DY-56 · 28-12-2026 | Hiệu lực |
 | YC-187 | "Sao băng bá quá, kéo 1 ng về ô của mình nếu trả 9000 là thua luôn đấy"; "Kiểu 1 đi" | Sao Băng và Chuông Trời: khách đưa tiền mừng, nhiều nhất bằng một lần rồng thưởng (100 tới 500 CR), không trả tiền thuê | Chức năng | Rõ | DY-57 · 28-12-2026 | Hiệu lực |
+| YC-188 | "Rồng nhìn trong bao lâu ? Chúc phúc ý" | Bàn ghi ngay ở cạnh rồng nhìn: Chúc Phúc còn mấy vòng | Chức năng | Rõ | DY-58 · 28-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -281,7 +282,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-38 | Chuyện bất ngờ trong ván | YC-138, YC-164, YC-140, YC-141, YC-142, YC-149, YC-163, YC-173 | CN-07, CN-19, CN-28, CN-32, CN-37 | H | chuc-nang/CN-38-chuyen-bat-ngo-trong-van/spec.md |
 | CN-39 | Đảo vỡ bốn | YC-165, YC-166, YC-167, YC-168, YC-175 | CN-26, CN-32, CN-37, CN-38 | H | chuc-nang/CN-39-dao-vo-bon/spec.md |
 | CN-40 | Ma cháy túi | YC-176, YC-177 | CN-08, CN-28, CN-38, CN-39 | H | chuc-nang/CN-40-ma-chay-tui/spec.md |
-| CN-41 | Đảo bay thánh quang | YC-178 → YC-187 | CN-32, CN-37, CN-38, CN-39, CN-40 | H | chuc-nang/CN-41-dao-bay-thanh-quang/spec.md |
+| CN-41 | Đảo bay thánh quang | YC-178 → YC-188 | CN-32, CN-37, CN-38, CN-39, CN-40 | H | chuc-nang/CN-41-dao-bay-thanh-quang/spec.md |
 
 ## 5. Quy tắc chung
 Chỉ ghi quy tắc dùng cho nhiều chức năng. Quy tắc riêng của một chức năng nằm trong spec của chức năng đó.
@@ -445,6 +446,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 28-12-2026: DY-55 thêm YC-176, YC-177, CN-40 (cháy túi thì thành ma, ở lại chơi tiếp).
 - 28-12-2026: DY-56 thêm YC-178 → YC-186, CN-41 (đảo bay thánh quang, kiểu đảo thứ hai của vòng 21).
 - 28-12-2026: DY-57 thêm YC-187 (tiền mừng có trần ở Sao Băng, Chuông Trời). Sửa spec CN-41.
+- 28-12-2026: DY-58 thêm YC-188 (biển đếm vòng Chúc Phúc). Sửa spec CN-41.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -508,3 +510,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-55 | 28-12-2026 | "ok làm ma cháy túi trước đi"; "Ok duyệt" | thêm YC-176, YC-177 | CN-40 · đã spec | AC-01 → AC-12 | Làm trong cùng nhánh |
 | DY-56 | 28-12-2026 | "Đồng ý … tôi thấy đã ok rồi hãy code vào game giúp tôi"; "map trên trời sẽ k có 2 tính năng đí" | thêm YC-178 → YC-186 | CN-41 · đã spec | AC-01 → AC-21 | Làm trong cùng nhánh |
 | DY-57 | 28-12-2026 | "Sao băng bá quá, kéo 1 ng về ô của mình nếu trả 9000 là thua luôn đấy, bạn tính toán còn kiểu nào khác không?"; "Kiểu 1 đi" | thêm YC-187 | CN-41 · đã merge | Sửa AC-12, AC-14, thêm AC-22 | Làm trong cùng nhánh |
+| DY-58 | 28-12-2026 | "Rồng nhìn trong bao lâu ? Chúc phúc ý"; đồng ý với đề xuất hiện số vòng còn lại trên bàn | thêm YC-188 | CN-41 · đã merge | Thêm AC-23 | Làm trong cùng nhánh |

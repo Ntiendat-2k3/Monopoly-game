@@ -59,6 +59,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-20 | Chính | Hai trang, đảo đang bay | Kính vào Sao Vàng; tới bến; có Cầu Vồng | Balo có thẻ Nửa Thuê; bảng hỏi lên vòng sen; bảng chọn số ô | YC-180, YC-184 | E2E | Đạt 28-12-2026 |
 | AC-21 | Trạng thái | Đảo đang bay | Nhìn bàn, ba mức đồ họa | Giống bản mẫu đã duyệt: đêm sao, vườn, rồng ấp trứng, chín trụ, suối bốn góc. Mức thấp vẫn đủ mọi vật | YC-178, YC-185 | Không (Demo) | Đạt 28-12-2026, so ảnh chụp với bản mẫu; chưa xem trên điện thoại thật |
 | AC-22 | Chính | Tiền thuê của ô là 9.000 CR; 60 CR | Tính tiền mừng ở vòng 21, 30, 35, 40; lúc Nguyệt Thực; ô bị khóa, rồng con đậu | 100, 200, 300, 500 CR; 60 CR, lúc Nguyệt Thực 30 CR; 0 CR | YC-187 | Unit | Đạt 28-12-2026 |
+| AC-23 | Chính | Trứng đã nở, rồng nhìn một cạnh | Nhìn bàn; xem một ô ở cạnh đó | Biển ở cạnh đó ghi còn mấy vòng, tính cả vòng đang chơi: vòng 30 còn 5, vòng 34 "hết vòng này"; thẻ ô ghi tới hết vòng nào | YC-188 | Unit | Đạt 28-12-2026 |
 
 ## 4. Quy tắc riêng
 - **BR-CN41-01**: Chủ phòng chọn kiểu đảo trong 20 giây; quá giờ thì ngẫu nhiên. Chủ phòng đã rời ván hay mất mạng thì tới người vào phòng kế tiếp. (nguồn: YC-179)
@@ -110,3 +111,4 @@ Mô phỏng 1.000 ván mỗi cột, số vòng 10% / giữa / 90%:
 ## 9. Lịch sử thay đổi
 - 28-12-2026: Tạo spec (DY-56).
 - 28-12-2026: DY-57: Chuông Trời và Sao Băng thu tiền mừng có trần thay cho tiền thuê; sửa AC-12, AC-14, BR-CN41-06, thêm AC-22.
+- 28-12-2026: DY-58: biển đếm vòng Chúc Phúc ở cạnh rồng nhìn; thêm AC-23.

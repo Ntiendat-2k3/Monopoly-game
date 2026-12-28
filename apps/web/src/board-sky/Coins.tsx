@@ -11,8 +11,12 @@ import {
   Object3D,
   PlaneGeometry,
   ShaderMaterial,
+  Sprite,
+  SpriteMaterial,
   Vector3,
 } from 'three'
+import { nextFlight } from '@benden/rules'
+import { paint } from '../board/look'
 import { shared } from '../board-v2/shared'
 import { SIDES, heroPlace } from './flight'
 import { kid, stop } from './kid'
@@ -69,6 +73,36 @@ export const Coins = memo(function Coins() {
   return <primitive object={m} />
 })
 
+const SIGN_W = 640,
+  SIGN_H = 112,
+  /** Cao chừng này điểm ảnh trên màn hình, gần hay xa cũng vậy. */
+  SIGN_PX = 26
+/** Biển nổi cạnh dải sáng: Chúc Phúc ở cạnh này còn mấy vòng, tính cả vòng đang chơi. */
+function sign() {
+  let ink: CanvasRenderingContext2D
+  const map = paint(SIGN_W, SIGN_H, (g) => (ink = g)),
+    s = new Sprite(new SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }))
+  s.renderOrder = 29
+  quiet(s)
+  const write = (round: number) => {
+    const left = nextFlight(round) - round
+    ink.clearRect(0, 0, SIGN_W, SIGN_H)
+    ink.fillStyle = 'rgba(24, 20, 48, 0.86)'
+    ink.strokeStyle = '#ffd26b'
+    ink.lineWidth = 5
+    ink.beginPath()
+    ink.roundRect(5, 5, SIGN_W - 10, SIGN_H - 10, 50)
+    ink.fill()
+    ink.stroke()
+    ink.fillStyle = '#ffe9b0'
+    ink.font = '700 56px Fredoka'
+    ink.textAlign = 'center'
+    ink.fillText(left > 1 ? `Chúc phúc: còn ${left} vòng` : 'Chúc phúc: hết vòng này', SIGN_W / 2, 76, SIGN_W - 60)
+    map.needsUpdate = true
+  }
+  return { s, write }
+}
+
 /** Dải sáng chạy dọc cạnh bàn mà đầu rồng đang nhìn về. */
 export const Gaze = memo(function Gaze() {
   const u = useMemo(() => ({ uTime: shared.uTime, uOn: { value: 0 } }), [])
@@ -88,7 +122,9 @@ export const Gaze = memo(function Gaze() {
     quiet(x)
     return x
   })
-  useFrame((_, dt) => {
+  const [board] = useState(sign)
+  const written = useRef(0)
+  useFrame(({ camera, size }, dt) => {
     const want = show.phase === 'troi' && !show.flight && kid.born && !kid.no ? 1 : 0
     u.uOn.value += (want - u.uOn.value) * (1 - Math.exp(-dt * 5))
     m.visible = u.uOn.value > 0.01
@@ -96,8 +132,24 @@ export const Gaze = memo(function Gaze() {
     m.scale.x = 1 - 0.29 * show.vo
     m.position.set(l.x * 5.7, 0.075, l.z * 5.7)
     m.rotation.y = Math.atan2(l.x, l.z)
+    board.s.visible = m.visible
+    if (!m.visible) return
+    if (written.current !== kid.round) board.write((written.current = kid.round))
+    board.s.material.opacity = u.uOn.value
+    // Màn dọc nhìn thẳng hàng với bàn, hai cạnh bên chỉ còn dải hẹp tới mép: chữ chạy dọc theo cạnh như số ô. Nhìn chéo thì nằm ngang, lùi ra cho khỏi đè ô.
+    const straight = camera.matrixWorld.elements[0]! > 0.97,
+      out = straight || l.x === 0 ? 7.3 : 8.6
+    board.s.material.rotation = straight ? (-l.x * PI) / 2 : 0
+    board.s.position.set(l.x * out, 0.5, l.z * out)
+    const tall = (SIGN_PX * 2 * camera.position.distanceTo(board.s.position)) / (camera.projectionMatrix.elements[5]! * size.height)
+    board.s.scale.set((tall * SIGN_W) / SIGN_H, tall, 1)
   })
-  return <primitive object={m} />
+  return (
+    <>
+      <primitive object={m} />
+      <primitive object={board.s} />
+    </>
+  )
 })
 
 /** Nắng và ánh sáng tản đổi theo phong cách. */

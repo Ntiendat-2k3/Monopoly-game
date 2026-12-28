@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BLESS_GIFT, BOARD, LOCK_ROUNDS, LOTUS_COUNT, RIFTS, STEER_MAX, STEER_MIN, advance, isleChooser, levelOf, ringWalk, skyRent, tileAt } from '@benden/rules'
+import { BLESS_GIFT, BOARD, LOCK_ROUNDS, LOTUS_COUNT, RIFTS, STEER_MAX, STEER_MIN, advance, isleChooser, levelOf, nextFlight, ringWalk, skyRent, tileAt } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { tileGroup } from './board/layout'
 import { rentAt } from './Decide'
@@ -123,12 +123,13 @@ export function ClimbPanel() {
 export function skyNote(s: GameSnapshot, tile: number, me: string | null): string {
   if (s.isle !== 'sky' || tile < 0 || tile >= BOARD.length) return ''
   const { cut } = skyRent(2, tile, s.round, s.sky, false)
+  const until = `tới hết vòng ${nextFlight(s.round) - 1}`
   return {
     '': '',
     perch: 'Rồng con đang đậu ở đây: ai vào cũng khỏi trả thuê.',
     lock: `Đang bị khóa tới hết vòng ${s.sky.locks[String(tile)] ?? s.round}: không thu được thuê.`,
     eclipse: 'Nguyệt Thực: vòng này thuê còn một nửa.',
-    bless: me && s.owners[String(tile)] === me ? `Rồng đang chúc phúc cạnh này: bạn dừng ở đây được ${cr(BLESS_GIFT)}.` : 'Rồng đang chúc phúc cạnh này: thuê còn một nửa.',
+    bless: me && s.owners[String(tile)] === me ? `Rồng chúc phúc cạnh này ${until}: bạn dừng ở đây được ${cr(BLESS_GIFT)}.` : `Rồng chúc phúc cạnh này ${until}: thuê còn một nửa.`,
     card: '',
   }[cut]
 }

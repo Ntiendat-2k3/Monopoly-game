@@ -32,6 +32,13 @@ export function sprayAt(round: number): number {
   return round === 1 || (round > 0 && round % SPRAY_EVERY === 0) ? giftNear(round) : 0
 }
 
+/** Vòng kế tiếp rồng bay thưởng hay đòi cống. Tới vòng đòi cống mà không đủ hai nhà có tiền góp thì nó ở lại. */
+export function nextFlight(round: number): number {
+  let r = round + 1
+  while (sprayAt(r) === 0 && r % TRIBUTE_EVERY !== 0) r++
+  return r
+}
+
 /** Những nhà phải góp ở vòng này; nhà không đủ một phần đều thì rồng tha. Dưới hai nhà thì thôi, không ai để mà nhìn nhau. */
 export function tributeSeats(round: number, credits: Readonly<Record<string, number>>): string[] {
   if (round <= 0 || round % TRIBUTE_EVERY !== 0) return []
