@@ -49,6 +49,8 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-24 | Chính | Bản dựng của web | Đo ba gói hình `dat.bin`, `pho.bin`, `rong.bin` | Cộng lại không quá 3.000 KB, gói thị trấn không quá 1.750 KB; mở ra đủ 58 mẫu, 103.447 tam giác | YC-152 | Unit | Pass (26-12-2026) |
 | AC-25 | Trạng thái | Hình mới | Dựng thị trấn, nhà, xe | Các mảnh sơn trơn của một mẫu gộp thành một lệnh vẽ, đủ tam giác, màu, độ bóng, đèn tự sáng như cũ; xe cảnh sát từ 7 lệnh còn 1 | YC-152 | Unit | Pass (26-12-2026) |
 | AC-26 | Trạng thái | Máy vẽ chậm | Vừa mở bàn; rồi chơi tiếp | 4 giây đầu chưa tính là máy chậm; sau đó vẫn chậm thì mới báo | YC-152 | Unit | Pass (26-12-2026) |
+| AC-27 | Trạng thái | Hình mới, đảo thường, khung điện thoại 384 × 742 nét gấp đôi, đồ họa cao | Vẽ một khung | Đáy biển chỉ tô chỗ nhìn thấy, chỗ sâu quá tầm nắng không tính cát và bóng đổ; hình y như trước | YC-34 | Không (Demo) | Pass (29-12-2026), chờ đo lại trên điện thoại |
+| AC-28 | Trạng thái | Đảo đang bay, cùng khung đó | Vẽ một khung | Mười hai lớp mây tô trong ba lượt thay cho mười hai; mây, chân cột, lúc bay qua cổng nhìn như trước | YC-34 | Không (Demo) | Pass (29-12-2026), chờ đo lại trên điện thoại |
 
 ## 4. Quy tắc riêng
 - **BR-CN17-01**: Một lượt tính xong khi quyền đi chuyển sang người khác hoặc ván kết thúc. Một vòng tính xong khi quyền đi quay lại người đứng trước hay chính người vừa đi trong thứ tự lượt. Vòng đầu là 1. (quyết định của Claude)
@@ -138,6 +140,10 @@ Phạm vi ảnh hưởng
 | Vẽ gộp nền ô | `Board.tsx`, bấm chọn ô (CN-15) | Vừa | Thử bấm ô; so ảnh trước và sau |
 
 ## 9. Lịch sử thay đổi
+- 29-12-2026: thêm AC-27, AC-28 theo số đo chủ dự án gửi từ điện thoại Android (384 × 742, vẽ ở 2, đồ họa cao, đảo thường, 22 công trình): 14,1 FPS, p95 102,4 ms, 94 lệnh vẽ, 457.925 tam giác. AC-07 chưa đạt. Đo trên Intel HD 530, cùng cỡ khung, một khung tính cả chờ GPU, trước → sau:
+  - Đảo thường 38 → 30 ms; riêng đáy biển 12,8 → 3,6 ms (trước đó tô kín màn hình rồi mới bị đảo đè lên).
+  - Đảo bay 50 → 40 ms; riêng mây 18,4 → 8,3 ms.
+  - Phần còn lại chia đều, không còn vật nào ngốn riêng: bóng đổ khoảng 4 ms, phản chiếu 3 ms, vật trong suốt 8 ms ở đảo thường, tính đỉnh 5 ms (đảo bay 7 ms). Vẽ ở 1,5 thay cho 2 thì còn 21 ms (đảo bay 28 ms).
 - 26-12-2026 · DY-47: game không tự hạ mức hình nữa; sửa AC-15, AC-18, AC-19, AC-22, AC-26.
 - 26-12-2026 (DY-43): thêm AC-25, AC-26, sửa AC-15. Bàn chưa có nhà, mức hình thấp nhất, CPU chậm 4 lần, bàn xoay, hai lượt xen kẽ, trước → sau: lệnh vẽ 117 → 79; CPU mỗi khung 21,2 và 20,2 → 19,7 và 18,8 ms, tức bớt khoảng 7%; 39,6 và 43,9 → 44,0 và 45,8 FPS. Phần còn lại chủ yếu là trình duyệt chuyển lệnh sang GPU. Chưa đo trên điện thoại thật.
 - 26-12-2026 (DY-43): thêm AC-23, AC-24. Khung điện thoại 390 × 844, Intel HD 530, từ lúc vào phòng, trước → sau:

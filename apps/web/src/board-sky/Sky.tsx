@@ -162,12 +162,17 @@ const cloud = {
   uGapLow: look.gapLow,
   uGapHigh: look.gapHigh,
 }
+/** Mười hai lớp mây vẽ thành ba tấm, mỗi tấm tính bốn lớp trong một lần tô: vẽ rời từng lớp thì điện thoại phải tô cả màn hình mười hai lượt (CN-17/AC-28). */
+const LAYERS = 12,
+  SLABS = 3,
+  EACH = LAYERS / SLABS,
+  /** Hai lớp cách nhau bao xa. */
+  APART = 0.2
 function clouds() {
-  const LAYERS = 12,
-    position: number[] = [],
+  const position: number[] = [],
     layer: number[] = [],
     index: number[] = []
-  for (let i = 0; i < LAYERS; i++) {
+  for (let i = 0; i < SLABS; i++) {
     const n = i * 4
     for (const [x, z] of [
       [-1600, -1600],
@@ -175,8 +180,9 @@ function clouds() {
       [1600, 1600],
       [-1600, 1600],
     ]) {
-      position.push(x!, i * 0.2, z!)
-      layer.push(i / (LAYERS - 1))
+      // Tấm nằm ở lớp trên cùng của nó: nhìn từ trên xuống thì gặp lớp đó trước.
+      position.push(x!, (i * EACH + EACH - 1) * APART, z!)
+      layer.push(i * EACH)
     }
     index.push(n, n + 2, n + 1, n, n + 3, n + 2)
   }
@@ -192,24 +198,47 @@ function clouds() {
     vertexShader:
       'attribute float aLayer; varying float vL; varying vec3 vW; void main() { vL = aLayer; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `varying float vL; varying vec3 vW; uniform sampler2D tFoam; uniform float uTime, uThick, uShow, uHoly, uNear, uReachAir; uniform vec3 uSunFrom, uAir, uLow, uHigh, uGapLow, uGapHigh; uniform float uStyle; uniform vec2 uWay;
+      float soft = 0.0;
+      float wide(vec2 p) { return texture2D(tFoam, p * 0.0125, soft).g * 0.6 + texture2D(tFoam, p * 0.036 + 0.31, soft).g * 0.26; }
+      float need(float l) { return 0.5 + 0.2 * l * l + 0.05 * (1.0 - l) * (1.0 - l) - uThick * 0.5; }
       void main() {
-        vec2 p = vW.xz - uWay + uTime * vec2(0.22, 0.09);
-        float n = texture2D(tFoam, p * 0.0125).g * 0.6 + texture2D(tFoam, p * 0.036 + 0.31).g * 0.26 + texture2D(tFoam, p * 0.075 + vec2(vL * 0.11, vL * 0.07)).g * 0.17;
-        float lit = texture2D(tFoam, (p + uSunFrom.xz * 1.6) * 0.036 + 0.31).g * 0.4 + texture2D(tFoam, (p + uSunFrom.xz * 3.0) * 0.0125).g * 0.6;
-        float hump = 1.0 - (vL - 0.35) * (vL - 0.35) * 1.4;
-        float need = 0.5 + 0.2 * vL * vL + 0.05 * (1.0 - vL) * (1.0 - vL) - uThick * 0.5;
-        float a = smoothstep(need, need + 0.14, n) * mix(0.42, 0.5, vL);
-        vec3 c = mix(vec3(0.40, 0.58, 0.86), vec3(1.9, 1.9, 1.88), clamp(0.12 + vL * 1.05 + (0.5 - lit) * 1.3 + uThick * 0.4, 0.0, 1.0)) * mix(hump, 1.0, 0.7);
-        c = mix(c, mix(vec3(0.60, 0.70, 0.95), vec3(2.6, 2.36, 1.95), clamp(0.1 + vL * 0.95 + (0.5 - lit) * 1.5, 0.0, 1.0)) * mix(hump, 1.0, 0.7), uHoly * (1.0 - uStyle));
-        c = mix(c, mix(uLow, uHigh, clamp(0.1 + vL * 0.95 + (0.5 - lit) * 1.5, 0.0, 1.0)) * mix(hump, 1.0, 0.7), uStyle);
-        if (vL == 0.0) { c = mix(c, mix(mix(vec3(0.05, 0.27, 0.66), vec3(0.42, 0.74, 1.05), smoothstep(0.3, 0.75, n)), mix(uGapLow, uGapHigh, smoothstep(0.3, 0.75, n)), uStyle), uHoly); a = max(a, uHoly * 0.96); }
-        // Bóng của đảo in lên mây.
-        vec2 s = vW.xz + uSunFrom.xz / uSunFrom.y * (vW.y + 1.0);
-        c *= 1.0 - 0.38 * smoothstep(12.0, 6.5, length(s)) * step(vW.y, -2.0);
-        gl_FragColor = vec4(c, a * uShow);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-        float far = clamp((length(cameraPosition - vW) - uNear) / uReachAir, 0.0, 1.0); far = 1.0 - (1.0 - far) * (1.0 - far); gl_FragColor.rgb = mix(gl_FragColor.rgb, uAir, far); gl_FragColor.a = mix(gl_FragColor.a, uShow, far);
+        // Xuống mỗi lớp thì tia nhìn lệch đi chừng này.
+        vec3 look = vW - cameraPosition;
+        vec2 slip = look.xz / look.y * ${APART.toFixed(1)}, top = vW.xz - uWay + uTime * vec2(0.22, 0.09), low = top - slip * ${(EACH - 1).toFixed(1)};
+        // Nhìn là là sát chân trời thì các lớp cách nhau xa: đọc ảnh nhòe hơn cho khỏi thành sọc.
+        soft = clamp(length(slip) * 0.8 - 0.4, 0.0, 3.0);
+        float far = clamp((length(look) - uNear) / uReachAir, 0.0, 1.0);
+        far = 1.0 - (1.0 - far) * (1.0 - far);
+        // Mây to thì hai lớp sát nhau gần như một: chỉ đọc ở lớp trên cùng và dưới cùng của tấm.
+        float nTop = wide(top), nLow = wide(low), first = floor(vL + 0.5);
+        if (first > 0.0 && far <= 0.0 && max(nTop, nLow) + 0.17 <= need(first / ${(LAYERS - 1).toFixed(1)})) discard;
+        vec2 mid = (top + low) * 0.5;
+        float lit = texture2D(tFoam, (mid + uSunFrom.xz * 1.6) * 0.036 + 0.31).g * 0.4 + texture2D(tFoam, (mid + uSunFrom.xz * 3.0) * 0.0125).g * 0.6;
+        vec3 sum = vec3(0.0);
+        float left = 1.0;
+        for (int i = 0; i < ${EACH}; i++) {
+          float down = float(i), l = (first + ${(EACH - 1).toFixed(1)} - down) / ${(LAYERS - 1).toFixed(1)}, y = vW.y - down * ${APART.toFixed(1)};
+          vec2 p = top - slip * down;
+          float n = mix(nTop, nLow, down / ${(EACH - 1).toFixed(1)}) + texture2D(tFoam, p * 0.075 + vec2(l * 0.11, l * 0.07), soft).g * 0.17;
+          float hump = mix(1.0 - (l - 0.35) * (l - 0.35) * 1.4, 1.0, 0.7), rim = need(l);
+          float a = smoothstep(rim, rim + 0.14, n) * mix(0.42, 0.5, l);
+          vec3 c = mix(vec3(0.40, 0.58, 0.86), vec3(1.9, 1.9, 1.88), clamp(0.12 + l * 1.05 + (0.5 - lit) * 1.3 + uThick * 0.4, 0.0, 1.0)) * hump;
+          float glow = clamp(0.1 + l * 0.95 + (0.5 - lit) * 1.5, 0.0, 1.0);
+          c = mix(c, mix(vec3(0.60, 0.70, 0.95), vec3(2.6, 2.36, 1.95), glow) * hump, uHoly * (1.0 - uStyle));
+          c = mix(c, mix(uLow, uHigh, glow) * hump, uStyle);
+          if (l < 0.01) { float gap = smoothstep(0.3, 0.75, n); c = mix(c, mix(mix(vec3(0.05, 0.27, 0.66), vec3(0.42, 0.74, 1.05), gap), mix(uGapLow, uGapHigh, gap), uStyle), uHoly); a = max(a, uHoly * 0.96); }
+          // Bóng của đảo in lên mây.
+          vec2 s = vW.xz - slip * down + uSunFrom.xz / uSunFrom.y * (y + 1.0);
+          c *= 1.0 - 0.38 * smoothstep(12.0, 6.5, length(s)) * step(y, -2.0);
+          gl_FragColor = vec4(c, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          a = mix(a * uShow, uShow, far);
+          sum += mix(gl_FragColor.rgb, uAir, far) * a * left;
+          left *= 1.0 - a;
+        }
+        if (left > 0.999) discard;
+        gl_FragColor = vec4(sum / (1.0 - left), 1.0 - left);
       }`,
   })
   return { g, mat }
