@@ -59,6 +59,8 @@ export function Stage({ quality, onLit }: { quality: Quality; onLit: () => void 
     <>
       {/* Mức nhẹ nhất bỏ phản chiếu, bù bằng ánh sáng đều. */}
       {lit && <Sky onReady={onLit} />}
+      {/* Xa quá tầm nhìn nên không thấy gì. Có sẵn từ đầu vì thêm sương giữa ván là mọi vật liệu phải biên dịch lại, trang đứng gần năm giây; cảnh trên trời chỉ đổi số (CN-41). */}
+      <fog attach="fog" args={['#b4d6ee', 5000, 6000]} />
       <hemisphereLight args={['#CFE6FF', '#6A5A40', lit ? 0.3 : 2.2]} />
       <directionalLight
         position={AT}

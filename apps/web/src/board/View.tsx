@@ -19,10 +19,10 @@ const FRONT: Eye = [0, 34, 14]
 const LOW: Eye = [8, 17, 24]
 /** Đứng xa và hạ thấp: thấy cả đảo lẫn con rồng trên trời (CN-39). */
 const FAR: Eye = [13, 17, 24]
-const eyeFor = (width: number, height: number, tile: number | null): Eye => (tile === LAKE_SPOT ? LOW : tile === SINK_SPOT || tile === LIFT_SPOT || tile === NEST_SPOT ? FAR : width < height && tile === null ? FRONT : EYE)
+export const eyeFor = (width: number, height: number, tile: number | null): Eye => (tile === LAKE_SPOT ? LOW : tile === SINK_SPOT || tile === LIFT_SPOT || tile === NEST_SPOT ? FAR : width < height && tile === null ? FRONT : EYE)
 
 /** Góc máy cho khung cỡ này: cả bàn, đĩa xúc xắc, hoặc một ô (màn ngang chỉ phóng nhẹ). Số lấy từ bản mẫu 390 × 844 và 1440 × 900. */
-function shotFor(width: number, height: number, tile: number | null): Shot {
+export function shotFor(width: number, height: number, tile: number | null): Shot {
   if (tile === DICE_SPOT) return { x: 0, z: 0, zoom: Math.min(width / 6.1, height / 13), shiftX: 0, shiftY: -height * 0.083 }
   if (tile === LAKE_SPOT)
     return width < height
@@ -44,7 +44,8 @@ function shotFor(width: number, height: number, tile: number | null): Shot {
   }
   // Bốn mảnh dạt ra (hay tám bè đậu ngoài mép) thì bàn rộng hơn.
   if (width < height) return { x: 0, z: 0, zoom: Math.min(width / (split.sky ? 16.6 : !split.on ? 13 : split.rafts ? 16.6 : 15), height / (split.on || split.sky ? 20 : 18)), shiftX: 0, shiftY: -height * 0.0355 }
-  return { x: 0, z: 0, zoom: Math.min(width / 24, height / (split.on || split.sky ? 16.6 : 15)), shiftX: -width * 0.132, shiftY: height * 0.011 }
+  // Ô mây ở bốn góc nằm ngoài đảo: lùi thêm và nhích sang phải cho ô 10 khỏi chạm mép trái.
+  return { x: 0, z: 0, zoom: Math.min(width / (split.sky ? 25 : 24), height / (split.sky ? 17.2 : split.on ? 16.6 : 15)), shiftX: -width * (split.sky ? 0.07 : 0.132), shiftY: height * 0.011 }
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t

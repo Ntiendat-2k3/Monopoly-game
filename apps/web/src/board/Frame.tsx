@@ -81,8 +81,19 @@ export type BackdropProps = {
   late: boolean
   /** Hình của đảo đang thấy */
   isle: Isle
-  /** Trứng, rồng con, cạnh rồng mẹ nhìn (CN-41) */
+  /** Kiểu đảo cả bàn đã chọn, có trước lúc `isle` đổi (CN-41) */
+  chosen: Isle
+  /** Trứng, rồng con, cạnh rồng mẹ nhìn; nhà và vòng để biết rồng con đậu đâu, lớn cỡ nào */
   sky: SkyNow | null
+  levels: Levels
+  round: number
+  /** Dựng được cảnh trên trời không; `still`: giảm chuyển động, không diễn */
+  grand: boolean
+  still: boolean
+  /** Máy quay phối cảnh của đảo bay đang thay máy của bàn; `view` là việc máy phải làm */
+  air: boolean
+  onAir: (air: boolean) => void
+  view: { fitKey: number; focus: number | null; onZoom: (zoom: number) => void }
   /** Số lần đã dựng lại sau khi mất ngữ cảnh: thứ chỉ nằm trên GPU phải làm lại */
   restores: number
   /** Ánh sáng đã xong, biên dịch ngầm được rồi */
@@ -232,6 +243,8 @@ export function Frame({
     onRestored()
   }, [onRestored])
   const { Backdrop } = look
+  const [air, setAir] = useState(false)
+  const view = useMemo(() => ({ fitKey, focus, onZoom }), [fitKey, focus, onZoom])
   const isle = extras?.isle ?? shown?.isle ?? ''
   // Nhiều chỗ đọc vị trí ô ngoài React (khung vẽ, camera): ghi trước khi dựng con.
   Object.assign(split, { on: isle === 'broken', sky: isle === 'sky', rafts: !look.splits })
@@ -265,7 +278,7 @@ export function Frame({
     >
       <color attach="background" args={[look.sea]} />
       <OrthographicCamera makeDefault position={[...EYE]} zoom={60} near={0.1} far={100} />
-      <Backdrop quality={quality} alive={quality > 0 && !board.reduced} beast={!board.reduced && !ON_CPU} playing={playing} late={late} isle={isle} sky={extras?.sky ?? null} restores={restores} onLit={onLit} />
+      <Backdrop quality={quality} alive={quality > 0 && !board.reduced} beast={!board.reduced && !ON_CPU} playing={playing} late={late} isle={isle} chosen={chosen} sky={extras?.sky ?? null} levels={board.levels} round={snapshot?.round ?? 0} grand={!ON_CPU} still={board.reduced} air={air} onAir={setAir} view={view} restores={restores} onLit={onLit} />
       <Board {...board} isle={isle} tokens={tokens} slab={look.slab} Homes={look.Homes} />
       <TileFaces numbers={compact} finish={look.faces} />
       {late && chosen !== 'broken' && <SkyTiles on={isle === 'sky'} compact={compact} shiny={look.film && quality > 0} />}
@@ -281,7 +294,7 @@ export function Frame({
       <Invalidate deps={shown} />
       <Invalidate deps={warm} />
       <LabelTracker key={`o-${isle}`} layer={labels} isle={isle} />
-      <View fitKey={fitKey} focus={focus} isle={isle} reduced={board.reduced} onZoom={onZoom} />
+      {!air && <View fitKey={fitKey} focus={focus} isle={isle} reduced={board.reduced} onZoom={onZoom} />}
       <ContextWatch onReady={onReady} onLost={onLost} onRestored={restored} />
       <ShadowCache />
       <Watchdog key={String(warm)} onSlow={onSlow} />

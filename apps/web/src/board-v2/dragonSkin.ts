@@ -2,13 +2,12 @@ import { Color, DataTexture, FloatType, MeshDepthMaterial, MeshStandardMaterial,
 import { LENGTH, SIZE, asleep, type Point } from './dragonPose'
 import { ARM, LEG, EYE_AT, HEAD, NAPE } from './dragonShape'
 import { UNDERWATER_GLSL, shared, texture } from './shared'
-import { WATER_Y } from './shore'
 
 /** Số điểm dọc thân mà shader dùng để uốn. */
 const BENDS = 260
-const data = new Float32Array(BENDS * 3 * 4)
+export const data = new Float32Array(BENDS * 3 * 4)
 /** Ba hàng: chỗ đứng, hướng về đầu, hướng lưng của từng điểm dọc thân. */
-const spine = new DataTexture(data, BENDS, 3, RGBAFormat, FloatType)
+export const spine = new DataTexture(data, BENDS, 3, RGBAFormat, FloatType)
 spine.needsUpdate = true
 
 /** Rồng đêm (YC-157): giáp xanh thép sẫm, viền sáng như trăng, mắt hổ phách. */
@@ -224,7 +223,7 @@ export function skinMaterial(kind: Kind): MeshStandardMaterial {
     shader.fragmentShader = PIECES[kind]
       .reduce((code, [name, piece]) => code.replace(`#include <${name}>`, piece), shader.fragmentShader)
       .replace('#include <common>', `#include <common>\n${SKIN_GLSL}`)
-      .replace('#include <tonemapping_fragment>', `gl_FragColor.rgb = underwater(gl_FragColor.rgb, vWorld);\ngl_FragColor.a = 1.0 - smoothstep(0.7, 2.1, ${WATER_Y.toFixed(2)} - vWorld.y);\n#include <tonemapping_fragment>`)
+      .replace('#include <tonemapping_fragment>', `gl_FragColor.rgb = underwater(gl_FragColor.rgb, vWorld);\ngl_FragColor.a = 1.0 - smoothstep(0.7, 2.1, uSea - vWorld.y);\n#include <tonemapping_fragment>`)
   }
   material.customProgramCacheKey = () => `dragon-${kind}`
   return material

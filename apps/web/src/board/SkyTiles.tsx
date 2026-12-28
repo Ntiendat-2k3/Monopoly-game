@@ -83,7 +83,7 @@ export const SkyTiles = memo(function SkyTiles({ on, compact, shiny }: { on: boo
       pink: own(new MeshStandardMaterial({ color: '#f3a9d6', roughness: 0.6, emissive: '#a4488f', emissiveIntensity: 0.45 })),
       face: new PlaneGeometry(SKY_SIZE - 0.08, SKY_SIZE - 0.08).rotateX(-PI / 2),
       // Nhiều ô sen cùng tên: mỗi phép một tấm hình là đủ.
-      paper: new Map(SKY_TILES.map((t) => [t.power, own(new MeshStandardMaterial({ roughness: 0.6, emissive: '#fff', emissiveIntensity: 0.16 }), { MATO: 1 })])),
+      paper: new Map(SKY_TILES.map((t) => [t.power, own(new MeshStandardMaterial({ roughness: 0.6, emissive: '#fff', emissiveIntensity: 0.16 }), { HOLY: 1, MATO: 1 })])),
     }),
     [shiny],
   )

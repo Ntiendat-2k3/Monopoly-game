@@ -99,17 +99,19 @@ export async function compileAhead(gl: WebGLRenderer, root: Object3D, camera: Ca
 }
 
 /** Mô hình tới sau thì ẩn cho tới khi biên dịch xong, rồi mới hiện (CN-17/AC-15). */
-export function useCompiled(ref: RefObject<Object3D | null>) {
+export function useCompiled(ref: RefObject<Object3D | null>, /** Vật còn đang dựng thì cứ ẩn đã */ ready = true) {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
-  const camera = useThree((s) => s.camera)
+  // Đổi máy quay không đổi chương trình vẽ: đọc lúc cần, không chạy lại.
+  const get = useThree((s) => s.get)
   const invalidate = useThree((s) => s.invalidate)
   useLayoutEffect(() => {
     const object = ref.current
     if (!object) return
     let alive = true
     object.visible = false
-    void compileAhead(gl, object, camera, scene).then(() => {
+    if (!ready) return
+    void compileAhead(gl, object, get().camera, scene).then(() => {
       if (!alive) return
       object.visible = true
       invalidate()
@@ -117,5 +119,5 @@ export function useCompiled(ref: RefObject<Object3D | null>) {
     return () => {
       alive = false
     }
-  }, [ref, gl, scene, camera, invalidate])
+  }, [ref, gl, scene, get, invalidate, ready])
 }

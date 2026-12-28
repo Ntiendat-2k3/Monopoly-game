@@ -60,26 +60,26 @@
 ### Task P2.1: Hàng đợi cảnh, chỗ đứng của ô mới
 **Phủ:** AC-17, AC-18
 
-- [ ] `acts.ts`, `motion.ts`, `layout.ts`; bộ hình cũ vẽ được ô mây, ô sen; test.
+- [x] `acts.ts`, `motion.ts`, `layout.ts`; bộ hình cũ vẽ được ô mây, ô sen; test.
 
 ### Task P2.2: Chữ, bảng chọn, balo, luật chơi
 **Phủ:** AC-19, AC-20
 
-- [ ] Bảng chọn kiểu đảo, chọn ô khóa, chọn bến, lên vòng sen, chọn số ô; nhật ký, thẻ báo, balo, trang Luật chơi.
+- [x] Bảng chọn kiểu đảo, chọn ô khóa, chọn bến, lên vòng sen, chọn số ô; nhật ký, thẻ báo, balo, trang Luật chơi.
 
 ### Task P2.3: Chơi thử hai trang
 **Phủ:** AC-19, AC-20
 
-- [ ] `e2e/sky.spec.ts`.
+- [x] `e2e/sky.spec.ts`.
 
 ## Phase 3 · Cảnh 3D
 
 ### Task P3.1: Đưa bản mẫu vào game
 **Phủ:** AC-21
 
-- [ ] `board-sky/`: đảo, vườn, suối, rồng thánh quang, chín trụ, mây, cổng trời; tách gói riêng.
+- [x] `board-sky/`: đảo, vườn, suối, rồng thánh quang, chín trụ, mây, cổng trời; tách gói riêng.
 
 ### Task P3.2: Cảnh đảo bay lên, trứng nở, rồng con
 **Phủ:** AC-21
 
-- [ ] Nối với hàng đợi cảnh; rồng nhỏ chở vào tù; giảm chuyển động; ba mức đồ họa; chụp hình điện thoại và máy tính.
+- [x] Nối với hàng đợi cảnh; rồng nhỏ chở vào tù; giảm chuyển động; ba mức đồ họa; chụp hình điện thoại và máy tính.

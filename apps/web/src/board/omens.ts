@@ -59,6 +59,8 @@ export const omens = {
   },
   /** Bộ hình có rồng nhưng nó còn đang tải hay đang biên dịch: đợi một chút là diễn được. */
   coming: false,
+  /** Cảnh trên trời còn đang tải: chỉ chuyện của đảo bay mới phải đợi (CN-41). */
+  skyComing: false,
   /** Trả về có ai diễn hay không. */
   send: (omen: Omen): boolean => listeners.some((fn) => fn(omen)),
 }

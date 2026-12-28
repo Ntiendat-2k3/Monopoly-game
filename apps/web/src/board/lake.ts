@@ -35,6 +35,8 @@ export const leaveAt = (kind: LakeShow) => POSED + REIGN[kind]
 export const lake = {
   /** Đĩa đã nhường chỗ tới đâu: 0 là nằm giữa hồ, 1 là khuất hẳn. Bộ hình có rồng ghi, `Dice` đọc. */
   clear: 0,
+  /** Đảo đang bay thì giữa bàn là ổ rồng: đĩa hiện trên cao chừng này, chỉ lúc tung. 0 là nằm giữa hồ (CN-41). */
+  aloft: 0,
   /** Có người xóc giữa lúc rồng còn đó: `Dice` xin lại chỗ, rồng lặn ngay. */
   wanted: false,
   /** Còn mấy giây nữa rồng mới đứng hẳn giữa hồ; đứng rồi là 0. Có cảnh rồng thì bộ hình ghi ngay lúc nhận. */

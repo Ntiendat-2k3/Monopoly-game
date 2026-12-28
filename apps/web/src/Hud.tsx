@@ -270,7 +270,7 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
     case 'lost-card':
       return { title: `${name(e.from)} ra Đảo Mất Sóng`, sub: { transfer: 'Đi trúng ô Bị Tóm', 'triple-double': 'Ra đôi ba lần liền', 'lost-card': 'Quên đóng cước' }[e.reason], who: e.from, mood: 'trouble' }
     case 'spray':
-      return { title: 'Rồng phun nước tặng cả bàn', sub: `Vòng ${s.round}, mỗi nhà ${cr(e.amount)}`, who: me ?? s.turn, mood: 'collect', art: 'rong' }
+      return { title: s.isle === 'sky' ? 'Rồng mẹ thưởng cả bàn' : 'Rồng phun nước tặng cả bàn', sub: `Vòng ${s.round}, mỗi nhà ${cr(e.amount)}`, who: me ?? s.turn, mood: 'collect', art: 'rong' }
     case 'thief': {
       const robbed = []
       for (const x of s.log) if (x.seq > e.seq && x.reason === 'rob') robbed.push(x.from)

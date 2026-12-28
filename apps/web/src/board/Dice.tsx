@@ -69,6 +69,7 @@ export function Dice({ values, playing, tossing }: { values: readonly number[]; 
   /** Mặt đang nằm trong đĩa: chỉ đổi khi cốc đã úp kín */
   const lying = useRef<readonly number[]>(values)
   const table = useRef<Group>(null)
+  const seen = useRef({ high: 0, k: 1, at: 0 })
   const cup = useRef<Group>(null)
   const dice = useRef<(Group | null)[]>([])
   useEffect(() => {
@@ -96,8 +97,19 @@ export function Dice({ values, playing, tossing }: { values: readonly number[]; 
     const power = busy && down === 1 && lift === 0 ? 1 : 0
     // Chìm xuống: xoáy theo nước, lún dần rồi khuất dưới đáy hồ.
     const sunk = lake.clear * lake.clear * (3 - 2 * lake.clear)
-    table.current!.visible = lake.clear < 1
-    table.current!.position.set(Math.sin(t * 47) * 0.13 * power, FLOOR + Math.abs(Math.sin(t * 23)) * 0.2 * power - 2 * sunk, Math.sin(t * 39 + 1) * 0.1 * power)
+    // Trên trời thì đĩa chỉ hiện lúc tung, lơ lửng phía trên ổ rồng (CN-41).
+    const goal = lake.aloft && !busy ? 0 : 1
+    if (seen.current.high !== lake.aloft) seen.current = { high: lake.aloft, k: goal, at: now }
+    const s = seen.current
+    if (s.k !== goal) {
+      s.k = clamp(s.k + (Math.sign(goal - s.k) * Math.min(50, now - s.at)) / 260)
+      moved()
+      invalidate()
+    }
+    s.at = now
+    table.current!.visible = lake.clear < 1 && s.k > 0
+    table.current!.scale.setScalar(TRAY * Math.max(0.01, s.k * s.k * (3 - 2 * s.k)))
+    table.current!.position.set(Math.sin(t * 47) * 0.13 * power, lake.aloft + FLOOR + Math.abs(Math.sin(t * 23)) * 0.2 * power - 2 * sunk, Math.sin(t * 39 + 1) * 0.1 * power)
     table.current!.rotation.set(Math.sin(t * 41) * 0.09 * power, Math.sin(t * 17) * 0.12 * power + 5 * sunk, Math.sin(t * 36 + 2) * 0.09 * power)
 
     const c = cup.current!

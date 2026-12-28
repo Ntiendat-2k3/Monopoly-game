@@ -5,6 +5,7 @@ import { useAmbient } from '../board/ambient'
 import { lake as show } from '../board/lake'
 import { surf, swell } from '../board/surf'
 import { once } from '../steps'
+import { Sinking } from './Sinking'
 import { along, circle, ringMesh, type Ring } from './rings'
 import { SKY_GLSL, shared } from './shared'
 import { SHORE_GLSL, WATER_Y } from './shore'
@@ -28,13 +29,15 @@ function waterMaterial(lake: boolean, lite: boolean) {
       varying vec3 vWorld;
       varying float vHigh;
       uniform float uGone, uApart;
+      uniform vec2 uWay;
       ${SHORE_GLSL}
       void main() {
         gGone = uGone; gApart = uApart;
         vec4 world = modelMatrix * vec4(position, 1.0);
         vHigh = 0.0;
         #ifndef LAKE
-          vHigh = wave(world.xz).z * smoothstep(0.1, 3.0, shore(world.xz));
+          vec2 q = world.xz - uWay;
+          vHigh = wave(q).z * smoothstep(0.1, 3.0, shore(q)) * smoothstep(90.0, 72.0, length(q));
         #endif
         world.y += vHigh;
         vWorld = world.xyz;
@@ -45,12 +48,17 @@ function waterMaterial(lake: boolean, lite: boolean) {
       varying float vHigh;
       uniform sampler2D tRipple, tFoam;
       uniform vec3 uSunFrom, uSunLight, uShallow, uSwell;
-      uniform float uGone, uApart, uWhirlpool;
+      uniform float uGone, uApart, uWhirlpool, uNear, uReachAir;
+      uniform vec2 uWay;
+      uniform vec3 uAir;
       ${SHORE_GLSL}
       ${SKY_GLSL}
       void main() {
         gGone = uGone; gApart = uApart;
         vec2 p = vWorld.xz;
+        #ifndef LAKE
+          p -= uWay;
+        #endif
         float t = uTime;
         #ifdef LAKE
           float d = 2.0, open = 0.0;
@@ -131,6 +139,13 @@ function waterMaterial(lake: boolean, lite: boolean) {
         gl_FragColor = vec4(light * (1.0 - foam) + through + white * foam * 0.92, clamp(shine * 1.15 + foam * 0.92, 0.0, 1.0));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        #ifndef LAKE
+        // Nhìn phối cảnh thì biển xa chìm trong hơi nước.
+        if (!isOrthographic) {
+          float far = 1.0 - clamp((length(cameraPosition - vWorld) - uNear) / uReachAir, 0.0, 1.0);
+          gl_FragColor = mix(vec4(uAir, 1.0), gl_FragColor, far * far);
+        }
+        #endif
       }`,
   })
 }
@@ -162,7 +177,7 @@ export const seaShape = once(() => {
     const least = r
     rings.push((a) => Math.max(least, last(a) + 0.1))
   }
-  return ringMesh([circle(0.02), circle(0.8), circle(1.6), circle(2.4), circle(3.2), along(-3.4), along(-2.6), along(-1.8), along(-1.1), ...rings, circle(78)], () => 0)
+  return ringMesh([circle(0.02), circle(0.8), circle(1.6), circle(2.4), circle(3.2), along(-3.4), along(-2.6), along(-1.8), along(-1.1), ...rings, circle(90), circle(500), circle(3000)], () => 0)
 })
 
 const FLAT = [-Math.PI / 2, 0, 0] as const
@@ -185,7 +200,9 @@ export const Water = memo(function Water({ alive, lite }: { alive: boolean; lite
   }, () => show.busy)
   return (
     <>
-      <mesh geometry={shape} material={sea} position={[0, WATER_Y, 0]} renderOrder={5} frustumCulled={false} raycast={() => null} />
+      <Sinking>
+        <mesh geometry={shape} material={sea} position={[0, WATER_Y, 0]} renderOrder={5} frustumCulled={false} raycast={() => null} />
+      </Sinking>
       <group ref={pond}>
         <mesh rotation={[...FLAT]} position={[0, -0.09, 0]} material={bed}>
           <circleGeometry args={[2.3, 48]} />

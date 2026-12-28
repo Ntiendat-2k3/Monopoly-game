@@ -2,7 +2,9 @@ import { memo, useState } from 'react'
 import { BufferGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, MeshStandardMaterial, type WebGLProgramParametersWithUniforms } from 'three'
 import { once } from '../steps'
 import { CONTACT_SPAN } from './contact'
+import { holy, town } from './holy'
 import { along, circle, ringMesh, square } from './rings'
+import { Sinking } from './Sinking'
 import { SHORE_GLSL, ISLETS, WATER_Y, coast, landHeight, mix, seabedHeight } from './shore'
 import { UNDERWATER_GLSL, shared, texture } from './shared'
 import { cutApart } from './split'
@@ -30,7 +32,7 @@ export const islandShape = once((): BufferGeometry => {
   })
 })
 
-export const seabedShape = once(() => ringMesh([circle(0.02), along(-4), ...[0.02, 0.3, 0.7, 1.2, 1.9, 2.8, 4.2, 6.5].map(along), circle(26), circle(78)], (x, z) => seabedHeight(coast(x, z))))
+export const seabedShape = once(() => ringMesh([circle(0.02), along(-4), ...[0.02, 0.3, 0.7, 1.2, 1.9, 2.8, 4.2, 6.5].map(along), circle(26), circle(90), circle(3000)], (x, z) => seabedHeight(coast(x, z))))
 
 /** Đảo nhỏ: chóp cát tròn, chân thoải xuống nước. */
 function isletShape(r: number): BufferGeometry {
@@ -76,7 +78,7 @@ function lakeEdge(): BufferGeometry {
 /** Đất của cả đảo trong một vật liệu: cát, cát ướt, cỏ, lối sỏi, vỉa hè, đường nhựa có vạch. Chỗ nào là gì tính từ toạ độ. */
 /** `low`: đáy biển và đảo nhỏ, đứng yên khi đảo lớn chìm hay vỡ. */
 function groundMaterial(seabed: boolean, low = seabed): MeshStandardMaterial {
-  const material = new MeshStandardMaterial({ roughness: 1, depthWrite: !seabed })
+  const material = holy(new MeshStandardMaterial({ roughness: 1, depthWrite: !seabed }), { DAT: 1, ...(low && { RIENG: 1, TROI: 1 }) })
   if (low) material.defines = { ...material.defines, FIXED: 1 }
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
     Object.assign(shader.uniforms, shared, {
@@ -101,6 +103,7 @@ function groundMaterial(seabed: boolean, low = seabed): MeshStandardMaterial {
         ${UNDERWATER_GLSL}
         uniform vec3 uSwell;
         uniform float uGone, uApart, uCrack, uSeabed;
+        uniform vec2 uWay;
         float crack = 0.0;
         float wet, sandy, grassy, offshore;`,
       )
@@ -111,12 +114,16 @@ function groundMaterial(seabed: boolean, low = seabed): MeshStandardMaterial {
         if (uSeabed > 0.5) {
           gGone = uGone;
           gApart = uApart;
+          p -= uWay;
         }
+        // Qua cổng trời thì cát và đường nhựa thành đồng cỏ có hoa (CN-41).
+        float vuon = smoothstep(-0.5, 0.7, passed(vWorld));
         offshore = shore(p);
         float wide = texture2D(tFoam, p * 0.09).g, fine = texture2D(tFoam, p * 0.31).g;
         sandy = smoothstep(-1.22, -0.98, offshore + (fine - 0.5) * 0.7);
         // Mỏm cát chỗ rồng ngủ thì không mọc cỏ.
         sandy = max(sandy, smoothstep(0.35, -0.35, cape(p) + (fine - 0.5) * 1.1 + (wide - 0.5) * 0.9));
+        sandy *= 1.0 - vuon;
         vec3 sand = texture2D(tSand, p * 0.33).rgb * vec3(2.65, 2.55, 2.25) * (0.86 + 0.28 * wide);
         vec3 grass = texture2D(tGrass, p * 0.62).rgb * mix(vec3(0.30, 0.78, 0.26), vec3(0.62, 1.05, 0.36), wide) * (0.75 + 0.5 * fine);
         vec3 land = mix(grass, sand, sandy);
@@ -128,6 +135,11 @@ function groundMaterial(seabed: boolean, low = seabed): MeshStandardMaterial {
           edge = 99.0;
         }
         grassy = 1.0 - sandy;
+        if (vuon > 0.0) {
+          vec2 cell = p * 4.6, id = floor(cell), h = fract(sin(vec2(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)))) * 43758.5453);
+          vec3 hue = h.y < 0.3 ? vec3(0.45, 0.75, 1.0) : h.y < 0.6 ? vec3(0.75, 0.5, 1.0) : vec3(0.95, 0.95, 1.0);
+          land = mix(land, hue, smoothstep(0.2, 0.1, length(fract(cell) - 0.28 - 0.44 * h)) * step(0.5, wide * 0.8 + h.x * 0.45) * vuon * grassy * 0.85);
+        }
         if (edge < 6.3) {
           float r = length(p);
           float path = max(smoothstep(0.23, 0.2, abs(r - 2.56)), step(r, 4.3) * smoothstep(0.22, 0.19, min(abs(p.x), abs(p.y))));
@@ -139,7 +151,7 @@ function groundMaterial(seabed: boolean, low = seabed): MeshStandardMaterial {
           float across = abs(edge - 4.24), run = abs(p.x) > abs(p.y) ? p.y : p.x;
           float line = smoothstep(0.018, 0.012, across) * step(0.5, fract(run * 1.85)) + smoothstep(0.012, 0.007, abs(across - 0.175));
           vec3 road = mix(texture2D(tAsphalt, p * 1.1).rgb * vec3(0.42, 0.43, 0.46), vec3(0.75), clamp(line, 0.0, 1.0) * 0.75);
-          land = mix(land, road, smoothstep(0.205, 0.195, across));
+          land = mix(land, mix(road, gravel * 0.7, vuon), smoothstep(mix(0.205, 0.3, vuon), 0.195, across));
           grassy = 1.0 - max(plaza, path);
         }
         // Đất vừa từ đáy biển lên: rêu bám, sẫm nước; lúc rồng đâm xuống thì nứt toác.
@@ -160,7 +172,9 @@ function groundMaterial(seabed: boolean, low = seabed): MeshStandardMaterial {
         float swash = 0.12 * sin(uTime * 0.55 + atan(p.y, p.x) * 3.0) + (fine - 0.5) * 0.16;
         // Sóng to thì nước tràn lên cát, mép có viền bọt.
         float reach = offshore + swash + uSwell.z * (0.7 + 0.6 * wide);
-        wet = smoothstep(-0.34, -0.14, reach) * sandy;
+        wet = smoothstep(-0.34, -0.14, reach) * sandy * (1.0 - vuon);
+        // Sát vách vỡ thì đất nứt, lộ đá.
+        if (vuon > 0.0) land = mix(land, texture2D(tSand, p * 0.5).rgb * vec3(1.1, 1.0, 0.95), vuon * smoothstep(4.36, 4.58, min(abs(p.x), abs(p.y)) + (fine - 0.5) * 0.16));
         diffuseColor.rgb = land * mix(1.0, 0.52, wet);
         if (uSwell.z > 0.0) {
           float lace = texture2D(tFoam, p * 0.34).r;
@@ -182,7 +196,7 @@ function groundMaterial(seabed: boolean, low = seabed): MeshStandardMaterial {
         '#include <tonemapping_fragment>',
         /* glsl */ `
         float out0 = max(offshore, 0.0);
-        gl_FragColor.rgb = underwater(gl_FragColor.rgb, vec3(vWorld.x, min(vWorld.y, -0.27 - 0.36 * out0 - 0.13 * out0 * out0), vWorld.z));
+        gl_FragColor.rgb = underwater(gl_FragColor.rgb, vec3(vWorld.x, min(vWorld.y, (uSeabed > 0.5 ? uSea + 0.3 : 0.0) - 0.27 - 0.36 * out0 - 0.13 * out0 * out0), vWorld.z));
         #include <tonemapping_fragment>`,
       )
   }
@@ -193,10 +207,11 @@ function groundMaterial(seabed: boolean, low = seabed): MeshStandardMaterial {
 /** Đảo, đáy biển, đảo nhỏ, kè hồ. Không đổi theo ván. */
 export const Ground = memo(function Ground() {
   const [things] = useState(() => {
-    const stone = new MeshStandardMaterial({ map: texture('da_d'), normalMap: texture('da_n'), roughness: 0.9, vertexColors: true, side: DoubleSide })
+    const stone = holy(new MeshStandardMaterial({ map: texture('da_d'), normalMap: texture('da_n'), roughness: 0.9, vertexColors: true, side: DoubleSide }))
     stone.color.setRGB(2.3, 2.3, 2.3)
+    const land = (town.land = groundMaterial(false))
     return {
-      land: groundMaterial(false),
+      land,
       islet: groundMaterial(false, true),
       seabed: groundMaterial(true),
       stone,
@@ -209,11 +224,13 @@ export const Ground = memo(function Ground() {
   return (
     <>
       {/* Đáy biển vẽ trước và không ghi độ sâu: đảo luôn đè lên. */}
-      <mesh geometry={things.floor} material={things.seabed} renderOrder={-10} receiveShadow raycast={() => null} />
-      <mesh geometry={things.island} material={things.land} renderOrder={2} receiveShadow />
-      {ISLETS.map(([x, z], i) => (
-        <mesh key={i} geometry={things.islets[i]} material={things.islet} position={[x, 0, z]} renderOrder={2} />
-      ))}
+      <Sinking>
+        <mesh geometry={things.floor} material={things.seabed} renderOrder={-10} receiveShadow raycast={() => null} />
+        {ISLETS.map(([x, z], i) => (
+          <mesh key={i} geometry={things.islets[i]} material={things.islet} position={[x, 0, z]} renderOrder={2} />
+        ))}
+      </Sinking>
+      <mesh ref={(m) => void (town.island = m)} geometry={things.island} material={things.land} renderOrder={2} receiveShadow />
       <mesh geometry={things.edge} material={things.stone} castShadow receiveShadow />
     </>
   )

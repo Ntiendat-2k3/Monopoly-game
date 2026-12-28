@@ -19,6 +19,9 @@ async function restingBox(label: Locator) {
 test('CN-39/AC-19: sang vòng 21 cả hai thấy đảo vỡ, vào Kho Báu thì được 100 CR', async ({ browser }) => {
   const { a, b } = await openGame(browser, { turn: 'Muc', turnStep: 'end', round: 20, players: { Kinh: { credits: 1000 }, Muc: { credits: 1000 } }, owners: { 1: 'Kinh', 6: 'Muc' }, levels: { 1: 2 } })
   await b.getByTestId('end-turn').click()
+  // Từ CN-41 chủ phòng chọn kiểu đảo; để trống thì máy chọn ngẫu nhiên.
+  await a.getByTestId('isle-broken').click({ timeout: 20_000 })
+  await a.getByTestId('pick-isle').click()
   for (const p of [a, b]) await expect(p.getByTestId('told')).toContainText('Đảo vỡ làm bốn, thêm tám ô!', { timeout: 30_000 })
   await expect(a.getByTestId('told')).toContainText('của bạn')
   await expect(a.getByTestId('roll')).toBeEnabled({ timeout: 30_000 })

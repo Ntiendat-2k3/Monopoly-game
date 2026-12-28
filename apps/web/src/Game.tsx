@@ -9,7 +9,7 @@ import { CLIMB, CLOSE_IN, EMERGE, POSED, REIGN, SLAP, SPLASH, lake, leaveAt } fr
 import { AIM, LIFT, RISE, STRIKE, SUNK, UP } from './board/sinking'
 import { DICE_SPOT, LAKE_SPOT, LIFT_SPOT, LIGHTHOUSE_SPOT, NEST_SPOT, SINK_SPOT } from './board/layout'
 import { BITE_AT, BURST_AT } from './board/skyShow'
-import { COMING_MS, SHOW_MS, awaitsRise, omenOf, omens, type Omen, type SkyOmen } from './board/omens'
+import { COMING_MS, SHOW_MS, awaitsRise, isSky, omenOf, omens, type Omen, type SkyOmen } from './board/omens'
 import { DICE_MS, OPEN_MS, QUICK_MS, SHAKE_END_MS, arrivalMs, compare, cues, type Cue, type Roll } from './board/motion'
 import { Waiting } from './Waiting'
 import type { Levels } from './board/placement'
@@ -390,7 +390,7 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
         if (!act) return settle()
         const lakeShow = act.omen && act.omen.kind !== 'storm' && act.omen.kind !== 'pearl'
         // Mới vào ván, rồng còn đang tải: đợi nó một chút, đừng để tiền về mà không ai thấy rồng (CN-37/AC-18).
-        if (lakeShow && omens.coming && waited < COMING_MS) {
+        if (lakeShow && (omens.coming || (omens.skyComing && isSky(act.omen!))) && waited < COMING_MS) {
           setMoving(true)
           return later(COMING_STEP_MS, () => perform(i, waited + COMING_STEP_MS))
         }
