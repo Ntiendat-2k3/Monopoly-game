@@ -1,7 +1,8 @@
 import { BOARD, CLOUD_BASE, HOTEL_LEVEL, LOTUS_BASE, SIGNAL_LOST_TILE } from './board'
 import { levelOf } from './build'
 import type { Holdings } from './debt'
-import { rentOf } from './rent'
+import { SPRAY_GIFT } from './dragon'
+import { rentFactor, rentOf } from './rent'
 import { MAX_DOUBLES, type Dice } from './turn'
 
 /*
@@ -125,6 +126,12 @@ export function skyRent(rent: number, tile: number, round: number, sky: SkyLaw, 
   const cut: RentCut = sky.eclipse === round ? 'eclipse' : blessed(tile, sky) ? 'bless' : half ? 'card' : ''
   return { rent: cut ? Math.ceil(rent / 2) : rent, cut }
 }
+
+/**
+ * Chuông Trời đòi, Sao Băng kéo tới: khách trả tiền mừng thay cho tiền thuê, nhiều nhất bằng một lần rồng thưởng (BR-CN41-06).
+ * Không dùng tới Vảy Rồng hay thẻ Nửa Thuê: hai món đó để dành cho lần trả thuê thật.
+ */
+export const treatOf = (rent: number, tile: number, round: number, sky: SkyLaw): number => Math.min(skyRent(rent, tile, round, sky, false).rent, SPRAY_GIFT * rentFactor(round))
 
 // ---------- Tám ô mây ----------
 

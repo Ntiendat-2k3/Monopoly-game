@@ -45,6 +45,7 @@ import {
   skyOf,
   skyRent,
   thunderLot,
+  treatOf,
   type Isle,
   type RingRoll,
   bankLimit,
@@ -577,14 +578,8 @@ class Sim {
   private payVisit(guest: Seat, tile: number) {
     const due = rentOf({ tile, ...this.h, round: this.round, diceTotal: this.lastDice, festival: this.festival })
     if (!due || due.rent === 0) return
-    const { rent, cut } = skyRent(due.rent, tile, this.round, this.sky, guest.half)
-    if (rent === 0) return
-    if (guest.scale) {
-      guest.scale = false
-      return
-    }
-    if (cut === 'card') guest.half = false
-    const paid = Math.min(rent, guest.credits)
+    const paid = Math.min(treatOf(due.rent, tile, this.round, this.sky), guest.credits)
+    if (paid === 0) return
     guest.credits -= paid
     this.seats[Number(due.owner)]!.credits += paid
     this.skyStats.visited++

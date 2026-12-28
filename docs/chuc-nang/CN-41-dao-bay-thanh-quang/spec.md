@@ -21,14 +21,14 @@ Vòng 21 có hai kiểu đảo, chủ phòng chọn. Kiểu cũ là đảo vỡ 
 | --- | --- | --- | --- |
 | 48 | Đào Tiên | sau ô 00 | Ô đất rẻ nhất của mình còn xây được lên một cấp |
 | 49 | Khóa Xích | trước ô 10 | Chọn một ô của người khác, tới hết hai vòng sau không thu thuê được |
-| 50 | Chuông Trời | sau ô 10 | Ai đang đứng trên đất của mình thì trả thuê thêm lần nữa |
+| 50 | Chuông Trời | sau ô 10 | Ai đang đứng trên đất của mình thì đưa tiền mừng (BR-CN41-06) |
 | 51 | Gió Lành | trước ô 20 | Cả bàn tiến ba ô, đứng yên ở đó |
 | 52 | Cầu Vồng | sau ô 20 | Lượt sau khỏi tung, tự chọn đi 2 đến 12 ô |
 | 53 | Sét Trời | trước ô 30 | Nhà cao nhất cả bàn mất một cấp, kể cả nhà mình |
 | 54 | Gương Thần | sau ô 30 | Được đưa tới ô người đi trước vừa dừng, làm theo ô đó |
 | 55 | Tòa Sen | trước ô 00 | Được tha lần rồng đòi cống kế tiếp |
 | 56, 58, 60, 62, 64, 66 | Sao Vàng | vòng sen | Nhận thẻ Nửa Thuê |
-| 57, 63 | Sao Băng | vòng sen | Kéo một người về một ô đất của mình, họ trả thuê |
+| 57, 63 | Sao Băng | vòng sen | Kéo một người về một ô đất của mình, họ đưa tiền mừng (BR-CN41-06) |
 | 59, 65 | Nguyệt Thực | vòng sen | Hết vòng này cả bàn trả nửa tiền thuê |
 | 61, 67 | Thang Xuống | vòng sen | Chọn một trong bốn bến để xuống |
 
@@ -48,7 +48,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-09 | Chính | Trứng đã nở, rồng nhìn cạnh dưới | Vào ô 06 của mình; của Mực | Của mình: +200 CR. Của Mực: trả nửa. Ô góc và lúc chưa nở thì không | YC-183 | Unit | Đạt 28-12-2026 |
 | AC-10 | Chính | Rồng con đậu ô 06; có thẻ Nửa Thuê, có vảy | Vào ô 06 | Khỏi trả, thẻ và vảy giữ nguyên. Không có gì khác thì thẻ giảm nửa rồi hết. Không giảm chồng | YC-182, YC-184 | Unit | Đạt 28-12-2026 |
 | AC-11 | Chính | Đứng gần ô mây | Vào Đào Tiên, Sét Trời, Gió Lành, Tòa Sen, Gương Thần | Đúng bảng ở mục 2 | YC-180 | Unit | Đạt 28-12-2026 |
-| AC-12 | Chính | Mực còn 10 CR đứng trên đất của Kính | Kính vào Chuông Trời; Khóa Xích | Mực trả 10 CR, không mang nợ. Ô bị khóa không thu thuê tới hết hai vòng sau | YC-180 | Unit | Đạt 28-12-2026 |
+| AC-12 | Chính | Mực đứng trên khách sạn của Kính: còn 10 CR; có 3.000 CR ở vòng 40 | Kính vào Chuông Trời; Khóa Xích | Mực đưa 10 CR, không mang nợ; đưa 500 CR, Vảy Rồng và thẻ Nửa Thuê còn nguyên. Ô bị khóa không thu thuê tới hết hai vòng sau | YC-180 | Unit | Đạt 28-12-2026 |
 | AC-13 | Chính | Kính tới bến 05 | Chọn lên, rồi đi hết vòng sen | Đứng ở ô sen 59, lượt sau đi trong vòng, hết vòng hay ra đôi thì xuống lại bến 05, không bị hỏi lên lại | YC-184 | Unit | Đạt 28-12-2026 |
 | AC-14 | Chính | Kính ở vòng sen | Vào Sao Băng, Thang Xuống, Nguyệt Thực | Đúng bảng ở mục 2 | YC-184 | Unit | Đạt 28-12-2026 |
 | AC-15 | Chính | Kính có Cầu Vồng | Tới lượt | Chọn 2 đến 12 ô thay cho tung; ngoài khoảng đó bị từ chối | YC-180 | Unit | Đạt 28-12-2026 |
@@ -58,6 +58,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-19 | Chính | Hai trang điện thoại, vòng 20 | Sang vòng 21, chủ phòng chọn đảo bay | Trang chủ phòng có bảng chọn, trang kia thấy đang chờ; chọn xong cả hai thấy thẻ đảo bay và bàn mới | YC-178, YC-179 | E2E | Đạt 28-12-2026 |
 | AC-20 | Chính | Hai trang, đảo đang bay | Kính vào Sao Vàng; tới bến; có Cầu Vồng | Balo có thẻ Nửa Thuê; bảng hỏi lên vòng sen; bảng chọn số ô | YC-180, YC-184 | E2E | Đạt 28-12-2026 |
 | AC-21 | Trạng thái | Đảo đang bay | Nhìn bàn, ba mức đồ họa | Giống bản mẫu đã duyệt: đêm sao, vườn, rồng ấp trứng, chín trụ, suối bốn góc. Mức thấp vẫn đủ mọi vật | YC-178, YC-185 | Không (Demo) | Đạt 28-12-2026, so ảnh chụp với bản mẫu; chưa xem trên điện thoại thật |
+| AC-22 | Chính | Tiền thuê của ô là 9.000 CR; 60 CR | Tính tiền mừng ở vòng 21, 30, 35, 40; lúc Nguyệt Thực; ô bị khóa, rồng con đậu | 100, 200, 300, 500 CR; 60 CR, lúc Nguyệt Thực 30 CR; 0 CR | YC-187 | Unit | Đạt 28-12-2026 |
 
 ## 4. Quy tắc riêng
 - **BR-CN41-01**: Chủ phòng chọn kiểu đảo trong 20 giây; quá giờ thì ngẫu nhiên. Chủ phòng đã rời ván hay mất mạng thì tới người vào phòng kế tiếp. (nguồn: YC-179)
@@ -65,7 +66,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 - **BR-CN41-03**: Rồng con ăn từ vòng sau khi nở tới hết vòng 39. Từ vòng 40 mỗi vòng đậu lên một nhà khác nhà vòng trước; cả bàn chưa có nhà nào thì không đậu. (nguồn: YC-182)
 - **BR-CN41-04**: Thứ tự giảm thuê: rồng con đậu, ô bị khóa thì miễn; rồi Vảy Rồng; rồi Nguyệt Thực, Chúc Phúc, thẻ Nửa Thuê, chỉ lấy một. Đã được giảm thì thẻ giữ lại. Mỗi người tối đa một thẻ. (nguồn: YC-183, YC-184)
 - **BR-CN41-05**: Tới bến xe bằng cách nào cũng được hỏi lên vòng sen, trừ lúc vừa từ đó xuống. Lên thì chưa tính ô sen đang đứng. Ở vòng sen không trả thuê, không qua ô 00. (nguồn: YC-184; chi tiết là quyết định của Claude)
-- **BR-CN41-06**: Trả thuê ngoài lượt của mình (Chuông Trời, Sao Băng): có bao nhiêu trả bấy nhiêu, không ai mang nợ, không ai cháy túi. (quyết định của Claude)
+- **BR-CN41-06**: Chuông Trời, Sao Băng: khách đưa tiền mừng thay cho tiền thuê, bằng tiền thuê của ô nhưng nhiều nhất một lần rồng thưởng (100 CR nhân mức thuê: vòng 21 là 100, vòng 30 là 200, vòng 35 là 300, vòng 40 là 500). Có bao nhiêu đưa bấy nhiêu, không ai mang nợ, không ai cháy túi. Không dùng tới Vảy Rồng, thẻ Nửa Thuê; ô bị khóa hay rồng con đậu thì khỏi. (nguồn: YC-187; phần thẻ là quyết định của Claude)
 - **BR-CN41-07**: Tòa Sen đỡ rồi mà chỉ còn một nhà phải góp thì lần đó rồng tha luôn. (quyết định của Claude)
 - **BR-CN41-08**: Sao Băng kéo về ô đất ngẫu nhiên của người kéo; người ở tù không bị kéo. (quyết định của Claude)
 - **BR-CN41-09**: Hết giờ hay là bot: Khóa Xích khóa ô thuê cao nhất, Sao Băng kéo người giàu nhất, Thang Xuống về bến 05, Cầu Vồng đi 7 ô, không lên vòng sen. (quyết định của Claude)
@@ -108,3 +109,4 @@ Mô phỏng 1.000 ván mỗi cột, số vòng 10% / giữa / 90%:
 
 ## 9. Lịch sử thay đổi
 - 28-12-2026: Tạo spec (DY-56).
+- 28-12-2026: DY-57: Chuông Trời và Sao Băng thu tiền mừng có trần thay cho tiền thuê; sửa AC-12, AC-14, BR-CN41-06, thêm AC-22.

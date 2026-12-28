@@ -1,4 +1,4 @@
-import { CARDS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, TRANSFER_TILE, levelOf, mawAt, tileAt, tradeNet, treasureAt, type CardEffect, type RentCut, type RiftPower, type SkyPower, type TradeOffer } from '@benden/rules'
+import { CARDS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, TRANSFER_TILE, levelOf, mawAt, skyOf, tileAt, tradeNet, treasureAt, type CardEffect, type RentCut, type RiftPower, type SkyPower, type TradeOffer } from '@benden/rules'
 import type { GameSnapshot, TradeSnapshot } from '@benden/protocol'
 
 // Câu chữ ghi thẳng việc đã xảy ra và lý do (BR-08), dùng chung cho các bảng. Lời đùa nằm ở `voice.ts`.
@@ -43,18 +43,21 @@ export function skyText(power: SkyPower): string {
   return {
     peach: 'Ô đất rẻ nhất của bạn thêm một cấp, khỏi trả tiền.',
     lock: 'Chọn một ô của người khác để khóa: ô đó không thu được thuê tới hết hai vòng sau.',
-    bell: 'Ai đang đứng trên đất của bạn thì trả thuê ngay.',
+    bell: 'Ai đang đứng trên đất của bạn thì đưa tiền mừng, nhiều nhất bằng một lần rồng thưởng.',
     wind: 'Cả bàn bay tới 3 ô rồi đứng yên. Qua Lãnh Lương vẫn nhận lương.',
     rainbow: 'Lượt sau tự chọn đi 2 đến 12 ô, khỏi tung.',
     thunder: 'Nhà cao nhất cả bàn mất một cấp, của ai cũng vậy.',
     mirror: 'Tới ô người đi trước vừa dừng, rồi làm theo ô đó.',
     pardon: 'Lần rồng đòi cống kế tiếp, bạn khỏi góp.',
     star: 'Nhận thẻ Nửa Thuê: lần trả thuê kế tiếp còn một nửa.',
-    comet: 'Chọn một người, kéo họ về một ô đất của bạn. Họ trả thuê ở đó.',
+    comet: 'Chọn một người, kéo họ về một ô đất của bạn. Họ đưa tiền mừng, nhiều nhất bằng một lần rồng thưởng.',
     eclipse: 'Cả bàn trả nửa tiền thuê tới hết vòng này.',
     ladder: 'Xuống bến xe nào tuỳ bạn chọn.',
   }[power]
 }
+
+/** Dòng `rent` ghi ở ô Chuông Trời hay Sao Băng là tiền mừng, không phải tiền thuê (BR-CN41-06). */
+export const isTreat = (tile: number) => skyOf(tile) !== undefined
 
 /** Vì sao tiền thuê được giảm trên đảo bay; rỗng là trả đủ. */
 export const CUT_TEXT: Record<RentCut, string> = {
