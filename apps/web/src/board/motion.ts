@@ -1,5 +1,5 @@
-import type { GameSnapshot, LogReason, TurnStep } from '@benden/protocol'
-import { advance, riftOf } from '@benden/rules'
+import type { GameSnapshot, LogReason, PlayerSnapshot, TurnStep } from '@benden/protocol'
+import { LOTUS_BASE, LOTUS_COUNT, SKY_TILES, WIND_STEPS, advance, riftOf, skyOf, stepsTo, type Isle } from '@benden/rules'
 import { isRide, rideMs } from './ride'
 
 /** Thời gian diễn, mili giây (AC-06). */
@@ -19,22 +19,41 @@ export const CARD_MS = 3200
 const REDUCED_ARRIVAL_MS = 500
 const WIN_DELAY_MS = 900
 
-/** Quân đi `walk` lần lượt từng ô, rồi chuyển thẳng tới `jump` nếu bị đưa tới ô khác; `ride` là xe cảnh sát chở tới đó, `air` là đảo đã vỡ nên đi bằng trực thăng. */
+/** Quân đi `walk` lần lượt từng ô, rồi chuyển thẳng tới `jump` nếu bị đưa tới ô khác; `ride` là xe cảnh sát chở tới đó, `air` là đảo đã vỡ hay đang bay nên đi đường trời. */
 export type Move = { player: string; from: number; walk: number[]; jump: number | null; ride?: true; air?: true }
 /** `dice` null là quân đổi chỗ mà không xóc: vừa lật thẻ (chờ `wait` cho đọc lá), hay đi theo cai ngục. */
 export type Roll = { dice: [number, number] | null; wait?: number; move: Move | null; /** Bỏ bớt bao nhiêu mili giây lúc xóc */ skip?: number }
 
-/** Ở các bước này không ai tung: quân đổi chỗ là vì bị sóng đẩy, bị thổi hay đổi thuyền (CN-39). */
-const STILL: ReadonlySet<TurnStep> = new Set<TurnStep>(['end', 'tribute', 'blow', 'swap'])
+/** Ở các bước này không ai tung: quân đổi chỗ là vì bị sóng đẩy, bị thổi, đổi thuyền (CN-39), hay bị Sao Băng kéo (CN-41). */
+const STILL: ReadonlySet<TurnStep> = new Set<TurnStep>(['end', 'tribute', 'blow', 'swap', 'isle', 'lock', 'comet'])
+/** Ở các bước này quân chuyển thẳng tới chỗ mới: lật thẻ, theo cai ngục, cưỡi rồng, lên xuống vòng sen. */
+const DIRECT: ReadonlySet<TurnStep> = new Set<TurnStep>(['card', 'arrest', 'ride', 'ladder', 'climb'])
+
+const MIRROR_TILE = SKY_TILES.find((t) => t.power === 'mirror')!.id
 
 type Compared = 'same' | 'missed' | { roll: Roll | null }
 
-function movePath(player: string, from: number, to: number, steps: number, broken: boolean): Move {
-  const walk = Array.from({ length: steps }, (_, i) => advance(from, i + 1, broken).position)
+function movePath(player: string, from: number, to: number, steps: number, isle: Isle): Move {
+  const walk = Array.from({ length: steps }, (_, i) => advance(from, i + 1, isle).position)
   const end = walk[walk.length - 1]
-  // Đi bộ tới Xoáy Nước rồi mới bị cuốn (CN-39).
-  if (end !== undefined && end !== to && riftOf(end)?.power === 'whirl') return { player, from, walk, jump: to }
+  // Đi bộ tới Xoáy Nước rồi mới bị cuốn (CN-39), tới Gương Thần rồi mới soi sang ô khác (CN-41).
+  if (end !== undefined && end !== to && (riftOf(end)?.power === 'whirl' || skyOf(end)?.power === 'mirror')) return { player, from, walk, jump: to }
   return walk[walk.length - 1] === to ? { player, from, walk, jump: null } : { player, from, walk: [], jump: to }
+}
+
+/** Đi trong vòng sen (CN-41): hết vòng hay ra đôi thì xuống lại bến vừa lên. */
+function ringPath(player: string, q: PlayerSnapshot, p: PlayerSnapshot, double: boolean): Move {
+  const down = p.ringFrom < 0
+  const steps = down ? (double ? 0 : q.ringLeft) : q.ringLeft - p.ringLeft
+  const walk = Array.from({ length: steps }, (_, i) => LOTUS_BASE + ((q.position - LOTUS_BASE + i + 1) % LOTUS_COUNT))
+  return { player, from: q.position, walk, jump: down ? p.position : null }
+}
+
+/** Người vừa đi dừng ở đâu trước khi Gió Lành thổi cả bàn đi tiếp (CN-41). */
+export function stoppedAt(prev: GameSnapshot, next: GameSnapshot, id: string): number {
+  const seen = prev.log[prev.log.length - 1]?.seq ?? 0
+  const at = next.players[id]!.position
+  return next.log.some((e) => e.seq > seen && e.reason === 'wind' && e.from === id) ? advance(at, -WIND_STEPS, 'sky').position : at
 }
 
 /**
@@ -45,13 +64,13 @@ export function compare(prev: GameSnapshot | null, next: GameSnapshot): Compared
   if (!prev) return 'missed'
   if (next.stateVersion === prev.stateVersion) return 'same'
   if (next.stateVersion !== prev.stateVersion + 1) return 'missed'
-  // Lật thẻ, cưỡi rồng thì quân chuyển thẳng, đi theo cai ngục thì lên xe: không xóc.
-  if (prev.turnStep === 'card' || prev.turnStep === 'arrest' || prev.turnStep === 'ride') {
+  if (prev.turnStep === 'steer') return { roll: steered(prev, next) }
+  if (DIRECT.has(prev.turnStep)) {
     const drew = next.lastCard.seq !== prev.lastCard.seq
     const id = prev.turn
     const from = prev.players[id]?.position
-    const to = next.players[id]?.position
-    const move = from !== undefined && to !== undefined && from !== to ? { player: id, from, walk: [], jump: to, ...(prev.turnStep === 'arrest' && isRide(from, to) ? { ride: true as const, ...(next.broken && { air: true as const }) } : {}) } : null
+    const to = next.players[id] && stoppedAt(prev, next, id)
+    const move = from !== undefined && to !== undefined && from !== to ? { player: id, from, walk: [], jump: to, ...(prev.turnStep === 'arrest' && isRide(from, to) ? { ride: true as const, ...(next.isle && { air: true as const }) } : {}) } : null
     return { roll: drew || move ? { dice: null, wait: drew ? CARD_MS : 0, move } : null }
   }
   const [a, b] = next.lastRoll
@@ -67,13 +86,25 @@ export function compare(prev: GameSnapshot | null, next: GameSnapshot): Compared
     // Ra đúng hai mặt cũ thì phải nhìn vào người tung: đã đi, thử thoát thêm một lần, hay có tổng chọn thứ tự.
     if (p.position !== q.position && id === prev.turn && !STILL.has(prev.turnStep)) {
       rolled = true
-      move = movePath(id, q.position, p.position, a + b, next.broken)
+      move = q.ringFrom >= 0 ? ringPath(id, q, p, a === b) : movePath(id, q.position, stoppedAt(prev, next, id), a + b, next.isle)
     }
     if (p.signalTries > q.signalTries) rolled = true
     if ((p.orderRoll > 0 && p.orderRoll !== q.orderRoll) || (p.mustReroll && !q.mustReroll)) rolled = true
   }
   if (prev.phase === 'order' && next.phase === 'playing') rolled = true
   return { roll: rolled ? { dice: [a, b], move } : null }
+}
+
+/** Cầu Vồng (CN-41): không xóc, đi bộ đúng số ô vừa chọn. */
+function steered(prev: GameSnapshot, next: GameSnapshot): Roll | null {
+  const id = prev.turn
+  const [q, p] = [prev.players[id], next.players[id]]
+  if (!q || !p || (p.position === q.position && p.ringLeft === q.ringLeft)) return null
+  if (q.ringFrom >= 0) return { dice: null, wait: 0, move: ringPath(id, q, p, false) }
+  const seen = prev.log[prev.log.length - 1]?.seq ?? 0
+  const to = stoppedAt(prev, next, id)
+  const stop = next.log.some((e) => e.seq > seen && e.reason === 'mirror') ? MIRROR_TILE : to
+  return { dice: null, wait: 0, move: movePath(id, q.position, to, stepsTo(q.position, stop, next.isle), next.isle) }
 }
 
 export function arrivalMs(roll: Roll | null, reduced: boolean): number {
@@ -102,11 +133,11 @@ export function cues(prev: GameSnapshot, next: GameSnapshot, roll: Roll | null, 
   if (roll?.dice) {
     const skip = roll.skip ?? 0
     list.push({ sound: 'roll', at: 0, ms: SHAKE_END_MS - skip })
-    if (!reduced) roll.move?.walk.forEach((_, i) => list.push({ sound: 'step', at: DICE_MS - skip + (i + 1) * STEP_MS }))
   }
+  if (roll && !reduced) roll.move?.walk.forEach((_, i) => list.push({ sound: 'step', at: (roll.dice ? DICE_MS - (roll.skip ?? 0) : (roll.wait ?? 0)) + (i + 1) * STEP_MS }))
   if (roll?.move?.ride && !reduced) {
     const ms = rideMs(roll.move.from, roll.move.air)
-    list.push({ sound: 'siren', at: 0, ms }, ...(roll.move.air ? [{ sound: 'chopper' as const, at: 0, ms }] : []))
+    list.push({ sound: 'siren', at: 0, ms }, ...(roll.move.air && next.isle === 'broken' ? [{ sound: 'chopper' as const, at: 0, ms }] : []))
   }
   const arrival = arrivalMs(roll, reduced)
   const seen = prev.log[prev.log.length - 1]?.seq ?? 0

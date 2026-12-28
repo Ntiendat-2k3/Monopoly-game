@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { BOARD, CARDS, DRIFTS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, SINK_ROUND, buildCostOf, levelOf, rentFactor, riftOf, type CardEffect } from '@benden/rules'
+import { BLESS_GIFT, BOARD, CARDS, DRIFTS, EGG_CRACKS, GROWN_ROUND, HATCHLING_FOOD, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, SINK_ROUND, buildCostOf, levelOf, rentFactor, riftOf, type CardEffect, type Isle } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import bao from './assets/nhan-vat/bao.svg?url'
 import rong from './assets/nhan-vat/rong.svg?url'
@@ -11,7 +11,7 @@ import { rentAt } from './Decide'
 import { signed, type LogLine } from './LogPanel'
 import { restingMood, type Mood, type Reaction } from './moods'
 import { Portrait } from './Portrait'
-import { cr, PASS_NAME, cardOutcome, levelText, orderNote, ownedBy, playerName, tileName } from './text'
+import { CUT_TEXT, cr, PASS_NAME, cardOutcome, levelText, orderNote, ownedBy, playerName, tileName } from './text'
 import { GIFT_SAYS, SAID_MS, SAYS } from './says'
 import { sayOnce } from './talk'
 import type { VoiceMode } from './settings'
@@ -199,13 +199,13 @@ const NOTICE_ROUNDS = 5
 const SINK_NOTICE_ROUNDS = 3
 
 /** Vòng đang chơi; sắp tăng hay đang tăng thuê thì ghi thêm. */
-export function RoundPill({ round, broken }: { round: number; broken: boolean }) {
+export function RoundPill({ round, isle }: { round: number; isle: Isle }) {
   const times = (n: number) => `thuê ×${n.toLocaleString('vi-VN')}`
   // Bậc gần nhất còn ở phía trước.
   const next = [...RENT_STEPS].reverse().find((s) => s.round > round)
   const factor = rentFactor(round)
   const sinking = SINK_ROUND - round
-  const text = !broken && sinking > 0 && sinking <= SINK_NOTICE_ROUNDS ? `còn ${sinking} vòng nữa đảo chìm` : next && next.round - round <= NOTICE_ROUNDS ? `còn ${next.round - round} vòng nữa ${times(next.factor)}` : factor > 1 ? times(factor) : ''
+  const text = !isle && sinking > 0 && sinking <= SINK_NOTICE_ROUNDS ? `còn ${sinking} vòng nữa đảo đổi hình` : next && next.round - round <= NOTICE_ROUNDS ? `còn ${next.round - round} vòng nữa ${times(next.factor)}` : factor > 1 ? times(factor) : ''
   return (
     <div className="round" data-testid="round">
       Vòng {round}
@@ -236,7 +236,8 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
   switch (e.reason) {
     case 'rent': {
       const built = s.lastRent.tile === e.tile && s.lastRent.level > 0 ? `, ${levelText(s.lastRent.level)}` : ''
-      const sub = `Thuê ${tile}${built}`
+      const cut = s.lastRent.tile === e.tile && s.lastRent.payer === e.from ? CUT_TEXT[s.lastRent.cut] : ''
+      const sub = `Thuê ${tile}${built}${cut ? `, ${cut}` : ''}`
       return e.from === me ? { title: `Bạn trả ${name(e.to)}`, sub, who: e.to, mood: 'collect' } : { title: `${name(e.from)} trả ${e.to === me ? 'bạn' : name(e.to)}`, sub, who: e.from, mood: 'pay' }
     }
     case 'buy':
@@ -269,7 +270,7 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
     case 'lost-card':
       return { title: `${name(e.from)} ra Đảo Mất Sóng`, sub: { transfer: 'Đi trúng ô Bị Tóm', 'triple-double': 'Ra đôi ba lần liền', 'lost-card': 'Quên đóng cước' }[e.reason], who: e.from, mood: 'trouble' }
     case 'spray':
-      return { title: 'Rồng phun nước tặng cả bàn', sub: `Vòng ${s.round}, mỗi nhà ${cr(e.amount)}`, who: me ?? s.turn, mood: 'collect', art: 'rong' }
+      return { title: s.isle === 'sky' ? 'Rồng mẹ thưởng cả bàn' : 'Rồng phun nước tặng cả bàn', sub: `Vòng ${s.round}, mỗi nhà ${cr(e.amount)}`, who: me ?? s.turn, mood: 'collect', art: 'rong' }
     case 'thief': {
       const robbed = []
       for (const x of s.log) if (x.seq > e.seq && x.reason === 'rob') robbed.push(x.from)
@@ -312,7 +313,7 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
     case 'extend':
       return { title: `${name(e.to)} cho ${e.from === me ? 'bạn' : name(e.from)} khất nợ`, sub: 'Thêm 2 vòng nữa mới phải trả', who: e.to, mood: 'collect' }
     case 'anger':
-      return { title: 'Rồng nổi giận!', sub: 'Vòng sau nó dìm đảo, nhà cao nhất của mỗi người mất một cấp', who: me ?? s.turn, mood: 'trouble', art: 'rong' }
+      return { title: 'Rồng nổi giận!', sub: 'Vòng sau đảo đổi hình: chìm xuống biển hay bay lên trời', who: me ?? s.turn, mood: 'trouble', art: 'rong' }
     case 'sink': {
       const hits = s.log.filter((x) => x.seq > e.seq && x.reason === 'quake')
       const lost = hits.map((x) => `${tileName(x.tile)} của ${x.from === me ? 'bạn' : name(x.from)}`).join(', ')
@@ -322,6 +323,51 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
       const others = s.log.filter((x) => x.seq > e.seq && x.reason === 'wave').length
       return { title: `Sóng đẩy ${e.from === me ? 'bạn' : name(e.from)}${others > 0 ? ` và ${others} người nữa` : ''} lùi 3 ô`, sub: `Rồng dậy thì đừng đứng ở khe. Giờ đứng ở ${tile}`, who: e.from, mood: 'trouble' }
     }
+    case 'lift':
+      return { title: 'Cả đảo bay lên trời!', sub: 'Thêm tám ô mây và vòng sen, nhà giữ nguyên, hết bão hết trộm', who: me ?? s.turn, mood: 'win', art: 'rong' }
+    case 'crack':
+      return { title: 'Trứng rồng nứt thêm một vết', sub: s.sky.cracks >= EGG_CRACKS ? 'Sắp nở rồi' : `Còn ${EGG_CRACKS - s.sky.cracks} vết nữa thì nở`, who: me ?? s.turn, mood: 'turn', art: 'rong' }
+    case 'hatch':
+      return { title: 'Trứng rồng nở!', sub: `Rồng nhìn cạnh nào, cạnh đó được chúc phúc: nhà mình thì được ${cr(BLESS_GIFT)}, nhà người khác trả nửa`, who: me ?? s.turn, mood: 'win', art: 'rong' }
+    case 'feed':
+      return { title: 'Rồng con đòi ăn', sub: `Mỗi người góp ${cr(HATCHLING_FOOD)} tới hết vòng ${GROWN_ROUND - 1}`, who: e.from, mood: 'pay', art: 'rong' }
+    case 'perch':
+      return { title: `Rồng con đậu lên ${tile}`, sub: `Vòng này ai vào ${owner === me ? 'đất đó của bạn' : 'đó'} cũng khỏi trả thuê`, who: me ?? s.turn, mood: 'turn', art: 'rong' }
+    case 'bless':
+      return { title: `Rồng chúc phúc cho ${e.to === me ? 'bạn' : name(e.to)}`, sub: `Dừng ở nhà mình trên cạnh rồng nhìn, ${tile}`, who: e.to, mood: 'win' }
+    case 'free':
+      return { title: `${name(e.from)} khỏi trả thuê ${tile}`, sub: s.sky.home === e.tile ? 'Rồng con đang đậu ở đó' : 'Ô này đang bị khóa', who: e.from, mood: 'win' }
+    case 'peach':
+      return { title: e.tile >= 0 ? `${name(e.to)} ăn Đào Tiên` : `${name(e.to)} ăn Đào Tiên cho vui`, sub: e.tile >= 0 ? `${tile} thêm một cấp, khỏi trả tiền` : 'Chưa có ô đất nào để xây', who: e.to, mood: 'buy' }
+    case 'lock':
+      return { title: `${name(e.from)} khóa ${tile}`, sub: `Ô của ${e.to === me ? 'bạn' : name(e.to)}, không thu thuê tới hết vòng ${s.sky.locks[String(e.tile)] ?? s.round}`, who: e.from, mood: 'trouble' }
+    case 'bell': {
+      const paid = s.log.filter((x) => x.seq > e.seq && x.reason === 'rent' && x.to === e.to)
+      const from = paid.map((x) => (x.from === me ? 'bạn' : name(x.from))).join(', ')
+      return { title: `${name(e.to)} rung Chuông Trời`, sub: paid.length > 0 ? `Thu ${cr(paid.reduce((sum, x) => sum + x.amount, 0))} của ${from}` : 'Không ai đang đứng trên đất đó', who: e.to, mood: 'collect' }
+    }
+    case 'wind':
+      return { title: 'Gió Lành đưa cả bàn tới 3 ô', sub: 'Tới nơi thì đứng yên, không ai trả thuê', who: e.from, mood: 'turn' }
+    case 'rainbow':
+      return { title: `${name(e.to)} được Cầu Vồng`, sub: 'Lượt sau tự chọn đi mấy ô', who: e.to, mood: 'win' }
+    case 'thunder':
+      return { title: e.tile >= 0 ? `Sét Trời đánh ${tile}` : 'Sét Trời đánh hụt', sub: e.tile >= 0 ? `Nhà cao nhất bàn${e.from ? `, của ${e.from === me ? 'bạn' : name(e.from)}` : ''}, mất một cấp` : 'Chưa ai xây nhà', who: e.from || (me ?? s.turn), mood: 'trouble', art: 'bao' }
+    case 'mirror':
+      return { title: `${name(e.from)} soi Gương Thần`, sub: `Tới ${tile}, chỗ người trước vừa dừng`, who: e.from, mood: 'turn' }
+    case 'pardon':
+      return { title: `${name(e.to)} ngồi Tòa Sen`, sub: 'Lần rồng đòi cống kế tiếp khỏi góp', who: e.to, mood: 'win' }
+    case 'pardoned':
+      return { title: `Tòa Sen đỡ cho ${e.from === me ? 'bạn' : name(e.from)}`, sub: 'Lần này khỏi góp cống', who: e.from, mood: 'win' }
+    case 'star':
+      return { title: `${name(e.to)} được thẻ Nửa Thuê`, sub: 'Lần trả thuê kế tiếp còn một nửa', who: e.to, mood: 'win' }
+    case 'comet':
+      return { title: `${name(e.from)} kéo ${e.to === me ? 'bạn' : name(e.to)} về ${tile}`, sub: 'Sao Băng: tới nơi thì trả thuê', who: e.from, mood: 'collect' }
+    case 'eclipse':
+      return { title: 'Nguyệt Thực!', sub: `${name(e.to)} vừa gọi, hết vòng này ai cũng trả nửa tiền thuê`, who: e.to, mood: 'win' }
+    case 'climb':
+      return { title: `${name(e.from)} lên vòng sen`, sub: 'Đi quanh ổ rồng, không ai thu thuê', who: e.from, mood: 'turn' }
+    case 'descend':
+      return { title: `${name(e.from)} xuống lại bến`, sub: tile, who: e.from, mood: 'turn' }
     case 'scale':
       return { title: `${name(e.from)} nhặt được Vảy Rồng`, sub: 'Lần trả thuê kế tiếp được miễn', who: e.from, mood: 'win' }
     case 'shield':

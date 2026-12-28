@@ -3,12 +3,12 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
 import { CylinderGeometry, MathUtils, SRGBColorSpace, TorusGeometry, Vector3, type Group, type Mesh } from 'three'
 import type { GameSnapshot } from '@benden/protocol'
-import { BOARD } from '@benden/rules'
+import { BOARD, CLOUD_BASE } from '@benden/rules'
 import { characterStyle } from '../characters'
 import type { Playing } from './Dice'
 import type { Extras } from './acts'
 import { Fallback } from './Fallback'
-import { split, tokenPlacement } from './layout'
+import { split, tokenPlacement, type Spot } from './layout'
 import { DICE_MS } from './motion'
 import { GLAZE, painted } from './parts'
 import { pin, pinned } from './pinned'
@@ -41,7 +41,7 @@ const high = new Vector3()
 /** Bị sóng đẩy, bị thổi, đổi chỗ: nhảy vòng cung tới chỗ mới. Gần hơn chừng này là nhích chỗ trong cùng ô, không nhảy. */
 const HOP_MS = 1000
 const HOP_FROM = 0.9
-type Hop = { x: number; z: number; start: number }
+type Hop = Spot & { start: number }
 
 /** Phao cứu sinh, sọc đỏ trắng: đảo chìm thì quân nổi trên phao (CN-39). */
 const FLOAT = pinned(painted(Array.from({ length: 8 }, (_, i) => [new TorusGeometry(0.34, 0.1, 10, 5, Math.PI / 4).rotateZ((i * Math.PI) / 4).rotateX(Math.PI / 2), i % 2 ? '#FFF6E6' : '#F0432A'] as const)))
@@ -98,11 +98,11 @@ export function Tokens({
   const ids = Object.keys(snapshot.players)
   const groups = useRef<(Group | null)[]>([])
   /** Chỗ quân đứng ngay trước lúc đi */
-  const origins = useRef<{ x: number; z: number }[]>([])
+  const origins = useRef<Spot[]>([])
   const hops = useRef(new Map<string, Hop>())
   const floats = useRef<(Mesh | null)[]>([])
   /** Khung trước đảo đã vỡ chưa: lúc đổi thì quân ở luôn chỗ mới, không nhảy */
-  const wasSplit = useRef(split.on)
+  const wasSplit = useRef(split.on || split.sky)
   const car = useRef<Group>(null)
   const chopper = useRef<Group>(null)
   const rope = useRef<Mesh>(null)
@@ -127,8 +127,8 @@ export function Tokens({
       }
     }
     const tileOf = (id: string) => away[id] ?? snapshot.players[id]!.position
-    const settled = wasSplit.current === split.on && !still
-    wasSplit.current = split.on
+    const settled = wasSplit.current === (split.on || split.sky) && split.part === 1 && !still
+    wasSplit.current = split.on || split.sky
     const now = performance.now()
     const gone = (id: string) => ghosts.some((g) => g.id === id)
     ids.forEach((id, i) => {
@@ -160,17 +160,17 @@ export function Tokens({
         const f = hop ? (now - hop.start) / HOP_MS : 1
         if (hop && f < 1 && settled) {
           const e = MathUtils.smoothstep(f, 0, 1)
-          group.position.set(MathUtils.lerp(hop.x, end.x, e), 1.6 * Math.sin(Math.PI * f), MathUtils.lerp(hop.z, end.z, e))
+          group.position.set(MathUtils.lerp(hop.x, end.x, e), MathUtils.lerp(hop.y ?? 0, end.y ?? 0, e) + 1.6 * Math.sin(Math.PI * f), MathUtils.lerp(hop.z, end.z, e))
           moved()
           invalidate()
         } else {
           hops.current.delete(id)
-          group.position.set(end.x, 0, end.z)
+          group.position.set(end.x, end.y ?? 0, end.z)
         }
       }
       if (!walking) origins.current[i] = end
       // Đứng trên ô khe thì nhấp nhô theo ô lúc sóng dội.
-      if (!walking && tile >= BOARD.length) group.position.y -= 0.62 * flood.surge
+      if (!walking && tile >= BOARD.length && tile < CLOUD_BASE) group.position.y -= 0.62 * flood.surge
       const ring = floats.current[i]
       if (ring) ring.visible = false
       if (flood.deep > 0) {

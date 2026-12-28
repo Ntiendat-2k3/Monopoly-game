@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 31
+export const PROTOCOL_VERSION = 32
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -30,6 +30,10 @@ export type Command =
   | (CommandBase & { type: 'pickCard'; index: number })
   | (CommandBase & { type: 'pointAt'; to: string })
   | (CommandBase & { type: 'rideTo'; tile: number })
+  | (CommandBase & { type: 'pickIsle'; isle: 'broken' | 'sky' })
+  | (CommandBase & { type: 'pickTile'; tile: number })
+  | (CommandBase & { type: 'steer'; steps: number })
+  | (CommandBase & { type: 'climb'; up: boolean })
   | (CommandBase & { type: 'giveGift'; to: string; amount: number; line: number })
   | (CommandBase & { type: 'offerTribute'; amount: number })
   | (CommandBase & { type: 'haunt'; tile: number })
@@ -129,8 +133,10 @@ export type GamePhase = 'lobby' | 'order' | 'playing' | 'ended'
  * Bước trong lượt: chờ tung, mua ô vô chủ, xây ở ô của mình (CN-05), mua lại ô vừa trả thuê (CN-27),
  * chọn chỗ mở hội chợ (CN-26), chọn một trong 4 lá úp (CN-07), cai ngục chờ đưa ra ô 10 (CN-06), chờ Kết thúc lượt, đang trả nợ (CN-08),
  * rồng đòi cống, cả bàn cùng chọn (CN-38); ở ô khe thì chọn người để thổi lùi, để đổi chỗ, chọn ô để cưỡi rồng tới (CN-39).
+ * CN-41: `isle`: cả bàn chờ chủ phòng chọn kiểu đảo; `steer`: tự chọn đi mấy ô; `lock`: chọn ô để khóa; `comet`: chọn người kéo về nhà mình;
+ * `ladder`: chọn bến để xuống; `climb`: đứng ở bến, lên vòng sen hay không.
  */
-export type TurnStep = 'roll' | 'buy' | 'build' | 'takeover' | 'festival' | 'card' | 'point' | 'blow' | 'swap' | 'ride' | 'arrest' | 'end' | 'debt' | 'tribute'
+export type TurnStep = 'roll' | 'buy' | 'build' | 'takeover' | 'festival' | 'card' | 'point' | 'blow' | 'swap' | 'ride' | 'arrest' | 'end' | 'debt' | 'tribute' | 'isle' | 'steer' | 'lock' | 'comet' | 'ladder' | 'climb'
 
 /** Lần thu thuê gần nhất (CN-04); `tile` -1 là chưa có. `rent - paid` là phần thiếu bỏ qua (BR-CN04-04). */
 export type RentSnapshot = {
@@ -152,6 +158,8 @@ export type RentSnapshot = {
   festival: boolean
   /** Thuê đã tăng theo vòng (CN-24) */
   late: boolean
+  /** Vì sao được giảm trên đảo bay (CN-41); rỗng là không giảm. `rent` là số sau khi giảm. */
+  cut: '' | 'perch' | 'lock' | 'eclipse' | 'bless' | 'card'
 }
 
 /** Vì sao bị đưa ra ô 10: đứng ô Bị Tóm, ra đôi lần thứ ba, rút thẻ (CN-06). */
@@ -188,6 +196,12 @@ export type LuckSnapshot = { seq: number; kind: '' | 'drift' | 'kin'; player: st
 /** Lần ma hù gần nhất (CN-40): ma nào, ai bị hù ở ô nào, rơi bao nhiêu cho ai; `to` rỗng là chỉ giật mình. `seq` 0 là chưa có. */
 export type ScareSnapshot = { seq: number; ghost: string; victim: string; to: string; amount: number; tile: number }
 
+/**
+ * Đảo bay (CN-41): `cracks` vết nứt trên trứng, `hatched` vòng trứng nở (0 là chưa), `side` cạnh rồng mẹ nhìn, `home` ô rồng con đậu (-1 là không),
+ * `eclipse` vòng có Nguyệt Thực, `last` ô người đi trước vừa dừng, `locks` mã ô → khóa tới hết vòng nào.
+ */
+export type SkySnapshot = { cracks: number; hatched: number; side: number; home: number; eclipse: number; last: number; locks: Record<string, number> }
+
 /** Phạt Nguội hay Mùa Cưới vừa trả (CN-07); `player` rỗng là chưa có. `fee − paid` là phần thiếu. */
 export type FeeSnapshot = { player: string; fee: number; paid: number }
 
@@ -220,7 +234,9 @@ export type VoteSnapshot = { id: string; kind: '' | 'pause' | 'remove' | 'bot'; 
  * `spray`: rồng phun nước, `amount` là phần của mỗi người còn trong ván, `from` và `to` đều rỗng; `snatch`: rồng quắp tiền của `from` (CN-37).
  * CN-38: `tribute`: `from` góp cống; `thief`: trộm tới hay chạy tới ô `tile`, 0 CR; `rob`: trộm móc của `from`; `catch`: `to` bắt được trộm; `drift-in`: vali dạt vào ô `tile`, 0 CR; `drift`: `to` mở vali, trúng ổ kiến thì `from` mất tiền; `storm-warn`: bão sắp vào cạnh có ô `tile`, 0 CR; `storm`: `from` mất một cấp ở ô `tile`, 0 CR; `kin`: bà con dúi cho `to`.
  * CN-40: `scare`: `from` bị ma hù ở ô `tile`, rơi tiền cho `to`; 0 CR và `to` rỗng là chỉ giật mình.
- * CN-39, đều 0 CR trừ `treasure`: `anger`: rồng nổi giận; `sink`: đảo chìm rồi vỡ bốn; `quake`: `from` mất một cấp ở ô `tile` vì đảo chìm; `wave`: `from` bị sóng đẩy lùi về ô `tile`; `scale`: `to` được Vảy Rồng; `shield`: vảy đỡ tiền thuê cho `from`, `to` là chủ ô `tile`; `whirl`: `from` bị cuốn tới ô `tile`; `treasure`: `to` mở Kho Báu; `blow`: `from` thổi `to` lùi về ô `tile`; `swap`: `from` đổi chỗ với `to`; `pearl`: `to` được tung thêm; `ride`: `from` cưỡi rồng tới ô `tile`. */
+ * CN-39, đều 0 CR trừ `treasure`: `anger`: rồng nổi giận; `sink`: đảo chìm rồi vỡ bốn; `quake`: `from` mất một cấp ở ô `tile` vì đảo chìm; `wave`: `from` bị sóng đẩy lùi về ô `tile`; `scale`: `to` được Vảy Rồng; `shield`: vảy đỡ tiền thuê cho `from`, `to` là chủ ô `tile`; `whirl`: `from` bị cuốn tới ô `tile`; `treasure`: `to` mở Kho Báu; `blow`: `from` thổi `to` lùi về ô `tile`; `swap`: `from` đổi chỗ với `to`; `pearl`: `to` được tung thêm; `ride`: `from` cưỡi rồng tới ô `tile`. * CN-41, 0 CR trừ `feed`, `bless`: `lift`: đảo bay lên trời; `crack`, `hatch`: trứng nứt, nở; `feed`: rồng con ăn của `from`; `perch`: rồng đậu ở ô `tile`; `bless`: `to` về nhà mình trên cạnh chúc phúc;
+ * `free`: `from` khỏi trả thuê ô `tile`; `half`: `from` dùng thẻ Nửa Thuê; `climb`, `descend`: lên, xuống vòng sen; `steer`: tự chọn số bước; còn lại là tên ô mây, ô sen, `tile` là ô bị tác động; `pardoned`: Tòa Sen đỡ cống cho `from`.
+ */
 export type LogReason =
   | 'salary'
   | 'buy'
@@ -276,6 +292,29 @@ export type LogReason =
   | 'pearl'
   | 'ride'
   | 'scare'
+  | 'lift'
+  | 'crack'
+  | 'hatch'
+  | 'feed'
+  | 'perch'
+  | 'bless'
+  | 'free'
+  | 'half'
+  | 'peach'
+  | 'lock'
+  | 'bell'
+  | 'wind'
+  | 'rainbow'
+  | 'thunder'
+  | 'mirror'
+  | 'pardon'
+  | 'pardoned'
+  | 'star'
+  | 'comet'
+  | 'eclipse'
+  | 'climb'
+  | 'descend'
+  | 'steer'
 
 /**
  * Một khoản tiền từ `from` sang `to` (CN-15, BR-08); rỗng là ngân hàng. `tile` -1 là không gắn ô.
@@ -350,6 +389,13 @@ export type PlayerSnapshot = {
   cards: string[]
   /** Đang giữ Vảy Rồng: lần trả thuê kế tiếp được miễn (CN-39). */
   scale: boolean
+  /** Đồ trên đảo bay (CN-41): thẻ Nửa Thuê, Tòa Sen đỡ một lần cống, Cầu Vồng cho lượt sau */
+  half: boolean
+  pardon: boolean
+  rainbow: boolean
+  /** Đang ở vòng sen: lên từ bến nào (-1 là không), còn mấy ô thì hết vòng */
+  ringFrom: number
+  ringLeft: number
   /** Đã phá sản, ra khỏi thứ tự lượt (CN-08). */
   bankrupt: boolean
   /** Mất kết nối quá 90 giây khi đang chơi, ván chờ người này (CN-12). */
@@ -402,8 +448,9 @@ export type GameSnapshot = {
   levels: Record<string, number>
   /** Ô đang có hội chợ, thuê gấp đôi; -1 là chưa có (CN-26) */
   festival: number
-  /** Đảo đã vỡ bốn: đường đi có thêm tám ô khe, mã 40–47 (CN-39). */
-  broken: boolean
+  /** Hình của đảo: còn nguyên, `broken` là vỡ bốn (ô khe mã 40–47, CN-39), `sky` là bay trên trời (ô mây 48–55, ô sen 56–67, CN-41) */
+  isle: '' | 'broken' | 'sky'
+  sky: SkySnapshot
   /** Chuyện bất ngờ trong ván (CN-38): `drift` là ô có vali, `storm` là cạnh bão sắp vào (0–3); -1 là không */
   thief: ThiefSnapshot
   drift: number

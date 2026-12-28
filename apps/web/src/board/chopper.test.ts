@@ -6,13 +6,13 @@ import { compare, cues } from './motion'
 import { AIR_MS, chopperAt, rideMs } from './ride'
 
 const seat = (position: number) => ({ a: { position, credits: 0 }, b: { position: 20, credits: 0 } }) as unknown as GameSnapshot['players']
-const game = (change: Partial<GameSnapshot>) => ({ phase: 'playing', turn: 'a', round: 26, broken: true, stateVersion: 1, lastRoll: [], lastCard: {}, lastSignal: {}, levels: {}, owners: {}, log: [], ...change }) as unknown as GameSnapshot
+const game = (change: Partial<GameSnapshot>) => ({ phase: 'playing', turn: 'a', round: 26, isle: 'broken', stateVersion: 1, lastRoll: [], lastCard: {}, lastSignal: {}, levels: {}, owners: {}, log: [], ...change }) as unknown as GameSnapshot
 
 describe('CN-39: trực thăng', () => {
   it('CN-39/AC-22: đảo đã vỡ, bị bắt thì đi bằng trực thăng, có còi và tiếng cánh quạt; chưa vỡ thì vẫn xe', () => {
     const go = (broken: boolean) => {
-      const before = game({ broken, turnStep: 'arrest', players: seat(33) } as Partial<GameSnapshot>)
-      const now = game({ broken, turnStep: 'end', players: seat(10), stateVersion: 2 } as Partial<GameSnapshot>)
+      const before = game({ isle: broken ? 'broken' : '', turnStep: 'arrest', players: seat(33) } as Partial<GameSnapshot>)
+      const now = game({ isle: broken ? 'broken' : '', turnStep: 'end', players: seat(10), stateVersion: 2 } as Partial<GameSnapshot>)
       const change = compare(before, now)
       if (typeof change !== 'object') throw new Error('phải có cảnh di chuyển')
       return { move: change.roll!.move, loud: cues(before, now, change.roll, false), still: cues(before, now, change.roll, true) }

@@ -8,9 +8,9 @@ import { cr, playerName, tileName } from './text'
 /** Bao nhiêu ô được gợi ý trong bảng; ô khác thì chạm trên bàn. */
 const HINTS = 8
 
-/** Ai còn đi lại được trên bàn: người đang ở tù thì không tới đâu cả. */
-const walkers = (s: GameSnapshot) => s.order.filter((id) => !s.players[id]!.signalLost)
-const oddsAt = (s: GameSnapshot, tile: number) => walkers(s).map((id) => ({ id, ways: hauntOdds(tile, s.players[id]!.position, s.broken) }))
+/** Ai còn đi lại được trên bàn: người đang ở tù hay ở vòng sen thì không tới đâu cả. */
+const walkers = (s: GameSnapshot) => s.order.filter((id) => !s.players[id]!.signalLost && s.players[id]!.ringFrom < 0)
+const oddsAt = (s: GameSnapshot, tile: number) => walkers(s).map((id) => ({ id, ways: hauntOdds(tile, s.players[id]!.position, s.isle) }))
 
 /** Những ô ma dời tới được, dễ trúng nhất đứng đầu. */
 export function hauntSpots(s: GameSnapshot): number[] {

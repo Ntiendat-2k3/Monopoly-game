@@ -1,5 +1,6 @@
 import { BufferAttribute, ShaderLib, type BufferGeometry, type Matrix4 } from 'three'
 import { GAP } from '../board/layout'
+import './holy'
 import { WATER_Y } from './shore'
 import { SEAM_GLSL, seam } from './seam'
 
@@ -36,9 +37,15 @@ const move = (depth: boolean) => /* glsl */ `#include <project_vertex>
     islandRoot = aAnchor.z > 50.0 ? modelMatrix * vec4(aAnchor.x, 0.0, aAnchor.y, 1.0) : islandAt;
   #endif
   bool onIsland = aAnchor.z > -50.0 && length(islandRoot.xz) < ${REACH.toFixed(1)};
+  #ifdef KHE
+    vKhe = islandAt.xyz;
+  #endif
   if (uIsland.y > 0.5 && onIsland) islandAt.xz += pieceOf(islandRoot.xz) * ${GAP.toFixed(2)};
   vec4 islandNow = islandAt;
   ${depth ? '' : 'if (onIsland) islandNow.y += uIsland.z * islandAt.x + uIsland.w * islandAt.z - uIsland.x;'}
+  #ifdef VO
+    if (aAnchor.z > -50.0) islandNow.xyz += broken(islandRoot.xyz);
+  #endif
   mvPosition = viewMatrix * islandNow;
   gl_Position = projectionMatrix * mvPosition;
   ${depth ? '' : 'vSunk = islandNow.y;'}

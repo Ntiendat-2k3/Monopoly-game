@@ -1,4 +1,5 @@
 import { Color, DoubleSide, MeshStandardMaterial, Vector2, type MeshStandardMaterialParameters } from 'three'
+import { holy } from './holy'
 import { UNDERWATER_GLSL, shared, texture } from './shared'
 
 type Recipe = MeshStandardMaterialParameters & {
@@ -71,11 +72,12 @@ const kindOf = (name: string) => {
   return `v2-${!!image}-${!!bumps}-${sway > 0}-${name === 'gop'}`
 }
 
-function make(name: string): MeshStandardMaterial {
+/** `row`: cây, đá trồng thành hàng. Góc đảo vỡ thì nhà trôi theo ô, còn cây rơi xuống (CN-41). */
+function make(name: string, row: boolean): MeshStandardMaterial {
   const recipe = RECIPES[name]
   if (!recipe) throw new Error(`Chưa có vật liệu ${name}`)
   const { image, bumps, repeat = 1, sway = 0, mean, ...rest } = recipe
-  const material = new MeshStandardMaterial({ vertexColors: true, ...rest })
+  const material = holy(new MeshStandardMaterial({ vertexColors: true, ...rest }), { VO: row ? 2 : 1 })
   if (image) material.map = texture(image)
   if (bumps) material.normalMap = texture(bumps)
   if (mean) material.color.setRGB(1 / mean[0], 1 / mean[1], 1 / mean[2])
@@ -142,7 +144,7 @@ export function materialOf(name: string, row = false): MeshStandardMaterial {
   const key = row ? `${name}:row` : name
   if (made.size === 0) {
     const names = [...MATERIALS].sort((a, b) => kindOf(a).localeCompare(kindOf(b)) || Number(RECIPES[a]!.side ?? 0) - Number(RECIPES[b]!.side ?? 0))
-    for (const end of ['', ':row']) for (const each of names) made.set(each + end, make(each))
+    for (const end of ['', ':row']) for (const each of names) made.set(each + end, make(each, end !== ''))
   }
   const material = made.get(key)
   if (!material) throw new Error(`Chưa có vật liệu ${name}`)

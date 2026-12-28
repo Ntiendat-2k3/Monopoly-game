@@ -111,7 +111,7 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
     case 'lost-card':
       return `${from} rút thẻ, ra Đảo Mất Sóng`
     case 'anger':
-      return 'Rồng nổi giận, vòng sau dìm đảo'
+      return 'Rồng nổi giận, vòng sau đảo đổi hình'
     case 'sink':
       return 'Rồng dìm đảo, đảo vỡ làm bốn'
     case 'quake':
@@ -136,6 +136,52 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
       return e.to ? `${from} bị ma hù ở ${tile}, rơi tiền cho ${other(e.to)}` : `${from} giật mình vì ma ở ${tile}`
     case 'ride':
       return `${from} cưỡi rồng tới ${tile}`
+    case 'lift':
+      return 'Rồng kéo cả đảo bay lên trời'
+    case 'crack':
+      return 'Trứng rồng nứt thêm một vết'
+    case 'hatch':
+      return 'Trứng rồng nở'
+    case 'feed':
+      return `${from} góp tiền nuôi rồng con`
+    case 'perch':
+      return `Rồng con đậu lên ${tile}, ai vào cũng khỏi trả thuê`
+    case 'bless':
+      return `${to} được rồng chúc phúc ở ${tile}`
+    case 'free':
+      return `${from} vào ${tile}, khỏi trả thuê`
+    case 'half':
+      return `${from} dùng thẻ Nửa Thuê ở ${tile}`
+    case 'peach':
+      return tile ? `${to} ăn Đào Tiên, ${tile} thêm một cấp` : `${to} ăn Đào Tiên mà chưa có ô nào để xây`
+    case 'lock':
+      return `${from} khóa ${tile} của ${other(e.to)}`
+    case 'bell':
+      return `${to} rung Chuông Trời đòi thuê`
+    case 'wind':
+      return `Gió Lành đưa ${other(e.from)} tới ${tile}`
+    case 'rainbow':
+      return `${to} được Cầu Vồng, lượt sau tự chọn số ô`
+    case 'thunder':
+      return tile ? `Sét Trời đánh ${tile}${e.from ? ` của ${other(e.from)}` : ''}, mất một cấp` : 'Sét Trời đánh mà chưa có nhà nào'
+    case 'mirror':
+      return `${from} soi Gương Thần, tới ${tile}`
+    case 'pardon':
+      return `${to} ngồi Tòa Sen, lần đòi cống tới khỏi góp`
+    case 'pardoned':
+      return `Tòa Sen đỡ cống cho ${other(e.from)}`
+    case 'star':
+      return `${to} được thẻ Nửa Thuê`
+    case 'comet':
+      return `${from} kéo ${other(e.to)} về ${tile}`
+    case 'eclipse':
+      return `${to} gọi Nguyệt Thực, vòng này thuê còn nửa`
+    case 'climb':
+      return `${from} lên vòng sen`
+    case 'descend':
+      return `${from} xuống ${tile}`
+    case 'steer':
+      return `${from} đi Cầu Vồng, tự chọn số ô`
   }
 }
 

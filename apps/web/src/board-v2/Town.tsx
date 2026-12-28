@@ -11,6 +11,7 @@ import { pause } from '../steps'
 import { blend, dress } from './blend'
 import { contactShadow } from './contact'
 import { crown } from './crown'
+import { left, town as parts } from './holy'
 import { materialOf } from './materials'
 import { loadModels } from './loadModels'
 import { merge, toGeometry, type Models, type Part } from './models'
@@ -122,12 +123,14 @@ async function build() {
   const layout = town()
 
   const byMaterial = new Map<string, [Part, Matrix4, Color?][]>()
-  for (const put of [...layout.still, ...tileModels()]) {
+  // Đảo thành vườn thì phố lặn xuống; chỉ đá ở gần bờ hồ ở lại (CN-41).
+  const stays = (p: Put) => p.model.startsWith('da') && Math.min(Math.abs(p.x), Math.abs(p.z)) <= 3.6 && Math.hypot(p.x, p.z) <= 7.4
+  for (const put of [...layout.still.map((p) => ({ ...p, leaves: !stays(p) })), ...tileModels().map((p) => ({ ...p, leaves: false }))]) {
     const place = placed(put)
     const paint = put.paint ? new Color(put.paint) : undefined
     for (const part of models[put.model]!) {
       const worn = dress(part)
-      const key = NO_SHADOW.has(part.material) ? `${worn.material}:nhạt` : worn.material
+      const key = (put.leaves ? 'phố:' : '') + (NO_SHADOW.has(part.material) ? `${worn.material}:nhạt` : worn.material)
       const items = byMaterial.get(key) ?? []
       byMaterial.set(key, items)
       // Chỉ nhuộm nước sơn, kính và lốp giữ nguyên.
@@ -135,12 +138,14 @@ async function build() {
     }
   }
   const still = new Group()
+  const homes = new Group()
+  still.add(homes)
   for (const [key, items] of byMaterial) {
     await pause()
     const mesh = new Mesh(anchored(merge(items), items), materialOf(items[0]![0].material))
     mesh.castShadow = !key.endsWith(':nhạt')
     mesh.receiveShadow = true
-    still.add(mesh)
+    ;(key.startsWith('phố:') ? homes : still).add(mesh)
   }
   await pause()
   const trees = new Group().add(row(models.dua_nhe!, layout.palms, true), row(models.cay0_than!, layout.trees, false), row([crown()], layout.trees, true))
@@ -183,6 +188,7 @@ async function build() {
   })
   wheel.add(spokes, ...cabins)
   const flock = gulls()
+  parts.list = [homes, wheel]
   const all = new Group().add(still, trees, small, ...boats, ...cars, ...choppers.flatMap((c) => [c.all, c.shade]), wheel, flock)
   // Chạm vào phố, cây là chạm vào ô phía sau.
   all.traverse((o) => void (o.raycast = () => {}))
@@ -245,14 +251,15 @@ function Life({ built, quality, playing, restores }: { built: Built; quality: Qu
     BOATS.forEach((b, i) => {
       const h = waveHeight(b.x, b.z, t)
       const boat = built.boats[i]!
-      boat.position.set(b.x, WATER_Y + h - 0.03, b.z)
+      boat.visible = parts.sea
+      boat.position.set(b.x + left.x, WATER_Y + h - 0.03 + left.y, b.z + left.z)
       boat.rotation.set((waveHeight(b.x, b.z + 0.4, t) - h) * 1.8, b.turn + 0.08 * Math.sin(t * 0.3 + b.phase), (h - waveHeight(b.x + 0.4, b.z, t)) * 1.8 + 0.02 * Math.sin(t + b.phase))
     })
     // Có xe cảnh sát thì nhường đường; đảo vỡ thì đường đứt, trực thăng thay xe (YC-175).
     const ride = Boolean(playing.current?.move?.ride)
     CARS.forEach(([, start], i) => {
       const car = built.cars[i]!
-      car.visible = !ride && !island.y && island.x === 0
+      car.visible = !ride && !island.y && island.x === 0 && !parts.gone
       const d = start + t * 0.5
       const back = onLoop(d - 0.12)
       const front = onLoop(d + 0.12)

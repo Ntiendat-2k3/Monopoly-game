@@ -1,19 +1,32 @@
+import { useCallback, useState } from 'react'
 import { Frame, type BackdropProps, type Events, type Look, type SceneProps } from '../board/Frame'
 import { pause } from '../steps'
 import { Buildings } from './Buildings'
 import { Dragon } from './Dragon'
+import { Escort } from './Escort'
 import { Ground, islandShape, seabedShape } from './Ground'
 import { PoliceCar } from './PoliceCar'
-import { PoliceChopper } from './PoliceChopper'
 import { Ruins, wetStone } from './Ruins'
 import { SEA_DEEP, loadGround } from './shared'
 import { SinkScene } from './SinkScene'
+import { useSkyPack } from './skyPack'
 import { SplitSync } from './SplitSync'
 import { Stage } from './Stage'
 import { Town } from './Town'
 import { Water, seaShape } from './Water'
 
-function Backdrop({ quality, alive, beast, playing, late, restores, onLit }: BackdropProps) {
+function Backdrop({ quality, alive, beast, playing, late, restores, onLit, ...sky }: BackdropProps) {
+  const pack = useSkyPack(late && sky.grand && sky.chosen !== 'broken')
+  const { onAir } = sky
+  /** Đảo bay rồi thì rồng dưới hồ không còn; rồng mẹ thuộc về cảnh trên trời (CN-41) */
+  const [gone, setGone] = useState(false)
+  const rise = useCallback(
+    (air: boolean, dived: boolean) => {
+      onAir(air)
+      setGone(dived)
+    },
+    [onAir],
+  )
   return (
     <>
       <Stage key={restores} quality={quality} onLit={onLit} />
@@ -23,7 +36,8 @@ function Backdrop({ quality, alive, beast, playing, late, restores, onLit }: Bac
       <Town quality={quality} playing={playing} restores={restores} />
       {late && <Ruins />}
       {late && beast && <SinkScene />}
-      {beast && <Dragon />}
+      {beast && !gone && sky.isle !== 'sky' && <Dragon />}
+      {pack && late && sky.grand && sky.chosen !== 'broken' && <pack.SkyShow {...sky} quality={quality} onAir={rise} />}
     </>
   )
 }
@@ -34,11 +48,11 @@ const LOOK: Look = {
   name: 'v2',
   film: true,
   sea: SEA_DEEP,
-  faces: { color: '#E9E6E0', roughness: 0.48, envMapIntensity: 0.55 },
-  slab: { color: '#D8D2C6', roughness: 0.7 },
+  faces: { color: '#E9E6E0', roughness: 0.48, envMapIntensity: 0.55, defines: { STANDARD: '', HOLY: 1, RIENG: 1, MATO: 1, VO: 1, KHE: 1 } },
+  slab: { color: '#D8D2C6', roughness: 0.7, defines: { STANDARD: '', HOLY: 1, VO: 1, KHE: 1 } },
   Homes: Buildings,
   Police: PoliceCar,
-  Chopper: PoliceChopper,
+  Chopper: Escort,
   splits: true,
   stone: pier,
   Backdrop,

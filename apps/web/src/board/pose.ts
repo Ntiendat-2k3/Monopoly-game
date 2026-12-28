@@ -1,10 +1,9 @@
 import { Quaternion, Vector3 } from 'three'
 import { DICE_MS, JUMP_MS, STEP_MS, type Move } from './motion'
+import type { Spot } from './layout'
 import { AIR_MS, BED, BED_BACK, GET_IN_MS, GET_OUT_MS, carAt, chopperAt, rideMs } from './ride'
 
 // Tách khỏi `motion.ts` để gói màn đầu không kéo theo three (CN-17).
-
-type Spot = { x: number; z: number }
 
 /**
  * Đặt `target` vào chỗ của quân sau `t` mili giây; trả true khi còn đang đi. `from` là chỗ đứng lúc bắt đầu,
@@ -15,7 +14,7 @@ export function placeMoving(target: Vector3, move: Move, from: Spot, spot: (tile
   const steps = move.walk.length
   const k = Math.floor(walked / STEP_MS)
   const at = (i: number) => (i < 0 ? from : i === steps - 1 && move.jump === null ? end : spot(move.walk[i]!))
-  const hop = (a: Spot, b: Spot, f: number, height: number) => target.set(a.x + (b.x - a.x) * f, Math.sin(Math.PI * f) * height, a.z + (b.z - a.z) * f)
+  const hop = (a: Spot, b: Spot, f: number, height: number) => target.set(a.x + (b.x - a.x) * f, (a.y ?? 0) + ((b.y ?? 0) - (a.y ?? 0)) * f + Math.sin(Math.PI * f) * height, a.z + (b.z - a.z) * f)
   if (walked < 0) {
     hop(from, from, 0, 0)
     return true
@@ -56,7 +55,7 @@ export function placeLifted(target: Vector3, from: Spot, end: Spot, t: number): 
   const { x, y, z } = chopperAt(from, end, Math.max(0, t))
   target.set(x, y, z)
   if (t < AIR_MS) return true
-  target.set(end.x, 0, end.z)
+  target.set(end.x, end.y ?? 0, end.z)
   return false
 }
 

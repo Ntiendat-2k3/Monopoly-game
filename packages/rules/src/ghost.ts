@@ -1,4 +1,4 @@
-import { BOARD, SIGNAL_LOST_TILE, TRANSFER_TILE, pathOf } from './board'
+import { BOARD, SIGNAL_LOST_TILE, TRANSFER_TILE, pathOf, type Isle } from './board'
 import { liquidationValue, type Holdings } from './debt'
 
 /*
@@ -14,8 +14,8 @@ export type Ghost = { id: string; tile: number }
 const guarded = (tile: number) => tile === SIGNAL_LOST_TILE || tile === TRANSFER_TILE
 
 /** Ô ma đứng và hai ô liền kề trên đường đi (BR-CN40-02); đảo đã vỡ thì ô kề có thể là ô khe. */
-export function hauntedTiles(tile: number, broken = false): number[] {
-  const path = pathOf(broken)
+export function hauntedTiles(tile: number, isle: Isle = ''): number[] {
+  const path = pathOf(isle)
   const at = path.indexOf(tile)
   if (at < 0) return []
   return [-1, 0, 1].map((d) => path[(at + d + path.length) % path.length]!).filter((t) => !guarded(t))
@@ -27,8 +27,8 @@ export function canHaunt(tile: number, ghosts: readonly Ghost[]): boolean {
 }
 
 /** Ma nào hù người dừng ở `tile`: ma đứng đúng ô được trước (BR-CN40-06); rỗng là không ai. */
-export function ghostAt(tile: number, ghosts: readonly Ghost[], broken = false): string {
-  const near = ghosts.filter((g) => hauntedTiles(g.tile, broken).includes(tile))
+export function ghostAt(tile: number, ghosts: readonly Ghost[], isle: Isle = ''): string {
+  const near = ghosts.filter((g) => hauntedTiles(g.tile, isle).includes(tile))
   return (near.find((g) => g.tile === tile) ?? near[0])?.id ?? ''
 }
 
@@ -45,10 +45,12 @@ export function scare(victim: string, credits: Readonly<Record<string, number>>,
 }
 
 /** Tung một lần từ `position` thì mấy phần 36 là dừng trong vùng ám của ma đứng ở `tile`. */
-export function hauntOdds(tile: number, position: number, broken = false): number {
-  const path = pathOf(broken)
+export function hauntOdds(tile: number, position: number, isle: Isle = ''): number {
+  const path = pathOf(isle)
   const from = path.indexOf(position)
-  const zone = hauntedTiles(tile, broken)
+  // Đang ở vòng sen (CN-41): không đi trên đường này.
+  if (from < 0) return 0
+  const zone = hauntedTiles(tile, isle)
   let ways = 0
   for (let sum = 2; sum <= 12; sum++) if (zone.includes(path[(from + sum) % path.length]!)) ways += 6 - Math.abs(sum - 7)
   return ways

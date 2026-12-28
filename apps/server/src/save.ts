@@ -22,6 +22,8 @@ export type SaveData = {
   decks: Decks
   afterDebt: AfterDebt | null
   rollAgainAfterDecision: boolean
+  /** Xong ô thì hỏi lên vòng sen (CN-41). */
+  mayClimb?: boolean
   /** Phần góp cống đã chọn, còn giữ kín (CN-38). */
   offers?: Record<string, number>
   /** Ghế → tài khoản (CN-11, từ bản 2). */
@@ -35,6 +37,7 @@ export type ServerOnly = {
   decks: Decks
   afterDebt: AfterDebt | null
   rollAgainAfterDecision: boolean
+  mayClimb: boolean
   offers: Map<string, number>
   accounts: Map<string, string>
 }
@@ -48,6 +51,7 @@ export function encodeSave(input: { gameId: string; state: GameState } & ServerO
     decks: structuredClone(input.decks),
     afterDebt: input.afterDebt === null || input.afterDebt === 'finish' ? input.afterDebt : { ...input.afterDebt },
     rollAgainAfterDecision: input.rollAgainAfterDecision,
+    mayClimb: input.mayClimb,
     offers: Object.fromEntries(input.offers),
     accounts: Object.fromEntries(input.accounts),
   }
@@ -59,6 +63,7 @@ export function decodeSave(data: SaveData): { state: GameState } & ServerOnly {
     decks: structuredClone(data.decks),
     afterDebt: data.afterDebt,
     rollAgainAfterDecision: data.rollAgainAfterDecision,
+    mayClimb: data.mayClimb ?? false,
     offers: new Map(Object.entries(data.offers ?? {})),
     accounts: new Map(Object.entries(data.accounts)),
   }
@@ -97,9 +102,12 @@ function assignFlat(target: Plain, src: Plain) {
 /** Ghi đè `target` bằng bản chụp `s`, giữ nguyên đối tượng state (để hoàn tác tại chỗ). */
 export function applySnapshot(target: GameState, s: GameSnapshot, seatOrder: readonly string[] = []) {
   const t = target as unknown as Plain
+  // Bản lưu trước giao thức 32 ghi `broken` thay cho `isle` (CN-41).
+  const old = s as unknown as { broken?: boolean; isle?: string }
+  target.isle = old.isle ?? (old.broken ? 'broken' : '')
   for (const [k, v] of Object.entries(s as unknown as Plain)) {
     // State luôn mang số giao thức của máy chủ đang chạy.
-    if (k === 'players' || k === 'log' || k === 'loans' || k === 'protocolVersion') continue
+    if (k === 'players' || k === 'log' || k === 'loans' || k === 'protocolVersion' || k === 'broken') continue
     const cur = t[k]
     if (cur instanceof ArraySchema) fillArray(cur, v as unknown[])
     else if (cur instanceof MapSchema) fillMap(cur, v as Plain)

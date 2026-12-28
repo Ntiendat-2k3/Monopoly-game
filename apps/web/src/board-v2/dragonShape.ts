@@ -41,9 +41,8 @@ class Mesher {
 }
 const WHITE: V3 = [1, 1, 1]
 
-function body() {
+function body(rings = 214, sides = 20) {
   const g = new Mesher()
-  const rings = 214, sides = 20
   let u = 0
   const n = new Vector3()
   for (let i = 0; i <= rings; i++) {
@@ -92,7 +91,8 @@ function blade(g: Mesher, { root, toward, across, length, width, thick = 0.3, ba
 
 const DARK = rgb('#070d1a'), DEEP = rgb('#101f3a'), STEEL = rgb('#5d779f'), PALE = rgb('#b4c7e0')
 
-function spikes() {
+function spikes(sparse = false) {
+  const put = (b: Blade) => blade(g, sparse ? { ...b, steps: 2 } : b)
   const g = new Mesher()
   let seed = 5
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -100,8 +100,8 @@ function spikes() {
   for (let s = 1.5, i = 0; s < LENGTH - 0.4; i++) {
     const r = girth(s)
     const tall = (0.5 + 0.38 * smooth(0, 9, s)) * (0.25 + (0.75 * r) / 0.5) * (i % 3 === 0 ? 1.15 : i % 3 === 1 ? 0.72 : 0.9)
-    blade(g, { root: [s, r * 0.96, 0], toward: [1.05, 1, 0], across: [1, -0.6, 0], length: tall, width: 0.09 + r * 0.17, thick: 0.28, base: DARK, tip: STEEL, curl: [0.38, -0.12, 0] })
-    if (i % 2 === 0 && r > 0.2) for (const e of [-1, 1]) blade(g, { root: [s + 0.1, r * 0.86, e * r * 0.42], toward: [1.3, 0.75, e * 0.5], across: [1, -0.6, 0], length: tall * 0.45, width: 0.05 + r * 0.08, base: DARK, tip: STEEL, curl: [0.3, -0.1, 0], steps: 3 })
+    put({ root: [s, r * 0.96, 0], toward: [1.05, 1, 0], across: [1, -0.6, 0], length: tall, width: 0.09 + r * 0.17, thick: 0.28, base: DARK, tip: STEEL, curl: [0.38, -0.12, 0] })
+    if (i % 2 === 0 && r > 0.2) for (const e of [-1, 1]) put({ root: [s + 0.1, r * 0.86, e * r * 0.42], toward: [1.3, 0.75, e * 0.5], across: [1, -0.6, 0], length: tall * 0.45, width: 0.05 + r * 0.08, base: DARK, tip: STEEL, curl: [0.3, -0.1, 0], steps: 3 })
     s += 0.2 + r * 0.42
   }
   // Bờm gai quanh gáy, nhiều tầng, thưa và ngắn dần xuống cổ.
@@ -111,21 +111,21 @@ function spikes() {
       const a = ((i + (row % 2) * 0.5) / (count - 0.5) - 0.5) * 4.3 + (random() - 0.5) * 0.12
       const [up, side] = [cos(a), sin(a)]
       const length = (0.98 - row * 0.12) * (0.75 + random() * 0.45) * (1 - 0.1 * abs(a))
-      blade(g, { root: [s, up * r, side * r], toward: [1, up * 0.42 + 0.05, side * 0.5], across: [0.15, -side, up], length, width: 0.085 - row * 0.006, thick: 0.35, base: DARK, tip: blend(STEEL, PALE, random() * 0.6), curl: [0.15, 0.1 * up - 0.06, 0.12 * side], steps: 5 })
+      put({ root: [s, up * r, side * r], toward: [1, up * 0.42 + 0.05, side * 0.5], across: [0.15, -side, up], length, width: 0.085 - row * 0.006, thick: 0.35, base: DARK, tip: blend(STEEL, PALE, random() * 0.6), curl: [0.15, 0.1 * up - 0.06, 0.12 * side], steps: 5 })
     }
   }
   // Vảy giáp to xếp mái ngói hai bên cổ.
-  for (let row = 0; row < 26; row++) {
+  for (let row = 0; row < (sparse ? 0 : 26); row++) {
     const s = 3.3 + row * 0.27, r = girth(s) * 1.02, fade = 1 - smooth(16, 26, row)
     for (let i = 0; i < 6; i++) for (const e of [-1, 1]) {
       const a = e * (0.42 + (i + (row % 2) * 0.5) * 0.33), [up, side] = [cos(a), sin(a)]
-      blade(g, { root: [s, up * r, side * r], toward: [1, up * 0.12, side * 0.12], across: [0, -side, up], length: 0.4, width: 0.105 * (0.35 + 0.65 * fade), thick: 0.22, base: DARK, tip: blend(DEEP, STEEL, 0.55), curl: [0, -up * 0.1 * (1 - fade), -side * 0.1 * (1 - fade)], steps: 2 })
+      put({ root: [s, up * r, side * r], toward: [1, up * 0.12, side * 0.12], across: [0, -side, up], length: 0.4, width: 0.105 * (0.35 + 0.65 * fade), thick: 0.22, base: DARK, tip: blend(DEEP, STEEL, 0.55), curl: [0, -up * 0.1 * (1 - fade), -side * 0.1 * (1 - fade)], steps: 2 })
     }
   }
   // Chót đuôi xoè gai.
   for (let i = 0; i < 15; i++) {
     const a = (i / 14 - 0.5) * 2.3
-    blade(g, { root: [LENGTH - 0.7 - abs(a) * 0.35, 0.02, 0], toward: [cos(a), sin(a) * 0.35 + 0.12, sin(a)], across: [-sin(a), 0, cos(a)], length: 1.35 - abs(a) * 0.45, width: 0.105, base: DARK, tip: PALE, curl: [0.1, 0.1, -a * 0.14], steps: 5 })
+    put({ root: [LENGTH - 0.7 - abs(a) * 0.35, 0.02, 0], toward: [cos(a), sin(a) * 0.35 + 0.12, sin(a)], across: [-sin(a), 0, cos(a)], length: 1.35 - abs(a) * 0.45, width: 0.105, base: DARK, tip: PALE, curl: [0.1, 0.1, -a * 0.14], steps: 5 })
   }
   return g.done()
 }
@@ -230,6 +230,9 @@ function carved(models: Models) {
   put(leg, (x, y, z) => [LEG.s - x * q, y * q + LEG.y, -z * q - LEG.z], (x, y, z) => [-x, y, -z], 0, 0.65, true)
   return g.done()
 }
+
+/** Thân và gai cho con đứng xa, vẽ nhiều con một lúc (CN-41). */
+export const farShapes = () => ({ body: body(120, 12), spikes: spikes(true) })
 
 /** Mỗi phần một nhịp, nhường máy giữa chừng để trang không đứng hình. */
 export async function dragonShapes(models: Models) {

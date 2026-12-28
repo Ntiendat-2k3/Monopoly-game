@@ -1,4 +1,4 @@
-import { CARDS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, TRANSFER_TILE, levelOf, mawAt, tileAt, tradeNet, treasureAt, type CardEffect, type RiftPower, type TradeOffer } from '@benden/rules'
+import { CARDS, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, TRANSFER_TILE, levelOf, mawAt, tileAt, tradeNet, treasureAt, type CardEffect, type RentCut, type RiftPower, type SkyPower, type TradeOffer } from '@benden/rules'
 import type { GameSnapshot, TradeSnapshot } from '@benden/protocol'
 
 // Câu chữ ghi thẳng việc đã xảy ra và lý do (BR-08), dùng chung cho các bảng. Lời đùa nằm ở `voice.ts`.
@@ -36,6 +36,34 @@ export function riftText(power: RiftPower, round: number): string {
     pearl: 'Được tung thêm một lượt nữa.',
     ride: 'Bay tới ô bất kỳ bạn chọn. Qua Lãnh Lương vẫn nhận lương.',
   }[power]
+}
+
+/** Ô mây, ô sen làm gì (CN-41). */
+export function skyText(power: SkyPower): string {
+  return {
+    peach: 'Ô đất rẻ nhất của bạn thêm một cấp, khỏi trả tiền.',
+    lock: 'Chọn một ô của người khác để khóa: ô đó không thu được thuê tới hết hai vòng sau.',
+    bell: 'Ai đang đứng trên đất của bạn thì trả thuê ngay.',
+    wind: 'Cả bàn bay tới 3 ô rồi đứng yên. Qua Lãnh Lương vẫn nhận lương.',
+    rainbow: 'Lượt sau tự chọn đi 2 đến 12 ô, khỏi tung.',
+    thunder: 'Nhà cao nhất cả bàn mất một cấp, của ai cũng vậy.',
+    mirror: 'Tới ô người đi trước vừa dừng, rồi làm theo ô đó.',
+    pardon: 'Lần rồng đòi cống kế tiếp, bạn khỏi góp.',
+    star: 'Nhận thẻ Nửa Thuê: lần trả thuê kế tiếp còn một nửa.',
+    comet: 'Chọn một người, kéo họ về một ô đất của bạn. Họ trả thuê ở đó.',
+    eclipse: 'Cả bàn trả nửa tiền thuê tới hết vòng này.',
+    ladder: 'Xuống bến xe nào tuỳ bạn chọn.',
+  }[power]
+}
+
+/** Vì sao tiền thuê được giảm trên đảo bay; rỗng là trả đủ. */
+export const CUT_TEXT: Record<RentCut, string> = {
+  '': '',
+  perch: 'rồng con đang đậu, khỏi trả',
+  lock: 'ô đang bị khóa, khỏi trả',
+  eclipse: 'Nguyệt Thực, trả nửa',
+  bless: 'cạnh được chúc phúc, trả nửa',
+  card: 'dùng thẻ Nửa Thuê',
 }
 
 /** Cấp công trình theo chữ: "2 nhà", "khách sạn"; cấp 0 là chuỗi rỗng. */
@@ -76,6 +104,7 @@ export function rentText(snapshot: GameSnapshot) {
     r.festival ? 'có hội chợ, gấp đôi' : '',
     r.late ? `thuê tăng từ vòng ${RENT_STEPS[RENT_STEPS.length - 1]!.round}` : '',
     levelText(r.level),
+    CUT_TEXT[r.cut],
   ].filter(Boolean)
   // Chưa trả (đang nợ hay đã phá sản, CN-08) thì ghi là nợ.
   const base =

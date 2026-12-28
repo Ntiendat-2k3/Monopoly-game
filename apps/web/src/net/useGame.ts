@@ -232,6 +232,10 @@ export function useGame(target: GameTarget, name: string) {
   const giveGift = useCallback((to: string, amount: number, line: number) => connection.send('giveGift', { to, amount, line }), [])
   const offerTribute = useCallback((amount: number) => connection.send('offerTribute', { amount }), [])
   const haunt = useCallback((tile: number) => connection.send('haunt', { tile }), [])
+  const pickIsle = useCallback((isle: 'broken' | 'sky') => connection.send('pickIsle', { isle }), [])
+  const pickTile = useCallback((tile: number) => connection.send('pickTile', { tile }), [])
+  const steer = useCallback((steps: number) => connection.send('steer', { steps }), [])
+  const climb = useCallback((up: boolean) => connection.send('climb', { up }), [])
   const goJail = useCallback(() => connection.send('goJail'), [])
   const refuseJail = useCallback(() => connection.send('refuseJail'), [])
   const payDebt = useCallback((sales: SaleCommand[]) => connection.send('payDebt', { sales }), [])
@@ -298,6 +302,10 @@ export function useGame(target: GameTarget, name: string) {
     giveGift,
     offerTribute,
     haunt,
+    pickIsle,
+    pickTile,
+    steer,
+    climb,
     counterLoan,
     repayLoan,
     askExtend,

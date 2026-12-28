@@ -1,8 +1,9 @@
-import { BOARD, TRANSFER_TILE, SIGNAL_LOST_TILE, advance, type Tile } from './board'
+import { BOARD, TRANSFER_TILE, SIGNAL_LOST_TILE, advance, type Isle, type Tile } from './board'
 import { cardLot } from './cards'
 import type { Holdings } from './debt'
 import { SPRAY_GIFT, tributeShare } from './dragon'
 import { rentFactor } from './rent'
+import { skyOf, type SkyTile } from './sky'
 
 /*
  * Đảo vỡ bốn (CN-39): vòng 20 rồng nổi giận, vòng 21 nó dìm đảo; đảo nổi lên thành bốn mảnh, bốn khe thêm tám ô.
@@ -31,16 +32,16 @@ export const RIFTS: readonly RiftTile[] = [
 ]
 
 export const riftOf = (tile: number): RiftTile | undefined => RIFTS[tile - BOARD.length]
-/** Ô theo mã, kể cả ô ở khe. */
-export const tileAt = (tile: number): Tile | RiftTile | undefined => BOARD[tile] ?? riftOf(tile)
+/** Ô theo mã, kể cả ô ở khe, ô mây và ô sen. */
+export const tileAt = (tile: number): Tile | RiftTile | SkyTile | undefined => BOARD[tile] ?? riftOf(tile) ?? skyOf(tile)
 
 /** Kho Báu cho bao nhiêu: bằng một lần rồng tặng, nhân như tiền thuê. */
 export const treasureAt = (round: number): number => SPRAY_GIFT * rentFactor(round)
 /** Miệng Rồng đòi bao nhiêu: bằng một phần cống. */
 export const mawAt = (round: number): number => tributeShare(round)
 
-/** Đảo chìm ở vòng này chưa; ván cũ đã quá vòng 21 thì chìm ở lần sang vòng kế tiếp. */
-export const sinksAt = (round: number, broken: boolean): boolean => !broken && round >= SINK_ROUND
+/** Tới lúc đảo đổi hình chưa: chủ phòng chọn vỡ bốn hay bay lên trời (CN-41). Ván cũ đã quá vòng 21 thì ở lượt kế tiếp. */
+export const sinksAt = (round: number, isle: Isle): boolean => !isle && round >= SINK_ROUND
 
 /** Đảo chìm: nhà cao nhất của mỗi người mất một cấp, bằng nhau thì mã ô nhỏ trước. */
 export function sinkHits(seats: readonly string[], h: Holdings): { seat: string; tile: number }[] {
@@ -51,7 +52,7 @@ export function sinkHits(seats: readonly string[], h: Holdings): { seat: string;
 }
 
 /** Lùi ba ô trên bàn đã vỡ. */
-export const pushedBack = (position: number): number => advance(position, -PUSH_BACK, true).position
+export const pushedBack = (position: number): number => advance(position, -PUSH_BACK, 'broken').position
 
 /** Xoáy Nước cuốn tới một ô của đảo, không ra Đảo Mất Sóng hay ô Bị Tóm. */
 export function whirlTo(random: () => number): number {
@@ -60,7 +61,7 @@ export function whirlTo(random: () => number): number {
 }
 
 /** Cưỡi Rồng tới ô nào cũng được, trừ chỗ đang đứng và ô Bị Tóm. */
-export const canRide = (from: number, tile: number): boolean => tileAt(tile) !== undefined && tile !== from && tile !== TRANSFER_TILE
+export const canRide = (from: number, tile: number): boolean => (tile < BOARD.length ? BOARD[tile] !== undefined : riftOf(tile) !== undefined) && tile !== from && tile !== TRANSFER_TILE
 
 /** Ai thổi được, đổi chỗ được: người khác còn trong ván và không ở Đảo Mất Sóng. */
 export const riftTargets = (seat: string, players: readonly { id: string; signalLost: boolean }[]): string[] =>

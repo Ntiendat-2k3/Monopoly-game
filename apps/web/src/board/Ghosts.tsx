@@ -128,9 +128,9 @@ function Mist({ tiles }: { tiles: readonly number[] }) {
   )
   useEffect(() => () => map.dispose(), [map])
   return tiles.map((tile) => {
-    const { x, z, rotation } = placeNow(tile)
+    const { x, z, y = 0, rotation } = placeNow(tile)
     return (
-      <mesh key={tile} position={[x, MIST_Y, z]} rotation={[-Math.PI / 2, 0, rotation]} renderOrder={4}>
+      <mesh key={tile} position={[x, y + MIST_Y, z]} rotation={[-Math.PI / 2, 0, rotation]} renderOrder={4}>
         <planeGeometry args={[1.15, 1.6]} />
         <meshBasicMaterial map={map} transparent depthWrite={false} toneMapped={false} />
       </mesh>
@@ -142,7 +142,7 @@ function Mist({ tiles }: { tiles: readonly number[] }) {
 export const Ghosts = memo(function Ghosts({ extras, still }: { extras: Extras; still: boolean }) {
   const invalidate = useThree((s) => s.invalidate)
   useEffect(() => invalidate(), [extras, still, invalidate])
-  const haunted = [...new Set(extras.ghosts.flatMap((g) => (g.haunting ? hauntedTiles(g.tile, extras.broken) : [])))]
+  const haunted = [...new Set(extras.ghosts.flatMap((g) => (g.haunting ? hauntedTiles(g.tile, extras.isle) : [])))]
   return (
     <Fallback fallback={null}>
       <Mist tiles={haunted} />

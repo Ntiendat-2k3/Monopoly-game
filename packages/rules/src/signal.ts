@@ -1,4 +1,4 @@
-import { advance } from './board'
+import { advance, type Isle } from './board'
 import { payRent } from './rent'
 import { SALARY, type Dice } from './turn'
 
@@ -37,14 +37,14 @@ export type SignalRoll = {
  * trượt lần 3 thì trả phí và đi. Đã ra thì không tung tiếp, kể cả khi ra đôi.
  * Từ ô 10 tối đa 12 bước nên không bao giờ tới ô 30.
  */
-export function rollWhileLost(p: { position: number; credits: number; tries: number }, dice: Dice, broken = false): SignalRoll {
+export function rollWhileLost(p: { position: number; credits: number; tries: number }, dice: Dice, isle: Isle = ''): SignalRoll {
   const isDouble = dice[0] === dice[1]
   const tries = p.tries + 1
   if (!isDouble && tries < MAX_SIGNAL_TRIES) {
     return { released: false, reason: 'failed', position: p.position, credits: p.credits, tries, paid: 0, passedSalary: false }
   }
   const { credits: afterFee, paid } = isDouble ? { credits: p.credits, paid: 0 } : payRent(p.credits, SIGNAL_FEE)
-  const moved = advance(p.position, dice[0] + dice[1], broken)
+  const moved = advance(p.position, dice[0] + dice[1], isle)
   const credits = afterFee + (moved.passedSalary ? SALARY : 0)
   return {
     released: true,

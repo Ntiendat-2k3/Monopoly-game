@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type Co
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { BoxGeometry, Matrix4, Object3D, Path, Shape, type InstancedMesh, type MeshBasicMaterial, type Vector3 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { BOARD, HOTEL_LEVEL, RIFTS } from '@benden/rules'
+import { BOARD, HOTEL_LEVEL, RIFTS, SKY_TILES, type Isle } from '@benden/rules'
 import { Buildings, type BuildingsProps } from './Buildings'
 import { TILE_DEPTH, isCorner, placeNow, shiftOf, tilePlacement } from './layout'
 import { pin } from './pinned'
@@ -20,7 +20,7 @@ const RIM = 0.03
 const LINE = 0.06
 
 /** Viền nằm sát mặt ô. */
-export function Outline({ color, width, pulse }: { color: string; width: number; pulse: boolean }) {
+export function Outline({ color, width, depth = TILE_DEPTH, pulse }: { color: string; width: number; depth?: number; pulse: boolean }) {
   const material = useRef<MeshBasicMaterial>(null)
   const elapsed = useRef(0)
   const invalidate = useThree((s) => s.invalidate)
@@ -34,7 +34,7 @@ export function Outline({ color, width, pulse }: { color: string; width: number;
   })
   const shape = useMemo(() => {
     const w = width / 2 + RIM
-    const d = TILE_DEPTH / 2 + RIM
+    const d = depth / 2 + RIM
     const frame = new Shape().moveTo(-w, -d).lineTo(w, -d).lineTo(w, d).lineTo(-w, d)
     frame.holes.push(new Path().moveTo(LINE - w, LINE - d).lineTo(LINE - w, d - LINE).lineTo(w - LINE, d - LINE).lineTo(w - LINE, LINE - d))
     return frame
@@ -88,7 +88,8 @@ const Slabs = memo(function Slabs({ base, finish, onPick }: { base: (typeof BASE
   )
 })
 
-const ALL = [...BOARD, ...RIFTS].map((t) => t.id)
+/** Các ô có trên bàn theo hình của đảo. */
+const SHOWN: Record<Isle, readonly number[]> = { '': BOARD.map((t) => t.id), broken: [...BOARD, ...RIFTS].map((t) => t.id), sky: [...BOARD, ...SKY_TILES].map((t) => t.id) }
 const HIT_BOX = new BoxGeometry(1, 1, 1)
 const NOTHING: Pick = () => {}
 
@@ -96,28 +97,28 @@ const NOTHING: Pick = () => {}
  * Đảo vỡ thì hình dạt đi trong shader còn lưới đứng nguyên chỗ cũ, chạm vào lưới là nhầm ô: nghe chạm ở các hộp không vẽ, đặt
  * đúng chỗ từng ô và từng nhà (CN-39).
  */
-const Taps = memo(function Taps({ levels, onPick }: { levels: Levels; onPick: Pick }) {
+const Taps = memo(function Taps({ isle, levels, onPick }: { isle: Isle; levels: Levels; onPick: Pick }) {
   const mesh = useRef<InstancedMesh>(null)
   const boxes = useMemo(() => {
     const at = new Object3D()
-    const box = (tile: number, x: number, z: number, yaw: number, wide: number, high: number, deep: number) => {
-      at.position.set(x, high / 2 - 0.03, z)
+    const box = (tile: number, x: number, z: number, yaw: number, wide: number, high: number, deep: number, y = 0) => {
+      at.position.set(x, y + high / 2 - 0.03, z)
       at.rotation.set(0, yaw, 0)
       at.scale.set(wide, high, deep)
       at.updateMatrix()
       return { tile, matrix: at.matrix.clone() }
     }
     return [
-      ...ALL.map((id) => {
+      ...SHOWN[isle].map((id) => {
         const p = placeNow(id)
-        return box(id, p.x, p.z, p.rotation, p.width, 0.08, p.depth)
+        return box(id, p.x, p.z, p.rotation, p.width, 0.08, p.depth, p.y)
       }),
       ...placeBuildings(levels).map(({ tile, x, z, yaw, level }) => {
         const [dx, dz] = shiftOf(tile)
         return box(tile, x + dx, z + dz, yaw, 0.92, level === HOTEL_LEVEL ? 1.3 : 0.45, 0.5)
       }),
     ]
-  }, [levels])
+  }, [isle, levels])
   useLayoutEffect(() => {
     boxes.forEach(({ matrix }, i) => mesh.current!.setMatrixAt(i, matrix))
     mesh.current!.computeBoundingSphere()
@@ -142,7 +143,7 @@ const NO_TOKENS: readonly Vector3[] = []
 /** Chỉ dựng lại khi thứ nó vẽ đổi: đổi tiền, đổi lượt không đụng tới bàn (CN-17/AC-17). */
 export const Board = memo(function Board({
   levels,
-  broken = false,
+  isle = '',
   selected = null,
   choices = [],
   reduced = false,
@@ -153,8 +154,8 @@ export const Board = memo(function Board({
   onSelect,
 }: {
   levels: Levels
-  /** Đảo đã vỡ bốn: có tám ô khe, chỗ chạm theo vị trí mới */
-  broken?: boolean
+  /** Đảo đã vỡ bốn hay đang bay: có thêm ô, chỗ chạm theo vị trí mới */
+  isle?: Isle
   selected?: number | null
   /** Các ô đang chờ người chơi chạm chọn, như chỗ mở hội chợ */
   choices?: readonly number[]
@@ -178,17 +179,17 @@ export const Board = memo(function Board({
   )
   return (
     <group>
-      <Homes levels={levels} next={selected} live={live} reduced={reduced} tokens={tokens} onPick={broken ? NOTHING : pick} />
-      {broken && <Taps levels={levels} onPick={pick} />}
+      <Homes levels={levels} next={selected} live={live} reduced={reduced} tokens={tokens} onPick={isle ? NOTHING : pick} />
+      {isle && <Taps isle={isle} levels={levels} onPick={pick} />}
       {BASES.map((base) => (
-        <Slabs key={base.tiles[0]} base={base} finish={slab} onPick={broken ? NOTHING : pick} />
+        <Slabs key={base.tiles[0]} base={base} finish={slab} onPick={isle ? NOTHING : pick} />
       ))}
-      {ALL.filter((id) => (broken || id < BOARD.length) && (selected === id || choices.includes(id))).map((id) => {
+      {SHOWN[isle].filter((id) => selected === id || choices.includes(id)).map((id) => {
         const p = placeNow(id)
         const chosen = selected === id
         return (
-          <group key={`${id}:${chosen}`} position={[p.x, 0, p.z]} rotation={[0, p.rotation, 0]}>
-            <Outline color={chosen ? SELECTED_COLOR : CHOICE_COLOR} width={p.width} pulse={chosen && !reduced} />
+          <group key={`${id}:${chosen}`} position={[p.x, p.y ?? 0, p.z]} rotation={[0, p.rotation, 0]}>
+            <Outline color={chosen ? SELECTED_COLOR : CHOICE_COLOR} width={p.width} depth={p.depth} pulse={chosen && !reduced} />
           </group>
         )
       })}

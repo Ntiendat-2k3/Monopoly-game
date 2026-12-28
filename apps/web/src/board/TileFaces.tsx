@@ -130,7 +130,7 @@ function faceGeometry() {
 }
 
 /** Chất của mặt ô, đế ô ở mỗi bộ hình. */
-export type Finish = Pick<MeshStandardMaterialParameters, 'color' | 'roughness' | 'envMapIntensity'>
+export type Finish = Pick<MeshStandardMaterialParameters, 'color' | 'roughness' | 'envMapIntensity'> & { defines?: Record<string, unknown> }
 const PLAIN: Finish = { roughness: 0.8 }
 
 /** Mặt in của ô: dải màu khu, tên, giá; bàn nhỏ thì chỉ còn số ô (CN-15/AC-15). */

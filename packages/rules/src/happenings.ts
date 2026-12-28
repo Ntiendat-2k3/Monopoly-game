@@ -1,4 +1,4 @@
-import { BOARD, SIGNAL_LOST_TILE, TRANSFER_TILE, advance, stepsTo } from './board'
+import { BOARD, SIGNAL_LOST_TILE, TRANSFER_TILE, advance, pathOf, stepsTo, type Isle } from './board'
 import { CARDS, isPass, returnCard, type Decks } from './cards'
 import { liquidationValue, type Holdings } from './debt'
 import { rentFactor } from './rent'
@@ -37,7 +37,7 @@ export function thiefMove(
   round: number,
   seats: readonly { id: string; position: number; credits: number }[],
   random: () => number,
-  broken = false,
+  isle: Isle = '',
 ): { thief: Thief; from: number; robbed: { id: string; amount: number }[] } {
   if (thief.tile < 0) {
     if (round < thief.back) return { thief, from: -1, robbed: [] }
@@ -45,10 +45,10 @@ export function thiefMove(
     return { thief: { tile: pick(free, random)!, bag: THIEF_BAG, back: 0 }, from: -1, robbed: [] }
   }
   const steps = THIEF_MIN_STEPS + Math.floor(random() * (THIEF_MAX_STEPS - THIEF_MIN_STEPS + 1))
-  const tile = stop(advance(thief.tile, steps, broken).position)
-  const run = stepsTo(thief.tile, tile, broken)
+  const tile = stop(advance(thief.tile, steps, isle).position)
+  const run = stepsTo(thief.tile, tile, isle)
   const robbed = seats
-    .map((s) => ({ id: s.id, ahead: stepsTo(thief.tile, s.position, broken), amount: Math.min(THIEF_TAKE, s.credits) }))
+    .map((s) => ({ id: s.id, ahead: stepsTo(thief.tile, s.position, isle), amount: Math.min(THIEF_TAKE, s.credits) }))
     .filter((s) => s.ahead > 0 && s.ahead <= run && s.amount > 0)
     .sort((a, b) => a.ahead - b.ahead)
     .map(({ id, amount }) => ({ id, amount }))
@@ -113,8 +113,8 @@ export function takePass(decks: Decks): { card: string; decks: Decks } | null {
 }
 
 /** Quân đi tới `to` thì có tới hay đi ngang ô `tile` không; `steps` là số ô vừa đi. */
-export function passes(to: number, steps: number, tile: number, broken = false): boolean {
-  return tile >= 0 && stepsTo(tile, to, broken) < steps
+export function passes(to: number, steps: number, tile: number, isle: Isle = ''): boolean {
+  return tile >= 0 && pathOf(isle).includes(to) && stepsTo(tile, to, isle) < steps
 }
 
 // ---------- Bão ----------

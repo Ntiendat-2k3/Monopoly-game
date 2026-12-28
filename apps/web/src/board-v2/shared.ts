@@ -1,4 +1,4 @@
-import { Color, DataTexture, Vector3, type Texture } from 'three'
+import { Color, DataTexture, Vector2, Vector3, type Texture } from 'three'
 import groundPack from '../assets/v2/dat.bin?url'
 import { loadPack, toTexture } from './pack'
 import { WATER_Y } from './shore'
@@ -14,6 +14,12 @@ WHITE.needsUpdate = true
 /** Uniform dùng chung: đất, đáy biển, mặt nước cùng đọc nên luôn khớp nhau. */
 export const shared = {
   uTime: { value: 8 },
+  /** Mặt biển cao tới đâu, trôi về đâu; hơi nước phủ biển xa màu gì, từ đâu, dày trong bao xa (đảo bay, CN-41). */
+  uSea: { value: WATER_Y },
+  uWay: { value: new Vector2() },
+  uAir: { value: new Color('#b4d6ee') },
+  uNear: { value: 400 },
+  uReachAir: { value: 900 },
   /** Đảo chìm và vỡ bốn (CN-39, `sink.ts` ghi): bờ rút vào bao xa, đã vỡ chưa, đất nứt tới đâu, nước xoáy mạnh cỡ nào. */
   uGone: { value: 0 },
   uApart: { value: 0 },
@@ -76,8 +82,9 @@ export function texture(name: string): Texture {
 export const UNDERWATER_GLSL = /* glsl */ `
 uniform sampler2D tRipple;
 uniform vec3 uDeep, uShallow;
+uniform float uSea;
 vec3 underwater(vec3 color, vec3 at) {
-  float depth = ${WATER_Y.toFixed(2)} - at.y;
+  float depth = uSea - at.y;
   if (depth <= 0.0) return color;
   float web = min(texture2D(tRipple, at.xz * 0.115 + uTime * vec2(0.008, 0.005)).b, texture2D(tRipple, at.zx * 0.14 - uTime * vec2(0.006, 0.009)).b);
   color *= 0.82 + 3.4 * web * exp(-depth * 0.9) * smoothstep(0.0, 0.12, depth);

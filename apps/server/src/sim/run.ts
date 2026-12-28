@@ -3,10 +3,10 @@ import { parseTweak, withTweaks, type Tweak } from './board'
 import { HAPPENINGS, simulate, type FromRound, type Happening } from './game'
 import { report } from './report'
 
-const USAGE = `Cách dùng: pnpm mo-phong [--nguoi 2|3|4] [--van 2000] [--hat 1] [--khong-giao-dich] [--khong-vay] [--khong <chuyện>]… [--sua <khu>.<gia|thue|xay>=<hệ số>]…
+const USAGE = `Cách dùng: pnpm mo-phong [--nguoi 2|3|4] [--van 2000] [--hat 1] [--khong-giao-dich] [--khong-vay] [--khong <chuyện>]… [--dao vo|bay] [--sua <khu>.<gia|thue|xay>=<hệ số>]…
                  [--tien-dau <CR theo thứ tự đi>] [--luong-dau <CR lần lương đầu, theo thứ tự đi>]
                  [--luong-tu <vòng>=<CR>]… [--thue-tu <vòng>=<hệ số>]…
-Chuyện lúc sang vòng tắt được: rong, cong, trom, cua-troi, bao, ba-con, vo-dao, ma; --khong tat-ca là tắt hết.
+Chuyện lúc sang vòng tắt được: rong, cong, trom, cua-troi, bao, ba-con, vo-dao, ma, rong-con, chuc-phuc, may; --khong tat-ca là tắt hết.
 Ví dụ: pnpm mo-phong --nguoi 4 --sua dinh-xa-hoi.thue=1.2 --sua dinh-xa-hoi.xay=0.8
        pnpm mo-phong --nguoi 4 --tien-dau 2000,2020,2040,2060
        pnpm mo-phong --nguoi 4 --luong-tu 20=100 --thue-tu 20=1.5 --thue-tu 30=2
@@ -41,6 +41,13 @@ function happenings(names: readonly string[]): Happening[] {
   return names as Happening[]
 }
 
+/** Kiểu đảo từ vòng 21: vỡ bốn hay bay lên trời; bỏ trống thì ngẫu nhiên. */
+function isleOf(text: string | undefined): 'broken' | 'sky' | undefined {
+  if (text === undefined) return undefined
+  if (text !== 'vo' && text !== 'bay') throw new Error(`--dao ${text}: cần vo hoặc bay`)
+  return text === 'vo' ? 'broken' : 'sky'
+}
+
 function read() {
   const { values } = parseArgs({
     // pnpm chuyển cả dấu "--" xuống khi người dùng gõ nó.
@@ -52,6 +59,7 @@ function read() {
       'khong-giao-dich': { type: 'boolean', default: false },
       'khong-vay': { type: 'boolean', default: false },
       khong: { type: 'string', multiple: true, default: [] },
+      dao: { type: 'string' },
       sua: { type: 'string', multiple: true, default: [] },
       'tien-dau': { type: 'string' },
       'luong-dau': { type: 'string' },
@@ -71,6 +79,7 @@ function read() {
     trade: !values['khong-giao-dich'],
     loans: values['khong-vay'] ? { bank: false, friends: false, beg: false } : undefined,
     without: happenings(values.khong),
+    isle: isleOf(values.dao),
     tweaks: values.sua.map(parseTweak) as Tweak[],
   }
 }
@@ -83,13 +92,14 @@ try {
   process.exit(1)
 }
 
-const { players, games, seed, trade, loans, without, tweaks, startCredits, firstSalary, salaryFrom, rentFrom } = options
+const { players, games, seed, trade, loans, without, isle, tweaks, startCredits, firstSalary, salaryFrom, rentFrom } = options
 const results = withTweaks(tweaks, () =>
-  Array.from({ length: games }, (_, i) => simulate({ seed: seed + i, players, trade, loans, without, startCredits, firstSalary, salaryFrom, rentFrom })),
+  Array.from({ length: games }, (_, i) => simulate({ seed: seed + i, players, trade, loans, without, isle, startCredits, firstSalary, salaryFrom, rentFrom })),
 )
 const notes = [
   trade ? '' : 'không giao dịch',
   loans ? 'không cho vay' : '',
+  isle ? `đảo ${isle === 'sky' ? 'bay' : 'vỡ bốn'}` : '',
   without.length ? `không có ${without.join(', ')}` : '',
   startCredits ? `tiền đầu ván ${startCredits.join(' / ')}` : '',
   firstSalary ? `lương lần đầu ${firstSalary.join(' / ')}` : '',

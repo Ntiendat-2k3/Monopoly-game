@@ -1247,7 +1247,7 @@ it('CN-38/AC-15: rồng lên rồi còn đủ 30 giây, hết giờ thì ai chư
   expect([b.K.credits, b.M.credits]).toEqual([1960, 1960])
 
   // Vòng 30 rồng phun nước trước rồi mới đòi.
-  expect((await rollOver(29)).state.turnMs).toBe(36_500)
+  expect((await rollOver(29, {}, (x) => (x.state.isle = 'broken'))).state.turnMs).toBe(36_500)
 })
 
 it('CN-38/AC-16: người đang phải góp bỏ cuộc thì các nhà còn lại góp tiếp, kể cả khi người đó mở vòng', async () => {
@@ -1262,7 +1262,10 @@ it('CN-38/AC-16: người đang phải góp bỏ cuộc thì các nhà còn lạ
 
 it('CN-38/AC-30: vòng 42 thuê ×5 thì phần cống là 400; nhận 0, 400, 800, không nhận số của vòng trước; hết giờ tính góp 400', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'performance'] })
-  const t = await rollOver(41, {}, (x) => songInside(x, 399))
+  const t = await rollOver(41, {}, (x) => {
+    x.state.isle = 'broken'
+    songInside(x, 399)
+  })
   expect([...t.state.tribute.seats]).toEqual(['K', 'M'])
   expect(await t.send('K', 'offerTribute', offer(100))).toEqual(refused('bad-command'))
   expect(await t.send('K', 'offerTribute', offer(800))).toEqual(ok)
@@ -1395,39 +1398,41 @@ it('CN-21/AC-17: mỗi kết nối tối đa 20 tin một giây; xúc xắc và 
 
 const lines = (t: { state: GameState }) => t.state.log.map((e) => [e.from, e.to, e.amount, e.reason, e.tile])
 /** Mực kết thúc lượt cuối của vòng `round`: sang vòng kế. */
-async function toRound(round: number, s: Setup, broken = false) {
+async function toRound(round: number, s: Setup, isle: 'broken' | 'sky' | '' = '') {
   const t = table({ turn: 'M', step: 'end', ...s })
   t.state.round = round
-  t.state.broken = broken
+  t.state.isle = isle
   expect(await t.send('M', 'endTurn')).toEqual(ok)
   return t
 }
 function onRift(s: Setup = {}) {
   const t = table(s)
-  t.state.broken = true
+  t.state.isle = 'broken'
   t.state.round = 21
   return t
 }
 
 it('CN-39/AC-10: vòng 20 rồng nổi giận; vòng 21 đảo vỡ, nhà cao nhất của mỗi người mất một cấp, không ai mất tiền', async () => {
   const angry = await toRound(19, {})
-  expect([angry.state.broken, lines(angry).map((l) => l[3])]).toEqual([false, ['anger', 'spray']])
+  expect([angry.state.isle, lines(angry).map((l) => l[3])]).toEqual(['', ['anger', 'spray']])
   const t = await toRound(20, { owners: { 1: 'K', 3: 'K', 6: 'M' }, levels: { 1: 2, 3: 5, 6: 1 } })
-  expect([t.state.broken, t.K.credits, t.M.credits, t.state.turnStep]).toEqual([true, 2000, 2000, 'roll'])
+  expect([t.state.isle, t.state.turnStep]).toEqual(['', 'isle'])
+  expect(await t.send('K', 'pickIsle', { isle: 'broken' })).toEqual(ok)
+  expect([t.state.isle, t.K.credits, t.M.credits, t.state.turnStep]).toEqual(['broken', 2000, 2000, 'roll'])
   expect(Object.fromEntries(t.state.levels.entries())).toEqual({ 1: 2, 3: 4 })
   expect(lines(t)).toEqual([['', '', 0, 'sink', -1], ['K', '', 0, 'quake', 3], ['M', '', 0, 'quake', 6]])
   expect(t.state.turnMs).toBe(64_000)
-  expect((await toRound(24, {}, true)).state.log.some((e) => e.reason === 'sink')).toBe(false)
+  expect((await toRound(24, {}, 'broken')).state.log.some((e) => e.reason === 'sink')).toBe(false)
 })
 
 it('CN-39/AC-11: rồng thưởng thì ai ở khe lùi ba ô mà vẫn được thưởng; người ở đất liền đứng yên', async () => {
-  const t = await toRound(24, { K: { position: 42 }, M: { position: 16 } }, true)
+  const t = await toRound(24, { K: { position: 42 }, M: { position: 16 } }, 'broken')
   expect([t.K.position, t.M.position, t.K.credits, t.M.credits]).toEqual([13, 16, 2100, 2100])
   expect(lines(t)).toEqual([['', '', 100, 'spray', -1], ['K', '', 0, 'wave', 13]])
 })
 
 it('CN-39/AC-12: rồng đòi cống thì ai ở khe cũng lùi ba ô và vẫn phải góp', async () => {
-  const t = await toRound(23, { K: { position: 41 }, M: { position: 47 } }, true)
+  const t = await toRound(23, { K: { position: 41 }, M: { position: 47 } }, 'broken')
   expect([t.K.position, t.M.position, t.state.turnStep, [...t.state.tribute.seats]]).toEqual([4, 34, 'tribute', ['K', 'M']])
 })
 
@@ -1557,4 +1562,237 @@ it('CN-40/AC-11: bản lưu từ trước khi có ma: người đã phá sản v
   const back = stateFromSnapshot(old)
   expect(back.players.get('S')).toMatchObject({ outBy: 'bankrupt', haunt: -1, hauntRound: 0, scares: 0 })
   expect(back.lastScare.seq).toBe(0)
+})
+
+// ---------- CN-41 đảo bay thánh quang ----------
+
+/** Bàn đang bay, chưa vào vòng nào có chuyện: trứng chưa nở, cạnh 0. */
+function onSky(s: Setup = {}, sky: Partial<{ hatched: number; side: number; home: number; eclipse: number; last: number; cracks: number }> = {}) {
+  const t = table(s)
+  t.state.isle = 'sky'
+  t.state.round = 25
+  Object.assign(t.state.sky, sky)
+  return t
+}
+const inSky = (t: { state: GameState }) => t.state.log.map((e) => [e.from, e.to, e.amount, e.reason, e.tile])
+
+it('CN-41/AC-04: vòng 21 cả bàn chờ chủ phòng; người khác chọn bị từ chối; chọn bay lên thì nhà giữ nguyên, trộm và bão biến mất', async () => {
+  const t = await toRound(20, { owners: { 1: 'K' }, levels: { 1: 5 } })
+  expect([t.state.turnStep, t.state.turnMs]).toEqual(['isle', 20_000])
+  t.state.thief.tile = 7
+  t.state.storm = 2
+  expect(await t.send('K', 'roll')).toEqual(refused('must-wait-isle'))
+  expect(await t.send('M', 'pickIsle', { isle: 'sky' })).toEqual(refused('not-host'))
+  expect(await t.send('K', 'pickIsle', { isle: 'nuoc' })).toEqual(refused('bad-command'))
+  expect(await t.send('K', 'pickIsle', { isle: 'sky' })).toEqual(ok)
+  expect([t.state.isle, t.state.turnStep, t.state.turn, t.state.levels.get('1'), t.state.thief.tile, t.state.storm]).toEqual(['sky', 'roll', 'K', 5, -1, -1])
+  expect(inSky(t)).toEqual([['', '', 0, 'lift', -1]])
+  expect(t.state.turnMs).toBe(79_000)
+  expect(await t.send('K', 'pickIsle', { isle: 'broken' })).toEqual(refused('no-isle'))
+})
+
+it('CN-41/AC-05: chủ phòng không chọn trong 20 giây thì máy chọn ngẫu nhiên, ván chạy tiếp', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'performance'] })
+  for (const [x, isle] of [[0.2, 'broken'], [0.8, 'sky']] as const) {
+    const t = await toRound(20, {})
+    vi.spyOn(GameRoom, 'random').mockReturnValue(x)
+    vi.setSystemTime(Date.now() + 21_000)
+    t.room.clock.tick()
+    await t.room.queue
+    expect([t.state.isle, t.state.turnStep]).toEqual([isle, 'roll'])
+    vi.restoreAllMocks()
+  }
+})
+
+it('CN-41/AC-06: trên trời sang vòng không có trộm, không báo bão, không bão đánh nhà', async () => {
+  const t = await toRound(27, { owners: { 1: 'K', 3: 'K' }, levels: { 1: 5, 3: 5 } }, 'sky')
+  t.state.thief.back = 0
+  t.state.turn = 'M'
+  t.state.turnStep = 'end'
+  for (let round = 28; round < 44; round++) {
+    t.state.turn = 'M'
+    t.state.turnStep = 'end'
+    await t.send('M', 'endTurn')
+  }
+  expect([t.state.storm, t.state.thief.tile, t.state.levels.get('1'), t.state.levels.get('3')]).toEqual([-1, -1, 5, 5])
+  expect(t.state.log.some((e) => ['storm', 'steal', 'thief', 'warn'].includes(e.reason))).toBe(false)
+})
+
+it('CN-41/AC-07: mỗi lần rồng mẹ thưởng hay đòi cống thì trứng nứt một vết, vết thứ ba thì nở; dưới biển thì không', async () => {
+  const t = await toRound(23, {}, 'sky')
+  expect([t.state.round, t.state.sky.cracks, t.state.sky.hatched, inSky(t).filter((l) => l[3] === 'crack').length]).toEqual([24, 1, 0, 1])
+  t.state.sky.cracks = 2
+  t.state.round = 29
+  t.state.turn = 'M'
+  t.state.turnStep = 'end'
+  await t.send('M', 'endTurn')
+  expect([t.state.sky.cracks, t.state.sky.hatched]).toEqual([3, 30])
+  expect(inSky(t).some((l) => l[3] === 'hatch')).toBe(true)
+  expect((await toRound(24, {}, 'broken')).state.sky.cracks).toBe(0)
+})
+
+it('CN-41/AC-08: nở rồi thì mỗi vòng rồng con lấy 50 của mỗi người, thiếu thì lấy hết; vòng 40 đậu lên một nhà', async () => {
+  const t = await toRound(31, { M: { credits: 30 } }, 'sky')
+  t.state.sky.hatched = 30
+  t.state.round = 31
+  t.state.turn = 'M'
+  t.state.turnStep = 'end'
+  t.K.credits = 2000
+  t.M.credits = 30
+  await t.send('M', 'endTurn')
+  expect([t.K.credits, t.M.credits]).toEqual([1950, 0])
+  const grown = onSky({ turn: 'M', step: 'end', owners: { 6: 'K' }, levels: { 6: 2 } }, { hatched: 30 })
+  grown.state.round = 39
+  await grown.send('M', 'endTurn')
+  expect([grown.state.sky.home, grown.K.credits]).toEqual([6, 2500])
+  expect(inSky(grown).some((l) => l[3] === 'perch' && l[4] === 6)).toBe(true)
+})
+
+it('CN-41/AC-09: về nhà mình trên cạnh rồng nhìn thì được 200; vào nhà người khác ở đó thì trả nửa', async () => {
+  const mine = onSky({ K: { position: 3 }, owners: { 6: 'K' } }, { hatched: 24, side: 0 })
+  dice(1, 2)
+  await mine.send('K', 'roll')
+  expect([mine.K.credits, mine.state.turnStep]).toEqual([2200, 'build'])
+  const theirs = onSky({ K: { position: 3 }, owners: { 6: 'M' }, levels: { 6: 3 } }, { hatched: 24, side: 0 })
+  dice(1, 2)
+  await theirs.send('K', 'roll')
+  const full = onSky({ K: { position: 3 }, owners: { 6: 'M' }, levels: { 6: 3 } }, { hatched: 24, side: 1 })
+  dice(1, 2)
+  await full.send('K', 'roll')
+  expect(full.state.lastRent.cut).toBe('')
+  expect([theirs.state.lastRent.rent, theirs.state.lastRent.cut]).toEqual([Math.ceil(full.state.lastRent.rent / 2), 'bless'])
+  expect(2000 - theirs.K.credits).toBe(theirs.state.lastRent.rent)
+})
+
+it('CN-41/AC-10: rồng con đậu thì khỏi trả, vảy và thẻ giữ nguyên, không hỏi mua lại; thẻ Nửa Thuê dùng một lần', async () => {
+  const perch = onSky({ K: { position: 3 }, owners: { 6: 'M' }, levels: { 6: 3 } }, { hatched: 24, side: 1, home: 6 })
+  Object.assign(perch.K, { half: true, scale: true })
+  dice(1, 2)
+  await perch.send('K', 'roll')
+  expect([perch.K.credits, perch.K.half, perch.K.scale, perch.state.turnStep]).toEqual([2000, true, true, 'end'])
+  expect(inSky(perch)).toEqual([['K', 'M', 0, 'free', 6]])
+  const card = onSky({ K: { position: 3 }, owners: { 6: 'M' }, levels: { 6: 3 } })
+  card.K.half = true
+  dice(1, 2)
+  await card.send('K', 'roll')
+  expect([card.state.lastRent.cut, card.K.half]).toEqual(['card', false])
+  expect(2000 - card.K.credits).toBe(card.state.lastRent.rent)
+  expect(card.M.credits).toBe(2000 + card.state.lastRent.rent)
+})
+
+it('CN-41/AC-11: ô mây: Đào Tiên thêm nhà, Sét Trời bớt nhà, Gió Lành đưa cả bàn, Tòa Sen đỡ cống, Gương Thần đưa tới ô trước', async () => {
+  const at = async (position: number, a: number, b: number, s: Setup = {}, sky = {}) => {
+    const t = onSky({ ...s, K: { position, ...s.K } }, sky)
+    dice(a, b)
+    expect(await t.send('K', 'roll')).toEqual(ok)
+    vi.restoreAllMocks()
+    return t
+  }
+  const peach = await at(37, 2, 3, { owners: { 1: 'K', 39: 'K' }, levels: { 1: 1 } })
+  expect([peach.K.position, peach.state.levels.get('1'), peach.state.turnStep]).toEqual([48, 2, 'end'])
+  const thunder = await at(27, 1, 2, { owners: { 39: 'M' }, levels: { 39: 4 } })
+  expect([thunder.K.position, thunder.state.levels.get('39')]).toEqual([53, 3])
+  const wind = await at(18, 1, 1, { M: { position: 33 } })
+  expect([wind.K.position, wind.M.position, wind.state.turnStep]).toEqual([21, 36, 'roll'])
+  const pardon = await at(37, 1, 2)
+  expect([pardon.K.position, pardon.K.pardon]).toEqual([55, true])
+  const mirror = await at(29, 1, 2, {}, { last: 14 })
+  expect([mirror.K.position, mirror.state.turnStep]).toEqual([14, 'buy'])
+})
+
+it('CN-41/AC-12: Chuông Trời thu thuê của người đang đứng trên đất mình, họ thiếu thì trả hết chứ không nợ; Khóa Xích khóa hai vòng', async () => {
+  const bell = onSky({ K: { position: 8 }, M: { position: 39, credits: 10 }, owners: { 39: 'K' }, levels: { 39: 5 } })
+  dice(1, 3)
+  await bell.send('K', 'roll')
+  expect([bell.K.position, bell.K.credits, bell.M.credits, bell.state.turnStep, bell.state.debt.debtor]).toEqual([50, 2010, 0, 'end', ''])
+  const lock = onSky({ K: { position: 7 }, owners: { 39: 'M', 1: 'K' } })
+  dice(1, 2)
+  await lock.send('K', 'roll')
+  expect([lock.K.position, lock.state.turnStep]).toEqual([49, 'lock'])
+  expect(await lock.send('K', 'pickTile', { tile: 1 })).toEqual(refused('bad-target'))
+  expect(await lock.send('K', 'pickTile', { tile: 39 })).toEqual(ok)
+  expect([lock.state.sky.locks.get('39'), lock.state.turnStep]).toEqual([27, 'end'])
+  lock.state.turnStep = 'roll'
+  lock.K.position = 36
+  dice(1, 2)
+  await lock.send('K', 'roll')
+  expect([lock.K.position, lock.K.credits, lock.state.lastRent.cut]).toEqual([39, 2000, 'lock'])
+})
+
+it('CN-41/AC-13: tới bến thì được hỏi lên vòng sen; lên thì đứng ở sen, lượt sau đi trong vòng, hết vòng thì xuống lại bến đó', async () => {
+  const t = onSky({ K: { position: 2 }, owners: { 5: 'K' } })
+  dice(1, 2)
+  await t.send('K', 'roll')
+  if (t.state.turnStep === 'build') await t.send('K', 'skipBuild')
+  expect([t.K.position, t.state.turnStep]).toEqual([5, 'climb'])
+  expect(await t.send('K', 'endTurn')).toEqual(refused('must-decide'))
+  expect(await t.send('K', 'climb', { up: true })).toEqual(ok)
+  expect([t.K.position, t.K.ringFrom, t.K.ringLeft, t.state.turnStep]).toEqual([59, 5, 12, 'end'])
+  t.state.turnStep = 'roll'
+  dice(1, 2)
+  await t.send('K', 'roll')
+  expect([t.K.position, t.K.ringLeft, t.K.half]).toEqual([62, 9, true])
+  t.state.turnStep = 'roll'
+  dice(4, 5)
+  await t.send('K', 'roll')
+  expect([t.K.position, t.K.ringFrom, t.state.turnStep === 'climb']).toEqual([5, -1, false])
+  const stay = onSky({ K: { position: 2 }, step: 'climb' })
+  stay.K.position = 5
+  expect(await stay.send('K', 'climb', { up: false })).toEqual(ok)
+  expect([stay.K.position, stay.state.turnStep]).toEqual([5, 'end'])
+})
+
+it('CN-41/AC-14: Sao Băng kéo người ta về nhà mình trả thuê; Thang Xuống chọn bến; Nguyệt Thực cả vòng trả nửa', async () => {
+  const ring = (position: number, s: Setup = {}) => {
+    const t = onSky({ ...s, K: { position } })
+    Object.assign(t.K, { ringFrom: 25, ringLeft: 12 })
+    return t
+  }
+  const pull = ring(60, { owners: { 39: 'K' }, levels: { 39: 2 }, M: { position: 61 } })
+  Object.assign(pull.M, { ringFrom: 5, ringLeft: 9 })
+  dice(1, 2)
+  await pull.send('K', 'roll')
+  expect([pull.K.position, pull.state.turnStep]).toEqual([63, 'comet'])
+  expect(await pull.send('K', 'endTurn')).toEqual(refused('must-point'))
+  expect(await pull.send('K', 'pointAt', { to: 'M' })).toEqual(ok)
+  expect([pull.M.position, pull.M.ringFrom, pull.state.turnStep]).toEqual([39, -1, 'end'])
+  expect(pull.K.credits - 2000).toBe(2000 - pull.M.credits)
+  expect(pull.K.credits).toBeGreaterThan(2000)
+  const ladder = ring(58)
+  dice(1, 2)
+  await ladder.send('K', 'roll')
+  expect([ladder.K.position, ladder.state.turnStep]).toEqual([61, 'ladder'])
+  expect(await ladder.send('K', 'pickTile', { tile: 6 })).toEqual(refused('bad-target'))
+  expect(await ladder.send('K', 'pickTile', { tile: 35 })).toEqual(ok)
+  expect([ladder.K.position, ladder.K.ringFrom, ladder.state.turnStep]).toEqual([35, -1, 'buy'])
+  const eclipse = ring(56)
+  dice(1, 2)
+  await eclipse.send('K', 'roll')
+  expect([eclipse.K.position, eclipse.state.sky.eclipse]).toEqual([59, 25])
+})
+
+it('CN-41/AC-15: có Cầu Vồng thì lượt sau tự chọn 2 đến 12 ô thay cho tung', async () => {
+  const t = onSky({ turn: 'M', step: 'end', K: { position: 1 } })
+  t.K.rainbow = true
+  await t.send('M', 'endTurn')
+  expect(t.state.turnStep).toBe('steer')
+  expect(await t.send('K', 'roll')).toEqual(refused('must-steer'))
+  expect(await t.send('K', 'steer', { steps: 13 })).toEqual(refused('bad-command'))
+  expect(await t.send('K', 'steer', { steps: 5 })).toEqual(ok)
+  expect([t.K.position, t.K.rainbow, t.state.turnStep]).toEqual([6, false, 'buy'])
+})
+
+it('CN-41/AC-16: bản lưu cũ ghi đảo đã vỡ thì mở lại vẫn là đảo vỡ; Tòa Sen đỡ một lần đòi cống', async () => {
+  const old = structuredClone(table().state.toJSON()) as unknown as Record<string, unknown>
+  delete old.isle
+  delete old.sky
+  old.broken = true
+  const back = stateFromSnapshot(old as unknown as GameSnapshot)
+  expect([back.isle, back.sky.home, back.sky.last]).toEqual(['broken', -1, -1])
+  const t = onSky({ turn: 'M', step: 'end' })
+  t.state.round = 23
+  t.K.pardon = true
+  await t.send('M', 'endTurn')
+  expect([t.K.pardon, t.state.turnStep]).toEqual([false, 'roll'])
+  expect(inSky(t)).toContainEqual(['K', '', 0, 'pardoned', -1])
 })
