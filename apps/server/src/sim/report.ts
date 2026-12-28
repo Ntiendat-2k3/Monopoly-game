@@ -20,8 +20,11 @@ const HAPPENING_NAMES: Record<Happening, string> = {
   'cua-troi': 'Của trôi dạt',
   bao: 'Bão',
   'ba-con': 'Bà con thương',
-  'vo-dao': 'Đảo vỡ bốn',
+  'vo-dao': 'Đảo vỡ hay bay lên',
   ma: 'Ma cháy túi hù',
+  'rong-con': 'Rồng con ăn',
+  'chuc-phuc': 'Về nhà được chúc phúc',
+  may: 'Ô mây, ô sen',
 }
 
 const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN)
@@ -75,6 +78,8 @@ export function report(results: readonly SimResult[]): string {
         ['Bắt được trộm', num(mean(results.map((r) => r.caught.times)), 1), num(results.reduce((s, r) => s + r.caught.loot, 0) / results.reduce((s, r) => s + r.caught.times, 0))],
         ['Bị sóng đẩy khỏi khe', num(mean(results.map((r) => r.rifts.pushed)), 1), '–'],
         ['Vào ô khe; vảy đỡ', num(mean(results.map((r) => r.rifts.visits.reduce((a, b) => a + b, 0))), 1), num(mean(results.map((r) => r.rifts.shielded)))],
+        ['Lên vòng sen; thuê được giảm', num(mean(results.map((r) => r.sky.climbs)), 1), num(mean(results.map((r) => r.sky.cut)))],
+        ['Trả thuê ngoài lượt', num(mean(results.map((r) => r.sky.visited)), 1), num(results.reduce((s, r) => s + r.sky.visitPaid, 0) / results.reduce((s, r) => s + r.sky.visited, 0))],
         ['Góp cống thiếu', num(mean(results.map((r) => r.shortTributes)), 1), '–'],
       ],
     ),

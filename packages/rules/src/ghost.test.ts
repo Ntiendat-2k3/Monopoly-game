@@ -6,7 +6,7 @@ describe('CN-40: ma cháy túi', () => {
     expect(hauntedTiles(12)).toEqual([11, 12, 13])
     expect(hauntedTiles(0)).toEqual([39, 0, 1])
     expect(hauntedTiles(9)).toEqual([8, 9])
-    expect(hauntedTiles(5, true)).toEqual([4, 5, 40])
+    expect(hauntedTiles(5, 'broken')).toEqual([4, 5, 40])
     expect(hauntedTiles(-1)).toEqual([])
   })
 

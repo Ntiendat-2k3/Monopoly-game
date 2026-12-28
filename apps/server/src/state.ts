@@ -1,5 +1,5 @@
 import { ArraySchema, MapSchema, schema, t, type SchemaType } from '@colyseus/schema'
-import { NO_THIEF } from '@benden/rules'
+import { NO_THIEF, type Isle } from '@benden/rules'
 import { PROTOCOL_VERSION, type GamePhase, type TurnStep } from '@benden/protocol'
 
 /**
@@ -24,6 +24,12 @@ export const PlayerState = schema(
     cards: t.array('string'),
     /** Đang giữ Vảy Rồng (CN-39). */
     scale: t.boolean(),
+    /** Đảo bay (CN-41) */
+    half: t.boolean(),
+    pardon: t.boolean(),
+    rainbow: t.boolean(),
+    ringFrom: t.int8(),
+    ringLeft: t.uint8(),
     bankrupt: t.boolean(),
     absent: t.boolean(),
     bot: t.boolean(),
@@ -53,7 +59,7 @@ export const PlayerState = schema(
 )
 export type PlayerState = SchemaType<typeof PlayerState>
 
-export const NO_TALLY = { rentIn: 0, rentOut: 0, jailed: 0, built: 0, taken: 0, lent: 0, borrowed: 0, kind: 0, haggled: 0, given: 0, busted: 0, haunt: -1, hauntRound: 0, scares: 0, scale: false, place: 0, outRound: 0, outBy: '' as const }
+export const NO_TALLY = { rentIn: 0, rentOut: 0, jailed: 0, built: 0, taken: 0, lent: 0, borrowed: 0, kind: 0, haggled: 0, given: 0, busted: 0, haunt: -1, hauntRound: 0, scares: 0, scale: false, half: false, pardon: false, rainbow: false, ringFrom: -1, ringLeft: 0, place: 0, outRound: 0, outBy: '' as const }
 
 /** Lần thu thuê gần nhất (CN-04); `tile` -1 là chưa có. */
 export const RentState = schema(
@@ -69,6 +75,7 @@ export const RentState = schema(
     utilities: t.uint8(),
     level: t.uint8(),
     late: t.boolean(),
+    cut: t.string(),
   },
   'RentState',
 )
@@ -186,6 +193,12 @@ export const LuckState = schema({ seq: t.uint32(), kind: t.string(), player: t.s
 /** Lần ma hù gần nhất (CN-40); `seq` 0 là chưa có. */
 export const ScareState = schema({ seq: t.uint32(), ghost: t.string(), victim: t.string(), to: t.string(), amount: t.uint8(), tile: t.int8() }, 'ScareState')
 
+/** Đảo bay (CN-41). */
+export const SkyState = schema(
+  { cracks: t.uint8(), hatched: t.uint16(), side: t.int8(), home: t.int16(), eclipse: t.uint16(), last: t.int16(), locks: t.map('uint16') },
+  'SkyState',
+)
+
 export const GameState = schema(
   {
     protocolVersion: t.uint16(),
@@ -206,8 +219,9 @@ export const GameState = schema(
     levels: t.map('uint8'),
     /** Ô đang có hội chợ, -1 là chưa có (CN-26). */
     festival: t.int16(),
-    /** Đảo đã vỡ bốn (CN-39). */
-    broken: t.boolean(),
+    /** Hình của đảo: nguyên, vỡ bốn (CN-39), bay trên trời (CN-41). */
+    isle: t.string(),
+    sky: t.ref(SkyState),
     thief: t.ref(ThiefState),
     /** Ô có vali dạt vào, cạnh bão sắp vào; -1 là không (CN-38). */
     drift: t.int16(),
@@ -253,10 +267,11 @@ export function newGameState(): GameState {
     order: new ArraySchema<string>(),
     players: new MapSchema<PlayerState>(),
     owners: new MapSchema<string>(),
-    lastRent: new RentState({ tile: -1, payer: '', owner: '', rent: 0, paid: 0, doubled: false, festival: false, stations: 0, utilities: 0, level: 0, late: false }),
+    lastRent: new RentState({ tile: -1, payer: '', owner: '', rent: 0, paid: 0, doubled: false, festival: false, stations: 0, utilities: 0, level: 0, late: false, cut: '' }),
     levels: new MapSchema<number>(),
     festival: -1,
-    broken: false,
+    isle: '' satisfies Isle,
+    sky: new SkyState({ cracks: 0, hatched: 0, side: 0, home: -1, eclipse: 0, last: -1, locks: new MapSchema<number>() }),
     thief: new ThiefState({ ...NO_THIEF }),
     drift: -1,
     storm: -1,

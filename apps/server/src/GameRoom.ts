@@ -23,6 +23,36 @@ import {
   stepsTo,
   treasureAt,
   whirlTo,
+  BLESS_GIFT,
+  EGG_CRACKS,
+  HATCHLING_FOOD,
+  ISLE_MS,
+  LOCK_ROUNDS,
+  LOTUS_COUNT,
+  NO_THIEF,
+  STATIONS,
+  STEER_MAX,
+  STEER_MIN,
+  WIND_STEPS,
+  blessed,
+  canMirror,
+  cometLot,
+  eatsAt,
+  isleChooser,
+  lockChoices,
+  lotusAt,
+  nextSide,
+  onLotus,
+  peachLot,
+  perchAt,
+  ringRoll,
+  ringWalk,
+  skyOf,
+  skyRent,
+  thunderLot,
+  type Isle,
+  type RingRoll,
+  type SkyPower,
   CARDS,
   CARD_CHOICES,
   FESTIVAL_TILE,
@@ -164,7 +194,7 @@ const SAY_GAP_MS = 1500
 /** Vừa tung thì bot chờ thêm cho các máy xóc xong và quân đi tới nơi (CN-19/AC-06). */
 const BOT_AFTER_ROLL_MS = 4500
 /** Chuyện bất ngờ có cảnh diễn trên bàn (CN-38); trộm chạy mà không móc được ai thì thôi. */
-const STAGED: ReadonlySet<LogReason> = new Set(['spray', 'rob', 'catch', 'storm-warn', 'storm', 'drift-in', 'drift', 'kin', 'tribute', 'snatch', 'anger', 'sink', 'wave', 'scare'])
+const STAGED: ReadonlySet<LogReason> = new Set(['spray', 'rob', 'catch', 'storm-warn', 'storm', 'drift-in', 'drift', 'kin', 'tribute', 'snatch', 'anger', 'sink', 'wave', 'scare', 'lift', 'hatch', 'feed', 'perch', 'wind', 'bell', 'thunder', 'comet', 'eclipse'])
 /** Rồng lặn, chui lên giữa hồ rồi về chỗ lâu hơn các chuyện khác chừng này: bot tung sớm thì cảnh bị cắt ngang (CN-37/AC-16). */
 const DRAGON_EXTRA_MS = 4500
 /** Tới lúc góp cống thì các máy còn diễn rồng chui lên giữa hồ; vòng có phun nước thì diễn cả màn đó trước (BR-CN38-11). */
@@ -172,6 +202,9 @@ const RISE_MS = 4000
 /** Rồng dìm đảo tới lúc tám ô mới mọc xong: bot và đồng hồ của người mở vòng chờ thêm (CN-39). */
 const SINK_MS = 19_000
 const SPRAY_FIRST_MS = 2500
+/** Rồng kéo đảo lên trời, và cảnh trứng nở: người mở vòng được thêm chừng này để xem (CN-41). */
+const LIFT_MS = 34_000
+const HATCH_MS = 13_000
 /** Lệnh vẫn nhận khi ván tạm dừng (BR-CN12-03). */
 const PAUSE_COMMANDS: ReadonlySet<Command['type']> = new Set(['requestPause', 'requestRemove', 'requestBot', 'answerVote', 'resume', 'surrender'])
 
@@ -187,6 +220,10 @@ type UseCardCommand = Extract<Command, { type: 'useCard' }>
 type PickCardCommand = Extract<Command, { type: 'pickCard' }>
 type PointAtCommand = Extract<Command, { type: 'pointAt' }>
 type RideToCommand = Extract<Command, { type: 'rideTo' }>
+type PickIsleCommand = Extract<Command, { type: 'pickIsle' }>
+type PickTileCommand = Extract<Command, { type: 'pickTile' }>
+type SteerCommand = Extract<Command, { type: 'steer' }>
+type ClimbCommand = Extract<Command, { type: 'climb' }>
 type HauntCommand = Extract<Command, { type: 'haunt' }>
 type GiveGiftCommand = Extract<Command, { type: 'giveGift' }>
 type OfferTributeCommand = Extract<Command, { type: 'offerTribute' }>
@@ -266,6 +303,24 @@ function isGiveGift(x: unknown): x is GiveGiftCommand {
 
 function isRideTo(x: unknown): x is RideToCommand {
   return hasBase(x, 'rideTo') && Number.isInteger((x as Partial<RideToCommand>).tile)
+}
+
+function isPickIsle(x: unknown): x is PickIsleCommand {
+  const { isle } = x as Partial<PickIsleCommand>
+  return hasBase(x, 'pickIsle') && (isle === 'broken' || isle === 'sky')
+}
+
+function isPickTile(x: unknown): x is PickTileCommand {
+  return hasBase(x, 'pickTile') && isTile((x as Partial<PickTileCommand>).tile)
+}
+
+function isSteer(x: unknown): x is SteerCommand {
+  const { steps } = x as Partial<SteerCommand>
+  return hasBase(x, 'steer') && Number.isInteger(steps) && steps! >= STEER_MIN && steps! <= STEER_MAX
+}
+
+function isClimb(x: unknown): x is ClimbCommand {
+  return hasBase(x, 'climb') && typeof (x as Partial<ClimbCommand>).up === 'boolean'
 }
 
 function isHaunt(x: unknown): x is HauntCommand {
@@ -417,6 +472,10 @@ export class GameRoom extends Room<{ state: GameState }> {
   static botAfterRollMs = BOT_AFTER_ROLL_MS
   static botDragonMs = DRAGON_EXTRA_MS
   static sinkMs = SINK_MS
+  static liftMs = LIFT_MS
+  static hatchMs = HATCH_MS
+  /** Chủ phòng được chọn kiểu đảo trong bao lâu (BR-CN41-01). */
+  static isleMs = ISLE_MS
   /** Mỗi việc được nghĩ bao lâu, mili giây (BR-CN28-01). */
   static turnMs = TURN_MS
   static idleTurnMs = IDLE_TURN_MS
@@ -496,6 +555,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       offers: this.offers,
       afterDebt: this.afterDebt,
       rollAgainAfterDecision: this.rollAgainAfterDecision,
+      mayClimb: this.mayClimb,
       accounts: this.accounts,
     })
   }
@@ -556,6 +616,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.offers = new Map(Object.entries(save.offers ?? {}))
     this.afterDebt = save.afterDebt
     this.rollAgainAfterDecision = save.rollAgainAfterDecision
+    this.mayClimb = save.mayClimb ?? false
     this.accounts = new Map(Object.entries(save.accounts))
     this.economy = save.economy ?? { current: null, finished: [] }
     this.autoDispose = this.state.phase === 'ended'
@@ -654,6 +715,14 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.handle(client, payload, isPointAt(payload), (cmd) => this.pointAt(client, cmd as PointAtCommand)),
     rideTo: (client: Client, payload: unknown) =>
       this.handle(client, payload, isRideTo(payload), (cmd) => this.rideTo(client, cmd as RideToCommand)),
+    pickIsle: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isPickIsle(payload), (cmd) => this.pickIsle(client, cmd as PickIsleCommand)),
+    pickTile: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isPickTile(payload), (cmd) => this.pickTile(client, cmd as PickTileCommand)),
+    steer: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isSteer(payload), (cmd) => this.steer(client, cmd as SteerCommand)),
+    climb: (client: Client, payload: unknown) =>
+      this.handle(client, payload, isClimb(payload), (cmd) => this.climb(client, cmd as ClimbCommand)),
     offerTribute: (client: Client, payload: unknown) =>
       this.handle(client, payload, isOfferTribute(payload), (cmd) => this.offerTribute(client, cmd as OfferTributeCommand)),
     haunt: (client: Client, payload: unknown) =>
@@ -819,6 +888,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     resetToLobby(this.state)
     this.afterDebt = null
     this.rollAgainAfterDecision = false
+    this.mayClimb = false
     this.offers.clear()
     this.clearAbsentTimers()
     // Bản lưu là của ván cũ: giữ lại thì lần ghi lỗi đầu tiên đưa phòng về ván cũ.
@@ -930,8 +1000,19 @@ export class GameRoom extends Room<{ state: GameState }> {
       case 'blow':
       case 'swap':
         return { ok: false, reason: 'must-point' }
+      case 'comet':
+        return { ok: false, reason: 'must-point' }
       case 'ride':
         return { ok: false, reason: 'must-ride' }
+      case 'isle':
+        return { ok: false, reason: 'must-wait-isle' }
+      case 'steer':
+        return { ok: false, reason: 'must-steer' }
+      case 'lock':
+      case 'ladder':
+        return { ok: false, reason: 'must-pick-tile' }
+      case 'climb':
+        return { ok: false, reason: 'must-decide' }
       case 'tribute':
         return { ok: false, reason: 'must-offer' }
       case 'arrest':
@@ -953,8 +1034,9 @@ export class GameRoom extends Room<{ state: GameState }> {
     const dice: Dice = [rollDie(), rollDie()]
     this.setLastRoll(dice)
     if (player.signalLost) this.rollWhileLost(this.seatOf(client), player, dice)
+    else if (player.ringFrom >= 0) this.walkRing(this.seatOf(client), player, ringRoll(this.ringOf(player), dice), dice[0] === dice[1])
     else {
-      const r = takeRoll(player, dice, this.state.broken)
+      const r = takeRoll(player, dice, this.isle())
       // Bị bắt thì quân còn ở lại chỗ đó tới khi chịu đi theo cai ngục (BR-CN06-M1).
       if (!r.signalLost) player.position = r.position
       else if (r.reason === 'transfer') player.position = TRANSFER_TILE
@@ -977,11 +1059,21 @@ export class GameRoom extends Room<{ state: GameState }> {
   /**
    * Xử lý ô vừa đứng sau khi đi; lương đã cộng trước. Mở một bước quyết định, hoặc thu trả xong rồi `finishLanding`.
    */
-  private resolveLanding(playerId: string, tile: number): void {
+  private resolveLanding(playerId: string, tile: number, fromRing = false): void {
     const player = this.state.players.get(playerId)!
     const owner = this.state.owners.get(String(tile))
     const rift = riftOf(tile)
     if (rift) return this.landRift(playerId, player, rift.power)
+    const cloud = skyOf(tile)
+    if (cloud) return this.landSky(playerId, player, cloud.power)
+    if (this.isle() === 'sky') {
+      // Đi tới bến thì được hỏi lên vòng sen; vừa từ trên đó xuống thì thôi (BR-CN41-05).
+      this.mayClimb = !fromRing && STATIONS.includes(tile)
+      if (owner === playerId && blessed(tile, this.state.sky)) {
+        player.credits += BLESS_GIFT
+        this.log('', playerId, BLESS_GIFT, 'bless', tile)
+      }
+    }
     const t = BOARD[tile]!
     if (priceOf(tile) !== null) {
       if (owner === undefined) this.state.turnStep = 'buy' satisfies TurnStep
@@ -1070,7 +1162,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const player = this.state.players.get(seat)
     if (!player) return { ok: false, reason: 'no-seat' }
     if (!canRide(player.position, cmd.tile)) return { ok: false, reason: 'bad-target' }
-    const move = advance(player.position, stepsTo(player.position, cmd.tile, true), true)
+    const move = advance(player.position, stepsTo(player.position, cmd.tile, this.isle()), this.isle())
     player.position = move.position
     this.log(seat, '', 0, 'ride', move.position)
     if (move.passedSalary) {
@@ -1166,7 +1258,11 @@ export class GameRoom extends Room<{ state: GameState }> {
   /** Ghi một dòng nhật ký (BR-08): `from` trả `to`, rỗng là ngân hàng. Gọi ở mọi chỗ đổi CR. */
   private log(from: string, to: string, amount: number, reason: LogReason, tile = -1) {
     addLog(this.state, { from, to, amount, reason, tile })
-    if (STAGED.has(reason)) this.stagedAt = Math.max(this.stagedAt, Date.now() + (reason === 'spray' ? GameRoom.botDragonMs : reason === 'sink' ? GameRoom.sinkMs : 0))
+    if (!STAGED.has(reason)) return
+    const film = { spray: GameRoom.botDragonMs, sink: GameRoom.sinkMs, lift: GameRoom.liftMs, hatch: GameRoom.hatchMs }[reason as string] ?? 0
+    if (Date.now() + film <= this.stagedAt) return
+    this.stagedAt = Date.now() + film
+    this.filmMs = film
   }
 
   /** Ghi số đã trả lên dòng thuê, thẻ, phí hay Mất tín hiệu gần nhất. */
@@ -1233,6 +1329,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.bot = false
     player.signalLost = false
     player.signalTries = 0
+    this.leaveRing(player)
     for (const card of player.cards) this.decks = returnCard(this.decks, card)
     player.cards.clear()
     this.state.lastBankrupt.player = playerId
@@ -1242,6 +1339,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (this.state.turn === playerId || this.state.debt.debtor === playerId) {
       this.clearDebt()
       this.rollAgainAfterDecision = false
+      this.mayClimb = false
     }
 
     const order = [...this.state.order]
@@ -1338,9 +1436,9 @@ export class GameRoom extends Room<{ state: GameState }> {
     const levels = Object.keys(h.owners).filter((tile) => h.owners[tile] === seat).map((tile) => h.levels[tile] ?? 0)
     const amount = cardAmount(card, levels, player.credits)
     last.amount = amount
-    const move = cardMove(card, player.position, this.state.broken)
+    const move = cardMove(card, player.position, this.isle())
     if (move) {
-      const steps = kind === 'back' ? 1 : stepsTo(player.position, move.position, this.state.broken)
+      const steps = kind === 'back' ? 1 : stepsTo(player.position, move.position, this.isle())
       player.position = move.position
       last.tile = move.position
       this.log(seat, '', 0, 'card-move', move.position)
@@ -1410,6 +1508,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private pointAt(client: Actor, cmd: PointAtCommand): Result {
     const step = this.state.turnStep
     if (step === 'blow' || step === 'swap') return this.moveRival(client, cmd, step)
+    if (step === 'comet') return this.pullTo(client, cmd)
     const denied = this.checkStep(client, cmd, 'point', 'no-point')
     if (denied) return denied
     const seat = this.seatOf(client)
@@ -1529,6 +1628,8 @@ export class GameRoom extends Room<{ state: GameState }> {
   private enterSignalLost(playerId: string, player: PlayerState, reason: ArrestReason) {
     player.signalLost = true
     player.signalTries = 0
+    this.leaveRing(player)
+    this.mayClimb = false
     this.rollAgainAfterDecision = false
     this.setLastSignal(playerId, reason, 0, 0, 0)
     this.log(playerId, '', 0, reason)
@@ -1537,7 +1638,7 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   /** Tung khi Mất tín hiệu: ra đôi hay trượt lần 3 thì đi và xử lý ô, không tung tiếp; trượt lần 1, 2 thì hết lượt. */
   private rollWhileLost(playerId: string, player: PlayerState, dice: Dice) {
-    const r = rollWhileLost({ position: player.position, credits: player.credits, tries: player.signalTries }, dice, this.state.broken)
+    const r = rollWhileLost({ position: player.position, credits: player.credits, tries: player.signalTries }, dice, this.isle())
     player.credits = r.credits
     player.signalTries = r.tries
     player.doubles = 0
@@ -1605,7 +1706,9 @@ export class GameRoom extends Room<{ state: GameState }> {
     last.tile = tile
     last.payer = payerId
     last.owner = due.owner
-    last.rent = due.rent
+    const { rent, cut } = this.cutRent(payerId, tile, due.rent)
+    last.rent = rent
+    last.cut = cut
     last.paid = 0
     last.doubled = due.doubled
     last.festival = due.festival
@@ -1614,18 +1717,33 @@ export class GameRoom extends Room<{ state: GameState }> {
     last.level = due.level
     last.late = rentFactor(this.state.round) > 1
     const payer = this.state.players.get(payerId)!
-    if (payer.scale && due.rent > 0) {
+    if (cut && rent === 0) {
+      // Rồng con đậu hay ô bị khóa: khỏi trả, cũng không hỏi mua lại; vảy và thẻ giữ nguyên (BR-CN41-04).
+      this.log(payerId, due.owner, 0, 'free', tile)
+      this.finishLanding()
+      return false
+    }
+    if (payer.scale && rent > 0) {
       // Vảy Rồng đỡ cho lần này: không mất tiền, cũng không hỏi mua lại (BR-CN39-03).
       payer.scale = false
       this.log(payerId, due.owner, 0, 'shield', tile)
       this.finishLanding()
       return false
     }
-    return this.charge(payerId, due.owner, due.rent, 'rent', 'finish')
+    if (cut === 'card') {
+      payer.half = false
+      this.log(payerId, due.owner, 0, 'half', tile)
+    }
+    return this.charge(payerId, due.owner, rent, 'rent', 'finish')
   }
 
   /** Xong việc ở ô vừa đứng: ra đôi thì tung tiếp, không thì chờ Kết thúc lượt. */
   private finishLanding() {
+    if (this.mayClimb) {
+      this.mayClimb = false
+      this.state.turnStep = 'climb' satisfies TurnStep
+      return
+    }
     this.state.turnStep = (this.rollAgainAfterDecision ? 'roll' : 'end') satisfies TurnStep
     this.rollAgainAfterDecision = false
   }
@@ -1636,7 +1754,10 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (this.state.turnStep !== 'end') return { ok: false, reason: 'must-roll' }
 
     const player = this.state.players.get(this.seatOf(client))
-    if (player) player.doubles = 0
+    if (player) {
+      player.doubles = 0
+      this.state.sky.last = player.position
+    }
     const order = [...this.state.order]
     this.passTurn(order)
     this.startTurn()
@@ -1665,17 +1786,20 @@ export class GameRoom extends Room<{ state: GameState }> {
     const { round } = this.state
     const left = [...this.state.players].filter(([, p]) => !p.bankrupt)
     const purses = () => Object.fromEntries(left.map(([id, p]) => [id, p.credits]))
-    this.runThief(left)
-    if (round === ANGRY_ROUND && !this.state.broken) this.log('', '', 0, 'anger')
-    if (sinksAt(round, this.state.broken)) this.sink(left.map(([id]) => id))
+    const isle = this.isle()
+    // Trên trời không có trộm, không có bão (YC-186).
+    if (isle !== 'sky') this.runThief(left)
+    if (round === ANGRY_ROUND && !isle) this.log('', '', 0, 'anger')
     const gift = sprayAt(round)
     if (gift > 0) {
       for (const [, p] of left) p.credits += gift
       this.log('', '', gift, 'spray')
     }
-    if (this.state.broken && (gift > 0 || tributeSeats(round, purses()).length > 0)) this.pushRifts(left)
+    const flies = gift > 0 || tributeSeats(round, purses()).length > 0
+    if (isle === 'broken' && flies) this.pushRifts(left)
+    if (isle === 'sky') this.skyRound(left, flies)
     this.landStorm()
-    const side = stormWarning(round, this.holdings(), GameRoom.random)
+    const side = isle === 'sky' ? -1 : stormWarning(round, this.holdings(), GameRoom.random)
     if (side >= 0) {
       this.state.storm = side
       this.log('', '', 0, 'storm-warn', stormLots(side, this.holdings())[0])
@@ -1694,15 +1818,22 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.log('', poor, amount, 'kin')
       this.setLuck('kin', poor, card)
     }
-    const payers = tributeSeats(round, purses())
-    if (payers.length === 0) return
+    const asked = tributeSeats(round, purses())
+    const payers = asked.filter((id) => !this.state.players.get(id)!.pardon)
+    // Tòa Sen đỡ một lần đòi cống; còn một nhà thì rồng cũng tha, không ai để mà nhìn nhau (BR-CN41-07).
+    for (const id of asked) {
+      if (payers.includes(id)) continue
+      this.state.players.get(id)!.pardon = false
+      this.log(id, '', 0, 'pardoned')
+    }
+    if (payers.length < 2) return
     this.offers.clear()
     this.state.tribute.seats.push(...payers)
   }
 
   /** Rồng dìm đảo; đảo nổi lên vỡ bốn, nhà cao nhất của mỗi người mất một cấp (BR-CN39-02). */
   private sink(seats: string[]) {
-    this.state.broken = true
+    this.state.isle = 'broken' satisfies Isle
     this.log('', '', 0, 'sink')
     for (const { seat, tile } of sinkHits(seats, this.holdings())) {
       const level = this.state.levels.get(String(tile))! - 1
@@ -1725,7 +1856,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const { thief, round } = this.state
     const free = left.filter(([, p]) => !p.signalLost).map(([id, p]) => ({ id, position: p.position, credits: p.credits }))
     const was = { tile: thief.tile, bag: thief.bag, back: thief.back }
-    const r = thiefMove(was, round, free, GameRoom.random, this.state.broken)
+    const r = thiefMove(was, round, free, GameRoom.random, this.isle())
     if (r.thief === was) return
     Object.assign(thief, r.thief)
     this.log('', '', 0, 'thief', r.thief.tile)
@@ -1752,7 +1883,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private arrive(seat: string, steps: number) {
     const player = this.state.players.get(seat)!
     const { drift, thief, round } = this.state
-    if (passes(player.position, steps, drift, this.state.broken)) {
+    if (passes(player.position, steps, drift, this.isle())) {
       const pass = takePass(this.decks)
       const lot = cardLot('raise', seat, this.holdings())
       const item = openDrift(GameRoom.random, { pass: !!pass, brick: lot !== null, scale: !player.scale })
@@ -1803,8 +1934,8 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   /** Vừa tới chỗ ma ám thì rơi tiền cho người nghèo nhất (BR-CN40-04, -05). */
   private scare(seat: string, player: PlayerState) {
-    const { players, round, broken } = this.state
-    const ghost = ghostAt(player.position, this.ghosts(), broken)
+    const { players, round } = this.state
+    const ghost = ghostAt(player.position, this.ghosts(), this.isle())
     if (!ghost) return
     const order = [...this.state.order]
     const { to, amount } = scare(seat, Object.fromEntries(order.map((id) => [id, players.get(id)!.credits])), order, this.holdings(), round)
@@ -1865,6 +1996,283 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.state.tribute.seats.clear()
     this.state.tribute.chosen.clear()
     this.offers.clear()
+  }
+
+  // ---------- Kiểu đảo của vòng 21, đảo bay thánh quang (CN-41) ----------
+
+  private isle(): Isle {
+    return this.state.isle as Isle
+  }
+
+  private chooser(): string {
+    return isleChooser([...this.state.players].map(([id, p]) => ({ id, connected: p.connected, outBy: p.outBy })))
+  }
+
+  /** Chủ phòng chọn kiểu đảo cho cả bàn; không cần tới lượt (BR-CN41-01). */
+  private pickIsle(client: Client, cmd: PickIsleCommand): Result {
+    if (this.state.phase !== 'playing') return { ok: false, reason: 'wrong-phase' }
+    if (this.state.turnStep !== 'isle') return { ok: false, reason: 'no-isle' }
+    if (this.seatOf(client) !== this.chooser()) return { ok: false, reason: 'not-host' }
+    this.shapeIsle(cmd.isle)
+    return { ok: true }
+  }
+
+  private shapeIsle(isle: PickIsleCommand['isle']) {
+    if (isle === 'sky') this.lift()
+    else this.sink([...this.state.order])
+    this.state.stateVersion++
+    this.startTurn()
+  }
+
+  /** Rồng kéo đảo lên trời: nhà cửa giữ nguyên, trộm và bão ở lại dưới biển. */
+  private lift() {
+    const { sky } = this.state
+    this.state.isle = 'sky' satisfies Isle
+    Object.assign(this.state.thief, { ...NO_THIEF, back: 0 })
+    this.state.storm = -1
+    sky.side = nextSide(-1, GameRoom.random)
+    this.log('', '', 0, 'lift')
+  }
+
+  /** Sang vòng trên trời: rồng mẹ bay thì trứng nứt và đổi cạnh nhìn, rồng con ăn hay đậu lên một nhà (BR-CN41-02, -03). */
+  private skyRound(left: [string, PlayerState][], flies: boolean) {
+    const { sky, round } = this.state
+    for (const [tile, until] of [...sky.locks]) if (until < round) sky.locks.delete(tile)
+    if (flies) {
+      sky.side = nextSide(sky.side, GameRoom.random)
+      if (sky.hatched === 0) {
+        sky.cracks++
+        if (sky.cracks >= EGG_CRACKS) sky.hatched = round
+        this.log('', '', 0, sky.hatched ? 'hatch' : 'crack')
+      }
+    }
+    if (eatsAt(round, sky.hatched))
+      for (const [id, p] of left) {
+        const bite = Math.min(HATCHLING_FOOD, p.credits)
+        if (bite === 0) continue
+        p.credits -= bite
+        this.log(id, '', bite, 'feed')
+      }
+    sky.home = perchAt(round, sky.hatched, sky.home, this.holdings(), GameRoom.random)
+    if (sky.home >= 0) this.log('', '', 0, 'perch', sky.home)
+  }
+
+  /** Tiền thuê ở ô này sau khi giảm; dưới đất thì giữ nguyên. */
+  private cutRent(payer: string, tile: number, rent: number) {
+    if (this.isle() !== 'sky') return { rent, cut: '' as const }
+    const { sky, round } = this.state
+    const law = { hatched: sky.hatched, side: sky.side, home: sky.home, eclipse: sky.eclipse, locks: Object.fromEntries(sky.locks) }
+    return skyRent(rent, tile, round, law, this.state.players.get(payer)!.half)
+  }
+
+  /** Trả thuê ngoài lượt của mình: có bao nhiêu trả bấy nhiêu, không ai mang nợ (BR-CN41-06). */
+  private payVisit(visitor: string, tile: number) {
+    const due = rentOf({ tile, ...this.holdings(), round: this.state.round, diceTotal: [...this.state.lastRoll].reduce((a, b) => a + b, 0), festival: this.state.festival })
+    const guest = this.state.players.get(visitor)!
+    if (!due || due.rent === 0) return
+    const { rent, cut } = this.cutRent(visitor, tile, due.rent)
+    if (rent === 0) return this.log(visitor, due.owner, 0, 'free', tile)
+    if (guest.scale) {
+      guest.scale = false
+      return this.log(visitor, due.owner, 0, 'shield', tile)
+    }
+    if (cut === 'card') {
+      guest.half = false
+      this.log(visitor, due.owner, 0, 'half', tile)
+    }
+    const paid = Math.min(rent, guest.credits)
+    if (paid === 0) return
+    guest.credits -= paid
+    this.state.players.get(due.owner)!.credits += paid
+    this.log(visitor, due.owner, paid, 'rent', tile)
+  }
+
+  /** Vào ô mây hay ô sen (BR-CN41-06). */
+  private landSky(seat: string, player: PlayerState, power: SkyPower): void {
+    const { sky, round, levels } = this.state
+    const h = this.holdings()
+    const here = player.position
+    switch (power) {
+      case 'peach': {
+        const lot = peachLot(seat, h)
+        if (lot !== null) levels.set(String(lot), levelOf(h.levels, lot) + 1)
+        this.log('', seat, 0, 'peach', lot ?? -1)
+        break
+      }
+      case 'thunder': {
+        const lot = thunderLot(h)
+        const level = lot === null ? 0 : levelOf(h.levels, lot) - 1
+        if (level > 0) levels.set(String(lot), level)
+        else if (lot !== null) levels.delete(String(lot))
+        this.log(lot === null ? '' : (h.owners[lot] ?? ''), '', 0, 'thunder', lot ?? -1)
+        break
+      }
+      case 'bell':
+        this.log('', seat, 0, 'bell', here)
+        for (const id of this.state.order) {
+          const at = this.state.players.get(id)!.position
+          if (id !== seat && h.owners[at] === seat) this.payVisit(id, at)
+        }
+        break
+      case 'wind':
+        for (const id of this.state.order) {
+          const p = this.state.players.get(id)!
+          if (p.signalLost || onLotus(p.position)) continue
+          const move = advance(p.position, WIND_STEPS, 'sky')
+          p.position = move.position
+          this.log(id, '', 0, 'wind', move.position)
+          if (!move.passedSalary) continue
+          p.credits += SALARY
+          this.log('', id, SALARY, 'salary')
+        }
+        break
+      case 'rainbow':
+      case 'pardon':
+        player[power] = true
+        this.log('', seat, 0, power, here)
+        break
+      case 'star':
+        player.half = true
+        this.log('', seat, 0, 'star', here)
+        break
+      case 'eclipse':
+        sky.eclipse = round
+        this.log('', seat, 0, 'eclipse', here)
+        break
+      case 'mirror':
+        if (!canMirror(sky.last)) break
+        player.position = sky.last
+        this.log(seat, '', 0, 'mirror', sky.last)
+        this.arrive(seat, 1)
+        return this.resolveLanding(seat, player.position)
+      case 'lock':
+        if (this.tileChoices(seat, 'lock').length === 0) break
+        this.state.turnStep = 'lock' satisfies TurnStep
+        return
+      case 'comet':
+        if (this.riftRivals(seat).length === 0 || cometLot(seat, h, () => 0) === null) break
+        this.state.turnStep = 'comet' satisfies TurnStep
+        return
+      case 'ladder':
+        this.state.turnStep = 'ladder' satisfies TurnStep
+        return
+    }
+    this.finishLanding()
+  }
+
+  /** Các ô chọn được ở bước này, ô nên chọn đứng đầu; các bước khác thì rỗng. */
+  private tileChoices(seat: string, step = this.state.turnStep): number[] {
+    return step === 'lock' ? lockChoices(seat, this.holdings()) : step === 'ladder' ? [...STATIONS] : []
+  }
+
+  /** Khóa Xích chọn ô để khóa, Thang Xuống chọn bến để về. */
+  private pickTile(client: Actor, cmd: PickTileCommand): Result {
+    const step = this.state.turnStep === 'ladder' ? 'ladder' : 'lock'
+    const denied = this.checkStep(client, cmd, step, 'no-pick')
+    if (denied) return denied
+    const seat = this.seatOf(client)
+    if (!this.tileChoices(seat).includes(cmd.tile)) return { ok: false, reason: 'bad-target' }
+    if (step === 'lock') {
+      this.state.sky.locks.set(String(cmd.tile), this.state.round + LOCK_ROUNDS)
+      this.log(seat, this.state.owners.get(String(cmd.tile))!, 0, 'lock', cmd.tile)
+      this.finishLanding()
+    } else this.descend(seat, this.state.players.get(seat)!, cmd.tile)
+    this.state.stateVersion++
+    return { ok: true }
+  }
+
+  /** Sao Băng kéo một người về một ô đất của mình; họ trả thuê ở đó. */
+  private pullTo(client: Actor, cmd: PointAtCommand): Result {
+    const denied = this.checkStep(client, cmd, 'comet', 'no-point')
+    if (denied) return denied
+    const seat = this.seatOf(client)
+    if (!this.riftRivals(seat).includes(cmd.to)) return { ok: false, reason: 'bad-target' }
+    const lot = cometLot(seat, this.holdings(), GameRoom.random)
+    if (lot !== null) {
+      const guest = this.state.players.get(cmd.to)!
+      this.leaveRing(guest)
+      guest.position = lot
+      this.log(seat, cmd.to, 0, 'comet', lot)
+      this.payVisit(cmd.to, lot)
+    }
+    this.state.stateVersion++
+    this.finishLanding()
+    return { ok: true }
+  }
+
+  /** Cầu Vồng: lượt này tự chọn đi mấy ô thay cho tung. */
+  private steer(client: Actor, cmd: SteerCommand): Result {
+    const denied = this.checkStep(client, cmd, 'steer', 'no-steer')
+    if (denied) return denied
+    const seat = this.seatOf(client)
+    const player = this.state.players.get(seat)
+    if (!player) return { ok: false, reason: 'no-seat' }
+    player.rainbow = false
+    this.rollAgainAfterDecision = false
+    this.rolledAt = Date.now()
+    this.log(seat, '', 0, 'steer')
+    if (player.ringFrom >= 0) this.walkRing(seat, player, ringWalk(this.ringOf(player), cmd.steps), false)
+    else {
+      const move = advance(player.position, cmd.steps, this.isle())
+      player.position = move.position
+      if (move.passedSalary) {
+        player.credits += SALARY
+        this.log('', seat, SALARY, 'salary')
+      }
+      if (move.position === TRANSFER_TILE) this.arrest('transfer')
+      else {
+        this.arrive(seat, cmd.steps)
+        this.resolveLanding(seat, move.position)
+      }
+    }
+    this.state.stateVersion++
+    return { ok: true }
+  }
+
+  /** Đứng ở bến xe: lên vòng sen quanh ổ rồng, hay ở lại. Lên thì chưa tính ô sen đó. */
+  private climb(client: Actor, cmd: ClimbCommand): Result {
+    const denied = this.checkStep(client, cmd, 'climb', 'no-climb')
+    if (denied) return denied
+    const seat = this.seatOf(client)
+    const player = this.state.players.get(seat)
+    if (!player) return { ok: false, reason: 'no-seat' }
+    if (cmd.up) {
+      player.ringFrom = player.position
+      player.ringLeft = LOTUS_COUNT
+      player.position = lotusAt(player.position)
+      this.log(seat, '', 0, 'climb', player.position)
+    }
+    this.state.stateVersion++
+    this.finishLanding()
+    return { ok: true }
+  }
+
+  private ringOf(p: PlayerState) {
+    return { position: p.position, from: p.ringFrom, left: p.ringLeft, doubles: p.doubles }
+  }
+
+  private leaveRing(p: PlayerState) {
+    p.ringFrom = -1
+    p.ringLeft = 0
+  }
+
+  /** Vừa tung ở vòng sen: đi tiếp rồi làm theo ô sen, hay xuống lại bến vừa lên. */
+  private walkRing(seat: string, player: PlayerState, r: RingRoll, again: boolean) {
+    player.doubles = r.doubles
+    if (r.caught) return this.arrest('triple-double')
+    this.rollAgainAfterDecision = again
+    if (r.down) return this.descend(seat, player, r.position)
+    player.position = r.position
+    player.ringLeft = r.left
+    this.resolveLanding(seat, r.position)
+  }
+
+  private descend(seat: string, player: PlayerState, station: number) {
+    this.leaveRing(player)
+    player.position = station
+    this.log(seat, '', 0, 'descend', station)
+    this.arrive(seat, 1)
+    this.resolveLanding(seat, station, true)
   }
 
   // ---------- Xây nhà và khách sạn (CN-05) ----------
@@ -2199,6 +2607,12 @@ export class GameRoom extends Room<{ state: GameState }> {
   /** Đầu lượt: trả các khoản vay tới hạn rồi mới tung (BR-CN35-04). */
   private startTurn() {
     if (this.state.phase !== 'playing') return
+    this.mayClimb = false
+    // Vòng 21: cả bàn chờ chủ phòng chọn kiểu đảo (CN-41).
+    if (sinksAt(this.state.round, this.isle())) {
+      this.state.turnStep = 'isle' satisfies TurnStep
+      return
+    }
     // Rồng còn chờ cống: góp xong mới vào lượt (CN-38).
     if (this.state.tribute.seats.length > 0) {
       this.state.turnStep = 'tribute' satisfies TurnStep
@@ -2207,7 +2621,11 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.state.turnStep = 'roll' satisfies TurnStep
     const seat = this.state.turn
     const l = dueLoan(seat, this.state.round, this.loanBook())
-    if (!l) return
+    if (!l) {
+      const p = this.state.players.get(seat)
+      if (p?.rainbow && !p.signalLost) this.state.turnStep = 'steer' satisfies TurnStep
+      return
+    }
     if (l.tile >= 0 && this.worth(seat) < l.amount) this.seize(l)
     else if (this.charge(seat, l.lender, l.amount, 'repay', { loan: l.id })) this.dropLoan(l.id)
     else return
@@ -2601,7 +3019,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     const { turn, turnStep, players } = this.state
     if (turnStep === 'takeover' && !this.state.owners.has(String(players.get(turn)?.position))) this.finishLanding()
     // Người cuối cùng chọn được vừa rời: không còn ai để thổi hay đổi chỗ.
-    if ((turnStep === 'blow' || turnStep === 'swap') && this.state.turn === turn && this.riftRivals(turn).length === 0) this.finishLanding()
+    if ((turnStep === 'blow' || turnStep === 'swap' || turnStep === 'comet') && this.state.turn === turn && this.riftRivals(turn).length === 0) this.finishLanding()
+    if (turnStep === 'lock' && this.state.turn === turn && this.tileChoices(turn).length === 0) this.finishLanding()
     if (this.state.phase === 'playing') {
       this.leaveTribute(seat)
       this.refreshPause()
@@ -2648,6 +3067,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         holdings: this.botHoldings(),
         round: this.state.round,
         rivals: this.rivals(seat),
+        options: this.tileChoices(seat),
       })
       if (move) return { seat, move: debt.broke ? { type: 'payDebt', sales: [] } : move }
     }
@@ -2656,7 +3076,7 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   private rivals(seat: string) {
     const { turnStep, order } = this.state
-    const others = turnStep === 'blow' || turnStep === 'swap' ? this.riftRivals(seat) : order.filter((id) => id !== seat)
+    const others = turnStep === 'blow' || turnStep === 'swap' || turnStep === 'comet' ? this.riftRivals(seat) : order.filter((id) => id !== seat)
     return others.map((id) => ({ id, credits: this.state.players.get(id)!.credits }))
   }
 
@@ -2669,6 +3089,9 @@ export class GameRoom extends Room<{ state: GameState }> {
   private rolledAt = 0
   /** Lúc gần nhất có chuyện bất ngờ mà các máy phải diễn: bot chờ cho người chơi xem hết (CN-38). */
   private stagedAt = 0
+  private filmMs = 0
+  /** Xong ô bến xe thì hỏi có lên vòng sen không (CN-41). */
+  private mayClimb = false
 
   /** Gọi sau mỗi lần ván đổi hay có người vào ra: tính lại nhịp cho việc kế tiếp của bot. */
   private armBot() {
@@ -2709,6 +3132,12 @@ export class GameRoom extends Room<{ state: GameState }> {
           return this.pointAt(actor, { ...base, type: 'pointAt', to: move.to })
         case 'rideTo':
           return this.rideTo(actor, { ...base, type: 'rideTo', tile: move.tile })
+        case 'pickTile':
+          return this.pickTile(actor, { ...base, type: 'pickTile', tile: move.tile })
+        case 'steer':
+          return this.steer(actor, { ...base, type: 'steer', steps: move.steps })
+        case 'climb':
+          return this.climb(actor, { ...base, type: 'climb', up: move.up })
         case 'offerTribute':
           return this.offerTribute(actor, { ...base, type: 'offerTribute', amount: move.amount })
         case 'goJail':
@@ -2730,7 +3159,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const { phase, pause, turn, turnStep, round, players, lastCard } = this.state
     if (phase === 'order') return players.size < MIN_PLAYERS ? '' : `order:${this.orderRounds}:${this.contenders().join()}`
     // Cả bàn cùng chọn: giờ chạy chung, ai rớt mạng cũng không làm bàn phải chờ.
-    if (phase === 'playing' && turnStep === 'tribute') return pause.reason ? '' : `tribute:${round}`
+    if (phase === 'playing' && (turnStep === 'tribute' || turnStep === 'isle')) return pause.reason ? '' : `${turnStep}:${round}`
     const p = players.get(turn)
     if (phase !== 'playing' || pause.reason || !p?.connected || p.bot) return ''
     return `${round}:${turn}:${this.rolls}:${lastCard.seq}:${turnStep}`
@@ -2740,6 +3169,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private awaited(): string[] {
     const { phase, turnStep, tribute, turn, players } = this.state
     if (phase === 'order') return this.contenders().filter((id) => players.get(id)?.orderRoll === 0)
+    if (turnStep === 'isle') return [this.chooser()].filter(Boolean)
     return turnStep === 'tribute' ? tribute.seats.filter((id) => !tribute.chosen.includes(id)) : [turn]
   }
 
@@ -2778,20 +3208,22 @@ export class GameRoom extends Room<{ state: GameState }> {
   private allowance(now: number) {
     const overdue = this.overdue === this.turnKey()
     if (!overdue) this.overdue = ''
+    if (this.state.turnStep === 'isle') return GameRoom.isleMs
+    const film = this.filming()
     return thinkingMs({
       idle: this.awaited().every((id) => this.state.players.get(id)?.idle),
       overdue,
       rolledAgo: now - this.rolledAt,
       showMs: GameRoom.botAfterRollMs,
       pace: GameRoom.botMs,
-      full: this.state.turnStep === 'tribute' ? Math.min(TRIBUTE_MS + RISE_MS + (sprayAt(this.state.round) > 0 ? SPRAY_FIRST_MS : 0), GameRoom.turnMs) : GameRoom.turnMs + (this.sinking() ? GameRoom.sinkMs : 0),
-      short: GameRoom.idleTurnMs + (this.sinking() ? GameRoom.sinkMs : 0),
+      full: this.state.turnStep === 'tribute' ? Math.min(TRIBUTE_MS + RISE_MS + (sprayAt(this.state.round) > 0 ? SPRAY_FIRST_MS : 0), GameRoom.turnMs) : GameRoom.turnMs + film,
+      short: GameRoom.idleTurnMs + film,
     })
   }
 
-  /** Người mở vòng 21 còn đang xem đảo chìm. */
-  private sinking() {
-    return this.stagedAt - Date.now() > GameRoom.botDragonMs
+  /** Người mở vòng còn đang xem đảo chìm, đảo bay lên hay trứng nở: được thêm bao lâu. */
+  private filming(): number {
+    return this.stagedAt - Date.now() > GameRoom.botDragonMs ? this.filmMs : 0
   }
 
   private startClock(key: string, ms: number) {
@@ -2805,6 +3237,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private timeOut(key: string) {
     if (key !== this.clockKey() || key !== this.turnClock.key || this.state.trade.id) return
     const { phase, turn, turnStep, debt, players } = this.state
+    if (turnStep === 'isle') return this.shapeIsle(GameRoom.random() < 0.5 ? 'broken' : 'sky')
     if (turnStep === 'tribute') {
       // Góp phần đều, để mất mạng hay chậm tay không bị rồng quắp (BR-CN38-03).
       for (const seat of this.awaited()) this.offer(seat, tributeShare(this.state.round))
@@ -2822,7 +3255,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     }
     const p = players.get(turn)!
     p.idle = true
-    const move = botMove({ seat: turn, turn, step: turnStep as TurnStep, shortfall: debt.debtor === turn ? debt.amount - p.credits : 0, holdings: this.botHoldings(), round: this.state.round, rivals: this.rivals(turn) })
+    const move = botMove({ seat: turn, turn, step: turnStep as TurnStep, shortfall: debt.debtor === turn ? debt.amount - p.credits : 0, holdings: this.botHoldings(), round: this.state.round, rivals: this.rivals(turn), options: this.tileChoices(turn) })
     if (move) this.act(turn, debt.broke ? { type: 'payDebt', sales: [] } : move)
   }
 
@@ -2831,7 +3264,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const p = this.state.players.get(seat)
     if (!p?.idle) return false
     p.idle = false
-    if (this.state.phase === 'playing' && this.state.turn === seat && this.state.turnStep !== 'tribute') {
+    if (this.state.phase === 'playing' && this.state.turn === seat && this.state.turnStep !== 'tribute' && this.state.turnStep !== 'isle') {
       this.overdue = ''
       this.turnClock.timer?.clear()
       this.turnClock = { key: '' }

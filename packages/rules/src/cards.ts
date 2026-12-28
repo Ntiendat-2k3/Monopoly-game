@@ -1,4 +1,4 @@
-import { BOARD, advance, stepsTo, type DeckId } from './board'
+import { BOARD, type Isle, advance, stepsTo, type DeckId } from './board'
 import { levelOf } from './build'
 import type { Holdings } from './debt'
 
@@ -136,15 +136,15 @@ export function pointCard(card: string, seat: string, target: string, credits: R
 }
 
 /** Lá đưa quân từ `position` tới đâu; null là lá không đưa đi. Đi tới thì qua ô 00 có lương, lùi thì không (BR-CN07-M3). */
-export function cardMove(card: string, position: number, broken = false): { position: number; passedSalary: boolean } | null {
+export function cardMove(card: string, position: number, isle: Isle = ''): { position: number; passedSalary: boolean } | null {
   const e = CARDS[card]?.effect
   switch (e?.kind) {
     case 'move':
-      return advance(position, stepsTo(position, e.tile, broken), broken)
+      return advance(position, stepsTo(position, e.tile, isle), isle)
     case 'back':
-      return { position: advance(position, -e.steps, broken).position, passedSalary: false }
+      return { position: advance(position, -e.steps, isle).position, passedSalary: false }
     case 'station':
-      return advance(position, Math.min(...BOARD.filter((t) => t.kind === 'station').map((t) => stepsTo(position, t.id, broken) || Infinity)), broken)
+      return advance(position, Math.min(...BOARD.filter((t) => t.kind === 'station').map((t) => stepsTo(position, t.id, isle) || Infinity)), isle)
     default:
       return null
   }

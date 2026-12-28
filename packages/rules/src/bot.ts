@@ -10,7 +10,9 @@ export type BotMove =
   | { type: 'pickCard'; index: number }
   | { type: 'pickFestival'; tile: number }
   | { type: 'pointAt'; to: string }
-  | { type: 'rideTo'; tile: number }
+  | { type: 'rideTo' | 'pickTile'; tile: number }
+  | { type: 'steer'; steps: number }
+  | { type: 'climb'; up: boolean }
   | { type: 'offerTribute'; amount: number }
   | { type: 'payDebt'; sales: Sale[] }
 
@@ -63,7 +65,7 @@ export function bestFestival(seat: string, h: Holdings): number | null {
 export function botMove(input: {
   seat: string
   turn: string
-  step: 'roll' | 'buy' | 'build' | 'takeover' | 'festival' | 'card' | 'point' | 'blow' | 'swap' | 'ride' | 'arrest' | 'end' | 'debt' | 'tribute'
+  step: 'roll' | 'buy' | 'build' | 'takeover' | 'festival' | 'card' | 'point' | 'blow' | 'swap' | 'ride' | 'arrest' | 'end' | 'debt' | 'tribute' | 'isle' | 'steer' | 'lock' | 'comet' | 'ladder' | 'climb'
   /** Nợ còn thiếu bao nhiêu CR */
   shortfall: number
   holdings: Holdings
@@ -71,6 +73,8 @@ export function botMove(input: {
   round: number
   /** Những người còn lại trong ván, cho lá chỉ mặt (CN-36), Hơi Rồng và Đổi Thuyền (CN-39) */
   rivals?: readonly { id: string; credits: number }[]
+  /** Các ô chọn được ở Khóa Xích, Thang Xuống, ô nên chọn đứng đầu (CN-41) */
+  options?: readonly number[]
 }): BotMove | null {
   const { seat, holdings } = input
   if (input.turn !== seat) return null
@@ -91,6 +95,14 @@ export function botMove(input: {
       return { type: 'pickCard', index: 0 }
     case 'ride':
       return { type: 'rideTo', tile: 0 }
+    case 'steer':
+      return { type: 'steer', steps: 7 }
+    case 'climb':
+      return { type: 'climb', up: false }
+    case 'lock':
+    case 'ladder':
+      return { type: 'pickTile', tile: input.options?.[0] ?? 0 }
+    case 'comet':
     case 'blow':
     case 'swap':
     case 'point': {
@@ -102,8 +114,9 @@ export function botMove(input: {
       return { type: 'goJail' }
     case 'end':
       return { type: 'endTurn' }
+    case 'isle':
     case 'tribute':
-      // Cả bàn cùng góp, không theo lượt: máy chủ hỏi riêng từng ghế.
+      // Không theo lượt: cống thì máy chủ hỏi riêng từng ghế, kiểu đảo thì chờ chủ phòng.
       return null
     case 'debt':
       return { type: 'payDebt', sales: planSales(seat, input.shortfall, holdings, input.round) }

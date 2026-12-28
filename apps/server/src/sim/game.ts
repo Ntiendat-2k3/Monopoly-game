@@ -23,6 +23,30 @@ import {
   stepsTo,
   treasureAt,
   whirlTo,
+  BLESS_GIFT,
+  EGG_CRACKS,
+  HATCHLING_FOOD,
+  LOCK_ROUNDS,
+  LOTUS_COUNT,
+  STATIONS,
+  WIND_STEPS,
+  blessed,
+  canMirror,
+  cometLot,
+  eatsAt,
+  lockChoices,
+  lotusAt,
+  nextSide,
+  onLotus,
+  peachLot,
+  perchAt,
+  ringRoll,
+  ringWalk,
+  skyOf,
+  skyRent,
+  thunderLot,
+  type Isle,
+  type RingRoll,
   bankLimit,
   bankrupt,
   bestFestival,
@@ -79,6 +103,7 @@ import {
   startCredits,
   suggestTrades,
   takeRoll,
+  TRANSFER_TILE,
   usePass,
   type DeckId,
   type Decks,
@@ -114,13 +139,15 @@ export type SimOptions = {
   rentFrom?: readonly FromRound[]
   /** Cho vay (CN-35): ngân hàng, bạn bè, năn nỉ tiền thuê; bỏ trống thì có cả ba */
   loans?: { bank: boolean; friends: boolean; beg: boolean }
+  /** Kiểu đảo từ vòng 21 (CN-41); bỏ trống thì mỗi ván một kiểu ngẫu nhiên */
+  isle?: 'broken' | 'sky'
   /** Tắt bớt chuyện lúc sang vòng (CN-37, CN-38) để đo riêng từng thứ */
   without?: readonly Happening[]
   /** Gọi sau mỗi lượt, để test kiểm sổ tiền */
   onTurn?: (g: SimView) => void
 }
-export const HAPPENINGS = ['rong', 'cong', 'trom', 'cua-troi', 'bao', 'ba-con', 'vo-dao', 'ma'] as const
-/** Rồng phun nước, rồng đòi cống, tên trộm, của trôi dạt, bão, bà con thương, đảo vỡ bốn (CN-39), ma cháy túi (CN-40). */
+export const HAPPENINGS = ['rong', 'cong', 'trom', 'cua-troi', 'bao', 'ba-con', 'vo-dao', 'ma', 'rong-con', 'chuc-phuc', 'may'] as const
+/** Rồng phun nước, rồng đòi cống, tên trộm, của trôi dạt, bão, bà con thương, đảo đổi hình ở vòng 21 (CN-39, CN-41), ma cháy túi (CN-40); trên đảo bay: rồng con ăn, về nhà mình được chúc phúc, ô mây và ô sen (CN-41). */
 export type Happening = (typeof HAPPENINGS)[number]
 export type SimView = { credits: number[]; bankNet: number; holdings: Holdings }
 
@@ -155,6 +182,10 @@ export type SimResult = {
   events: Record<Happening, { times: number; moved: number }>
   /** Ô khe (CN-39): số lần vào từng ô theo thứ tự 40–47, số lần bị sóng đẩy, số CR vảy đỡ cho */
   rifts: { visits: number[]; pushed: number; shielded: number }
+  /** Kiểu đảo của ván này từ vòng 21 */
+  isle: 'broken' | 'sky'
+  /** Đảo bay (CN-41): số lần vào ô mây, ô sen; số lần lên vòng sen; số CR thuê được giảm; số lần và CR thuê trả ngoài lượt */
+  sky: { visits: number; climbs: number; cut: number; visited: number; visitPaid: number }
   /** Số lần bắt được trộm, số CR lấy lại */
   caught: { times: number; loot: number }
   /** Số lần đòi cống mà góp thiếu */
@@ -193,6 +224,11 @@ type Seat = {
   firstSalary: number | undefined
   cards: string[]
   scale: boolean
+  half: boolean
+  pardon: boolean
+  rainbow: boolean
+  ringFrom: number
+  ringLeft: number
   out: boolean
   /** Làm ma thì đang ám ô nào, -1 là chưa */
   haunt: number
@@ -234,7 +270,12 @@ class Sim {
   drift = -1
   storm = -1
   shortTributes = 0
-  broken = false
+  /** Vòng đảo vỡ bốn. */
+  sunk = 0
+  isle: Isle = ''
+  readonly shape: 'broken' | 'sky'
+  sky = { cracks: 0, hatched: 0, side: 0, home: -1, eclipse: 0, last: -1, locks: {} as Record<string, number> }
+  skyStats = { visits: 0, climbs: 0, cut: 0, visited: 0, visitPaid: 0 }
   rifts = { visits: Array<number>(8).fill(0), pushed: 0, shielded: 0 }
   readonly events = Object.fromEntries(HAPPENINGS.map((h) => [h, { times: 0, moved: 0 }])) as Record<Happening, { times: number; moved: number }>
 
@@ -257,10 +298,16 @@ class Sim {
       firstSalary: o.firstSalary?.[i],
       cards: [],
       scale: false,
+      half: false,
+      pardon: false,
+      rainbow: false,
+      ringFrom: -1,
+      ringLeft: 0,
       out: false,
       haunt: -1,
     }))
     this.decks = newDecks(this.random)
+    this.shape = o.isle ?? (this.random() < 0.5 ? 'broken' : 'sky')
     this.districts = Object.fromEntries(
       DISTRICTS.map((d) => [d, { visits: 0, rent: 0, spent: 0, firstOwner: -1 }]),
     ) as unknown as Record<DistrictId, DistrictStats>
@@ -288,14 +335,23 @@ class Sim {
   newRound() {
     const on = (h: Happening) => !this.without.has(h)
     const { round, random } = this
-    if (on('trom')) {
-      const r = thiefMove(this.thief, round, this.active().filter((s) => !s.signalLost), random, this.broken)
+    if (on('trom') && this.isle !== 'sky') {
+      const r = thiefMove(this.thief, round, this.active().filter((s) => !s.signalLost), random, this.isle)
       for (const x of r.robbed) this.bank(this.seats[Number(x.id)]!, -x.amount)
       if (r.from >= 0) this.mark('trom', r.robbed.reduce((n, x) => n + x.amount, 0))
       this.thief = r.thief
     }
-    if (on('vo-dao') && sinksAt(round, this.broken)) {
-      this.broken = true
+    if (on('vo-dao') && sinksAt(round, this.isle)) {
+      this.isle = this.shape
+      this.sunk = round
+      if (this.isle === 'sky') {
+        this.thief = NO_THIEF
+        this.storm = -1
+        this.sky.side = nextSide(-1, random)
+        this.mark('vo-dao', 0)
+      }
+    }
+    if (on('vo-dao') && this.isle === 'broken' && round === this.sunk) {
       const hits = sinkHits(this.active().map((s) => s.id), this.h)
       for (const { tile } of hits) {
         const level = levelOf(this.h.levels, tile) - 1
@@ -309,7 +365,9 @@ class Sim {
       for (const s of this.active()) this.bank(s, gift)
       this.mark('rong', gift * this.active().length)
     }
-    if (this.broken && (gift > 0 || (on('cong') && tributeSeats(round, this.purses()).length > 0)))
+    const flies = gift > 0 || (on('cong') && tributeSeats(round, this.purses()).length > 0)
+    if (this.isle === 'sky') this.skyRound(flies)
+    if (this.isle === 'broken' && flies)
       for (const s of this.active()) {
         if (!riftOf(s.position)) continue
         s.position = pushedBack(s.position)
@@ -324,7 +382,7 @@ class Sim {
       }
       this.mark('bao', hit.reduce((n, tile) => n + buildCostOf(tile), 0))
     }
-    this.storm = on('bao') ? stormWarning(round, this.h, random) : -1
+    this.storm = on('bao') && this.isle !== 'sky' ? stormWarning(round, this.h, random) : -1
     if (on('cua-troi')) this.drift = Math.max(this.drift, driftAt(round, this.drift, this.active().map((s) => s.position), random))
     const poor = on('ba-con') ? poorestAt(round, this.purses(), this.h) : ''
     if (poor) {
@@ -334,8 +392,10 @@ class Sim {
       this.mark('ba-con', cardAmount(card, []))
     }
     this.hauntAll()
-    const payers = on('cong') ? tributeSeats(round, this.purses()) : []
-    if (!payers.length) return
+    const asked = on('cong') ? tributeSeats(round, this.purses()) : []
+    const payers = asked.filter((id) => !this.seats[Number(id)]!.pardon)
+    for (const id of asked) if (!payers.includes(id)) this.seats[Number(id)]!.pardon = false
+    if (payers.length < 2) return
     const r = settleTribute(Object.fromEntries(payers.map((id) => [id, this.offering(this.seats[Number(id)]!)])), this.purses(), tributeShare(round), random)
     for (const id of payers) this.bank(this.seats[Number(id)]!, -r.paid[id]!)
     this.mark('cong', Object.values(r.paid).reduce((a, b) => a + b, 0))
@@ -353,7 +413,7 @@ class Sim {
 
   /** Vừa đi `steps` ô tới chỗ đang đứng: nhặt vali trên đường, bắt trộm ở đúng ô đó. */
   private arrive(s: Seat, steps: number) {
-    if (passes(s.position, steps, this.drift, this.broken)) {
+    if (passes(s.position, steps, this.drift, this.isle)) {
       this.drift = -1
       const pass = takePass(this.decks)
       const lot = cardLot('raise', s.id, this.h)
@@ -375,7 +435,7 @@ class Sim {
       this.loot += caught.bag
       this.bank(s, caught.bag)
     }
-    if (!ghostAt(s.position, this.ghosts(), this.broken)) return
+    if (!ghostAt(s.position, this.ghosts(), this.isle)) return
     const { to, amount } = scare(s.id, this.purses(), this.active().map((x) => x.id), this.h, this.round)
     s.credits -= amount
     if (to) this.seats[Number(to)]!.credits += amount
@@ -389,7 +449,7 @@ class Sim {
   /** Người chơi máy làm ma: đầu vòng dời tới chỗ dễ trúng nhất. */
   private hauntAll() {
     if (this.without.has('ma')) return
-    const odds = (tile: number) => this.active().reduce((n, s) => n + (s.signalLost ? 0 : hauntOdds(tile, s.position, this.broken)), 0)
+    const odds = (tile: number) => this.active().reduce((n, s) => n + (s.signalLost ? 0 : hauntOdds(tile, s.position, this.isle)), 0)
     for (const g of this.seats.filter((s) => s.out)) {
       const free = BOARD.map((t) => t.id).filter((t) => t === g.haunt || canHaunt(t, this.ghosts()))
       g.haunt = free.reduce((a, b) => (odds(b) > odds(a) ? b : a))
@@ -434,6 +494,154 @@ class Sim {
     }
   }
 
+  // ---------- Đảo bay thánh quang (CN-41) ----------
+
+  /** Như `GameRoom.skyRound`. */
+  private skyRound(flies: boolean) {
+    const { sky, round, random } = this
+    const on = (h: Happening) => !this.without.has(h)
+    if (flies) {
+      sky.side = nextSide(sky.side, random)
+      if (sky.hatched === 0 && ++sky.cracks >= EGG_CRACKS) sky.hatched = round
+      if (!on('chuc-phuc')) sky.side = -1
+    }
+    if (on('rong-con') && eatsAt(round, sky.hatched)) {
+      const bites = this.active().map((s) => [s, Math.min(HATCHLING_FOOD, s.credits)] as const)
+      for (const [s, bite] of bites) this.bank(s, -bite)
+      this.mark('rong-con', bites.reduce((n, [, bite]) => n + bite, 0))
+    }
+    sky.home = on('rong-con') ? perchAt(round, sky.hatched, sky.home, this.h, random) : -1
+  }
+
+  private ringTurn(s: Seat, dice: Dice): boolean {
+    const r = ringRoll({ position: s.position, from: s.ringFrom, left: s.ringLeft, doubles: s.doubles }, dice)
+    if (r.caught) {
+      this.toJail(s)
+      return false
+    }
+    this.walkRing(s, r, dice[0] === dice[1])
+    return dice[0] === dice[1] && !s.signalLost && !s.out
+  }
+
+  private walkRing(s: Seat, r: RingRoll, again: boolean) {
+    s.doubles = r.doubles
+    s.position = r.position
+    s.ringLeft = r.left
+    if (r.down) {
+      s.ringFrom = -1
+      this.arrive(s, 1)
+      this.landTile(s, again)
+    } else this.landSky(s, again)
+  }
+
+  private toJail(s: Seat) {
+    s.position = SIGNAL_LOST_TILE
+    s.signalLost = true
+    s.tries = 0
+    s.ringFrom = -1
+  }
+
+  /** Đứng ở bến: người chơi máy lên vòng sen nửa số lần. */
+  private climb(s: Seat) {
+    if (s.signalLost || !STATIONS.includes(s.position) || this.without.has('may') || this.random() < 0.5) return
+    s.ringFrom = s.position
+    s.ringLeft = LOTUS_COUNT
+    s.position = lotusAt(s.position)
+    this.skyStats.climbs++
+  }
+
+  /** Cầu Vồng: chọn số bước tới ô của mình hay ô vô chủ gần 7 nhất. Trả về còn được tung nữa không. */
+  private steer(s: Seat): boolean {
+    s.rainbow = false
+    const choices = [7, 6, 8, 5, 9, 4, 10, 3, 11, 2, 12]
+    if (s.ringFrom >= 0) {
+      this.walkRing(s, ringWalk({ position: s.position, from: s.ringFrom, left: s.ringLeft, doubles: s.doubles }, 7), false)
+      return false
+    }
+    const safe = (steps: number) => {
+      const to = advance(s.position, steps, 'sky').position
+      const owner = this.h.owners[to]
+      return to !== TRANSFER_TILE && (owner === undefined || owner === s.id)
+    }
+    const steps = choices.find(safe) ?? 7
+    const move = advance(s.position, steps, 'sky')
+    s.position = move.position
+    this.arrive(s, steps)
+    if (move.passedSalary) this.salary(s)
+    if (s.position === TRANSFER_TILE) this.toJail(s)
+    else this.land(s)
+    return false
+  }
+
+  /** Trả thuê ngoài lượt: có bao nhiêu trả bấy nhiêu (BR-CN41-06). */
+  private payVisit(guest: Seat, tile: number) {
+    const due = rentOf({ tile, ...this.h, round: this.round, diceTotal: this.lastDice, festival: this.festival })
+    if (!due || due.rent === 0) return
+    const { rent, cut } = skyRent(due.rent, tile, this.round, this.sky, guest.half)
+    if (rent === 0) return
+    if (guest.scale) {
+      guest.scale = false
+      return
+    }
+    if (cut === 'card') guest.half = false
+    const paid = Math.min(rent, guest.credits)
+    guest.credits -= paid
+    this.seats[Number(due.owner)]!.credits += paid
+    this.skyStats.visited++
+    this.skyStats.visitPaid += paid
+  }
+
+  private landSky(s: Seat, again: boolean): boolean {
+    const { power } = skyOf(s.position)!
+    if (this.without.has('may')) return false
+    this.skyStats.visits++
+    this.mark('may', 0)
+    const rich = () => this.active().filter((x) => x !== s && !x.signalLost).sort((a, b) => b.credits - a.credits)[0]
+    const raise = (lot: number | null, by: number) => {
+      if (lot === null) return
+      const level = levelOf(this.h.levels, lot) + by
+      if (level > 0) this.h.levels[lot] = level
+      else delete this.h.levels[lot]
+    }
+    if (power === 'peach') raise(peachLot(s.id, this.h), 1)
+    else if (power === 'thunder') raise(thunderLot(this.h), -1)
+    else if (power === 'rainbow' || power === 'pardon') s[power] = true
+    else if (power === 'star') s.half = true
+    else if (power === 'eclipse') this.sky.eclipse = this.round
+    else if (power === 'lock') {
+      const [lot] = lockChoices(s.id, this.h)
+      if (lot !== undefined) this.sky.locks[lot] = this.round + LOCK_ROUNDS
+    } else if (power === 'bell') {
+      for (const x of this.active()) if (x !== s && this.h.owners[x.position] === s.id) this.payVisit(x, x.position)
+    } else if (power === 'wind') {
+      for (const x of this.active()) {
+        if (x.signalLost || onLotus(x.position)) continue
+        const move = advance(x.position, WIND_STEPS, 'sky')
+        x.position = move.position
+        if (move.passedSalary) this.salary(x)
+      }
+    } else if (power === 'comet') {
+      const guest = rich()
+      const lot = cometLot(s.id, this.h, this.random)
+      if (guest && lot !== null) {
+        guest.ringFrom = -1
+        guest.position = lot
+        this.payVisit(guest, lot)
+      }
+    } else if (power === 'ladder') {
+      const down = STATIONS.find((t) => this.h.owners[t] === undefined || this.h.owners[t] === s.id) ?? STATIONS[0]!
+      s.ringFrom = -1
+      s.position = down
+      this.arrive(s, 1)
+      this.landTile(s, again)
+    } else if (power === 'mirror' && canMirror(this.sky.last)) {
+      s.position = this.sky.last
+      this.arrive(s, 1)
+      return this.land(s, again)
+    }
+    return false
+  }
+
   // ---------- Một lượt ----------
 
   turn(s: Seat) {
@@ -441,17 +649,22 @@ class Sim {
     if (!this.settleLoans(s)) return
     this.manage(s)
     let again = true
+    if (s.rainbow && !s.signalLost) {
+      again = this.steer(s)
+      if (s.out) return
+    }
     // Còn một người thì ván xong ngay, dù vừa ra đôi.
     while (again && !s.out && this.active().length > 1) {
       const dice: Dice = [1 + Math.floor(this.random() * 6), 1 + Math.floor(this.random() * 6)]
       this.lastDice = dice[0] + dice[1]
-      again = s.signalLost ? this.lostRoll(s, dice) : this.normalRoll(s, dice)
+      again = s.signalLost ? this.lostRoll(s, dice) : s.ringFrom >= 0 ? this.ringTurn(s, dice) : this.normalRoll(s, dice)
     }
     if (!s.out) this.manage(s)
+    this.sky.last = s.position
   }
 
   private normalRoll(s: Seat, dice: Dice): boolean {
-    const r = takeRoll(s, dice, this.broken)
+    const r = takeRoll(s, dice, this.isle)
     s.position = r.position
     s.doubles = r.doubles
     if (!r.signalLost) this.arrive(s, dice[0] + dice[1])
@@ -468,7 +681,7 @@ class Sim {
   }
 
   private lostRoll(s: Seat, dice: Dice): boolean {
-    const r = rollWhileLost({ position: s.position, credits: s.credits, tries: s.tries }, dice, this.broken)
+    const r = rollWhileLost({ position: s.position, credits: s.credits, tries: s.tries }, dice, this.isle)
     s.tries = r.tries
     if (!r.released) return false
     s.signalLost = false
@@ -484,7 +697,9 @@ class Sim {
   private land(s: Seat, again = false): boolean {
     const rift = riftOf(s.position)
     if (rift) return this.landRift(s, again)
+    if (skyOf(s.position)) return this.landSky(s, again)
     this.landTile(s, again)
+    if (this.isle === 'sky' && !s.out) this.climb(s)
     return false
   }
 
@@ -501,7 +716,7 @@ class Sim {
     else if (power === 'swap' && rivals[0]) [s.position, rivals[0].position] = [rivals[0].position, s.position]
     else if (power === 'whirl' || power === 'ride') {
       const to = power === 'whirl' ? whirlTo(this.random) : 0
-      const move = advance(s.position, stepsTo(s.position, to, true), true)
+      const move = advance(s.position, stepsTo(s.position, to, 'broken'), 'broken')
       s.position = to
       if (power === 'ride' && move.passedSalary) this.salary(s)
       this.arrive(s, 1)
@@ -518,7 +733,13 @@ class Sim {
     if (d) this.districts[d].visits++
     if (priceOf(tile) !== null) {
       if (owner === undefined) this.offer(s, tile)
-      else if (owner === s.id) this.build(s, tile, MAX_BUILD_PER_VISIT)
+      else if (owner === s.id) {
+        if (this.isle === 'sky' && blessed(tile, this.sky)) {
+          this.bank(s, BLESS_GIFT)
+          this.mark('chuc-phuc', BLESS_GIFT)
+        }
+        this.build(s, tile, MAX_BUILD_PER_VISIT)
+      }
       else if (!again && this.payRent(s, this.seats[Number(owner)]!, tile)) this.takeOver(s, this.seats[Number(owner)]!, tile)
     } else if (t.kind === 'event') this.card(s, t.deck)
     else if (t.kind === 'fee') this.charge(s, null, t.amount)
@@ -533,13 +754,17 @@ class Sim {
   private payRent(s: Seat, owner: Seat, tile: number): boolean {
     const law = this.rentFrom.length === 0
     const due = rentOf({ tile, ...this.h, round: law ? this.round : 1, diceTotal: this.lastDice, festival: this.festival })!
-    const rent = Math.ceil(due.rent * this.now(this.rentFrom, 1))
+    const full = Math.ceil(due.rent * this.now(this.rentFrom, 1))
+    const { rent, cut } = this.isle === 'sky' ? skyRent(full, tile, this.round, this.sky, s.half) : { rent: full, cut: '' }
+    this.skyStats.cut += full - rent
+    if (cut && rent === 0) return false
     const d = this.districtOf(tile)
     if (s.scale && rent > 0) {
       s.scale = false
       this.rifts.shielded += rent
       return false
     }
+    if (cut === 'card') s.half = false
     if (d) this.districts[d].rent += rent
     return this.charge(s, owner, this.beg(s, owner, rent))
   }
@@ -554,9 +779,9 @@ class Sim {
       return
     }
     this.decks = returnCard(decks, card)
-    const move = cardMove(card, s.position, this.broken)
+    const move = cardMove(card, s.position, this.isle)
     if (move) {
-      const steps = kind === 'back' ? 1 : stepsTo(s.position, move.position, this.broken)
+      const steps = kind === 'back' ? 1 : stepsTo(s.position, move.position, this.isle)
       s.position = move.position
       this.arrive(s, steps)
       if (move.passedSalary) this.salary(s)
@@ -706,6 +931,7 @@ class Sim {
       this.bankNet += r.toCreditor - s.credits
     } else this.bankNet -= s.credits
     s.credits = 0
+    s.ringFrom = -1
     s.out = true
     for (const c of s.cards) this.decks = returnCard(this.decks, c)
     s.cards = []
@@ -857,6 +1083,8 @@ export function simulate(o: SimOptions): SimResult {
     events: g.events,
     shortTributes: g.shortTributes,
     rifts: g.rifts,
+    sky: g.skyStats,
+    isle: g.shape,
     caught: { times: g.caught, loot: g.loot },
     festivals: g.festivals,
     draws: g.draws,

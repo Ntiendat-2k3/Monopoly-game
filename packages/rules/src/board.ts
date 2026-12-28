@@ -122,20 +122,32 @@ const SPLIT: readonly number[] = WHOLE.flatMap((id) => {
   return gap < 0 ? [id] : [id, BOARD.length + 2 * gap, BOARD.length + 2 * gap + 1]
 })
 
-/** Các ô theo thứ tự đi: 40 ô, đảo vỡ rồi thì 48 ô. */
-export const pathOf = (broken = false): readonly number[] => (broken ? SPLIT : WHOLE)
+/** Đảo bay thánh quang (CN-41): tám ô mây mang mã 48–55, trước và sau mỗi ô góc; vòng sen mười hai ô mã 56–67 đi riêng, không nằm trên đường này. */
+export const CLOUD_BASE = 48
+export const LOTUS_BASE = 56
+const SKY: readonly number[] = [0, 1, 2, 3].flatMap((side) => {
+  const corner = side * 10
+  return [corner, CLOUD_BASE + 2 * side, ...WHOLE.slice(corner + 1, corner + 10), CLOUD_BASE + 2 * side + 1]
+})
+
+/** Hình của đảo: còn nguyên, vỡ bốn (CN-39), hay bay trên trời (CN-41). */
+export type Isle = '' | 'broken' | 'sky'
+const PATHS: Record<Isle, readonly number[]> = { '': WHOLE, broken: SPLIT, sky: SKY }
+
+/** Các ô theo thứ tự đi: 40 ô, đảo vỡ hay đảo bay thì 48 ô. */
+export const pathOf = (isle: Isle = ''): readonly number[] => PATHS[isle]
 
 /** Đi `steps` ô, âm là lùi. Đi tới mà qua hay dừng ở ô 00 thì có lương. */
-export function advance(position: number, steps: number, broken = false): { position: number; passedSalary: boolean } {
-  const path = pathOf(broken)
+export function advance(position: number, steps: number, isle: Isle = ''): { position: number; passedSalary: boolean } {
+  const path = pathOf(isle)
   const n = path.length
   const raw = path.indexOf(position) + steps
   return { position: path[((raw % n) + n) % n]!, passedSalary: raw >= n }
 }
 
 /** Đi tới bao nhiêu ô thì từ `from` tới `to`; cùng một ô là 0. */
-export function stepsTo(from: number, to: number, broken = false): number {
-  const path = pathOf(broken)
+export function stepsTo(from: number, to: number, isle: Isle = ''): number {
+  const path = pathOf(isle)
   return (path.indexOf(to) - path.indexOf(from) + path.length) % path.length
 }
 
