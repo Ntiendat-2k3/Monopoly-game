@@ -79,7 +79,7 @@ function lakeEdge(): BufferGeometry {
 /** `low`: đáy biển và đảo nhỏ, đứng yên khi đảo lớn chìm hay vỡ. */
 function groundMaterial(seabed: boolean, low = seabed): MeshStandardMaterial {
   const material = holy(new MeshStandardMaterial({ roughness: 1, depthWrite: !seabed }), { DAT: 1, ...(low && { RIENG: 1, TROI: 1 }) })
-  if (low) material.defines = { ...material.defines, FIXED: 1 }
+  if (low) material.defines = { ...material.defines, FIXED: 1, ...(seabed && { NEN: 1 }) }
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
     Object.assign(shader.uniforms, shared, {
       uSeabed: { value: low ? 1 : 0 },
@@ -92,7 +92,12 @@ function groundMaterial(seabed: boolean, low = seabed): MeshStandardMaterial {
     })
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWorld;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        #ifdef NEN
+        // Nằm sau mọi vật: vẽ sau cùng mà vẫn không đè lên đảo, chỗ bị che thì GPU khỏi tô.
+        gl_Position.z = gl_Position.w * 0.99999;
+        #endif`)
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
@@ -118,7 +123,9 @@ function groundMaterial(seabed: boolean, low = seabed): MeshStandardMaterial {
         }
         // Qua cổng trời thì cát và đường nhựa thành đồng cỏ có hoa (CN-41).
         float vuon = smoothstep(-0.5, 0.7, passed(vWorld));
+        #ifndef NEN
         offshore = shore(p);
+        #endif
         float wide = texture2D(tFoam, p * 0.09).g, fine = texture2D(tFoam, p * 0.31).g;
         sandy = smoothstep(-1.22, -0.98, offshore + (fine - 0.5) * 0.7);
         // Mỏm cát chỗ rồng ngủ thì không mọc cỏ.
@@ -199,6 +206,24 @@ function groundMaterial(seabed: boolean, low = seabed): MeshStandardMaterial {
         gl_FragColor.rgb = underwater(gl_FragColor.rgb, vec3(vWorld.x, min(vWorld.y, (uSeabed > 0.5 ? uSea + 0.3 : 0.0) - 0.27 - 0.36 * out0 - 0.13 * out0 * out0), vWorld.z));
         #include <tonemapping_fragment>`,
       )
+      // Sâu quá tầm nắng thì đáy chỉ còn màu nước (đúng kết quả của `underwater`): khỏi tính cát, nắng, bóng đổ.
+      .replace(
+        '#include <clipping_planes_fragment>',
+        /* glsl */ `#include <clipping_planes_fragment>
+        #ifdef NEN
+        gGone = uGone;
+        gApart = uApart;
+        offshore = shore(vWorld.xz - uWay);
+        float far0 = max(offshore, 0.0), deep = uSea - min(vWorld.y, uSea + 0.03 - 0.36 * far0 - 0.13 * far0 * far0);
+        if (deep > 3.1) {
+          gl_FragColor = vec4(uDeep * (1.0 - exp(-deep * 1.15)), 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          #include <fog_fragment>
+          return;
+        }
+        #endif`,
+      )
   }
   material.customProgramCacheKey = () => 'v2-ground' + low
   return material
@@ -223,9 +248,9 @@ export const Ground = memo(function Ground() {
   })
   return (
     <>
-      {/* Đáy biển vẽ trước và không ghi độ sâu: đảo luôn đè lên. */}
+      {/* Đáy biển vẽ sau mọi vật đục, ở độ sâu xa nhất và không ghi độ sâu: đảo luôn đè lên, chỗ bị che thì khỏi tô (CN-17/AC-27). */}
       <Sinking>
-        <mesh geometry={things.floor} material={things.seabed} renderOrder={-10} receiveShadow raycast={() => null} />
+        <mesh geometry={things.floor} material={things.seabed} renderOrder={10} receiveShadow raycast={() => null} />
         {ISLETS.map(([x, z], i) => (
           <mesh key={i} geometry={things.islets[i]} material={things.islet} position={[x, 0, z]} renderOrder={2} />
         ))}

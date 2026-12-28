@@ -49,10 +49,9 @@ function dome() {
     new ShaderMaterial({
       side: BackSide,
       depthWrite: false,
-      depthTest: false,
       uniforms: { ...shared, ...sky },
       vertexShader:
-        'varying vec3 at; void main() { at = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position * 50.0, 1.0); gl_Position = p; }',
+        'varying vec3 at; void main() { at = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position * 50.0, 1.0); p.z = p.w * 0.99999; gl_Position = p; }',
       fragmentShader: `varying vec3 at; uniform float uTime, uHoly, uGlow, uMist; uniform vec3 uAhead, uAir, uTop, uMid, uRay; uniform float uStar, uAnger; ${SKY_GLSL}
       void main() { vec3 d = normalize(at); float h = max(d.y, 0.0), to = max(dot(normalize(vec3(d.x, d.y * 0.8, d.z)), uAhead), 0.0);
         gl_FragColor = vec4(sky(vec3(d.x, abs(d.y), d.z), 1.0), 1.0);
@@ -72,7 +71,8 @@ function dome() {
     }),
   )
   m.frustumCulled = false
-  m.renderOrder = -20
+  // Vẽ sau mọi vật đục, ở độ sâu xa nhất: chỗ bị che thì khỏi tô. Đáy biển vẽ kế sau nên vẫn đè lên trời.
+  m.renderOrder = 9.5
   quiet(m)
   return m
 }
