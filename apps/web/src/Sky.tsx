@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
-import { BLESS_GIFT, BOARD, CLOUD_BASE, LOCK_ROUNDS, LOTUS_COUNT, RIFTS, STEER_MAX, STEER_MIN, advance, isleChooser, levelOf, ringWalk, skyRent, tileAt } from '@benden/rules'
+import { BLESS_GIFT, BOARD, LOCK_ROUNDS, LOTUS_COUNT, RIFTS, STEER_MAX, STEER_MIN, advance, isleChooser, levelOf, ringWalk, skyRent, tileAt } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { tileGroup } from './board/layout'
-import { SKY_ART } from './board/skyArt'
 import { rentAt } from './Decide'
 import { cr, levelName, playerName, tileName } from './text'
 
@@ -123,40 +122,13 @@ export function ClimbPanel() {
 /** Vì sao thuê ô này đang khác thường, để người xem ô biết trước; rỗng là không có gì. */
 export function skyNote(s: GameSnapshot, tile: number, me: string | null): string {
   if (s.isle !== 'sky' || tile < 0 || tile >= BOARD.length) return ''
-  if (s.owners[String(tile)] === me && me) return s.sky.hatched > 0 && skyRent(2, tile, s.round, { ...s.sky, home: -1, eclipse: 0, locks: {} }, false).cut === 'bless' ? `Rồng đang chúc phúc cạnh này: bạn dừng ở đây được ${cr(BLESS_GIFT)}.` : ''
   const { cut } = skyRent(2, tile, s.round, s.sky, false)
   return {
     '': '',
     perch: 'Rồng con đang đậu ở đây: ai vào cũng khỏi trả thuê.',
     lock: `Đang bị khóa tới hết vòng ${s.sky.locks[String(tile)] ?? s.round}: không thu được thuê.`,
     eclipse: 'Nguyệt Thực: vòng này thuê còn một nửa.',
-    bless: 'Rồng đang chúc phúc cạnh này: thuê còn một nửa.',
+    bless: me && s.owners[String(tile)] === me ? `Rồng đang chúc phúc cạnh này: bạn dừng ở đây được ${cr(BLESS_GIFT)}.` : 'Rồng đang chúc phúc cạnh này: thuê còn một nửa.',
     card: '',
   }[cut]
-}
-
-/** Hình nhỏ của ô mây hay ô sen, vẽ đúng như trên bàn. */
-export function SkyMark({ tile, size = 40 }: { tile: number; size?: number }) {
-  const t = tileAt(tile)
-  if (!t || tile < CLOUD_BASE || (t.kind !== 'cloud' && t.kind !== 'lotus')) return null
-  return (
-    <canvas
-      width={120}
-      height={120}
-      style={{ width: size, height: size }}
-      aria-hidden="true"
-      ref={(canvas) => {
-        const g = canvas?.getContext('2d')
-        if (!g) return
-        g.reset()
-        g.translate(60, 60)
-        g.scale(0.48, 0.48)
-        g.lineWidth = 15
-        g.lineJoin = g.lineCap = 'round'
-        g.strokeStyle = '#2B2350'
-        g.fillStyle = tileGroup(t).color
-        SKY_ART[t.power](g)
-      }}
-    />
-  )
 }

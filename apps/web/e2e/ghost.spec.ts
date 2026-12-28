@@ -13,7 +13,7 @@ async function openHaunted(browser: Browser, options: BrowserContextOptions = PH
     turn: 'Kinh',
     turnStep: 'ride',
     round: 23,
-    broken: true,
+    isle: 'broken',
     players: { Kinh: { credits: 1000, position: 47 }, Muc: { credits: 400, position: 2 }, Lua: { credits: 0, position: 26, bankrupt: true, outBy: 'bankrupt', outRound: 22, place: 3 } },
   })
   for (const p of [a, b, c]) await expect(p.getByTestId('phase')).toHaveText('Đang chơi')
