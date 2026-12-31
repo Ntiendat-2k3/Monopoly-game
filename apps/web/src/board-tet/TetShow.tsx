@@ -16,6 +16,7 @@ import { veil } from './air'
 import { village, type Village } from './build'
 import { appear, layersOf, lower } from './days'
 import { Film } from './Film'
+import { want } from '../sound'
 import { BANGS } from './fireworks'
 import { HALL_Z } from './homes'
 import { drawFloor, type Layer } from './kit'
@@ -77,6 +78,7 @@ export function TetShow({ isle, day, quality, alive, still, view, air, playing, 
   }, [built, onAir, invalidate])
   useEffect(() => {
     omens.tetComing = true
+    want('firework')
     return () => {
       omens.tetComing = false
       dusk.value = 0
