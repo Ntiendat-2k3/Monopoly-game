@@ -13,6 +13,8 @@ test('CN-41/AC-19: sang vòng 21 chủ phòng chọn cho đảo bay, người ki
 
   await a.getByTestId('isle-broken').click()
   await expect(a.getByTestId('pick-isle')).toHaveText('Cho đảo chìm xuống')
+  await a.getByTestId('isle-tet').click()
+  await expect(a.getByTestId('pick-isle')).toHaveText('Cho cả làng ăn Tết')
   await a.getByTestId('isle-sky').click()
   await a.getByTestId('pick-isle').click()
   for (const p of [a, b]) await expect(p.getByTestId('told')).toContainText('Cả đảo bay lên trời!', { timeout: 40_000 })

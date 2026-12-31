@@ -292,13 +292,13 @@ it('CN-42/AC-13: trên map Tết vali thành cành lộc, map khác vẫn là va
 - Mới: `apps/web/e2e/tet.spec.ts`
 - Sửa: `apps/web/e2e/sky.spec.ts`
 
-- [ ] **Bước 1: Viết `tet.spec.ts`** ở khổ điện thoại dọc, theo `rift.spec.ts`.
+- [x] **Bước 1: Viết `tet.spec.ts`** ở khổ điện thoại dọc, theo `rift.spec.ts`.
   - AC-17: vòng 20, Mực kết thúc lượt; Kính bấm `isle-tet`, `pick-isle`; hai trang có `told` "Cả làng về ăn Tết"; nhãn 40 ô nằm trong khung nhìn; chạm nhãn ô 20 mở thẻ có tên ô 20.
   - AC-18: dựng `isle: 'tet'`, vòng 21; sang vòng 22, 23, 24; `told` lần lượt có ba câu ở Global Constraints; số dư của hai người giống nhau trên hai trang.
-- [ ] **Bước 2: Sửa CN-41/AC-19:** bảng chọn có `isle-sky`, `isle-broken`, `isle-tet`. Đổi "Kiểm bằng" trong spec CN-41 thành `E2E`.
-- [ ] **Bước 3: Chạy.** `pnpm e2e tet sky rift happenings` (một luồng). Mong đợi: PASS.
-- [ ] **Bước 4: Kiểm cuối phase.** `pnpm typecheck`, `pnpm build`, `pnpm test`. Từ đây chơi trọn ván map Tết được trên nền trơn.
-- [ ] **Bước 5: Commit** `CN-42 P3.3: chơi thử map Tết hai trang`.
+- [x] **Bước 2: Sửa CN-41/AC-19:** bảng chọn có `isle-sky`, `isle-broken`, `isle-tet`. Đổi "Kiểm bằng" trong spec CN-41 thành `E2E`.
+- [x] **Bước 3: Chạy.** `pnpm e2e tet sky rift happenings` (một luồng). Mong đợi: PASS.
+- [x] **Bước 4: Kiểm cuối phase.** `pnpm typecheck`, `pnpm build`, `pnpm test`. Từ đây chơi trọn ván map Tết được trên nền trơn.
+- [x] **Bước 5: Commit** `CN-42 P3.3: chơi thử map Tết hai trang`.
 
 ## Phase 4 · Phố, đình, sân hội
 
