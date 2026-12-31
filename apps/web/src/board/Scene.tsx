@@ -1,15 +1,24 @@
 import { Frame, type BackdropProps, type Events, type Look, type SceneProps } from './Frame'
 import { Island } from './Island'
+import { shapeKey } from './layout'
 import { SEA } from './look'
 import { Stage } from './Stage'
-import { Town } from './Town'
+import { TileProps, Town } from './Town'
+import { PlainYard } from './Yard'
 
 function Backdrop({ quality, alive, playing, isle, restores, onLit }: BackdropProps) {
   return (
     <>
       <Stage key={restores} quality={quality} onLit={onLit} />
-      <Island alive={alive} playing={playing} docked={isle === 'broken'} />
-      <Town />
+      {isle === 'tet' ? (
+        <PlainYard />
+      ) : (
+        <>
+          <Island alive={alive} playing={playing} docked={isle === 'broken'} />
+          <Town />
+        </>
+      )}
+      <TileProps shape={shapeKey(isle)} />
     </>
   )
 }

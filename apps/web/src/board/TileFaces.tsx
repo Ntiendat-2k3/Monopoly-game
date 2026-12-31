@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useThree } from '@react-three/fiber'
 import { BufferGeometry, Float32BufferAttribute, type MeshStandardMaterialParameters } from 'three'
 import { BOARD, priceOf, type Tile } from '@benden/rules'
-import { DISTRICT_COLOR, STRIP_DEPTH, TILE_DEPTH, isCorner, isTurned, onTile, tilePlacement } from './layout'
+import { DISTRICT_COLOR, STRIP_DEPTH, TILE_DEPTH, isCorner, isTurned, onTile, tilePlacement, type BoardShape } from './layout'
 import { paint } from './look'
 
 /** Ảnh chung: 36 ô cạnh xếp 9 × 4, bốn góc nằm hàng cuối. Đơn vị là bề rộng một ô cạnh. */
@@ -50,12 +50,12 @@ function wrap(g: CanvasRenderingContext2D, text: string, width: number) {
 
 const H = 768
 /** Vẽ một mặt ô theo khung 512 × 768 (góc 768 × 768) của bản mẫu. */
-function drawFace(g: CanvasRenderingContext2D, tile: Tile, numbers: boolean) {
+function drawFace(g: CanvasRenderingContext2D, tile: Tile, numbers: boolean, shape: BoardShape) {
   const corner = isCorner(tile.id)
   const W = corner ? H : 512
   const lot = tile.kind === 'lot'
   // Chữ xoay ngược thì dải màu nằm dưới, để trên bàn vẫn ở mép trong.
-  const turned = isTurned(tile.id)
+  const turned = isTurned(tile.id, shape)
   const strip = Math.round((STRIP_DEPTH / (TILE_DEPTH - INSET)) * H)
   g.fillStyle = lot ? '#FFFBF2' : BACKGROUND[tile.kind]
   g.fillRect(0, 0, W, H)
@@ -86,40 +86,54 @@ function drawFace(g: CanvasRenderingContext2D, tile: Tile, numbers: boolean) {
   }
 }
 
-const drawAll = (numbers: boolean, pixels: number) =>
+const drawAll = (numbers: boolean, pixels: number, shape: BoardShape) =>
   paint(WIDTH * pixels, HEIGHT * pixels, (g) => {
     for (const tile of BOARD) {
       const [x, y] = cell(tile.id)
-      const width = tilePlacement(tile.id).width
+      const { width } = tilePlacement(tile.id, 'vuong')
       g.save()
       g.beginPath()
       g.rect(x * pixels, y * pixels, width * pixels, TILE_DEPTH * pixels)
       g.clip()
       g.translate(x * pixels, y * pixels)
       g.scale((width * pixels) / (isCorner(tile.id) ? H : 512), (TILE_DEPTH * pixels) / H)
-      drawFace(g, tile, numbers)
+      drawFace(g, tile, numbers, shape)
       g.restore()
     }
   })
 
 /** Mặt in của 40 ô gộp thành một lưới, mỗi ô lấy một phần của ảnh chung. */
-function faceGeometry() {
+function faceGeometry(shape: BoardShape) {
   const position: number[] = []
   const normal: number[] = []
   const uv: number[] = []
   const index: number[] = []
   for (const { id } of BOARD) {
-    const { width, depth } = tilePlacement(id)
+    const { width, depth } = tilePlacement(id, 'vuong')
+    const { inner, outer } = tilePlacement(id, shape)
     const [left, top] = cell(id)
-    const base = position.length / 3
-    for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]] as const) {
-      const flip = isTurned(id) ? -1 : 1
-      const p = onTile(id, (u - 0.5) * (width - INSET) * flip, (0.5 - v) * (depth - INSET) * flip)
-      position.push(p.x, FACE_Y, p.z)
-      normal.push(0, 1, 0)
-      uv.push((left + u * width) / WIDTH, 1 - (top + (1 - v) * depth) / HEIGHT)
+    const flip = isTurned(id, shape) ? -1 : 1
+    /** Bốn góc: dọc theo ô, từ giữa ra mép ngoài, và chỗ lấy trong ảnh của ô. */
+    const quad = (...corners: (readonly [along: number, out: number, u: number, v: number])[]) => {
+      const base = position.length / 3
+      for (const [along, out, u, v] of corners) {
+        const p = onTile(id, along, out, shape)
+        position.push(p.x, FACE_Y, p.z)
+        normal.push(0, 1, 0)
+        uv.push((left + u * width) / WIDTH, 1 - (top + (1 - v) * depth) / HEIGHT)
+      }
+      index.push(base, base + 1, base + 2, base, base + 2, base + 3)
     }
-    index.push(base, base + 1, base + 2, base, base + 2, base + 3)
+    const [w, d] = [(width - INSET) / 2, (depth - INSET) / 2]
+    quad(...([[0, 0], [1, 0], [1, 1], [0, 1]] as const).map(([u, v]) => [(2 * u - 1) * w * flip, (1 - 2 * v) * d * flip, u, v] as const))
+    if (inner === undefined || outer === undefined) continue
+    // Ô ở khúc cong xòe ra ngoài: chữ giữ nguyên ở giữa, hai bên bù bằng màu ở mép ảnh.
+    const [near, far] = [(inner - INSET) / 2, (outer - INSET) / 2]
+    for (const side of [-1, 1]) {
+      const u = side < 0 ? 0.015 : 0.985
+      const rim = [[side * w, d, u, 0], [side * far, d, u, 0], [side * near, -d, u, 1], [side * w, -d, u, 1]] as const
+      quad(...(side < 0 ? [...rim].reverse() : rim))
+    }
   }
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute(position, 3))
@@ -134,10 +148,11 @@ export type Finish = Pick<MeshStandardMaterialParameters, 'color' | 'roughness' 
 const PLAIN: Finish = { roughness: 0.8 }
 
 /** Mặt in của ô: dải màu khu, tên, giá; bàn nhỏ thì chỉ còn số ô (CN-15/AC-15). */
-export function TileFaces({ numbers, finish = PLAIN }: { numbers: boolean; finish?: Finish }) {
+export function TileFaces({ numbers, shape, finish = PLAIN }: { numbers: boolean; shape: BoardShape; finish?: Finish }) {
   const gl = useThree((s) => s.gl)
   const invalidate = useThree((s) => s.invalidate)
-  const geometry = useMemo(faceGeometry, [])
+  const geometry = useMemo(() => faceGeometry(shape), [shape])
+  useEffect(() => () => geometry.dispose(), [geometry])
   const blank = useMemo(
     () =>
       paint(4, 4, (g) => {
@@ -157,7 +172,7 @@ export function TileFaces({ numbers, finish = PLAIN }: { numbers: boolean; finis
     }
   }, [])
   // Vẽ sẵn cả hai: camera phóng vào hay lùi ra chỉ đổi ảnh đang dùng, không phải vẽ lại chữ giữa lúc bay.
-  const textures = useMemo(() => (ready ? ([drawAll(false, NAME_PIXELS), drawAll(true, NUMBER_PIXELS)] as const) : null), [ready])
+  const textures = useMemo(() => (ready ? ([drawAll(false, NAME_PIXELS, shape), drawAll(true, NUMBER_PIXELS, shape)] as const) : null), [ready, shape])
   useEffect(() => {
     textures?.forEach((texture) => gl.initTexture(texture))
     invalidate()

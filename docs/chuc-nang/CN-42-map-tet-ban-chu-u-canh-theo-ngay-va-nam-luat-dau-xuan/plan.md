@@ -177,10 +177,10 @@ it('CN-42/AC-02: chủ phòng chọn Tết: đất, nhà, quân, vali giữ nguy
 **Interfaces:**
 - Tạo ra: `split.tet: boolean`; `TilePlacement` thêm `inner?: number`, `outer?: number` (bề rộng ở mép trong, mép ngoài của ô cong); `widthAt(p: TilePlacement, out: number): number`; `diceSpot(): Spot`; `shapeKey(isle: Isle): 'vuong' | 'u'`; `Town` nhận `tilesOnly?: boolean` (chỉ vẽ mô hình đứng trên ô).
 
-- [ ] **Bước 1: `layout.ts`.** `tilePlacement` trả bảng chữ U khi `split.tet`. Ô 00–13 cánh phải, 14–26 đáy cong, 27–39 cánh trái, công thức như `moi` của bản mẫu. `width` của ô cong là bề rộng ở giữa ô. `isTurned` trên map Tết chỉ đúng với cánh trái (27–39, trừ góc). `shiftOf` trả 0.
-- [ ] **Bước 2: Dựng lại khi đổi hình.** `BASES` thành hàm theo hình bàn; `Board`, `TileFaces`, `Owners`, mô hình ô nhận `key={shapeKey(isle)}`. Mặt ô, nền màu chủ, đế ô ở đáy là hình thang theo `widthAt`. Nhà không diễn lại cảnh mọc khi dựng lại.
-- [ ] **Bước 3: Nền trơn.** Map Tết ẩn đảo, biển, phố, rồng, tàn tích; chỉ còn một mặt sân phẳng màu gạch, đủ cho cả bộ hình cũ. Đĩa xúc xắc nằm ở `diceSpot()`.
-- [ ] **Bước 4: Viết test.** So chồng ô bằng trục tách trên bốn đỉnh thật của ô.
+- [x] **Bước 1: `layout.ts`.** `tilePlacement` trả bảng chữ U khi `split.tet`. Ô 00–13 cánh phải, 14–26 đáy cong, 27–39 cánh trái, công thức như `moi` của bản mẫu. `width` của ô cong là bề rộng ở giữa ô. `isTurned` trên map Tết chỉ đúng với cánh trái (27–39, trừ góc). `shiftOf` trả 0.
+- [x] **Bước 2: Dựng lại khi đổi hình.** `BASES` thành hàm theo hình bàn; `Board`, `TileFaces`, `Owners`, mô hình ô nhận `key={shapeKey(isle)}`. Mặt ô, nền màu chủ, đế ô ở đáy là hình thang theo `widthAt`. Nhà không diễn lại cảnh mọc khi dựng lại.
+- [x] **Bước 3: Nền trơn.** Map Tết ẩn đảo, biển, phố, rồng, tàn tích; chỉ còn một mặt sân phẳng màu gạch, đủ cho cả bộ hình cũ. Đĩa xúc xắc nằm ở `diceSpot()`.
+- [x] **Bước 4: Viết test.** So chồng ô bằng trục tách trên bốn đỉnh thật của ô.
 
 ```ts
 describe('CN-42/AC-14: bàn chữ U', () => {
@@ -200,8 +200,8 @@ describe('CN-42/AC-14: bàn chữ U', () => {
 })
 ```
 
-- [ ] **Bước 5: Chạy.** `pnpm --filter @benden/web exec vitest run --dir src board`, `pnpm typecheck`. Mong đợi: PASS, test CN-26, 39, 41 không đổi.
-- [ ] **Bước 6: Commit** `CN-42 P2.1: bàn chữ U`.
+- [x] **Bước 5: Chạy.** `pnpm --filter @benden/web exec vitest run --dir src board`, `pnpm typecheck`. Mong đợi: PASS, test CN-26, 39, 41 không đổi.
+- [x] **Bước 6: Commit** `CN-42 P2.1: bàn chữ U`.
 
 ### Task P2.2: Đường trước đình, góc nhìn, ra Đảo Mất Sóng
 **Phủ:** AC-15

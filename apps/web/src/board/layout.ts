@@ -1,4 +1,4 @@
-import { BOARD, CLOUD_BASE, LOTUS_BASE, LOTUS_COUNT, type DistrictId, type RiftTile, type SkyPower, type SkyTile, type Tile } from '@benden/rules'
+import { BOARD, CLOUD_BASE, LOTUS_BASE, LOTUS_COUNT, type DistrictId, type Isle, type RiftTile, type SkyPower, type SkyTile, type Tile } from '@benden/rules'
 
 /** Bàn 12 × 12: bốn góc 1,5 × 1,5, mỗi cạnh chín ô 1 × 1,5 (CN-26). Ô 00 ở góc dưới phải, đi theo chiều kim đồng hồ. */
 const PER_SIDE = 10
@@ -14,6 +14,9 @@ export type TilePlacement = {
   width: number
   /** Từ mép trong ra mép ngoài */
   depth: number
+  /** Ô ở khúc cong của bàn chữ U là hình thang: bề rộng ở mép trong, mép ngoài; `width` là ở giữa ô (CN-42) */
+  inner?: number
+  outer?: number
   /** Mặt ô cao hơn mặt đảo bao nhiêu; chỉ ô sen mới có (CN-41) */
   y?: number
 }
@@ -35,11 +38,35 @@ const PLACES: readonly TilePlacement[] = BOARD.map(({ id }) => {
   }
 })
 
+/** Bàn chữ U của map Tết (CN-42): bán kính trong của đáy, tâm đáy, đầu hai cánh; đường trước đình nằm sau đầu cánh. */
+export const BEND = 13.5 / Math.PI
+export const BEND_Z = 5.2
+export const TIP_Z = BEND_Z - 15
+export const ROAD_Z = [TIP_Z - 4.1, TIP_Z - 0.4] as const
+const ARM = BEND + TILE_DEPTH / 2
+/** Ô 00–13 cánh phải đi xuống, 14–26 vòng đáy, 27–39 cánh trái đi lên. */
+const RIGHT_END = 13
+const LEFT_FROM = 27
+const TET_PLACES: readonly TilePlacement[] = BOARD.map(({ id }) => {
+  const size = { width: id % PER_SIDE === 0 ? TILE_DEPTH : 1, depth: TILE_DEPTH }
+  // Mỗi cạnh cũ dài 10,5: một góc 1,5 và chín ô 1.
+  const along = Math.floor(id / PER_SIDE) * 10.5 + (id % PER_SIDE === 0 ? TILE_DEPTH / 2 : TILE_DEPTH + (id % PER_SIDE) - 0.5)
+  if (id <= RIGHT_END) return { x: ARM, z: TIP_Z + along, rotation: Math.PI / 2, ...size }
+  if (id >= LEFT_FROM) return { x: -ARM, z: BEND_Z + 28.5 - along, rotation: -Math.PI / 2, ...size }
+  const a = (along - 15) / BEND
+  const wide = (r: number) => 2 * r * Math.tan(size.width / BEND / 2)
+  return { x: ARM * Math.cos(a), z: BEND_Z + ARM * Math.sin(a), rotation: Math.PI / 2 - a, width: wide(ARM), depth: TILE_DEPTH, inner: wide(BEND), outer: wide(BEND + TILE_DEPTH) }
+})
+
 /**
  * Đảo đã vỡ bốn chưa; `rafts`: bộ hình không tách được đảo, tám ô mới là bè đậu ngoài mép (CN-39). `sky`: đảo đang bay, `part`: bốn góc
- * đã rời ra tới đâu, 0 tới 1 (CN-41). `flood`: mảnh đang ngập, -1 là không. `Frame` ghi, riêng `part` thì cảnh đảo bay lên ghi.
+ * đã rời ra tới đâu, 0 tới 1 (CN-41). `tet`: bàn là chữ U trước đình (CN-42). `flood`: mảnh đang ngập, -1 là không. `Frame` ghi, riêng `part` thì cảnh đảo bay lên ghi.
  */
-export const split = { on: false, rafts: false, sky: false, part: 1, flood: -1 }
+export const split = { on: false, rafts: false, sky: false, tet: false, part: 1, flood: -1 }
+/** Hình của bàn: vuông, hay chữ U. Thứ gì tính sẵn vị trí ô thì dựng lại khi hình đổi. */
+export type BoardShape = 'vuong' | 'u'
+export const shapeKey = (isle: Isle): BoardShape => (isle === 'tet' ? 'u' : 'vuong')
+const shapeNow = (): BoardShape => (split.tet ? 'u' : 'vuong')
 /** Mỗi mảnh dạt ra chừng này theo cả hai chiều: khe rộng đúng hai ô. */
 export const GAP = 1
 /** Bốn mảnh theo chiều đi: ô 36–05, 06–15, 16–25, 26–35. */
@@ -83,11 +110,19 @@ const SKY_PLACES: readonly TilePlacement[] = [
 ]
 
 /** Chỗ của ô trên đảo còn nguyên. Vật gắn liền với đảo dựng theo đây, bộ hình mới tự dời khi đảo vỡ. */
-export const tilePlacement = (id: number): TilePlacement => PLACES[id] ?? SKY_PLACES[id - CLOUD_BASE] ?? RIFT_PLACES[split.rafts ? 1 : 0]![id - BOARD.length]!
+export const tilePlacement = (id: number, shape = shapeNow()): TilePlacement => (shape === 'u' ? TET_PLACES : PLACES)[id] ?? SKY_PLACES[id - CLOUD_BASE] ?? RIFT_PLACES[split.rafts ? 1 : 0]![id - BOARD.length]!
+
+/** Bề rộng của ô ở chỗ cách giữa ô `out` về phía mép ngoài. */
+export const widthAt = ({ width, depth, inner = width, outer = width }: TilePlacement, out: number) => inner + (outer - inner) * (out / depth + 0.5)
+
+/** Đĩa xúc xắc nằm ở đâu: giữa bàn vuông, hay trên mặt trống giữa sân đình. */
+const TET_DICE: Spot = { x: 0, z: -2.8 }
+const MIDDLE: Spot = { x: 0, z: 0 }
+export const diceSpot = (): Spot => (split.tet ? TET_DICE : MIDDLE)
 
 /** Mảnh đang chở ô này đã dạt đi bao xa; ô khe thì đứng yên. */
 export function shiftOf(id: number): readonly [number, number] {
-  if (split.rafts || id >= BOARD.length) return [0, 0]
+  if (split.rafts || split.tet || id >= BOARD.length) return [0, 0]
   const far = split.on ? GAP : split.sky && isCorner(id) ? CORNER_DRIFT * split.part : 0
   if (far === 0) return [0, 0]
   const [x, z] = PIECES[Math.floor(((id + 4) % BOARD.length) / PER_SIDE)]!
@@ -102,7 +137,7 @@ export function placeNow(id: number): TilePlacement {
 }
 
 /** Điểm trên ô: `along` dọc theo cạnh bàn, `out` từ giữa ô ra mép ngoài. */
-export const onTile = (id: number, along: number, out: number) => offset(tilePlacement(id), along, out)
+export const onTile = (id: number, along: number, out: number, shape = shapeNow()) => offset(tilePlacement(id, shape), along, out)
 /** Như trên, ở chỗ ô đang nằm thật. */
 export const onTileNow = (id: number, along: number, out: number) => offset(placeNow(id), along, out)
 function offset(p: TilePlacement, along: number, out: number): Spot {
@@ -111,8 +146,8 @@ function offset(p: TilePlacement, along: number, out: number): Spot {
   return { x: p.x + along * c + out * s, z: p.z - along * s + out * c, ...(p.y && { y: p.y }) }
 }
 
-/** Ô ở cạnh trái và cạnh trên: chữ in ngược lại để người ngồi trước bàn đọc được. */
-export const isTurned = (id: number) => id > PER_SIDE && id < 3 * PER_SIDE && !isCorner(id)
+/** Ô ở cạnh trái và cạnh trên (bàn chữ U: cánh trái): chữ in ngược lại để người ngồi trước bàn đọc được. */
+export const isTurned = (id: number, shape = shapeNow()) => !isCorner(id) && (shape === 'u' ? id >= LEFT_FROM && id < BOARD.length : id > PER_SIDE && id < 3 * PER_SIDE)
 
 /** Chỗ đứng của quân: phía ngoài ô. Đứng chung thì so le, chừa góc có huy hiệu của chủ. */
 const TOKEN_OUT = 0.5

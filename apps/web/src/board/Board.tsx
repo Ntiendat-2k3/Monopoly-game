@@ -4,7 +4,7 @@ import { BoxGeometry, Matrix4, Object3D, Path, Shape, type Group, type Instanced
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { BOARD, HOTEL_LEVEL, RIFTS, SKY_TILES, type Isle } from '@benden/rules'
 import { Buildings, type BuildingsProps } from './Buildings'
-import { TILE_DEPTH, isCorner, placeNow, shiftOf, tilePlacement } from './layout'
+import { TILE_DEPTH, isCorner, placeNow, shapeKey, shiftOf, tilePlacement, widthAt, type BoardShape, type TilePlacement } from './layout'
 import { pin } from './pinned'
 import { placeBuildings, type Levels } from './placement'
 import { sagAt } from './sinking'
@@ -21,7 +21,7 @@ const RIM = 0.03
 const LINE = 0.06
 
 /** Viền nằm sát mặt ô. */
-export function Outline({ color, width, depth = TILE_DEPTH, pulse }: { color: string; width: number; depth?: number; pulse: boolean }) {
+export function Outline({ color, width, depth = TILE_DEPTH, inner = width, outer = width, pulse }: { color: string; width: number; depth?: number; /** Ô hình thang: bề rộng ở mép trong, mép ngoài */ inner?: number; outer?: number; pulse: boolean }) {
   const material = useRef<MeshBasicMaterial>(null)
   const elapsed = useRef(0)
   const invalidate = useThree((s) => s.invalidate)
@@ -34,12 +34,13 @@ export function Outline({ color, width, depth = TILE_DEPTH, pulse }: { color: st
     invalidate()
   })
   const shape = useMemo(() => {
-    const w = width / 2 + RIM
+    const [a, b] = [outer / 2 + RIM, inner / 2 + RIM]
     const d = depth / 2 + RIM
-    const frame = new Shape().moveTo(-w, -d).lineTo(w, -d).lineTo(w, d).lineTo(-w, d)
-    frame.holes.push(new Path().moveTo(LINE - w, LINE - d).lineTo(LINE - w, d - LINE).lineTo(w - LINE, d - LINE).lineTo(w - LINE, LINE - d))
+    // Nằm xuống thì trục đứng của hình thành hướng vào trong bàn.
+    const frame = new Shape().moveTo(-a, -d).lineTo(a, -d).lineTo(b, d).lineTo(-b, d)
+    frame.holes.push(new Path().moveTo(LINE - a, LINE - d).lineTo(LINE - b, d - LINE).lineTo(b - LINE, d - LINE).lineTo(a - LINE, LINE - d))
     return frame
-  }, [width])
+  }, [inner, outer, depth])
   return (
     <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       <shapeGeometry ref={pin} args={[shape]} />
@@ -55,24 +56,39 @@ function Sagging({ x, z, children }: { x: number; z: number; children: ReactNode
   return <group ref={group}>{children}</group>
 }
 
-/** Đế kem của ô: ô cạnh và ô góc khác cỡ nên là hai lệnh vẽ (CN-17/AC-06). */
-const BASES = [false, true].map((corner) => {
-  const tiles = BOARD.filter((t) => isCorner(t.id) === corner).map((t) => t.id)
-  return {
+/** Đế của một ô; ô ở khúc cong thì bóp hộp chữ nhật thành hình thang. */
+function slabShape(p: TilePlacement) {
+  const shape = new RoundedBoxGeometry(p.width - 0.045, 0.1, TILE_DEPTH - 0.045, 3, 0.035)
+  if (p.inner === undefined) return shape
+  const at = shape.getAttribute('position')
+  for (let i = 0; i < at.count; i++) at.setX(i, (at.getX(i) * widthAt(p, at.getZ(i))) / p.width)
+  return shape
+}
+/** Đế kem của ô: ô cạnh và ô góc khác cỡ nên là hai lệnh vẽ (CN-17/AC-06), bàn chữ U thêm hai cỡ ở khúc cong. */
+function makeBases(shape: BoardShape) {
+  const kinds = new Map<string, number[]>()
+  for (const { id } of BOARD) {
+    const kind = `${isCorner(id)}:${tilePlacement(id, shape).inner !== undefined}`
+    kinds.set(kind, [...(kinds.get(kind) ?? []), id])
+  }
+  return [...kinds.values()].map((tiles) => ({
     tiles,
-    shape: new RoundedBoxGeometry((corner ? TILE_DEPTH : 1) - 0.045, 0.1, TILE_DEPTH - 0.045, 3, 0.035),
+    shape: slabShape(tilePlacement(tiles[0]!, shape)),
     matrices: tiles.map((id) => {
-      const p = tilePlacement(id)
+      const p = tilePlacement(id, shape)
       return new Matrix4().makeRotationY(p.rotation).setPosition(p.x, -0.01, p.z)
     }),
-  }
-})
+  }))
+}
+type Base = ReturnType<typeof makeBases>[number]
+const bases: Partial<Record<BoardShape, Base[]>> = {}
+const basesOf = (shape: BoardShape) => (bases[shape] ??= makeBases(shape))
 
 type Pick = (e: ThreeEvent<MouseEvent>, tile: number) => void
 
 const CREAM: Finish = { color: '#FFF6E6', roughness: 0.7 }
 
-const Slabs = memo(function Slabs({ base, finish, onPick }: { base: (typeof BASES)[number]; finish: Finish; onPick: Pick }) {
+const Slabs = memo(function Slabs({ base, finish, onPick }: { base: Base; finish: Finish; onPick: Pick }) {
   const mesh = useRef<InstancedMesh>(null)
   useLayoutEffect(() => {
     base.matrices.forEach((m, i) => mesh.current!.setMatrixAt(i, m))
@@ -177,6 +193,9 @@ export const Board = memo(function Board({
   Homes?: ComponentType<BuildingsProps>
   onSelect?: (tile: number) => void
 }) {
+  const shape = shapeKey(isle)
+  /** Bàn chữ U thì lưới nằm đúng chỗ của ô: chạm thẳng vào ô, vào nhà */
+  const tapsApart = isle !== '' && isle !== 'tet'
   const pick = useCallback(
     (e: ThreeEvent<MouseEvent>, tile: number) => {
       if (e.delta > DRAG_PIXELS) return
@@ -187,18 +206,18 @@ export const Board = memo(function Board({
   )
   return (
     <group>
-      <Homes levels={levels} next={selected} live={live} reduced={reduced} tokens={tokens} onPick={isle ? NOTHING : pick} />
-      {isle && <Taps isle={isle} levels={levels} onPick={pick} />}
-      {BASES.map((base) => (
-        <Slabs key={base.tiles[0]} base={base} finish={slab} onPick={isle ? NOTHING : pick} />
+      <Homes key={shape} levels={levels} next={selected} live={live} reduced={reduced} tokens={tokens} onPick={tapsApart ? NOTHING : pick} />
+      {tapsApart && <Taps isle={isle} levels={levels} onPick={pick} />}
+      {basesOf(shape).map((base) => (
+        <Slabs key={`${shape}:${base.tiles[0]}`} base={base} finish={slab} onPick={tapsApart ? NOTHING : pick} />
       ))}
       {SHOWN[isle].filter((id) => selected === id || choices.includes(id)).map((id) => {
         const p = placeNow(id)
         const chosen = selected === id
         return (
-          <group key={`${id}:${chosen}`} position={[p.x, p.y ?? 0, p.z]} rotation={[0, p.rotation, 0]}>
+          <group key={`${shape}:${id}:${chosen}`} position={[p.x, p.y ?? 0, p.z]} rotation={[0, p.rotation, 0]}>
             <Sagging x={p.x} z={p.z}>
-              <Outline color={chosen ? SELECTED_COLOR : CHOICE_COLOR} width={p.width} depth={p.depth} pulse={chosen && !reduced} />
+              <Outline color={chosen ? SELECTED_COLOR : CHOICE_COLOR} width={p.width} depth={p.depth} inner={p.inner} outer={p.outer} pulse={chosen && !reduced} />
             </Sagging>
           </group>
         )

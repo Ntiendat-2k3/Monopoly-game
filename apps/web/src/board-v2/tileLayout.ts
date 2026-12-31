@@ -1,5 +1,5 @@
 import { BOARD } from '@benden/rules'
-import { onTile, tilePlacement } from '../board/layout'
+import { onTile, tilePlacement, type BoardShape } from '../board/layout'
 import type { Put } from './townLayout'
 
 /** Mặt trên của ô. */
@@ -8,11 +8,11 @@ export const TILE_Y = 0.04
 const BUSES: Record<number, string> = { 5: '#D8572A', 15: '#2F7FA8', 25: '#E8B13A', 35: '#4C9A5E' }
 
 /** Mô hình của các ô không phải đất (CN-31): đứng nửa trong của ô, chừa tên và giá ở nửa ngoài. */
-export function tileModels(): Put[] {
+export function tileModels(shape: BoardShape = 'vuong'): Put[] {
   return BOARD.flatMap((tile): Put[] => {
     const at = (model: string, size: number, out: number, along = 0, turn = 0, paint?: string): Put => {
-      const p = onTile(tile.id, along, out)
-      return { model, x: p.x, y: TILE_Y, z: p.z, turn: tilePlacement(tile.id).rotation + turn, size, paint }
+      const p = onTile(tile.id, along, out, shape)
+      return { model, x: p.x, y: TILE_Y, z: p.z, turn: tilePlacement(tile.id, shape).rotation + turn, size, paint }
     }
     switch (tile.kind) {
       case 'salary':

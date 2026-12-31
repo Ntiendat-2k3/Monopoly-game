@@ -4,6 +4,7 @@ import { CircleGeometry, Matrix4, Quaternion, Vector3, type BufferGeometry, type
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { Cup, Plate } from './Cup'
 import { lake } from './lake'
+import { diceSpot } from './layout'
 import { GLAZE, painted } from './parts'
 import { pinned } from './pinned'
 import { moved } from './rest'
@@ -113,7 +114,8 @@ export function Dice({ values, playing, tossing }: { values: readonly number[]; 
     s.at = now
     table.current!.visible = lake.clear < 1 && s.k > 0
     table.current!.scale.setScalar(TRAY * Math.max(0.01, s.k * s.k * (3 - 2 * s.k)))
-    table.current!.position.set(Math.sin(t * 47) * 0.13 * power, lake.aloft + FLOOR + Math.abs(Math.sin(t * 23)) * 0.2 * power - 2 * sunk, Math.sin(t * 39 + 1) * 0.1 * power)
+    const spot = diceSpot()
+    table.current!.position.set(spot.x + Math.sin(t * 47) * 0.13 * power, lake.aloft + FLOOR + Math.abs(Math.sin(t * 23)) * 0.2 * power - 2 * sunk, spot.z + Math.sin(t * 39 + 1) * 0.1 * power)
     table.current!.rotation.set(Math.sin(t * 41) * 0.09 * power, Math.sin(t * 17) * 0.12 * power + 5 * sunk, Math.sin(t * 36 + 2) * 0.09 * power)
 
     const c = cup.current!

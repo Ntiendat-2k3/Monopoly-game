@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Frame, type BackdropProps, type Events, type Look, type SceneProps } from '../board/Frame'
+import { PlainYard } from '../board/Yard'
 import { pause } from '../steps'
 import { Buildings } from './Buildings'
 import { Dragon } from './Dragon'
@@ -12,11 +13,11 @@ import { SinkScene } from './SinkScene'
 import { useSkyPack } from './skyPack'
 import { SplitSync } from './SplitSync'
 import { Stage } from './Stage'
-import { Town } from './Town'
+import { TileProps, Town } from './Town'
 import { Water, seaShape } from './Water'
 
 function Backdrop({ quality, alive, beast, playing, late, restores, onLit, ...sky }: BackdropProps) {
-  const pack = useSkyPack(late && sky.grand && sky.chosen !== 'broken')
+  const pack = useSkyPack(late && sky.grand && (sky.chosen === '' || sky.chosen === 'sky'))
   const { onAir } = sky
   /** Đảo bay rồi thì rồng dưới hồ không còn; rồng mẹ thuộc về cảnh trên trời (CN-41) */
   const [gone, setGone] = useState(false)
@@ -27,17 +28,26 @@ function Backdrop({ quality, alive, beast, playing, late, restores, onLit, ...sk
     },
     [onAir],
   )
+  const stage = <Stage key={restores} quality={quality} onLit={onLit} />
+  if (sky.isle === 'tet')
+    return (
+      <>
+        {stage}
+        <PlainYard />
+        <TileProps />
+      </>
+    )
   return (
     <>
-      <Stage key={restores} quality={quality} onLit={onLit} />
+      {stage}
       <SplitSync still={sky.still} />
       <Ground />
       <Water alive={alive} lite={quality === 0} />
       <Town quality={quality} playing={playing} restores={restores} />
-      {late && <Ruins />}
-      {late && beast && <SinkScene />}
+      {late && sky.chosen !== 'tet' && <Ruins />}
+      {late && beast && sky.chosen !== 'tet' && <SinkScene />}
       {beast && !gone && sky.isle !== 'sky' && <Dragon />}
-      {pack && late && sky.grand && sky.chosen !== 'broken' && <pack.SkyShow {...sky} quality={quality} onAir={rise} />}
+      {pack && late && sky.grand && (sky.chosen === '' || sky.chosen === 'sky') && <pack.SkyShow {...sky} quality={quality} onAir={rise} />}
     </>
   )
 }
