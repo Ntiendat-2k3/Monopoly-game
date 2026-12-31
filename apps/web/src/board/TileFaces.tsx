@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useThree } from '@react-three/fiber'
-import { BufferGeometry, Float32BufferAttribute, type MeshStandardMaterialParameters } from 'three'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { BufferGeometry, Float32BufferAttribute, type MeshStandardMaterial, type MeshStandardMaterialParameters } from 'three'
 import { BOARD, priceOf, type Tile } from '@benden/rules'
+import { dusk } from './dusk'
 import { DISTRICT_COLOR, STRIP_DEPTH, TILE_DEPTH, isCorner, isTurned, onTile, tilePlacement, type BoardShape } from './layout'
 import { paint } from './look'
 
@@ -146,6 +147,7 @@ function faceGeometry(shape: BoardShape) {
 /** Chất của mặt ô, đế ô ở mỗi bộ hình. */
 export type Finish = Pick<MeshStandardMaterialParameters, 'color' | 'roughness' | 'envMapIntensity'> & { defines?: Record<string, unknown> }
 const PLAIN: Finish = { roughness: 0.8 }
+const NIGHT_GLOW = 0.42
 
 /** Mặt in của ô: dải màu khu, tên, giá; bàn nhỏ thì chỉ còn số ô (CN-15/AC-15). */
 export function TileFaces({ numbers, shape, finish = PLAIN }: { numbers: boolean; shape: BoardShape; finish?: Finish }) {
@@ -179,9 +181,15 @@ export function TileFaces({ numbers, shape, finish = PLAIN }: { numbers: boolean
     return () => textures?.forEach((texture) => texture.dispose())
   }, [textures, gl, invalidate])
   useEffect(() => invalidate(), [numbers, invalidate])
+  // Đêm Tết tối trời: mặt ô tự hắt sáng cho đọc được tên, như có đèn lồng rọi vào (CN-42/AC-19).
+  const material = useRef<MeshStandardMaterial>(null)
+  useFrame(() => {
+    if (shape === 'u' && material.current) material.current.emissiveIntensity = dusk.value * NIGHT_GLOW
+  })
+  const map = textures?.[numbers ? 1 : 0] ?? blank
   return (
     <mesh geometry={geometry} frustumCulled={false} receiveShadow>
-      <meshStandardMaterial map={textures?.[numbers ? 1 : 0] ?? blank} {...finish} />
+      <meshStandardMaterial ref={material} map={map} {...(shape === 'u' && { emissiveMap: map, emissive: '#FFD9A8', emissiveIntensity: 0 })} {...finish} />
     </mesh>
   )
 }

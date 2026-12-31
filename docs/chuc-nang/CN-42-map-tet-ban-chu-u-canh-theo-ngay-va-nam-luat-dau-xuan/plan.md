@@ -324,11 +324,11 @@ it('CN-42/AC-13: trên map Tết vali thành cành lộc, map khác vẫn là va
 - Dùng: `Extras.day`, `tetDay`, `openPack`, `gunzip`.
 - Tạo ra: `TetShow({ isle, day, quality, still, view }: TetShowProps)`; `useTetPack(wanted: boolean)` cùng dạng `useSkyPack`.
 
-- [ ] **Bước 1: Nạp skill** `web-engines:threejs-materials-lighting` qua `router`.
-- [ ] **Bước 2: Viết code.** Tải khi `late` và chưa chọn map khác. Cảnh của ngày bật tắt theo `day`, vật gộp theo mẫu để ít lệnh vẽ. Đêm ở vòng 23 và 30: hạ nắng và ánh trời, đèn lồng sáng, mặt ô và nhãn vẫn đọc được. Không để vùng nào trắng lóa.
-- [ ] **Bước 3: So hình.** Chụp bảy ngày ở 390 × 844 và 1440 × 900, đặt cạnh ảnh chụp bản mẫu cùng góc; khác chỗ nào sửa chỗ đó.
-- [ ] **Bước 4: Kiểm cuối phase.** `pnpm typecheck`, `pnpm build`; gói màn đầu không to thêm vì `board-tet`.
-- [ ] **Bước 5: Commit** `CN-42 P4.2: phố, đình, sân hội theo ngày`.
+- [x] **Bước 1: Nạp skill** `web-engines:threejs-materials-lighting` qua `router`.
+- [x] **Bước 2: Viết code.** Tải khi `late` và chưa chọn map khác. Cảnh của ngày bật tắt theo `day`, vật gộp theo mẫu để ít lệnh vẽ. Đêm ở vòng 23 và 30: hạ nắng và ánh trời, đèn lồng sáng, mặt ô và nhãn vẫn đọc được. Không để vùng nào trắng lóa.
+- [x] **Bước 3: So hình.** Chụp bảy ngày ở 390 × 844 và 1440 × 900, đặt cạnh ảnh chụp bản mẫu cùng góc; khác chỗ nào sửa chỗ đó.
+- [x] **Bước 4: Kiểm cuối phase.** `pnpm typecheck`, `pnpm build`; gói màn đầu không to thêm vì `board-tet`.
+- [x] **Bước 5: Commit** `CN-42 P4.2: phố, đình, sân hội theo ngày`.
 
 ## Phase 5 · Cảnh diễn
 

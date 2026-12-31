@@ -88,6 +88,8 @@ export type BackdropProps = {
   sky: SkyNow | null
   levels: Levels
   round: number
+  /** Vòng của ngày Tết đang thấy, 0 là không ở map Tết (CN-42) */
+  day: number
   /** Dựng được cảnh trên trời không; `still`: giảm chuyển động, không diễn */
   grand: boolean
   still: boolean
@@ -280,7 +282,7 @@ export function Frame({
     >
       <color attach="background" args={[look.sea]} />
       <OrthographicCamera makeDefault position={[...EYE]} zoom={60} near={0.1} far={100} />
-      <Backdrop quality={quality} alive={quality > 0 && !board.reduced} beast={!board.reduced && !ON_CPU} playing={playing} late={late} isle={isle} chosen={chosen} sky={extras?.sky ?? null} levels={board.levels} round={snapshot?.round ?? 0} grand={!ON_CPU} still={board.reduced} air={air} onAir={setAir} view={view} restores={restores} onLit={onLit} />
+      <Backdrop quality={quality} alive={quality > 0 && !board.reduced} beast={!board.reduced && !ON_CPU} playing={playing} late={late} isle={isle} chosen={chosen} sky={extras?.sky ?? null} levels={board.levels} round={snapshot?.round ?? 0} day={extras?.day ?? 0} grand={!ON_CPU} still={board.reduced} air={air} onAir={setAir} view={view} restores={restores} onLit={onLit} />
       <Board {...board} isle={isle} tokens={tokens} slab={look.slab} Homes={look.Homes} />
       <TileFaces key={shape} shape={shape} numbers={compact} finish={look.faces} />
       {late && (chosen === '' || chosen === 'sky') && <SkyTiles on={isle === 'sky'} compact={compact} shiny={look.film && quality > 0} />}
