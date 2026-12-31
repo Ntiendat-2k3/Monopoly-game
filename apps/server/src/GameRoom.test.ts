@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CommandResult, GameSnapshot } from '@benden/protocol'
 import { GameRoom } from './GameRoom'
 import { createVerifier } from './auth'
@@ -1859,4 +1859,17 @@ it('CN-41/AC-16: bản lưu cũ ghi đảo đã vỡ thì mở lại vẫn là �
   await t.send('M', 'endTurn')
   expect([t.K.pardon, t.state.turnStep]).toEqual([false, 'roll'])
   expect(inSky(t)).toContainEqual(['K', '', 0, 'pardoned', -1])
+})
+
+describe('CN-42: map Tết', () => {
+  it.todo('CN-42/AC-02: chọn Tết thì đất, nhà, quân, vali giữ nguyên, trộm và tin bão mất, 55 giây')
+  it.todo('CN-42/AC-05: vòng 22 mỗi người góp 50, thiếu thì góp số đang có, không nợ')
+  it.todo('CN-42/AC-06: vòng 23 mỗi người còn chơi được 500, một lần')
+  it.todo('CN-42/AC-07: đi hết chữ U được 250 rồi dâng lễ 50')
+  it.todo('CN-42/AC-08: có lương thì có dâng lễ; lùi qua ô 00 và map khác thì không')
+  it.todo('CN-42/AC-09: từ vòng 24 chủ nhà mừng lân 20, thiếu thì mừng số đang có, thuê không đổi')
+  it.todo('CN-42/AC-10: chưa có nhà thì lân ở sân; có nhà thì đúng một ô')
+  it.todo('CN-42/AC-11: từ vòng 24 mỗi vòng một người còn chơi được lì xì 50')
+  it.todo('CN-42/AC-12: không rồng, trộm, bão; vẫn có bà con thương và ma')
+  it.todo('CN-42/AC-25: vòng 23 có 53 giây; vòng 25, 30 có 45 giây')
 })

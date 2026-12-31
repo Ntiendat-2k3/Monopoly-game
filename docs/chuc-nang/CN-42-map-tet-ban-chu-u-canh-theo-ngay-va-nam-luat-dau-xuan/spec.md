@@ -56,6 +56,8 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-21 | Trạng thái | Map Tết, vòng 24 | Tải lại trang, mất mạng rồi nối lại | Vào thẳng cảnh mùng Một, không diễn lại cảnh đã qua | YC-209, BR-12 | Không (Demo) | |
 | AC-22 | Lỗi | Gói cảnh Tết tải chậm hay tải lỗi | Chọn Tết | Bàn vẫn thành chữ U và chơi được trên nền trơn; tải xong thì cảnh hiện ra | BR-12 | Không (Demo) | |
 | AC-23 | Trạng thái | Điện thoại thật, mùng Một nhìn toàn cảnh | Đo 30 giây bằng `?do=1` | Ghi số khung hình; không thấp hơn đảo bay trên cùng máy | YC-194 | Không (Demo) | |
+| AC-24 | Chính | Ván đã lưu ở vòng 24 trên map Tết | Máy chủ mở lại ván | Vẫn là map Tết, vẫn vòng 24 | YC-193 | Unit | |
+| AC-25 | Chính | Map Tết | Sang vòng 23; sang vòng 25 và 30 | Người mở vòng 23 có 53 giây; vòng 25, 30 có 45 giây, không chờ rồng | YC-195, YC-206 | Unit | |
 
 ## 4. Quy tắc riêng
 - **BR-CN42-01**: Thứ tự lúc sang vòng trên map Tết: góp đèn (22), giao thừa (23), lân, lì xì (từ 24), cành lộc nảy, bà con thương. (quyết định của Claude)
@@ -85,6 +87,7 @@ Hình theo bản mẫu 3D map Tết (bản ngày 31-12-2026, mã nguồn ở `ap
 | YC-209 | Cảnh đập niêu, rước kiệu có trước luật của CN-43 | Dựng đủ cảnh, chỉ để ngắm; thẻ báo không hứa thưởng (quyết định của Claude) |
 | YC-197 | Lân vào nhà của người đã bỏ cuộc | Không: ô phải đang có chủ còn chơi (quyết định của Claude) |
 | YC-207 | Vảy Rồng, thùng gạch, ổ kiến lửa trong cành lộc | Giữ tên món, chỉ đổi thứ đựng món (quyết định của Claude) |
+| YC-193 | Bị bắt ra Đảo Mất Sóng thì đi bằng gì, đường xe vòng quanh bàn không còn | Trực thăng cẩu, như đảo vỡ (quyết định của Claude) |
 | YC-192 | Thời gian xem cảnh | Xếp lại bàn: thêm 10 giây cho người mở vòng; pháo hoa: thêm 8 giây (quyết định của Claude) |
 
 ## 7. Thiết kế kỹ thuật
@@ -116,7 +119,7 @@ Dùng nguyên `pickIsle` và `isleChooser` của CN-41. Tiền chỉ đổi tron
 - `layout.ts`: thêm bảng chỗ đặt chữ U (lấy từ `ban.js` của bản mẫu) và cờ `split.tet`; ô ở đáy là hình thang cong. Những chỗ tính sẵn vị trí lúc nạp file (`BASES`, mặt ô, huy hiệu, nhà, mô hình ô) dựng lại theo hình bàn.
 - `motion.ts`: chặng 39 sang 00 đi theo điểm của đường trước đình.
 - `View.tsx`: khung nhìn riêng cho chữ U, dọc và ngang.
-- Mô hình: xuất từ Blender ra GLB nén theo quy ước chung, nguồn ở `art/source`, không dùng gói thô của bản mẫu.
+- Mô hình: script Blender ở `art/source/tet/`, đóng thành một gói `.bin` nén gzip như bộ hình v2, có thêm bản ít tam giác cho vật ở xa.
 - `data-testid` mới: `isle-tet`.
 ### 7.7 Thư viện mới
 Không.
@@ -160,3 +163,4 @@ Mô phỏng nháp 1.000 ván mỗi dòng, chỉ các luật của CN này (chưa
 
 ## 9. Lịch sử thay đổi
 - 31-12-2026: Tạo spec (DY-61).
+- 31-12-2026: thêm AC-24, AC-25 (Review Focus khi lập plan); chốt cách ra Đảo Mất Sóng, cách đóng gói mô hình.

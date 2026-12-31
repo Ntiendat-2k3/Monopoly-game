@@ -136,3 +136,7 @@ describe('CN-41/AC-18: đảo bay, tám ô mây và mười hai ô sen', () => {
       }
   })
 })
+
+describe('CN-42: map Tết', () => {
+  it.todo('CN-42/AC-14: bàn chữ U: ô không đè nhau, quân, nhà, huy hiệu đúng ô')
+})

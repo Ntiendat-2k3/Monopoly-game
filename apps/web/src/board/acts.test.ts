@@ -202,3 +202,7 @@ describe('CN-41: đảo bay thánh quang', () => {
     expect(roll({ turnStep: 'climb', players: seats(5, 20) }, { turnStep: 'end', players: seats(59, 20, ring) })).toMatchObject({ dice: null, move: { from: 5, walk: [], jump: 59 } })
   })
 })
+
+describe('CN-42: map Tết', () => {
+  it.todo('CN-42/AC-16: cảnh ngày Tết diễn lần lượt, ngày mới hiện đúng lúc')
+})
