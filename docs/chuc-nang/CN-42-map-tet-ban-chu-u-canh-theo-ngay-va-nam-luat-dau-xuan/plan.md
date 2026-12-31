@@ -213,9 +213,9 @@ describe('CN-42/AC-14: bàn chữ U', () => {
 **Interfaces:**
 - Tạo ra: `Move.cross?: number` (bước thứ mấy trong `walk` là từ ô 39 sang ô 00); `CROSS_MS = 2400`; `crossAt(from: Spot, to: Spot, f: number): Spot` ở `pose.ts`.
 
-- [ ] **Bước 1: Viết code.** Bước `cross` dài `CROSS_MS` thay cho `STEP_MS`: từ ô 39 lên đường (z = −12), sang phải, xuống ô 00. `travelMs`, `arrivalMs`, `placeMoving` cùng tính theo đó. Ra ô 10 trên map Tết thì đi trực thăng như đảo vỡ, có tiếng.
-- [ ] **Bước 2: `View.tsx`.** Khung toàn cảnh cho chữ U: dọc thì thấy trọn bàn và mái đình, ngang thì nhìn chếch; nhìn gần ở đáy cong thì theo hướng của ô.
-- [ ] **Bước 3: Viết test.**
+- [x] **Bước 1: Viết code.** Bước `cross` dài `CROSS_MS` thay cho `STEP_MS`: từ ô 39 lên đường (z = −12), sang phải, xuống ô 00. `travelMs`, `arrivalMs`, `placeMoving` cùng tính theo đó. Ra ô 10 trên map Tết thì đi trực thăng như đảo vỡ, có tiếng.
+- [x] **Bước 2: `View.tsx`.** Khung toàn cảnh cho chữ U: dọc thì thấy trọn bàn và mái đình, ngang thì nhìn chếch; nhìn gần ở đáy cong thì theo hướng của ô.
+- [x] **Bước 3: Viết test.**
 
 ```ts
 it('CN-42/AC-15: từ ô 39 sang ô 00 quân đi trên đường trước đình, mất 2,4 giây; bước khác đi từng ô', () => {
@@ -226,9 +226,9 @@ it('CN-42/AC-15: từ ô 39 sang ô 00 quân đi trên đường trước đình
 })
 ```
 
-- [ ] **Bước 4: Chạy.** `pnpm --filter @benden/web exec vitest run --dir src board`. Mong đợi: PASS.
-- [ ] **Bước 5: Xem.** Dựng ván bằng `stage()` của e2e ở `isle: 'tet'`, chụp dọc 390 × 844 và ngang 1440 × 900: đủ 40 ô trong màn, tên ô đọc được, nhà không lệch ô. Kiểm cuối phase: `pnpm typecheck`, `pnpm build`.
-- [ ] **Bước 6: Commit** `CN-42 P2.2: đi qua đường trước đình, góc nhìn chữ U`.
+- [x] **Bước 4: Chạy.** `pnpm --filter @benden/web exec vitest run --dir src board`. Mong đợi: PASS.
+- [x] **Bước 5: Xem.** Dựng ván bằng `stage()` của e2e ở `isle: 'tet'`, chụp dọc 390 × 844 và ngang 1440 × 900: đủ 40 ô trong màn, tên ô đọc được, nhà không lệch ô. Kiểm cuối phase: `pnpm typecheck`, `pnpm build`.
+- [x] **Bước 6: Commit** `CN-42 P2.2: đi qua đường trước đình, góc nhìn chữ U`.
 
 ## Phase 3 · Cảnh lần lượt, chữ, chơi thử
 

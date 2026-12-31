@@ -1,9 +1,25 @@
 import { Quaternion, Vector3 } from 'three'
-import { DICE_MS, JUMP_MS, STEP_MS, type Move } from './motion'
-import type { Spot } from './layout'
+import { CROSS_MS, DICE_MS, JUMP_MS, STEP_MS, walkMs, type Move } from './motion'
+import { ROAD_Z, type Spot } from './layout'
 import { AIR_MS, BED, BED_BACK, GET_IN_MS, GET_OUT_MS, carAt, chopperAt, rideMs } from './ride'
 
 // Tách khỏi `motion.ts` để gói màn đầu không kéo theo three (CN-17).
+
+/** Lối quân đi trên đường trước đình: sát mép sân, chừa phần đường còn lại cho đoàn múa. */
+const LANE_Z = ROAD_Z[1] - 0.6
+/** Đi hết chừng này nhịp nhún trên đường. */
+const CROSS_HOPS = 9
+/** Từ ô 39 lên đường, sang phải, xuống ô 00 (CN-42); `f` từ 0 tới 1. */
+export function crossAt(from: Spot, to: Spot, f: number): Spot {
+  const [up, over, down] = [from.z - LANE_Z, Math.abs(to.x - from.x), to.z - LANE_Z]
+  const total = up + over + down
+  const at = (d: number): Spot =>
+    d < up ? { x: from.x, z: from.z - Math.max(0, d) } : d < up + over ? { x: from.x + Math.sign(to.x - from.x) * (d - up), z: LANE_Z } : { x: to.x, z: LANE_Z + Math.min(down, d - up - over) }
+  // Lấy giữa một điểm phía sau và một điểm phía trước thì góc cua thành đường lượn.
+  const [d, near] = [f * total, 0.5 * Math.min(1, f * 12, (1 - f) * 12)]
+  const [a, b] = [at(d - near), at(d + near)]
+  return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, y: 0.12 * Math.abs(Math.sin(f * Math.PI * CROSS_HOPS)) }
+}
 
 /**
  * Đặt `target` vào chỗ của quân sau `t` mili giây; trả true khi còn đang đi. `from` là chỗ đứng lúc bắt đầu,
@@ -12,18 +28,27 @@ import { AIR_MS, BED, BED_BACK, GET_IN_MS, GET_OUT_MS, carAt, chopperAt, rideMs 
 export function placeMoving(target: Vector3, move: Move, from: Spot, spot: (tile: number) => Spot, end: Spot, t: number): boolean {
   const walked = t - DICE_MS
   const steps = move.walk.length
-  const k = Math.floor(walked / STEP_MS)
+  // Chặng qua đường trước đình dài hơn các bước khác.
+  const { cross = steps } = move
+  const past = walked - walkMs(move, cross)
+  const crossing = cross < steps && past >= 0 && past < CROSS_MS
+  const k = past < 0 || cross === steps ? Math.floor(walked / STEP_MS) : crossing ? cross : Math.floor((walked - CROSS_MS + STEP_MS) / STEP_MS)
   const at = (i: number) => (i < 0 ? from : i === steps - 1 && move.jump === null ? end : spot(move.walk[i]!))
   const hop = (a: Spot, b: Spot, f: number, height: number) => target.set(a.x + (b.x - a.x) * f, (a.y ?? 0) + ((b.y ?? 0) - (a.y ?? 0)) * f + Math.sin(Math.PI * f) * height, a.z + (b.z - a.z) * f)
   if (walked < 0) {
     hop(from, from, 0, 0)
     return true
   }
-  if (k < steps) {
-    hop(at(k - 1), at(k), walked / STEP_MS - k, 0.24)
+  if (crossing) {
+    const { x, y = 0, z } = crossAt(at(k - 1), at(k), past / CROSS_MS)
+    target.set(x, y, z)
     return true
   }
-  const jumped = (walked - steps * STEP_MS) / JUMP_MS
+  if (k < steps) {
+    hop(at(k - 1), at(k), (walked - walkMs(move, k)) / STEP_MS, 0.24)
+    return true
+  }
+  const jumped = (walked - walkMs(move, steps)) / JUMP_MS
   if (move.jump !== null && jumped < 1) {
     hop(at(steps - 1), end, jumped, 1.4)
     return true

@@ -1,5 +1,5 @@
 import type { GameSnapshot, LogReason, PlayerSnapshot, TurnStep } from '@benden/protocol'
-import { LOTUS_BASE, LOTUS_COUNT, SKY_TILES, WIND_STEPS, advance, riftOf, skyOf, stepsTo, type Isle } from '@benden/rules'
+import { BOARD, LOTUS_BASE, LOTUS_COUNT, SKY_TILES, WIND_STEPS, advance, riftOf, skyOf, stepsTo, type Isle } from '@benden/rules'
 import { isRide, rideMs } from './ride'
 
 /** Thời gian diễn, mili giây (AC-06). */
@@ -14,6 +14,8 @@ export const QUICK_MS = 1600
 /** Trên trời đĩa hiện nhờ phía trên ổ rồng (CN-41): không quân nào đi thì còn nằm lại chừng này cho đọc kịp số. */
 const LINGER_MS = 1200
 export const STEP_MS = 160
+/** Map Tết (CN-42): từ ô 39 đi qua đường trước đình sang ô 00. */
+export const CROSS_MS = 2400
 export const JUMP_MS = 400
 /** Lá vừa chọn lật ra và nằm đó chừng này cho đọc xong, rồi việc trên lá mới diễn (CN-19/AC-15). */
 export const CARD_MS = 3200
@@ -21,8 +23,8 @@ export const CARD_MS = 3200
 const REDUCED_ARRIVAL_MS = 500
 const WIN_DELAY_MS = 900
 
-/** Quân đi `walk` lần lượt từng ô, rồi chuyển thẳng tới `jump` nếu bị đưa tới ô khác; `ride` là xe cảnh sát chở tới đó, `air` là đảo đã vỡ hay đang bay nên đi đường trời. */
-export type Move = { player: string; from: number; walk: number[]; jump: number | null; ride?: true; air?: true }
+/** Quân đi `walk` lần lượt từng ô, rồi chuyển thẳng tới `jump` nếu bị đưa tới ô khác; `ride` là xe cảnh sát chở tới đó, `air` là đường quanh bàn không còn nên đi đường trời; `cross`: bước thứ mấy trong `walk` là chặng qua đường trước đình. */
+export type Move = { player: string; from: number; walk: number[]; jump: number | null; ride?: true; air?: true; cross?: number }
 /** `dice` null là quân đổi chỗ mà không xóc: vừa lật thẻ (chờ `wait` cho đọc lá), hay đi theo cai ngục. */
 export type Roll = { dice: [number, number] | null; wait?: number; move: Move | null; /** Bỏ bớt bao nhiêu mili giây lúc xóc */ skip?: number }
 
@@ -38,6 +40,10 @@ type Compared = 'same' | 'missed' | { roll: Roll | null }
 function movePath(player: string, from: number, to: number, steps: number, isle: Isle): Move {
   const walk = Array.from({ length: steps }, (_, i) => advance(from, i + 1, isle).position)
   const end = walk[walk.length - 1]
+  if (isle === 'tet' && end === to) {
+    const cross = walk.findIndex((tile, i) => tile === 0 && (i === 0 ? from : walk[i - 1]) === BOARD.length - 1)
+    if (cross >= 0) return { player, from, walk, jump: null, cross }
+  }
   // Đi bộ tới Xoáy Nước rồi mới bị cuốn (CN-39), tới Gương Thần rồi mới soi sang ô khác (CN-41).
   if (end !== undefined && end !== to && (riftOf(end)?.power === 'whirl' || skyOf(end)?.power === 'mirror')) return { player, from, walk, jump: to }
   return walk[walk.length - 1] === to ? { player, from, walk, jump: null } : { player, from, walk: [], jump: to }
@@ -109,9 +115,12 @@ function steered(prev: GameSnapshot, next: GameSnapshot): Roll | null {
   return { dice: null, wait: 0, move: movePath(id, q.position, to, stepsTo(q.position, stop, next.isle), next.isle) }
 }
 
+/** Đi xong `steps` bước đầu thì hết bao lâu. */
+export const walkMs = ({ cross }: Move, steps: number): number => steps * STEP_MS + (cross !== undefined && steps > cross ? CROSS_MS - STEP_MS : 0)
+
 /** Quân đi hết bao lâu, tính từ lúc rời ô. */
 const travelMs = ({ move }: Roll): number =>
-  move ? move.walk.length * STEP_MS + (move.jump === null ? 0 : move.ride ? rideMs(move.from, move.air) : JUMP_MS) : 0
+  move ? walkMs(move, move.walk.length) + (move.jump === null ? 0 : move.ride ? rideMs(move.from, move.air) : JUMP_MS) : 0
 
 /** Trên trời xúc xắc nằm lại tới khi quân đi xong rồi mới ẩn; mili giây kể từ `Playing.start`. */
 export const lingerMs = (roll: Roll): number => DICE_MS + Math.max(LINGER_MS, travelMs(roll))
@@ -143,10 +152,14 @@ export function cues(prev: GameSnapshot, next: GameSnapshot, roll: Roll | null, 
     const skip = roll.skip ?? 0
     list.push({ sound: 'roll', at: 0, ms: SHAKE_END_MS - skip })
   }
-  if (roll && !reduced) roll.move?.walk.forEach((_, i) => list.push({ sound: 'step', at: (roll.dice ? DICE_MS - (roll.skip ?? 0) : (roll.wait ?? 0)) + (i + 1) * STEP_MS }))
+  if (roll?.move && !reduced) {
+    const { move } = roll
+    const go = roll.dice ? DICE_MS - (roll.skip ?? 0) : (roll.wait ?? 0)
+    move.walk.forEach((_, i) => list.push({ sound: 'step', at: go + walkMs(move, i + 1) }))
+  }
   if (roll?.move?.ride && !reduced) {
     const ms = rideMs(roll.move.from, roll.move.air)
-    list.push({ sound: 'siren', at: 0, ms }, ...(roll.move.air && next.isle === 'broken' ? [{ sound: 'chopper' as const, at: 0, ms }] : []))
+    list.push({ sound: 'siren', at: 0, ms }, ...(roll.move.air && next.isle !== 'sky' ? [{ sound: 'chopper' as const, at: 0, ms }] : []))
   }
   const arrival = arrivalMs(roll, reduced)
   const seen = prev.log[prev.log.length - 1]?.seq ?? 0
