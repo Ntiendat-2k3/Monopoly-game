@@ -39,9 +39,9 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | AC-01 | Chính | Đảo đang bay | Đi hết một vòng | 48 ô, mỗi ô góc có một ô mây trước và một ô mây sau; vòng sen không nằm trên đường | YC-180 | Unit | Đạt 28-12-2026 |
 | AC-02 | Chính | Đảo đang bay | Tung, lá đưa quân đi | Đi qua ô mây, qua ô 00 có lương; người ở vòng sen không nhặt vali, không gặp ma | YC-180 | Unit | Đạt 28-12-2026 |
-| AC-03 | Chính | Chủ phòng có mặt; đã rời ván; mất mạng; cháy túi | Tới vòng 21 | Người chọn là chủ phòng, hay người vào phòng kế tiếp còn mặt; cháy túi vẫn chọn được | YC-192 | Chờ (Unit) | |
-| AC-04 | Chính | Vòng 20, có trộm, có tin bão | Sang vòng 21, chủ phòng chọn bay | Cả bàn chờ; người khác chọn bị từ chối; nhà giữ nguyên, trộm và tin bão biến mất; người mở vòng có thêm 34 giây | YC-178, YC-186, YC-192 | Chờ (Unit) | |
-| AC-05 | Chính | Chủ phòng không chọn | Quá 20 giây | Máy chọn ngẫu nhiên trong ba kiểu, mỗi kiểu một phần ba: số rút 0,2 ra đảo vỡ, 0,5 ra đảo bay, 0,8 ra map Tết; ván chạy tiếp | YC-192 | Chờ (Unit) | |
+| AC-03 | Chính | Chủ phòng có mặt; đã rời ván; mất mạng; cháy túi | Tới vòng 21 | Người chọn là chủ phòng, hay người vào phòng kế tiếp còn mặt; cháy túi vẫn chọn được | YC-192 | Unit | Pass (31-12-2026) |
+| AC-04 | Chính | Vòng 20, có trộm, có tin bão | Sang vòng 21, chủ phòng chọn bay | Cả bàn chờ; người khác chọn bị từ chối; nhà giữ nguyên, trộm và tin bão biến mất; người mở vòng có thêm 34 giây | YC-178, YC-186, YC-192 | Unit | Pass (31-12-2026) |
+| AC-05 | Chính | Chủ phòng không chọn | Quá 20 giây | Máy chọn ngẫu nhiên trong ba kiểu, mỗi kiểu một phần ba: số rút 0,2 ra đảo vỡ, 0,5 ra đảo bay, 0,8 ra map Tết; ván chạy tiếp | YC-192 | Unit | Pass (31-12-2026) |
 | AC-06 | Chính | Đảo đang bay | Qua 16 vòng | Không có trộm, không báo bão, không nhà nào mất cấp vì bão | YC-186 | Unit | Đạt 28-12-2026 |
 | AC-07 | Chính | Đảo đang bay; đảo vỡ | Rồng thưởng hay đòi cống ba lần | Mỗi lần một vết nứt, lần thứ ba thì nở; đảo vỡ thì không có trứng | YC-181 | Unit | Đạt 28-12-2026 |
 | AC-08 | Chính | Trứng đã nở | Sang vòng 32; sang vòng 40 | Lấy 50 CR mỗi người, thiếu thì lấy hết; vòng 40 thôi ăn, đậu lên một nhà, vòng sau sang nhà khác | YC-182 | Unit | Đạt 28-12-2026 |

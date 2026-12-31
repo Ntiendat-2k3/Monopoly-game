@@ -1,5 +1,5 @@
 /** Tăng khi đổi hình dạng lệnh hoặc sự kiện công khai. */
-export const PROTOCOL_VERSION = 33
+export const PROTOCOL_VERSION = 34
 
 /**
  * Lệnh trình duyệt gửi lên. Không bao giờ chứa kết quả xúc xắc hay số dư mới:
@@ -30,7 +30,7 @@ export type Command =
   | (CommandBase & { type: 'pickCard'; index: number })
   | (CommandBase & { type: 'pointAt'; to: string })
   | (CommandBase & { type: 'rideTo'; tile: number })
-  | (CommandBase & { type: 'pickIsle'; isle: 'broken' | 'sky' })
+  | (CommandBase & { type: 'pickIsle'; isle: 'broken' | 'sky' | 'tet' })
   | (CommandBase & { type: 'pickTile'; tile: number })
   | (CommandBase & { type: 'steer'; steps: number })
   | (CommandBase & { type: 'climb'; up: boolean })
@@ -239,6 +239,13 @@ export type VoteSnapshot = { id: string; kind: '' | 'pause' | 'remove' | 'bot'; 
  * `free`: `from` khỏi trả thuê ô `tile`; `half`: `from` dùng thẻ Nửa Thuê; `climb`, `descend`: lên, xuống vòng sen; `steer`: tự chọn số bước; còn lại là tên ô mây, ô sen, `tile` là ô bị tác động; `pardoned`: Tòa Sen đỡ cống cho `from`.
  */
 export type LogReason =
+  // Map Tết (CN-42): đổi bàn, góp lồng đèn, giao thừa, dâng lễ, mừng lân, lì xì
+  | 'tet'
+  | 'lanterns'
+  | 'new-year'
+  | 'offering'
+  | 'lion'
+  | 'lucky'
   | 'salary'
   | 'buy'
   | 'rent'
@@ -452,7 +459,7 @@ export type GameSnapshot = {
   /** Ô đang có hội chợ, thuê gấp đôi; -1 là chưa có (CN-26) */
   festival: number
   /** Hình của đảo: còn nguyên, `broken` là vỡ bốn (ô khe mã 40–47, CN-39), `sky` là bay trên trời (ô mây 48–55, ô sen 56–67, CN-41) */
-  isle: '' | 'broken' | 'sky'
+  isle: '' | 'broken' | 'sky' | 'tet'
   sky: SkySnapshot
   /** Mảnh đảo đang ngập, 0–3 theo chiều đi từ mảnh có ô 00; -1 là không (CN-39) */
   flood: number

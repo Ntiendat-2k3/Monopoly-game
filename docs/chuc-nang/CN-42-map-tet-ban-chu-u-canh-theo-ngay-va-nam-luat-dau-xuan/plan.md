@@ -101,8 +101,8 @@ it('CN-42/AC-04: mỗi vòng một ngày; lân từ vòng 24, đêm ở vòng 23
 - Dùng: `IslePick`, `randomIsle`.
 - Tạo ra: `GameRoom.tetMs = 10_000`, `GameRoom.newYearMs = 8_000`; `private feast(): void` (đổi sang map Tết); sáu `LogReason` mới.
 
-- [ ] **Bước 1: Viết code.** `feast()` đặt `isle`, xóa trộm và tin bão như `lift()`, ghi `tet`. Thêm `tet`, `new-year` vào bảng `film` và sáu lý do vào `STAGED`, trừ `offering`. `timeOut` gọi `randomIsle(GameRoom.random)`.
-- [ ] **Bước 2: Viết test, sửa test CN-41/AC-05.**
+- [x] **Bước 1: Viết code.** `feast()` đặt `isle`, xóa trộm và tin bão như `lift()`, ghi `tet`. Thêm `tet`, `new-year` vào bảng `film` và sáu lý do vào `STAGED`, trừ `offering`. `timeOut` gọi `randomIsle(GameRoom.random)`.
+- [x] **Bước 2: Viết test, sửa test CN-41/AC-05.**
 
 ```ts
 it('CN-42/AC-02: chủ phòng chọn Tết: đất, nhà, quân, vali giữ nguyên, trộm và tin bão mất, 55 giây', async () => {
@@ -119,9 +119,9 @@ it('CN-42/AC-02: chủ phòng chọn Tết: đất, nhà, quân, vali giữ nguy
 ```
 
   Ở CN-41/AC-05 đổi bảng thành `[[0.2, 'broken'], [0.5, 'sky'], [0.8, 'tet']]`. CN-41/AC-03, AC-04 không đổi mong đợi, chỉ chạy lại.
-- [ ] **Bước 3: Chạy.** `pnpm --filter @benden/server exec vitest run src/GameRoom.test.ts` rồi `pnpm typecheck`. Mong đợi: PASS.
-- [ ] **Bước 4:** đổi "Kiểm bằng" của CN-41/AC-03, AC-04, AC-05 trong spec CN-41 từ `Chờ (Unit)` thành `Unit`, ghi Kết quả.
-- [ ] **Bước 5: Commit** `CN-42 P1.2: chọn một trong ba map, giao thức 34`, thân có `Theo: DY-61`.
+- [x] **Bước 3: Chạy.** `pnpm --filter @benden/server exec vitest run src/GameRoom.test.ts` rồi `pnpm typecheck`. Mong đợi: PASS.
+- [x] **Bước 4:** đổi "Kiểm bằng" của CN-41/AC-03, AC-04, AC-05 trong spec CN-41 từ `Chờ (Unit)` thành `Unit`, ghi Kết quả.
+- [x] **Bước 5: Commit** `CN-42 P1.2: chọn một trong ba map, giao thức 34`, thân có `Theo: DY-61`.
 
 ### Task P1.3: Tiền của từng ngày, dâng lễ
 **Phủ:** AC-05, AC-06, AC-07, AC-08, AC-09, AC-10, AC-11, AC-12, AC-24, AC-25

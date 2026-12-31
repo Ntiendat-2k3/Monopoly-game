@@ -54,6 +54,7 @@ import {
   skyRent,
   thunderLot,
   treatOf,
+  randomIsle,
   type Isle,
   type RingRoll,
   type SkyPower,
@@ -198,7 +199,7 @@ const SAY_GAP_MS = 1500
 /** Vừa tung thì bot chờ thêm cho các máy xóc xong và quân đi tới nơi (CN-19/AC-06). */
 const BOT_AFTER_ROLL_MS = 4500
 /** Chuyện bất ngờ có cảnh diễn trên bàn (CN-38); trộm chạy mà không móc được ai thì thôi. */
-const STAGED: ReadonlySet<LogReason> = new Set(['spray', 'rob', 'catch', 'storm-warn', 'storm', 'drift-in', 'drift', 'kin', 'tribute', 'snatch', 'anger', 'sink', 'wave', 'flood', 'ebb', 'scare', 'lift', 'hatch', 'feed', 'perch', 'wind', 'bell', 'thunder', 'comet', 'eclipse'])
+const STAGED: ReadonlySet<LogReason> = new Set(['spray', 'rob', 'catch', 'storm-warn', 'storm', 'drift-in', 'drift', 'kin', 'tribute', 'snatch', 'anger', 'sink', 'wave', 'flood', 'ebb', 'scare', 'lift', 'hatch', 'feed', 'perch', 'wind', 'bell', 'thunder', 'comet', 'eclipse', 'tet', 'lanterns', 'new-year', 'lion', 'lucky'])
 /** Rồng lặn, chui lên giữa hồ rồi về chỗ lâu hơn các chuyện khác chừng này: bot tung sớm thì cảnh bị cắt ngang (CN-37/AC-16). */
 const DRAGON_EXTRA_MS = 4500
 /** Tới lúc góp cống thì các máy còn diễn rồng chui lên giữa hồ; vòng có phun nước thì diễn cả màn đó trước (BR-CN38-11). */
@@ -209,6 +210,9 @@ const SPRAY_FIRST_MS = 2500
 /** Rồng kéo đảo lên trời, và cảnh trứng nở: người mở vòng được thêm chừng này để xem (CN-41). */
 const LIFT_MS = 34_000
 const HATCH_MS = 13_000
+/** Xếp lại bàn thành chữ U, và pháo hoa giao thừa: người mở vòng được thêm chừng này (CN-42). */
+const TET_MS = 10_000
+const NEW_YEAR_MS = 8000
 /** Lệnh vẫn nhận khi ván tạm dừng (BR-CN12-03). */
 const PAUSE_COMMANDS: ReadonlySet<Command['type']> = new Set(['requestPause', 'requestRemove', 'requestBot', 'answerVote', 'resume', 'surrender'])
 
@@ -311,7 +315,7 @@ function isRideTo(x: unknown): x is RideToCommand {
 
 function isPickIsle(x: unknown): x is PickIsleCommand {
   const { isle } = x as Partial<PickIsleCommand>
-  return hasBase(x, 'pickIsle') && (isle === 'broken' || isle === 'sky')
+  return hasBase(x, 'pickIsle') && (isle === 'broken' || isle === 'sky' || isle === 'tet')
 }
 
 function isPickTile(x: unknown): x is PickTileCommand {
@@ -478,6 +482,8 @@ export class GameRoom extends Room<{ state: GameState }> {
   static sinkMs = SINK_MS
   static liftMs = LIFT_MS
   static hatchMs = HATCH_MS
+  static tetMs = TET_MS
+  static newYearMs = NEW_YEAR_MS
   /** Chủ phòng được chọn kiểu đảo trong bao lâu (BR-CN41-01). */
   static isleMs = ISLE_MS
   /** Mỗi việc được nghĩ bao lâu, mili giây (BR-CN28-01). */
@@ -1263,7 +1269,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private log(from: string, to: string, amount: number, reason: LogReason, tile = -1) {
     addLog(this.state, { from, to, amount, reason, tile })
     if (!STAGED.has(reason)) return
-    const film = { spray: GameRoom.botDragonMs, sink: GameRoom.sinkMs, lift: GameRoom.liftMs, hatch: GameRoom.hatchMs }[reason as string] ?? 0
+    const film = { spray: GameRoom.botDragonMs, sink: GameRoom.sinkMs, lift: GameRoom.liftMs, hatch: GameRoom.hatchMs, tet: GameRoom.tetMs, 'new-year': GameRoom.newYearMs }[reason as string] ?? 0
     if (Date.now() + film <= this.stagedAt) return
     this.stagedAt = Date.now() + film
     this.filmMs = film
@@ -2036,6 +2042,7 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   private shapeIsle(isle: PickIsleCommand['isle']) {
     if (isle === 'sky') this.lift()
+    else if (isle === 'tet') this.feast()
     else this.sink([...this.state.order])
     this.state.stateVersion++
     this.startTurn()
@@ -2049,6 +2056,14 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.state.storm = -1
     sky.side = nextSide(-1, this.state.round, GameRoom.random)
     this.log('', '', 0, 'lift')
+  }
+
+  /** Cả làng về ăn Tết: nhà cửa, quân, vali giữ nguyên; trộm và bão ở lại ngoài biển (CN-42). */
+  private feast() {
+    this.state.isle = 'tet' satisfies Isle
+    Object.assign(this.state.thief, { ...NO_THIEF, back: 0 })
+    this.state.storm = -1
+    this.log('', '', 0, 'tet')
   }
 
   /** Sang vòng trên trời: rồng mẹ bay thì trứng nứt và đổi cạnh nhìn, rồng con ăn hay đậu lên một nhà (BR-CN41-02, -03). */
@@ -3250,7 +3265,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private timeOut(key: string) {
     if (key !== this.clockKey() || key !== this.turnClock.key || this.state.trade.id) return
     const { phase, turn, turnStep, debt, players } = this.state
-    if (turnStep === 'isle') return this.shapeIsle(GameRoom.random() < 0.5 ? 'broken' : 'sky')
+    if (turnStep === 'isle') return this.shapeIsle(randomIsle(GameRoom.random))
     if (turnStep === 'tribute') {
       // Góp phần đều, để mất mạng hay chậm tay không bị rồng quắp (BR-CN38-03).
       for (const seat of this.awaited()) this.offer(seat, tributeShare(this.state.round))

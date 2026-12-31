@@ -143,6 +143,18 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
       return 'Nước rút hẳn, ô nào cũng thu thuê như thường'
     case 'lift':
       return 'Rồng kéo cả đảo bay lên trời'
+    case 'tet':
+      return 'Cả làng về ăn Tết'
+    case 'lanterns':
+      return `${from} góp tiền bắc lồng đèn`
+    case 'new-year':
+      return 'Giao thừa, mỗi nhà được mừng'
+    case 'offering':
+      return `${from} dâng lễ ở đình`
+    case 'lion':
+      return `Lân tới ${tile}, ${e.from === me ? 'bạn' : from} mừng lân`
+    case 'lucky':
+      return `${to} được lì xì`
     case 'crack':
       return 'Trứng rồng nứt thêm một vết'
     case 'hatch':

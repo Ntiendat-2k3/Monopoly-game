@@ -1398,7 +1398,7 @@ it('CN-21/AC-17: mỗi kết nối tối đa 20 tin một giây; xúc xắc và 
 
 const lines = (t: { state: GameState }) => t.state.log.map((e) => [e.from, e.to, e.amount, e.reason, e.tile])
 /** Mực kết thúc lượt cuối của vòng `round`: sang vòng kế. */
-async function toRound(round: number, s: Setup, isle: 'broken' | 'sky' | '' = '', flood = -1) {
+async function toRound(round: number, s: Setup, isle: 'broken' | 'sky' | 'tet' | '' = '', flood = -1) {
   const t = table({ turn: 'M', step: 'end', ...s })
   t.state.round = round
   t.state.isle = isle
@@ -1632,7 +1632,7 @@ it('CN-41/AC-04: vòng 21 cả bàn chờ chủ phòng; người khác chọn b�
 
 it('CN-41/AC-05: chủ phòng không chọn trong 20 giây thì máy chọn ngẫu nhiên, ván chạy tiếp', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'performance'] })
-  for (const [x, isle] of [[0.2, 'broken'], [0.8, 'sky']] as const) {
+  for (const [x, isle] of [[0.2, 'broken'], [0.5, 'sky'], [0.8, 'tet']] as const) {
     const t = await toRound(20, {})
     vi.spyOn(GameRoom, 'random').mockReturnValue(x)
     vi.setSystemTime(Date.now() + 21_000)
@@ -1862,7 +1862,17 @@ it('CN-41/AC-16: bản lưu cũ ghi đảo đã vỡ thì mở lại vẫn là �
 })
 
 describe('CN-42: map Tết', () => {
-  it.todo('CN-42/AC-02: chọn Tết thì đất, nhà, quân, vali giữ nguyên, trộm và tin bão mất, 55 giây')
+  it('CN-42/AC-02: chủ phòng chọn Tết: đất, nhà, quân, vali giữ nguyên, trộm và tin bão mất, 55 giây', async () => {
+    const t = await toRound(20, { K: { position: 4 }, owners: { 1: 'K' }, levels: { 1: 5 } })
+    t.state.thief.tile = 9
+    t.state.storm = 2
+    t.state.drift = 7
+    expect(await t.send('K', 'pickIsle', { isle: 'tet' })).toEqual(ok)
+    expect([t.state.isle, t.state.turnStep, t.K.position, t.state.levels.get('1'), t.state.owners.get('1')]).toEqual(['tet', 'roll', 4, 5, 'K'])
+    expect([t.state.thief.tile, t.state.storm, t.state.drift]).toEqual([-1, -1, 7])
+    expect(lines(t)).toEqual([['', '', 0, 'tet', -1]])
+    expect(t.state.turnMs).toBe(55_000)
+  })
   it.todo('CN-42/AC-05: vòng 22 mỗi người góp 50, thiếu thì góp số đang có, không nợ')
   it.todo('CN-42/AC-06: vòng 23 mỗi người còn chơi được 500, một lần')
   it.todo('CN-42/AC-07: đi hết chữ U được 250 rồi dâng lễ 50')
