@@ -217,7 +217,7 @@ const OMEN_CUE: Record<Exclude<Omen['kind'], 'calm' | 'storm' | 'snatch' | 'sink
     { sound: 'drums', at: 2900, ms: 2300 },
   ],
   // Ba tiếng trống đếm ngược, rồi pháo hoa.
-  'new-year': [...[1500, 2500, 3500].map((at): Cue => ({ sound: 'drum', at })), ...[0, 300, 550, 800, 1000, 1400, 1900].map((at): Cue => ({ sound: 'firework', at: 4500 + at }))],
+  'new-year': [...[1500, 2500, 3500].map((at): Cue => ({ sound: 'drum', at })), { sound: 'firework', at: 4500 }],
   lion: [{ sound: 'drums', at: 0, ms: 4600 }],
   lucky: [],
 }

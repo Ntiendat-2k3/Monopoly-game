@@ -1,9 +1,10 @@
 import { EMERGE, SWIRL } from './board/lake'
 import { COVER_MS, type Cue, type Sound } from './board/motion'
 import { CRASH_SECONDS, SURF_SECONDS } from './board/surf'
+import fireworkUrl from './assets/am-thanh/phao-hoa.mp3?url'
 import roarUrl from './assets/am-thanh/rong-gam.mp3?url'
 
-/** Âm thanh tổng hợp bằng Web Audio, riêng tiếng rồng gầm là tiếng thu (BR-CN19-02, YC-158). Mọi lỗi đều bỏ qua: không có tiếng thì ván vẫn chơi (BR-12). */
+/** Âm thanh tổng hợp bằng Web Audio, riêng tiếng rồng gầm và pháo hoa là tiếng thu (BR-CN19-02, YC-158). Mọi lỗi đều bỏ qua: không có tiếng thì ván vẫn chơi (BR-12). */
 
 let context: AudioContext | null = null
 /** Đầu ra của tiếng dài đang phát (xóc cốc, còi xe), để lần sau hay nút tắt tiếng cắt phần còn lại. */
@@ -25,7 +26,7 @@ function unlock() {
   try {
     context ??= new AudioContext()
     if (context.state === 'suspended') void context.resume().catch(() => {})
-    void loadRoar(context)
+    for (const name of wanted) void load(context, name)
   } catch {
     // Không có Web Audio.
   }
@@ -37,20 +38,41 @@ if (typeof window !== 'undefined') {
   document.addEventListener('visibilitychange', () => document.hidden && hushDragon())
 }
 
-/** Tiếng rồng gầm đã giải mã. Tải từ lần chạm đầu tiên; chưa tải xong hay lỗi thì gầm bằng tiếng tổng hợp. */
-let recorded: AudioBuffer | null = null
-let loading = false
-async function loadRoar(ctx: BaseAudioContext) {
-  if (recorded || loading) return
-  loading = true
+/** Tiếng thu: tệp nào, phát to bao nhiêu. Tiếng thu vốn rất to: hạ xuống cho ngang tiếng tổng hợp. */
+const RECORDINGS = { roar: { url: roarUrl, volume: 0.6 }, firework: { url: fireworkUrl, volume: 0.6 } } as const
+type Recording = keyof typeof RECORDINGS
+/** Tải từ lần chạm đầu tiên; pháo hoa chỉ tải khi ván sắp có Tết. */
+const wanted = new Set<Recording>(['roar'])
+const recorded = new Map<Recording, AudioBuffer>()
+const loading = new Set<Recording>()
+async function load(ctx: BaseAudioContext, name: Recording) {
+  if (recorded.has(name) || loading.has(name)) return
+  loading.add(name)
   try {
-    const answer = await fetch(roarUrl)
-    if (answer.ok) recorded = await ctx.decodeAudioData(await answer.arrayBuffer())
+    const answer = await fetch(RECORDINGS[name].url)
+    if (answer.ok) recorded.set(name, await ctx.decodeAudioData(await answer.arrayBuffer()))
   } catch {
     // Mất mạng hay máy không đọc được MP3.
   }
   // Lần chạm sau thử lại.
-  loading = false
+  loading.delete(name)
+}
+/** Sắp cần tiếng thu này: tải trước. */
+export function want(name: Recording) {
+  wanted.add(name)
+  if (context) void load(context, name)
+}
+/** Phát tiếng thu; chưa tải xong hay lỗi thì trả `false`, nơi gọi dùng tiếng tổng hợp. */
+function replay(ctx: BaseAudioContext, out: AudioNode, name: Recording, at: number): boolean {
+  const buffer = recorded.get(name)
+  if (!buffer) return false
+  const source = ctx.createBufferSource()
+  const gain = ctx.createGain()
+  source.buffer = buffer
+  gain.gain.value = RECORDINGS[name].volume
+  source.connect(gain).connect(out)
+  source.start(at)
+  return true
 }
 
 /** Đầu phát đã được phép kêu, dùng chung với tiếng nói; chưa được thì null. */
@@ -156,8 +178,13 @@ function rush(ctx: BaseAudioContext, out: AudioNode, at: number, seconds: number
   source.start(at)
 }
 
-/** Tiếng thu vốn rất to: hạ xuống cho ngang tiếng nước nổ. */
-const ROAR_VOLUME = 0.6
+/** Một quả pháo hoa tổng hợp: rít lên trời, nổ trầm, rồi lách tách tàn. */
+function burst(ctx: BaseAudioContext, out: AudioNode, at: number) {
+  tone(ctx, out, at - 0.45 > ctx.currentTime ? at - 0.45 : at, 700, 1900, 0.4, 'sine', 0.05)
+  tone(ctx, out, at, 130, 38, 0.7, 'sine', 0.5)
+  rush(ctx, out, at, 1, 1100, 150, 0.42)
+  for (let i = 0; i < 9; i++) knock(ctx, out, at + 0.35 + i * 0.075 + (i % 3) * 0.02, 2600 + ((i * 5) % 4) * 500, 0.16)
+}
 
 /** Rồng gầm khi chưa có tiếng thu: ba giọng trầm rung cổ họng, qua lọc mở ra rồi khép lại, kèm hơi thở và tiếng nước. */
 function roar(ctx: BaseAudioContext, out: AudioNode, at: number, seconds: number) {
@@ -254,14 +281,7 @@ export function schedule(ctx: BaseAudioContext, out: AudioNode, sound: Sound, at
       ;[392, 330, 262, 165].forEach((f, i) => tone(ctx, out, at + i * 0.17, f, f * 0.94, 0.26, 'triangle', 0.32))
       break
     case 'roar':
-      if (recorded) {
-        const source = ctx.createBufferSource()
-        const gain = ctx.createGain()
-        source.buffer = recorded
-        gain.gain.value = ROAR_VOLUME
-        source.connect(gain).connect(out)
-        source.start(at)
-      } else roar(ctx, out, at, 3)
+      if (!replay(ctx, out, 'roar', at)) roar(ctx, out, at, 3)
       break
     case 'erupt':
       // Rồng lặn ào xuống, đất rung ầm ì mỗi lúc một to, nước hồ sôi; rồi nước nổ tung kèm tiếng sét.
@@ -330,11 +350,8 @@ export function schedule(ctx: BaseAudioContext, out: AudioNode, sound: Sound, at
       }
       break
     case 'firework':
-      // Rít lên trời, nổ trầm, rồi lách tách tàn.
-      tone(ctx, out, at - 0.45 > ctx.currentTime ? at - 0.45 : at, 700, 1900, 0.4, 'sine', 0.05)
-      tone(ctx, out, at, 130, 38, 0.7, 'sine', 0.5)
-      rush(ctx, out, at, 1, 1100, 150, 0.42)
-      for (let i = 0; i < 9; i++) knock(ctx, out, at + 0.35 + i * 0.075 + (i % 3) * 0.02, 2600 + ((i * 5) % 4) * 500, 0.16)
+      // Cả màn pháo hoa: bản thu đã có đủ các quả.
+      if (!replay(ctx, out, 'firework', at)) for (const s of [0, 0.3, 0.55, 0.8, 1, 1.4, 1.9]) burst(ctx, out, at + s)
       break
     case 'cheer':
       ;[659, 784, 988, 1319].forEach((f, i) => tone(ctx, out, at + i * 0.08, f, f, i === 3 ? 0.4 : 0.14, 'triangle', 0.26))
