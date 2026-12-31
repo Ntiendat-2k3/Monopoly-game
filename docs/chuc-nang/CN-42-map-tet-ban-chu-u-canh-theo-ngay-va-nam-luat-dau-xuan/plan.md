@@ -134,9 +134,9 @@ it('CN-42/AC-02: chủ phòng chọn Tết: đất, nhà, quân, vali giữ nguy
 - Dùng: hằng số và hàm của P1.1.
 - Tạo ra: `private passStart(seat: string, paid = false): void`: cộng lương (bỏ qua khi `paid`, vì `takeRoll` và `rollWhileLost` đã cộng), ghi `salary`, rồi dâng lễ khi `isle` là `tet`; `private tetRound(left): void`.
 
-- [ ] **Bước 1: Gom sáu chỗ trả lương** về `passStart`, chưa thêm dâng lễ. Chạy `GameRoom.test.ts`: PASS như cũ.
-- [ ] **Bước 2: Viết `tetRound`** theo thứ tự ở Global Constraints. Trong `newRound`, `isle === 'tet'` thì gọi nó rồi làm cành lộc, bà con thương; bỏ qua trộm, rồng, bão, cống. Thêm dâng lễ vào `passStart`.
-- [ ] **Bước 3: Viết test.** Mở rộng kiểu `isle` của `toRound` cho `'tet'`. `tet(round, setup)` là `toRound(round, setup, 'tet')`; `lines(t)` là các dòng nhật ký.
+- [x] **Bước 1: Gom sáu chỗ trả lương** về `passStart`, chưa thêm dâng lễ. Chạy `GameRoom.test.ts`: PASS như cũ.
+- [x] **Bước 2: Viết `tetRound`** theo thứ tự ở Global Constraints. Trong `newRound`, `isle === 'tet'` thì gọi nó rồi làm cành lộc, bà con thương; bỏ qua trộm, rồng, bão, cống. Thêm dâng lễ vào `passStart`.
+- [x] **Bước 3: Viết test.** Mở rộng kiểu `isle` của `toRound` cho `'tet'`. `tet(round, setup)` là `toRound(round, setup, 'tet')`; `lines(t)` là các dòng nhật ký.
 
 | Test | Dựng | Mong đợi |
 | --- | --- | --- |
@@ -151,8 +151,8 @@ it('CN-42/AC-02: chủ phòng chọn Tết: đất, nhà, quân, vali giữ nguy
 | AC-25 | sang vòng 23; sang vòng 25, 30 | `turnMs` 53.000; 45.000 |
 | AC-24 (`save.test.ts`) | ván vòng 24, `isle` là `tet` | `decodeSave(encodeSave(…))` giữ `isle`, `round` |
 
-- [ ] **Bước 4: Chạy.** `pnpm --filter @benden/server exec vitest run`. Mong đợi: PASS.
-- [ ] **Bước 5: Commit** `CN-42 P1.3: góp đèn, giao thừa, lân, lì xì, dâng lễ`.
+- [x] **Bước 4: Chạy.** `pnpm --filter @benden/server exec vitest run`. Mong đợi: PASS.
+- [x] **Bước 5: Commit** `CN-42 P1.3: góp đèn, giao thừa, lân, lì xì, dâng lễ`.
 
 ### Task P1.4: Mô phỏng
 **Phủ:** —

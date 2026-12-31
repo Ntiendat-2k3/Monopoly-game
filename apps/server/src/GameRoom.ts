@@ -54,6 +54,17 @@ import {
   skyRent,
   thunderLot,
   treatOf,
+  LANTERN_GIFT,
+  LANTERN_ROUND,
+  LION_FROM,
+  LION_GIFT,
+  LUCKY_GIFT,
+  NEW_YEAR_GIFT,
+  NEW_YEAR_ROUND,
+  OFFERING,
+  gives,
+  lionLot,
+  luckyOne,
   randomIsle,
   type Isle,
   type RingRoll,
@@ -1052,7 +1063,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       else if (r.reason === 'transfer') player.position = TRANSFER_TILE
       player.credits = r.credits
       player.doubles = r.doubles
-      if (r.passedSalary) this.log('', this.seatOf(client), SALARY, 'salary')
+      if (r.passedSalary) this.passStart(this.seatOf(client), true)
       if (r.signalLost) {
         // Đứng ô 30 hay đôi lần thứ ba: hết lượt, không xét ô (BR-CN06-02).
         this.arrest(r.reason ?? 'transfer')
@@ -1175,10 +1186,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const move = advance(player.position, stepsTo(player.position, cmd.tile, this.isle()), this.isle())
     player.position = move.position
     this.log(seat, '', 0, 'ride', move.position)
-    if (move.passedSalary) {
-      player.credits += SALARY
-      this.log('', seat, SALARY, 'salary')
-    }
+    if (move.passedSalary) this.passStart(seat)
     this.arrive(seat, 1)
     this.resolveLanding(seat, move.position)
     this.state.stateVersion++
@@ -1273,6 +1281,23 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (Date.now() + film <= this.stagedAt) return
     this.stagedAt = Date.now() + film
     this.filmMs = film
+  }
+
+  /** Qua hay dừng ở ô 00: nhận lương. `paid`: hàm luật đã cộng vào số dư rồi, chỉ còn ghi nhật ký. */
+  private passStart(seat: string, paid = false) {
+    if (!paid) this.state.players.get(seat)!.credits += SALARY
+    this.log('', seat, SALARY, 'salary')
+    // Qua trước đình thì dâng lễ, nhận lương xong mới dâng (BR-CN42-03).
+    if (this.isle() === 'tet') this.give(seat, OFFERING, 'offering')
+  }
+
+  /** Góp hay mừng: thiếu thì có bao nhiêu đưa bấy nhiêu (BR-CN42-02). */
+  private give(seat: string, amount: number, reason: LogReason, tile = -1) {
+    const player = this.state.players.get(seat)!
+    const paid = gives(amount, player.credits)
+    if (paid === 0) return
+    player.credits -= paid
+    this.log(seat, '', paid, reason, tile)
   }
 
   /** Ghi số đã trả lên dòng thuê, thẻ, phí hay Mất tín hiệu gần nhất. */
@@ -1452,10 +1477,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       player.position = move.position
       last.tile = move.position
       this.log(seat, '', 0, 'card-move', move.position)
-      if (move.passedSalary) {
-        player.credits += SALARY
-        this.log('', seat, SALARY, 'salary')
-      }
+      if (move.passedSalary) this.passStart(seat)
       this.arrive(seat, steps)
       return this.resolveLanding(seat, move.position)
     }
@@ -1660,7 +1682,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     }
     player.signalLost = false
     player.position = r.position
-    if (r.passedSalary) this.log('', playerId, SALARY, 'salary')
+    if (r.passedSalary) this.passStart(playerId, true)
     this.arrive(playerId, dice[0] + dice[1])
     if (r.reason === 'forced' && r.paid < SIGNAL_FEE) {
       // Thiếu 50 CR ở lần trượt thứ ba (không kể của vừa nhặt trên đường): hoàn phần đã trừ, mở nợ đủ 50; quân đã đi, trả xong mới xử lý ô (BR-CN08-05).
@@ -1790,12 +1812,64 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   /**
    * Sang vòng mới, trước khi thu nợ tới hạn (BR-CN38-10): trộm chạy, rồng phun nước, bão vào, tin bão, vali dạt vào,
-   * bà con thương, rồi rồng đòi cống. Riêng cống phải chờ cả bàn chọn: `startTurn` đợi nó xong.
+   * bà con thương, rồi rồng đòi cống. Map Tết thì tiền của ngày hôm đó thay cho trộm, rồng, bão. Riêng cống phải chờ cả bàn chọn: `startTurn` đợi nó xong.
    */
   private newRound() {
     const { round } = this.state
     const left = [...this.state.players].filter(([, p]) => !p.bankrupt)
     const purses = () => Object.fromEntries(left.map(([id, p]) => [id, p.credits]))
+    const isle = this.isle()
+    if (isle === 'tet') this.tetRound(left)
+    else this.dragonRound(left, purses)
+    const tile = driftAt(round, this.state.drift, left.map(([, p]) => p.position), GameRoom.random)
+    if (tile >= 0) {
+      this.state.drift = tile
+      this.log('', '', 0, 'drift-in', tile)
+    }
+    const poor = poorestAt(round, purses(), this.holdings())
+    if (poor) {
+      const { card, decks } = kindCard(this.decks)
+      this.decks = decks
+      const amount = cardAmount(card, [])
+      this.state.players.get(poor)!.credits += amount
+      this.log('', poor, amount, 'kin')
+      this.setLuck('kin', poor, card)
+    }
+    if (isle === 'tet') return
+    const asked = tributeSeats(round, purses())
+    const payers = asked.filter((id) => !this.state.players.get(id)!.pardon)
+    // Tòa Sen đỡ một lần đòi cống; còn một nhà thì rồng cũng tha, không ai để mà nhìn nhau (BR-CN41-07).
+    for (const id of asked) {
+      if (payers.includes(id)) continue
+      this.state.players.get(id)!.pardon = false
+      this.log(id, '', 0, 'pardoned')
+    }
+    if (payers.length < 2) return
+    this.offers.clear()
+    this.state.tribute.seats.push(...payers)
+  }
+
+  /** Map Tết: góp lồng đèn, giao thừa, lân tới nhà, rồi lì xì (BR-CN42-01). */
+  private tetRound(left: [string, PlayerState][]) {
+    const { round } = this.state
+    const playing = left.map(([id]) => id)
+    if (round === LANTERN_ROUND) for (const id of playing) this.give(id, LANTERN_GIFT, 'lanterns')
+    if (round === NEW_YEAR_ROUND) {
+      for (const [, p] of left) p.credits += NEW_YEAR_GIFT
+      this.log('', '', NEW_YEAR_GIFT, 'new-year')
+    }
+    if (round < LION_FROM) return
+    const lot = lionLot(this.holdings(), playing, GameRoom.random)
+    if (lot >= 0) this.give(this.state.owners.get(String(lot))!, LION_GIFT, 'lion', lot)
+    const lucky = luckyOne(playing, GameRoom.random)
+    if (!lucky) return
+    this.state.players.get(lucky)!.credits += LUCKY_GIFT
+    this.log('', lucky, LUCKY_GIFT, 'lucky')
+  }
+
+  /** Trộm chạy, rồng phun nước hay bay ngang, bão vào, tin bão. */
+  private dragonRound(left: [string, PlayerState][], purses: () => Record<string, number>) {
+    const { round } = this.state
     const isle = this.isle()
     // Trên trời không có trộm, không có bão (YC-186).
     if (isle !== 'sky') this.runThief(left)
@@ -1817,31 +1891,6 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.state.storm = side
       this.log('', '', 0, 'storm-warn', stormLots(side, this.holdings())[0])
     }
-    const tile = driftAt(round, this.state.drift, left.map(([, p]) => p.position), GameRoom.random)
-    if (tile >= 0) {
-      this.state.drift = tile
-      this.log('', '', 0, 'drift-in', tile)
-    }
-    const poor = poorestAt(round, purses(), this.holdings())
-    if (poor) {
-      const { card, decks } = kindCard(this.decks)
-      this.decks = decks
-      const amount = cardAmount(card, [])
-      this.state.players.get(poor)!.credits += amount
-      this.log('', poor, amount, 'kin')
-      this.setLuck('kin', poor, card)
-    }
-    const asked = tributeSeats(round, purses())
-    const payers = asked.filter((id) => !this.state.players.get(id)!.pardon)
-    // Tòa Sen đỡ một lần đòi cống; còn một nhà thì rồng cũng tha, không ai để mà nhìn nhau (BR-CN41-07).
-    for (const id of asked) {
-      if (payers.includes(id)) continue
-      this.state.players.get(id)!.pardon = false
-      this.log(id, '', 0, 'pardoned')
-    }
-    if (payers.length < 2) return
-    this.offers.clear()
-    this.state.tribute.seats.push(...payers)
   }
 
   /** Rồng dìm đảo; đảo nổi lên vỡ bốn, nhà cao nhất của mỗi người mất một cấp (BR-CN39-02). */
@@ -2149,9 +2198,7 @@ export class GameRoom extends Room<{ state: GameState }> {
           const move = advance(p.position, WIND_STEPS, 'sky')
           p.position = move.position
           this.log(id, '', 0, 'wind', move.position)
-          if (!move.passedSalary) continue
-          p.credits += SALARY
-          this.log('', id, SALARY, 'salary')
+          if (move.passedSalary) this.passStart(id)
         }
         break
       case 'rainbow':
@@ -2243,10 +2290,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     else {
       const move = advance(player.position, cmd.steps, this.isle())
       player.position = move.position
-      if (move.passedSalary) {
-        player.credits += SALARY
-        this.log('', seat, SALARY, 'salary')
-      }
+      if (move.passedSalary) this.passStart(seat)
       if (move.position === TRANSFER_TILE) this.arrest('transfer')
       else {
         this.arrive(seat, cmd.steps)

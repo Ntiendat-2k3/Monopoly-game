@@ -138,5 +138,11 @@ it('CN-36/AC-10: bản lưu trước khi có lì xì, lá chỉ mặt vẫn mở
 })
 
 describe('CN-42: map Tết', () => {
-  it.todo('CN-42/AC-24: mở lại ván vòng 24 vẫn là map Tết')
+  it('CN-42/AC-24: mở lại ván vòng 24 vẫn là map Tết', () => {
+    const game = sampleGame()
+    game.state.isle = 'tet'
+    game.state.round = 24
+    const { isle, round } = decodeSave(JSON.parse(JSON.stringify(encodeSave(game)))).state
+    expect([isle, round]).toEqual(['tet', 24])
+  })
 })
