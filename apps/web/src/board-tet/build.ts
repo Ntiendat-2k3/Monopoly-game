@@ -8,7 +8,7 @@ import { fireworks } from './fireworks'
 import { drawFloor, halo, makeKit, type Kit } from './kit'
 import { lanterns, posts } from './lamps'
 import { detail } from './matter'
-import { loadModels } from './models'
+import { loadModels, thinner } from './models'
 import { lions } from './lions'
 import { coins, envelope } from './money'
 import { dragon, palanquin } from './parade'
@@ -29,6 +29,8 @@ export type Village = {
   /** Lân, sư tử, rồng: có từ mùng Một */
   troupe: Group
   lions: ReturnType<typeof lions>
+  /** Nhìn cả bàn thì dùng bản ít tam giác hơn */
+  thin: (thin: boolean) => void
   /** Vật tự chuyển động theo giờ của cảnh */
   move: (t: number) => void
 }
@@ -83,6 +85,7 @@ async function make(light: boolean): Promise<Village> {
     troupe,
     lions: pride,
     unfurl,
+    thin: thinner(root),
     move: (t) => {
       puppets(t)
       props(t)

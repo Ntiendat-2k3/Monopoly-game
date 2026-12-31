@@ -10,19 +10,25 @@ const three = createRequire(resolve('apps/web/package.json'))
 const { MeshoptSimplifier } = await import(pathToFileURL(three.resolve('three/examples/jsm/libs/meshopt_simplifier.module.js')))
 await MeshoptSimplifier.ready
 
-/** Giữ lại mấy phần tam giác của mẫu Blender: bản thường, và bản nhẹ cho vật ở xa hay máy yếu. */
+/** Giữ lại mấy phần tam giác của mẫu Blender: bản thường, và bản nhẹ cho vật ở xa hay máy yếu. Bản thứ ba, bản xa, giữ `AFAR` của bản nhẹ. */
 const KEEP = {
   dinh: [0.62, 0.3], cotden: [0.42, 0.2], trubieu: [0.6, 0.3], trubieu2: [0.6, 0.3], lu: [0.7, 0.35],
   nhanho: [0.7, 0.35], nha: [0.55, 0.26],
   dao: [0.36, 0.15], mai: [0.36, 0.15], quat: [0.42, 0.18], da: [0.36, 0.16], neu: [0.6, 0.3], chau: [0.4, 0.2],
   ng: [0.62, 0.36], ngoi: [0.62, 0.34], ngtrong: [0.62, 0.36], ngkieu: [0.55, 0.32], den: [0.62, 0.34],
   lan: [0.56, 0.2], su: [0.52, 0.2], xanh: [0.56, 0.22], rongdau: [0.8, 0.4], rongham: [0.8, 0.4],
-  banh: [0.3, 0.14], dua: [0.3, 0.14], phao: [0.4, 0.2], thuydinh: [0.5, 0.2], kehoa: [0.36, 0.16], truden: [0.5, 0.26], lancan: [0.5, 0.26],
+  banh: [0.3, 0.14], dua: [0.3, 0.14], phao: [0.4, 0.4], thuydinh: [0.5, 0.2], kehoa: [0.36, 0.16], truden: [0.5, 0.26], lancan: [0.5, 0.26],
   mo: [0.5, 0.25], mamco: [0.6, 0.3], kieu: [0.7, 0.35], sap: [0.5, 0.22], nguqua: [0.7, 0.4], hoadang: [1, 0.7], choi: [1, 1],
 }
 const OTHERS = [0.6, 0.3]
 const kindOf = (table, name) => table[name] ?? table[name.replace(/\d+$/, '')]
-const keepOf = (name) => kindOf(KEEP, name) ?? OTHERS
+/** Bản xa: máy yếu nhìn cả bàn, mỗi vật chỉ vài chục điểm ảnh. */
+const AFAR = 0.36
+const FAR = { phao: 0.4, dinh: 0.2, thuydinh: 0.1, lan: 0.12, su: 0.11, xanh: 0.12, chau: 0.07, den: 0.09, ng: 0.17, ngoi: 0.17, ngtrong: 0.17, ngkieu: 0.17, nhanho: 0.14 }
+const keepOf = (name) => {
+  const two = kindOf(KEEP, name) ?? OTHERS
+  return [...two, kindOf(FAR, name) ?? two[1] * AFAR]
+}
 
 /** Số ghi ở đỉnh thứ ba của `aX`: 3 là lá, hoa rời; 9 là lông lân. Mỗi chiếc là một mảnh riêng, gộp đỉnh không được. */
 const LOOSE = new Set([3, 9])
@@ -65,14 +71,16 @@ function pieces({ p, index }) {
   return [...found.values()]
 }
 
-/** Gộp cạnh được lệch hình tới đâu, và mảnh nhỏ cỡ nào thì bỏ, so với cỡ của cả mẫu: bản thường, bản nhẹ. */
-const SLACK = [0.012, 0.03]
-const CRUMB = [0.022, 0.05]
+/** Gộp cạnh được lệch hình tới đâu, và mảnh nhỏ cỡ nào thì bỏ, so với cỡ của cả mẫu: bản thường, bản nhẹ, bản xa. */
+const SLACK = [0.012, 0.03, 0.06]
+const CRUMB = [0.022, 0.05, 0.06]
 /** Mẫu mà mảnh nhỏ hay dáng tròn làm nên hình: bản nhẹ bỏ mảnh và lệch hình ít hơn. */
-const FINE = { phao: [0, 0.006], teu: [0.02, 0.012], cotden: [0.022, 0.016], den: [0.022, 0.02], ng: [0.03, 0.018], ngoi: [0.03, 0.018], ngtrong: [0.03, 0.018], ngkieu: [0.03, 0.018] }
+const FINE = { phao: [0, 0.012], teu: [0.02, 0.012], cotden: [0.022, 0.016], den: [0.022, 0.02], ng: [0.03, 0.018], ngoi: [0.03, 0.018], ngtrong: [0.03, 0.018], ngkieu: [0.03, 0.018] }
+/** Bản xa của mẫu toàn hộp rời, gộp cạnh không ăn thua: bỏ mảnh to hơn. Nhà thì ngược lại, phải giữ cửa. */
+const SMALL = { phao: [0, 0.012], chau: [0.2, 0.1], banh: [0.27, 0.16], lancan: [0.34, 0.08], sap: [0.04, 0.02], nhanho: [0.3, 0.05], nha: [0.1, 0.05], noi: [0.2, 0.06], trubieu: [0.1, 0.05], cotden: [0.06, 0.03], dinh: [0.09, 0.05], thuydinh: [0.09, 0.05], sen: [0.12, 0.08], den: [0.06, 0.06], quat: [0.1, 0.06] }
 
 /** Lá, lông: bớt chiếc rồi nới to những chiếc còn lại, tán vẫn đầy. Phần liền khối: bỏ mảnh vụn, rồi gộp cạnh. */
-function lighten(mesh, keep, crumb, slack) {
+function lighten(mesh, keep, crumb, slack, flags = []) {
   const { p, n, c, index } = mesh
   if (keep >= 1) return mesh
   const reach = (corners) => {
@@ -107,7 +115,7 @@ function lighten(mesh, keep, crumb, slack) {
       traits[i * 6 + 3 + e] = c[i * 4 + e] / 255
     }
     const target = Math.max(3, Math.floor((body.length * keep) / 3) * 3)
-    const [now] = MeshoptSimplifier.simplifyWithAttributes(body, p, 3, traits, 6, [0.25, 0.25, 0.25, 0.6, 0.6, 0.6], null, target, slack)
+    const [now] = MeshoptSimplifier.simplifyWithAttributes(body, p, 3, traits, 6, [0.25, 0.25, 0.25, 0.6, 0.6, 0.6], null, target, slack, flags)
     for (const v of now) left.push(v)
   }
   return { ...out, index: Uint32Array.from(left) }
@@ -175,8 +183,9 @@ for (const file of readdirSync(DIR).filter((f) => f.endsWith('.json')).sort()) {
   for (const [name, m] of Object.entries(JSON.parse(readFileSync(DIR + file, 'utf8')))) {
     const mesh = open(raw, m)
     const sizes = keepOf(name).map((keep, kind) => {
-      const [crumb, slack] = (kind === 1 && kindOf(FINE, name)) || [CRUMB[kind], SLACK[kind]]
-      return store(lighten(mesh, keep, crumb, slack))
+      const [crumb, slack] = (kind === 1 && kindOf(FINE, name)) || (kind === 2 && kindOf(SMALL, name)) || [CRUMB[kind], SLACK[kind]]
+      // Bản xa còn được bỏ hẳn mảnh rời nhỏ hơn độ lệch cho phép.
+      return store(lighten(mesh, keep, crumb, slack, kind === 2 ? ['Prune'] : []))
     })
     models[name] = sizes
     rows.push([name, m.ni / 3, ...sizes.map((s) => s[1] / 3)])
@@ -196,6 +205,6 @@ size.writeUInt32LE(head.length)
 const packed = gzipSync(Buffer.concat([size, head, ...data]), { level: 9 })
 mkdirSync('apps/web/src/assets/tet', { recursive: true })
 writeFileSync('apps/web/src/assets/tet/tet.bin', packed)
-console.log('mẫu'.padEnd(12), 'Blender'.padStart(8), 'thường'.padStart(8), 'nhẹ'.padStart(8))
+console.log('mẫu'.padEnd(12), 'Blender'.padStart(8), 'thường'.padStart(8), 'nhẹ'.padStart(8), 'xa'.padStart(8))
 for (const [name, ...n] of rows) console.log(name.padEnd(12), ...n.map((v) => String(v).padStart(8)))
 console.log(rows.length, 'mẫu,', (packed.length / 1e6).toFixed(2), 'MB')

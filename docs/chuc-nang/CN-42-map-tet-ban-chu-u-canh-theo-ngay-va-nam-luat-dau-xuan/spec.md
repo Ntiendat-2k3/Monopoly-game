@@ -55,7 +55,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-20 | Trạng thái | Bật giảm chuyển động; bộ hình cũ `?v2=0` | Chọn Tết, sang các vòng | Bàn đổi ngay sang chữ U, cảnh ngày đổi ngay; thẻ báo nói đủ. Bộ hình cũ chỉ có bàn chữ U trên nền trơn | YC-193, BR-10 | Không (Demo) | |
 | AC-21 | Trạng thái | Map Tết, vòng 24 | Tải lại trang, mất mạng rồi nối lại | Vào thẳng cảnh mùng Một, không diễn lại cảnh đã qua | YC-209, BR-12 | Không (Demo) | |
 | AC-22 | Lỗi | Gói cảnh Tết tải chậm hay tải lỗi | Chọn Tết | Bàn vẫn thành chữ U và chơi được trên nền trơn; tải xong thì cảnh hiện ra | BR-12 | Không (Demo) | |
-| AC-23 | Trạng thái | Điện thoại thật, mùng Một nhìn toàn cảnh | Đo 30 giây bằng `?do=1` | Ghi số khung hình; không thấp hơn đảo bay trên cùng máy | YC-194 | Không (Demo) | |
+| AC-23 | Trạng thái | Điện thoại thật, mùng Một nhìn toàn cảnh | Đo 30 giây bằng `?do=1` | Ghi số khung hình; không thấp hơn đảo bay trên cùng máy | YC-194 | Không (Demo) | Chưa đo điện thoại thật. Máy tính i7-6700, Intel HD 530, khung 390 × 844, bỏ khóa 60 hình (31-12-2026), Tết so với đảo bay: Cao 39,7 / 26,4 hình/giây, Vừa 53,1 / 34,6, Thấp 95,2 / 54,8; tam giác 335.573 / 894.984 (Cao, Vừa), 249.447 / 753.413 (Thấp) |
 | AC-24 | Chính | Ván đã lưu ở vòng 24 trên map Tết | Máy chủ mở lại ván | Vẫn là map Tết, vẫn vòng 24 | YC-193 | Unit | |
 | AC-25 | Chính | Map Tết | Sang vòng 23; sang vòng 25 và 30 | Người mở vòng 23 có 53 giây; vòng 25, 30 có 45 giây, không chờ rồng | YC-195, YC-206 | Unit | |
 

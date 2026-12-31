@@ -363,10 +363,10 @@ it('CN-42/AC-13: trên map Tết vali thành cành lộc, map khác vẫn là va
 **Files:**
 - Sửa: các tệp `apps/web/src/board-tet/`
 
-- [ ] **Bước 1: Đo.** Mùng Một nhìn toàn cảnh, ba mức đồ họa: tam giác, lệnh vẽ, khung/giây ở `?do=1`, cạnh số đo của đảo bay trên cùng máy.
-- [ ] **Bước 2: Giảm** tới khi mức thường tối đa 400.000 tam giác, mức thấp tối đa 250.000, và không chậm hơn đảo bay. Mức thấp chỉ dùng bản nhẹ, không bớt vật.
-- [ ] **Bước 3: Ghi số đo** vào Kết quả của AC-23, kèm tên máy. Chưa đo được điện thoại thật thì ghi rõ là chưa.
-- [ ] **Bước 4: Commit** `CN-42 P6.1: làm nhẹ cảnh Tết`.
+- [x] **Bước 1: Đo.** Mùng Một nhìn toàn cảnh, ba mức đồ họa: tam giác, lệnh vẽ, khung/giây ở `?do=1`, cạnh số đo của đảo bay trên cùng máy.
+- [x] **Bước 2: Giảm** tới khi mức thường tối đa 400.000 tam giác, mức thấp tối đa 250.000, và không chậm hơn đảo bay. Mức thấp chỉ dùng bản nhẹ, không bớt vật.
+- [x] **Bước 3: Ghi số đo** vào Kết quả của AC-23, kèm tên máy. Chưa đo được điện thoại thật thì ghi rõ là chưa.
+- [x] **Bước 4: Commit** `CN-42 P6.1: làm nhẹ cảnh Tết`.
 
 ### Task P6.2: Soát và tài liệu
 **Phủ:** —

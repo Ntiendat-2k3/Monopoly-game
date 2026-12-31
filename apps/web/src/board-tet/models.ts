@@ -1,15 +1,16 @@
-import { BufferAttribute, BufferGeometry } from 'three'
+import { BufferAttribute, BufferGeometry, Mesh, type Object3D } from 'three'
 import pack from '../assets/tet/tet.bin?url'
 import { gunzip } from '../board-v2/pack'
 import { pause } from '../steps'
 
-/** Bản thường, và bản ít tam giác cho vật ở xa hay máy yếu. */
+/** Bản thường, bản nhẹ cho vật ở xa hay máy yếu, bản xa cho máy yếu lúc nhìn cả bàn. */
 type Sizes = readonly BufferGeometry[]
 type Stream = 'p' | 'n' | 'c' | 'x' | 'u' | 'i'
 /** Số đỉnh, số chỉ mục, tầm xa nhất của đỉnh */
 type Entry = readonly [count: number, indices: number, reach: number]
 
 const models = new Map<string, Sizes>()
+const family = new Map<BufferGeometry, Sizes>()
 let loading: Promise<void> | null = null
 /** Đọc liền chừng này thì nhường luồng chính. */
 const SLICE_MS = 6
@@ -71,10 +72,28 @@ async function read() {
   }
   let from = performance.now()
   for (const [name, sizes] of Object.entries(entries)) {
-    models.set(name, sizes.map(open))
+    const made = sizes.map(open)
+    models.set(name, made)
+    for (const shape of made) family.set(shape, made)
     if (performance.now() - from < SLICE_MS) continue
     await pause()
     from = performance.now()
+  }
+}
+
+/** Đổi các vật dưới `root` giữa bản đang dùng và bản nhẹ hơn một bậc. Nhìn cả bàn thì vật nào cũng nhỏ, không thấy khác. */
+export function thinner(root: Object3D): (thin: boolean) => void {
+  const pairs: [Mesh, BufferGeometry, BufferGeometry][] = []
+  root.traverse((o) => {
+    if (!(o instanceof Mesh)) return
+    const sizes = family.get(o.geometry)
+    if (sizes) pairs.push([o, o.geometry, sizes[Math.min(sizes.length - 1, sizes.indexOf(o.geometry) + 1)]!])
+  })
+  let now = false
+  return (thin) => {
+    if (thin === now) return
+    now = thin
+    for (const [mesh, near, far] of pairs) mesh.geometry = thin ? far : near
   }
 }
 

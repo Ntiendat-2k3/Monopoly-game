@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Vector3, type Group } from 'three'
+import { OrthographicCamera, Vector3, type Group } from 'three'
 import { tetDay } from '@benden/rules'
 import type { BackdropProps } from '../board/Frame'
 import { useAmbient } from '../board/ambient'
@@ -31,6 +31,10 @@ const TURN = 1.6
 /** Cây nêu hạ xuống trong chừng này. */
 const LOWER = 1.9
 const DOOR = new Vector3(0, 0.9, HALL_Z + 4.2)
+
+/** Một ô rộng dưới chừng này điểm ảnh thì coi như nhìn cả bàn; hai mức để không đổi qua đổi lại. */
+const [WIDE, CLOSE] = [36, 42]
+const looking = new Vector3()
 
 type Props = Pick<BackdropProps, 'isle' | 'day' | 'quality' | 'alive' | 'still' | 'view' | 'air' | 'playing'> & {
   onAir: (air: boolean) => void
@@ -213,6 +217,11 @@ export function TetShow({ isle, day, quality, alive, still, view, air, playing, 
     if (growing) invalidate()
     built.move(tet.uTime.value)
     camera.updateMatrixWorld()
+    // Từ máy quay tới mặt đất ở giữa hình; lúc chơi là phép chiếu song song, xa gần như nhau.
+    const away = camera instanceof OrthographicCamera ? 1 : camera.position.y / Math.max(0.3, -camera.getWorldDirection(looking).y)
+    const pixels = (camera.projectionMatrix.elements[5]! * size.height) / 2 / away
+    if (pixels < WIDE) built.thin(true)
+    else if (pixels > CLOSE) built.thin(false)
     tet.uPixels.value = (camera.projectionMatrix.elements[5]! * size.height * gl.getPixelRatio()) / 2
   })
 

@@ -24,4 +24,4 @@ node art/source/tet/goi.mjs
 ```
 
 - `xuat.py` ghi `art/export/tet/<nhóm>.bin` và `.json`: bản đủ tam giác, là tệp trung gian, không đưa vào git.
-- `goi.mjs` làm hai bản cho mỗi mẫu (thường, và nhẹ cho vật ở xa hay máy yếu), rồi gói thành `apps/web/src/assets/tet/tet.bin`. Mức giảm của từng mẫu ở bảng `KEEP`, mẫu cần giữ nét nhỏ ở bảng `FINE`.
+- `goi.mjs` làm ba bản cho mỗi mẫu (thường; nhẹ cho vật ở xa hay máy yếu; xa cho máy yếu lúc nhìn cả bàn), rồi gói thành `apps/web/src/assets/tet/tet.bin`. Mức giảm của từng mẫu ở bảng `KEEP` và `FAR`, mẫu cần giữ nét nhỏ ở bảng `FINE`.
