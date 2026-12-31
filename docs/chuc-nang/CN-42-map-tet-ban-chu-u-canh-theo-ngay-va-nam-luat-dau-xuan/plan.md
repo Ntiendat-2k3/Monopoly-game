@@ -160,10 +160,10 @@ it('CN-42/AC-02: chủ phòng chọn Tết: đất, nhà, quân, vali giữ nguy
 **Files:**
 - Sửa: `apps/server/src/sim/game.ts` (`:146`, `:189`, `:314`, `newRound:342`, chỗ lương), `apps/server/src/sim/run.ts` (`isleOf`), `apps/server/src/sim/report.ts`, `apps/server/src/sim/sim.test.ts` (chỉ khi kiểu đổi)
 
-- [ ] **Bước 1: Viết code.** `--dao vo|bay|tet`; bỏ trống thì `randomIsle`. Dùng hàm của `tet.ts`, không chép số.
-- [ ] **Bước 2: Chạy song song** `pnpm mo-phong --nguoi 2|3|4 --van 1000 --hat 1 --dao tet`. So với bảng ở mục 8 của spec: số vòng giữa lệch quá 5 vòng thì tìm nguyên nhân trước khi đi tiếp. Thay bảng nháp bằng số mới.
-- [ ] **Bước 3: Kiểm cuối phase.** `pnpm typecheck`, `pnpm build`, `pnpm test`.
-- [ ] **Bước 4: Commit** `CN-42 P1.4: mô phỏng map Tết`.
+- [x] **Bước 1: Viết code.** `--dao vo|bay|tet`; bỏ trống thì `randomIsle`. Dùng hàm của `tet.ts`, không chép số.
+- [x] **Bước 2: Chạy song song** `pnpm mo-phong --nguoi 2|3|4 --van 1000 --hat 1 --dao tet`. So với bảng ở mục 8 của spec: số vòng giữa lệch quá 5 vòng thì tìm nguyên nhân trước khi đi tiếp. Thay bảng nháp bằng số mới.
+- [x] **Bước 3: Kiểm cuối phase.** `pnpm typecheck`, `pnpm build`, `pnpm test`.
+- [x] **Bước 4: Commit** `CN-42 P1.4: mô phỏng map Tết`.
 
 ## Phase 2 · Bàn chữ U
 

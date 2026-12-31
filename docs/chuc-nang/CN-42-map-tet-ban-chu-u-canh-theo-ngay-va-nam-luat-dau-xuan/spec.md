@@ -151,15 +151,15 @@ Phạm vi ảnh hưởng
 | Thêm giá trị `isle` | `GameRoom.ts:312`, `:3253`; `Sky.tsx:39`; `Game.tsx:904` | Vừa | AC-02; CN-41/AC-05, AC-19 |
 | Cảnh nặng | Bản mẫu mùng Một nhìn toàn cảnh khoảng 710.000 tam giác, chậm nhất 26 khung/giây trên máy tính | Cao | Tải riêng, giảm tam giác vật ở xa, AC-23 |
 
-Mô phỏng nháp 1.000 ván mỗi dòng, chỉ các luật của CN này (chưa có CN-43):
+Mô phỏng 1.000 ván mỗi dòng bằng luật đã vào code (`pnpm mo-phong --nguoi <n> --van 1000 --hat 1 --dao tet`, 31-12-2026), chưa có CN-43:
 
 | Số người | Số vòng 10% / giữa / 90% | Có người thua trước vòng 35 | Trước vòng 45 | Dứt ván |
 | --- | --- | --- | --- | --- |
-| 2 | 43 / 56 / 77 | 0,7% | 17,7% | 100% |
-| 3 | 49 / 65 / 95 | 5,4% | 47,9% | 100% |
-| 4 | 54 / 74 / 106 | 8,1% | 67,0% | 100% |
+| 2 | 42 / 54 / 76 | 1,1% | 20,9% | 100% |
+| 3 | 48 / 64 / 92 | 4,6% | 50,1% | 100% |
+| 4 | 54 / 72 / 109 | 8,2% | 69,9% | 99,9% |
 
-Ở bàn 4 người, ghế đi trước thắng 29%, ghế cuối 22% (chia đều là 25%). Khi thêm CN-43 thì 25 / 25 / 27 / 24. Chạy lại bằng công cụ `pnpm mo-phong` khi luật đã vào code.
+Cùng cách đo, đảo vỡ bốn 4 người: 68 / 97 / 154 vòng, có người thua trước vòng 45 ở 47,3% số ván. Trên map Tết, bàn 4 người thắng theo ghế 28 / 24 / 26 / 22% (chia đều là 25%); bản nháp có thêm CN-43 thì 25 / 25 / 27 / 24.
 
 ## 9. Lịch sử thay đổi
 - 31-12-2026: Tạo spec (DY-61).

@@ -37,6 +37,19 @@ import {
   lockChoices,
   lotusAt,
   nextSide,
+  LANTERN_GIFT,
+  LANTERN_ROUND,
+  LION_FROM,
+  LION_GIFT,
+  LUCKY_GIFT,
+  NEW_YEAR_GIFT,
+  NEW_YEAR_ROUND,
+  OFFERING,
+  gives,
+  lionLot,
+  luckyOne,
+  randomIsle,
+  type IslePick,
   onLotus,
   peachLot,
   floodAt,
@@ -143,14 +156,14 @@ export type SimOptions = {
   /** Cho vay (CN-35): ngân hàng, bạn bè, năn nỉ tiền thuê; bỏ trống thì có cả ba */
   loans?: { bank: boolean; friends: boolean; beg: boolean }
   /** Kiểu đảo từ vòng 21 (CN-41); bỏ trống thì mỗi ván một kiểu ngẫu nhiên */
-  isle?: 'broken' | 'sky'
+  isle?: IslePick
   /** Tắt bớt chuyện lúc sang vòng (CN-37, CN-38) để đo riêng từng thứ */
   without?: readonly Happening[]
   /** Gọi sau mỗi lượt, để test kiểm sổ tiền */
   onTurn?: (g: SimView) => void
 }
-export const HAPPENINGS = ['rong', 'cong', 'trom', 'cua-troi', 'bao', 'ba-con', 'vo-dao', 'ma', 'rong-con', 'chuc-phuc', 'may', 'nuoc-dang'] as const
-/** Rồng phun nước, rồng đòi cống, tên trộm, của trôi dạt, bão, bà con thương, đảo đổi hình ở vòng 21 (CN-39, CN-41), ma cháy túi (CN-40); trên đảo bay: rồng con ăn, về nhà mình được chúc phúc, ô mây và ô sen (CN-41). */
+export const HAPPENINGS = ['rong', 'cong', 'trom', 'cua-troi', 'bao', 'ba-con', 'vo-dao', 'ma', 'rong-con', 'chuc-phuc', 'may', 'nuoc-dang', 'gop-den', 'giao-thua', 'dang-le', 'lan', 'li-xi'] as const
+/** Rồng phun nước, rồng đòi cống, tên trộm, của trôi dạt, bão, bà con thương, đảo đổi hình ở vòng 21 (CN-39, CN-41), ma cháy túi (CN-40); trên đảo bay: rồng con ăn, về nhà mình được chúc phúc, ô mây và ô sen (CN-41); trên map Tết: góp lồng đèn, giao thừa, dâng lễ, mừng lân, lì xì (CN-42). */
 export type Happening = (typeof HAPPENINGS)[number]
 export type SimView = { credits: number[]; bankNet: number; holdings: Holdings }
 
@@ -186,7 +199,7 @@ export type SimResult = {
   /** Ô khe (CN-39): số lần vào từng ô theo thứ tự 40–47, số lần bị sóng đẩy, số CR vảy đỡ cho */
   rifts: { visits: number[]; pushed: number; shielded: number }
   /** Kiểu đảo của ván này từ vòng 21 */
-  isle: 'broken' | 'sky'
+  isle: IslePick
   /** Đảo bay (CN-41): số lần vào ô mây, ô sen; số lần lên vòng sen; số CR thuê được giảm; số lần và CR thuê trả ngoài lượt */
   sky: { visits: number; climbs: number; cut: number; visited: number; visitPaid: number }
   /** Số lần bắt được trộm, số CR lấy lại */
@@ -277,7 +290,7 @@ class Sim {
   /** Vòng đảo vỡ bốn. */
   sunk = 0
   isle: Isle = ''
-  readonly shape: 'broken' | 'sky'
+  readonly shape: IslePick
   sky = { cracks: 0, hatched: 0, side: 0, home: -1, eclipse: 0, last: -1, locks: {} as Record<string, number> }
   skyStats = { visits: 0, climbs: 0, cut: 0, visited: 0, visitPaid: 0 }
   rifts = { visits: Array<number>(8).fill(0), pushed: 0, shielded: 0 }
@@ -311,7 +324,7 @@ class Sim {
       haunt: -1,
     }))
     this.decks = newDecks(this.random)
-    this.shape = o.isle ?? (this.random() < 0.5 ? 'broken' : 'sky')
+    this.shape = o.isle ?? randomIsle(this.random)
     this.districts = Object.fromEntries(
       DISTRICTS.map((d) => [d, { visits: 0, rent: 0, spent: 0, firstOwner: -1 }]),
     ) as unknown as Record<DistrictId, DistrictStats>
@@ -339,7 +352,7 @@ class Sim {
   newRound() {
     const on = (h: Happening) => !this.without.has(h)
     const { round, random } = this
-    if (on('trom') && this.isle !== 'sky') {
+    if (on('trom') && this.isle !== 'sky' && this.isle !== 'tet') {
       const r = thiefMove(this.thief, round, this.active().filter((s) => !s.signalLost), random, this.isle)
       for (const x of r.robbed) this.bank(this.seats[Number(x.id)]!, -x.amount)
       if (r.from >= 0) this.mark('trom', r.robbed.reduce((n, x) => n + x.amount, 0))
@@ -348,12 +361,12 @@ class Sim {
     if (on('vo-dao') && sinksAt(round, this.isle)) {
       this.isle = this.shape
       this.sunk = round
-      if (this.isle === 'sky') {
+      if (this.isle !== 'broken') {
         this.thief = NO_THIEF
         this.storm = -1
-        this.sky.side = nextSide(-1, this.round, random)
         this.mark('vo-dao', 0)
       }
+      if (this.isle === 'sky') this.sky.side = nextSide(-1, this.round, random)
     }
     if (on('vo-dao') && this.isle === 'broken' && round === this.sunk) {
       const hits = sinkHits(this.active().map((s) => s.id), this.h)
@@ -364,7 +377,9 @@ class Sim {
       }
       this.mark('vo-dao', hits.reduce((n, { tile }) => n + buildCostOf(tile), 0))
     }
-    const gift = on('rong') ? sprayAt(round) : 0
+    const tet = this.isle === 'tet'
+    if (tet) this.tetRound()
+    const gift = on('rong') && !tet ? sprayAt(round) : 0
     if (gift) {
       for (const s of this.active()) this.bank(s, gift)
       this.mark('rong', gift * this.active().length)
@@ -387,7 +402,7 @@ class Sim {
       }
       this.mark('bao', hit.reduce((n, tile) => n + buildCostOf(tile), 0))
     }
-    this.storm = on('bao') && this.isle !== 'sky' ? stormWarning(round, this.h, random) : -1
+    this.storm = on('bao') && this.isle !== 'sky' && !tet ? stormWarning(round, this.h, random) : -1
     if (on('cua-troi')) this.drift = Math.max(this.drift, driftAt(round, this.drift, this.active().map((s) => s.position), random))
     const poor = on('ba-con') ? poorestAt(round, this.purses(), this.h) : ''
     if (poor) {
@@ -397,7 +412,7 @@ class Sim {
       this.mark('ba-con', cardAmount(card, []))
     }
     this.hauntAll()
-    const asked = on('cong') ? tributeSeats(round, this.purses()) : []
+    const asked = on('cong') && !tet ? tributeSeats(round, this.purses()) : []
     const payers = asked.filter((id) => !this.seats[Number(id)]!.pardon)
     for (const id of asked) if (!payers.includes(id)) this.seats[Number(id)]!.pardon = false
     if (payers.length < 2) return
@@ -405,6 +420,32 @@ class Sim {
     for (const id of payers) this.bank(this.seats[Number(id)]!, -r.paid[id]!)
     this.mark('cong', Object.values(r.paid).reduce((a, b) => a + b, 0))
     if (r.victim) this.shortTributes++
+  }
+
+  /** Như `GameRoom.tetRound`. */
+  private tetRound() {
+    const { round, random } = this
+    const on = (h: Happening) => !this.without.has(h)
+    const playing = this.active()
+    const ids = playing.map((s) => s.id)
+    if (round === LANTERN_ROUND && on('gop-den')) for (const s of playing) this.give(s, LANTERN_GIFT, 'gop-den')
+    if (round === NEW_YEAR_ROUND && on('giao-thua')) {
+      for (const s of playing) this.bank(s, NEW_YEAR_GIFT)
+      this.mark('giao-thua', NEW_YEAR_GIFT * playing.length)
+    }
+    if (round < LION_FROM) return
+    const lot = on('lan') ? lionLot(this.h, ids, random) : -1
+    if (lot >= 0) this.give(this.seats[Number(this.h.owners[lot])]!, LION_GIFT, 'lan')
+    const lucky = on('li-xi') ? luckyOne(ids, random) : ''
+    if (!lucky) return
+    this.bank(this.seats[Number(lucky)]!, LUCKY_GIFT)
+    this.mark('li-xi', LUCKY_GIFT)
+  }
+
+  private give(s: Seat, amount: number, h: Happening) {
+    const paid = gives(amount, s.credits)
+    this.bank(s, -paid)
+    this.mark(h, paid)
   }
 
   /** Người chơi máy góp cống: cẩn thận luôn góp phần đều, hai kiểu kia thỉnh thoảng ăn ké. */
@@ -466,6 +507,7 @@ class Sim {
   private salary(s: Seat) {
     this.bank(s, s.firstSalary ?? this.now(this.salaryFrom, SALARY))
     s.firstSalary = undefined
+    if (this.isle === 'tet' && !this.without.has('dang-le')) this.give(s, OFFERING, 'dang-le')
   }
 
   /** Mức đang áp dụng ở vòng này. */

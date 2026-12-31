@@ -20,12 +20,17 @@ const HAPPENING_NAMES: Record<Happening, string> = {
   'cua-troi': 'Của trôi dạt',
   bao: 'Bão',
   'ba-con': 'Bà con thương',
-  'vo-dao': 'Đảo vỡ hay bay lên',
+  'vo-dao': 'Bàn đổi hình ở vòng 21',
   ma: 'Ma cháy túi hù',
   'rong-con': 'Rồng con ăn',
   'chuc-phuc': 'Về nhà được chúc phúc',
   may: 'Ô mây, ô sen',
   'nuoc-dang': 'Nước dâng, khỏi trả thuê',
+  'gop-den': 'Góp bắc lồng đèn',
+  'giao-thua': 'Giao thừa',
+  'dang-le': 'Dâng lễ ở đình',
+  lan: 'Mừng lân',
+  'li-xi': 'Lì xì',
 }
 
 const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN)
