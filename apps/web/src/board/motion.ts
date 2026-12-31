@@ -131,7 +131,7 @@ export function arrivalMs(roll: Roll | null, reduced: boolean): number {
   return (roll.dice ? DICE_MS - (roll.skip ?? 0) : (roll.wait ?? 0)) + travelMs(roll)
 }
 
-export type Sound = 'turn' | 'roll' | 'step' | 'siren' | 'chopper' | 'buy' | 'rent' | 'bankrupt' | 'win' | 'roar' | 'dive' | 'pearl' | 'wave' | 'sneak' | 'thunder' | 'cheer' | 'erupt' | 'splash' | 'slap' | 'haunt'
+export type Sound = 'turn' | 'roll' | 'step' | 'siren' | 'chopper' | 'buy' | 'rent' | 'bankrupt' | 'win' | 'roar' | 'dive' | 'pearl' | 'wave' | 'sneak' | 'thunder' | 'cheer' | 'erupt' | 'splash' | 'slap' | 'haunt' | 'drum' | 'drums' | 'firework'
 /** `at`: mili giây kể từ lúc nhận trạng thái; `ms`: kéo dài bao lâu, còi xe và tiếng xóc cần. */
 export type Cue = { sound: Sound; at: number; ms?: number }
 

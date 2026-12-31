@@ -13,7 +13,7 @@ let waving: GainNode | null = null
 
 /** Các tiếng của cảnh rồng: hẹn giờ trước cả chục giây, rồng bỏ đi giữa chừng thì phải cắt (CN-32/AC-18). */
 let dragon: GainNode | null = null
-const DRAGON: ReadonlySet<Sound> = new Set(['erupt', 'roar', 'splash', 'slap', 'dive'])
+const DRAGON: ReadonlySet<Sound> = new Set(['erupt', 'roar', 'splash', 'slap', 'dive', 'drum', 'drums', 'firework'])
 /** Rồng thôi diễn: không gầm suông. */
 export function hushDragon() {
   dragon?.disconnect()
@@ -82,6 +82,12 @@ function noise(ctx: BaseAudioContext) {
     noises.set(ctx, buffer)
   }
   return buffer
+}
+
+/** Dùi nện mặt trống: tiếng trầm tụt nhanh, kèm tiếng da đanh lúc chạm. */
+function boom(ctx: BaseAudioContext, out: AudioNode, at: number, pitch: number, volume: number) {
+  tone(ctx, out, at, pitch * 1.7, pitch * 0.6, 0.42, 'sine', volume)
+  knock(ctx, out, at, 900, volume * 0.5)
 }
 
 /** Tiếng gõ khô: nhiễu qua lọc dải, tắt nhanh. */
@@ -311,6 +317,24 @@ export function schedule(ctx: BaseAudioContext, out: AudioNode, sound: Sound, at
         tone(ctx, out, at + 0.5, f * 2.1, f * 0.8, 0.9, 'sine', volume)
       }
       rush(ctx, out, at, 1.3, 500, 1400, 0.1)
+      break
+    case 'drum':
+      // Trống chầu ngoài đình: một tiếng trầm, ngân.
+      boom(ctx, out, at, 70, 0.6)
+      break
+    case 'drums':
+      // Trống lân: một câu bảy tiếng, lặp lại, kèm chũm chọe.
+      for (let s = 0; s < seconds - 0.2; s += 1.44) {
+        for (const [d, volume, pitch] of [[0, 0.42, 92], [0.36, 0.22, 120], [0.54, 0.3, 120], [0.72, 0.42, 92], [0.9, 0.2, 140], [1.08, 0.34, 120], [1.26, 0.26, 120]] as const) if (s + d < seconds) boom(ctx, out, at + s + d, pitch, volume * 0.7)
+        for (const d of [0, 0.36, 0.72, 1.08]) if (s + d < seconds) rush(ctx, out, at + s + d, 0.26, 6200, 5200, 0.07)
+      }
+      break
+    case 'firework':
+      // Rít lên trời, nổ trầm, rồi lách tách tàn.
+      tone(ctx, out, at - 0.45 > ctx.currentTime ? at - 0.45 : at, 700, 1900, 0.4, 'sine', 0.05)
+      tone(ctx, out, at, 130, 38, 0.7, 'sine', 0.5)
+      rush(ctx, out, at, 1, 1100, 150, 0.42)
+      for (let i = 0; i < 9; i++) knock(ctx, out, at + 0.35 + i * 0.075 + (i % 3) * 0.02, 2600 + ((i * 5) % 4) * 500, 0.16)
       break
     case 'cheer':
       ;[659, 784, 988, 1319].forEach((f, i) => tone(ctx, out, at + i * 0.08, f, f, i === 3 ? 0.4 : 0.14, 'triangle', 0.26))

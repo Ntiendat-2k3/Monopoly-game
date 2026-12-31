@@ -204,7 +204,7 @@ describe('CN-41: đảo bay thánh quang', () => {
 })
 
 describe('CN-42: map Tết', () => {
-  const tet = (round: number, over: Partial<GameSnapshot> = {}) => ({ isle: 'tet', round, ...over }) as Partial<GameSnapshot>
+  const tet = (round: number, over: Partial<GameSnapshot> = {}) => ({ isle: 'tet', round, players: { a: { position: 6 }, b: { position: 20 }, c: { position: 9, bankrupt: true } }, ...over }) as unknown as Partial<GameSnapshot>
   const scene = (round: number, log: LogEntry[]) => {
     const [before, now] = [game(tet(round - 1)), next(tet(round, { log }))]
     const acts = actsOf(before, now, 'b')
@@ -222,12 +222,12 @@ describe('CN-42: map Tết', () => {
   it('CN-42/AC-16: vòng 22 góp tiền xong đèn mới treo; vòng 23 pháo hoa rồi tiền mới cộng', () => {
     const lit = scene(22, [line(1, 'lanterns', 'a', 50), line(2, 'lanterns', 'b', 30), line(3, 'drift-in', '', 0, 8)])
     expect(lit.names).toEqual(['lanterns', 'drift-in'])
-    expect(lit.acts[0]).toMatchObject({ line: { from: 'b', amount: 30 }, hit: 1200, dawn: 2600 })
+    expect(lit.acts[0]).toMatchObject({ line: { from: 'b', amount: 30 }, hit: 1200, dawn: 2600, omen: { kind: 'lanterns', tiles: [6, 20] } })
     expect(lit.after(0).day).toBe(21)
 
     const eve = scene(23, [line(1, 'new-year', '', 500)])
     expect(eve.names).toEqual(['new-year'])
-    expect(eve.acts[0]).toMatchObject({ hit: 4500, ms: 8000 })
+    expect(eve.acts[0]).toMatchObject({ hit: 4500, ms: 8000, omen: { kind: 'new-year', tiles: [6, 20] } })
     expect(eve.after(0).day).toBe(23)
   })
 

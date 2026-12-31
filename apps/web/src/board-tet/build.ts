@@ -1,13 +1,15 @@
-import { Group, InstancedMesh } from 'three'
+import { Group, InstancedMesh, Mesh, MeshDepthMaterial } from 'three'
 import { pause } from '../steps'
-import { petals } from './air'
+import { curtain, dome, petals } from './air'
 import { days } from './days'
 import { ground } from './ground'
 import { hall, street } from './homes'
+import { fireworks } from './fireworks'
 import { drawFloor, halo, makeKit, type Kit } from './kit'
 import { lanterns, posts } from './lamps'
 import { detail } from './matter'
 import { loadModels } from './models'
+import { coins } from './money'
 import { yard } from './yard'
 
 export type Village = {
@@ -15,9 +17,19 @@ export type Village = {
   kit: Kit
   /** Cờ trên cây đèn bung ra tới đâu */
   unfurl: (open: number) => void
+  /** Vòm trời, chỉ hiện lúc máy quay lên hình */
+  sky: Mesh
+  /** Hoa đào che màn; nằm ngoài `root` vì hiện cả lúc còn bàn vuông */
+  curtain: Mesh
+  night: ReturnType<typeof fireworks>
+  coins: ReturnType<typeof coins>
   /** Vật tự chuyển động theo giờ của cảnh */
   move: (t: number) => void
 }
+
+/** Bóng cũng đứng yên lúc các ô bay sang chữ U, như vật (`matter`). */
+const SHADOW = new MeshDepthMaterial()
+SHADOW.defines = { FIXED: 1 }
 
 /** Dựng cả làng, mỗi nhịp một phần: ván đang chơi không đứng hình. */
 async function make(light: boolean): Promise<Village> {
@@ -44,9 +56,19 @@ async function make(light: boolean): Promise<Village> {
     kit.layer(name).add(points)
   }
   drawFloor(kit, new Set())
+  await pause()
+  const [sky, night, money] = [dome(), fireworks(), coins()]
+  const root = new Group().add(...kit.layers.values(), sky, night.root, money.mesh)
+  root.traverse((o) => {
+    if (o instanceof Mesh && o.castShadow) o.customDepthMaterial ??= SHADOW
+  })
   return {
-    root: new Group().add(...kit.layers.values()),
+    root,
     kit,
+    sky,
+    curtain: curtain(),
+    night,
+    coins: money,
     unfurl,
     move: (t) => {
       puppets(t)

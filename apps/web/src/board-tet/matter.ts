@@ -65,6 +65,8 @@ export type Extra = {
 /** Vật liệu của cảnh Tết. Mẫu trong gói dùng chung một vật liệu, thông số nằm ở đỉnh. */
 export function matter(options: MeshStandardMaterialParameters, { move = '', paint = '', glow = '', head = '', uniforms = {}, packed = true, ground = false }: Extra = {}): MeshStandardMaterial {
   const material = new MeshStandardMaterial({ side: DoubleSide, ...options })
+  // Cảnh đứng yên lúc các ô bay sang chữ U (`board-v2/split.ts`).
+  material.defines = { ...material.defines, FIXED: 1 }
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, tet, uniforms)
     shader.vertexShader = shader.vertexShader

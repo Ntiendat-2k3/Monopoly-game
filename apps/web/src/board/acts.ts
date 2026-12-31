@@ -101,11 +101,11 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
         break
       case 'lanterns': {
         const mine = fresh.find((e) => e.reason === 'lanterns' && e.from === me)
-        acts.push({ line: mine ?? line, ms: SHOW_MS.lanterns, hit: 1200, dawn: 2600, sound: 'cheer', omen: { kind: 'lanterns' } })
+        acts.push({ line: mine ?? line, ms: SHOW_MS.lanterns, hit: 1200, dawn: 2600, sound: 'cheer', omen: { kind: 'lanterns', tiles: standing(next) } })
         break
       }
       case 'new-year':
-        acts.push({ line, ms: SHOW_MS['new-year'], hit: 4500, omen: { kind: 'new-year' } })
+        acts.push({ line, ms: SHOW_MS['new-year'], hit: 4500, omen: { kind: 'new-year', tiles: standing(next) } })
         break
       case 'lion':
         acts.push({ line, ms: SHOW_MS.lion, hit: 2500, sound: 'cheer', omen: { kind: 'lion', tile: line.tile } })
@@ -211,6 +211,8 @@ export const isGhost = (p: PlayerSnapshot) => p.bankrupt && p.outBy === 'bankrup
 const ghostsOf = (s: GameSnapshot): Extras['ghosts'] =>
   Object.entries(s.players ?? {}).flatMap(([id, p]) => (isGhost(p) ? [{ id, character: p.character, tile: p.haunt >= 0 ? p.haunt : p.position, haunting: p.haunt >= 0 }] : []))
 
+/** Những ô đang có người chưa cháy túi đứng. */
+const standing = (s: GameSnapshot) => Object.values(s.players).filter((p) => !p.bankrupt).map((p) => p.position)
 export const extrasOf = (s: GameSnapshot): Extras => ({ ghosts: ghostsOf(s), scarer: '', isle: s.isle, sky: s.sky ?? NO_SKY, day: s.isle === 'tet' ? s.round : 0, away: {}, thief: { tile: s.thief.tile, bag: s.thief.bag }, drift: s.drift, storm: s.storm, flood: s.flood ?? -1, act: '', start: 0, from: -1, hits: [] })
 
 /** Bàn lúc cảnh `act` bắt đầu diễn; `was` là bàn ngay trước đó. */

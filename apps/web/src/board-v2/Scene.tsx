@@ -34,7 +34,7 @@ function Backdrop({ quality, alive, beast, playing, late, restores, onLit, ...sk
   )
   const stage = <Stage key={restores} quality={quality} onLit={onLit} />
   // Cùng một chỗ trong cây dù bàn đang là hình nào: đổi hình mà gỡ ra thì phải dựng lại từ đầu.
-  const show = fest && late && sky.grand && (sky.chosen === '' || sky.chosen === 'tet') && <fest.TetShow key="tet" isle={sky.isle} day={sky.day} quality={quality} alive={alive} still={sky.still} onShown={setDressed} />
+  const show = fest && late && sky.grand && (sky.chosen === '' || sky.chosen === 'tet') && <fest.TetShow key="tet" isle={sky.isle} day={sky.day} quality={quality} alive={alive} still={sky.still} view={sky.view} air={sky.air} playing={playing} onAir={onAir} onShown={setDressed} />
   if (sky.isle === 'tet')
     return (
       <>

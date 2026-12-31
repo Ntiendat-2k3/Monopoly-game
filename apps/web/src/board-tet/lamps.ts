@@ -89,7 +89,7 @@ export function posts(kit: Kit): (open: number) => void {
   const places = POSTS.map(([x, z, turn]): Put => [x, -0.12, z, turn, POST])
   const [post, hung] = splitPost()
   const all = kit.layer('always')
-  all.add(many(post, places, STILL, true))
+  kit.layer('town').add(many(post, places, STILL, true))
   kit.layer('lanterns').add(many(hung, places))
   const map = flags()
   const rows = ([0, 1] as const).flatMap((wave) => {

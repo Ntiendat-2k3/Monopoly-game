@@ -39,7 +39,8 @@ export function hall(kit: Kit) {
   }
   house.position.set(0, -0.12, HALL_Z)
   house.scale.setScalar(HALL)
-  const all = kit.layer('always')
+  house.userData.rises = true
+  const all = kit.layer('town')
   all.add(house)
   const put = (name: string, puts: readonly Put[]) => all.add(...spread(name, puts, STILL, true))
   put('trubieu', [[-8.6, -0.12, GATE_Z, 0, 0.4], [8.6, -0.12, GATE_Z, 0, 0.4]])
@@ -63,7 +64,7 @@ const SHOPS = ['BÚN QUÁT', 'TRÀ ĐÁ', 'MÌ GÓI', 'TẠP HOÁ TẾT', 'VÀNG
 
 /** Hai dãy phố cổ dọc bàn, phố ngang hai đầu đường, nhà nhỏ phía sau, dây đèn lồng ngang phố. */
 export function street(kit: Kit) {
-  const all = kit.layer('always')
+  const all = kit.layer('town')
   const random = dealer(11)
   const between = (a: number, b: number) => a + (b - a) * random()
   const fronts: Put[][] = [[], [], [], [], [], []]

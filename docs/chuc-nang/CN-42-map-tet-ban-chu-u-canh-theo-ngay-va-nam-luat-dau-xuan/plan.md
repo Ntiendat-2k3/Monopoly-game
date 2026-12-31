@@ -339,9 +339,9 @@ it('CN-42/AC-13: trên map Tết vali thành cành lộc, map khác vẫn là va
 - Mới: `apps/web/src/board-tet/Fold.tsx`, `Fireworks.tsx`
 - Sửa: `apps/web/src/board-tet/TetShow.tsx`, `Lights.tsx`, `apps/web/src/sound.ts`, `apps/web/src/Game.tsx` (góc máy theo cảnh)
 
-- [ ] **Bước 1: Viết code.** `feast`: ô, nhà, quân bay từ bàn vuông sang chữ U theo nhịp của bản mẫu, đình và phố mọc lên, xong trong 9 giây. `lanterns`: tiền bay về đình rồi từng dãy đèn sáng. `new-year`: đếm ngược, pháo hoa, tiền rơi về từng người. Tiếng trống, pháo tự tổng hợp như `tieng.js`, theo cài đặt âm thanh.
-- [ ] **Bước 2: Kiểm.** Chụp từng khung mỗi 0,5 giây; người chơi tung giữa cảnh thì bàn về đúng ngày. Chạy lại test AC-16.
-- [ ] **Bước 3: Commit** `CN-42 P5.1: xếp bàn, bắc đèn, giao thừa`.
+- [x] **Bước 1: Viết code.** `feast`: ô, nhà, quân bay từ bàn vuông sang chữ U theo nhịp của bản mẫu, đình và phố mọc lên, xong trong 9 giây. `lanterns`: tiền bay về đình rồi từng dãy đèn sáng. `new-year`: đếm ngược, pháo hoa, tiền rơi về từng người. Tiếng trống, pháo tự tổng hợp như `tieng.js`, theo cài đặt âm thanh.
+- [x] **Bước 2: Kiểm.** Chụp từng khung mỗi 0,5 giây; người chơi tung giữa cảnh thì bàn về đúng ngày. Chạy lại test AC-16.
+- [x] **Bước 3: Commit** `CN-42 P5.1: xếp bàn, bắc đèn, giao thừa`.
 
 ### Task P5.2: Lân, lì xì, cành lộc
 **Phủ:** AC-16

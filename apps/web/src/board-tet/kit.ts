@@ -1,8 +1,8 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, Mesh, Points, ShaderMaterial, Shape, ShapeGeometry } from 'three'
 import { FLOOR, STILL, matter, quiet, tet } from './matter'
 
-/** Cảnh chia lớp, mỗi ngày bật một số lớp (`days.ts`). `always` luôn có. */
-export type Layer = 'always' | 'graves' | 'sweep' | 'pole' | 'lanterns' | 'carpet' | 'flowers' | 'market' | 'wrap' | 'ladders' | 'scholar' | 'border' | 'cauldron' | 'supper' | 'altar' | 'crackers' | 'feast' | 'crowd' | 'ring' | 'drums' | 'children' | 'swing' | 'guests' | 'pots' | 'puppets' | 'banners' | 'floats' | 'palanquin'
+/** Cảnh chia lớp, mỗi ngày bật một số lớp (`days.ts`). `always` luôn có; `town` là nhà, đình, cột đèn: cũng luôn có, mọc lên lúc bàn mở ra. */
+export type Layer = 'always' | 'town' | 'graves' | 'sweep' | 'pole' | 'lanterns' | 'carpet' | 'flowers' | 'market' | 'wrap' | 'ladders' | 'scholar' | 'border' | 'cauldron' | 'supper' | 'altar' | 'crackers' | 'feast' | 'crowd' | 'ring' | 'drums' | 'children' | 'swing' | 'guests' | 'pots' | 'puppets' | 'banners' | 'floats' | 'palanquin'
 
 type Glow = readonly [x: number, y: number, z: number, size: number, red: 0 | 1]
 type Pool = readonly [x: number, z: number, radius: number, power: number]

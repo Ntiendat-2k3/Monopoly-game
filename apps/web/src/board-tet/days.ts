@@ -33,7 +33,9 @@ export function appear(group: Group, k: number) {
   for (const child of group.children) {
     if (child.userData.free) continue
     if (!(child instanceof InstancedMesh)) {
-      child.visible = k > 0.4
+      // Đình là một khối to: dâng từ đất lên.
+      if (child.userData.rises) child.scale.setY(child.scale.x * Math.max(0.001, smooth(0, 1, k * 1.3 - 0.3)))
+      else child.visible = k > 0.4
       continue
     }
     const now = child.instanceMatrix.array

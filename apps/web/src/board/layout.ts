@@ -1,8 +1,8 @@
 import { BOARD, CLOUD_BASE, LOTUS_BASE, LOTUS_COUNT, type DistrictId, type Isle, type RiftTile, type SkyPower, type SkyTile, type Tile } from '@benden/rules'
 
 /** Bàn 12 × 12: bốn góc 1,5 × 1,5, mỗi cạnh chín ô 1 × 1,5 (CN-26). Ô 00 ở góc dưới phải, đi theo chiều kim đồng hồ. */
-const PER_SIDE = 10
-const HALF_BOARD = 6
+export const PER_SIDE = 10
+export const HALF_BOARD = 6
 export const TILE_DEPTH = 1.5
 
 export type TilePlacement = {
