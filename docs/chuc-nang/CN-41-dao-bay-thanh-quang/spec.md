@@ -4,14 +4,14 @@
 > Loại: Đầy đủ (đổi luật, giao thức và hình bàn)
 
 ## 1. Mục tiêu và phạm vi
-Vòng 21 có hai kiểu đảo, chủ phòng chọn. Kiểu cũ là đảo vỡ bốn (CN-39). Kiểu mới: rồng chui từ hồ lên, kéo cả đảo qua cổng trời, chín rồng quấn trụ giăng xích giữ đảo trên không, rồng hóa thánh quang nằm ấp trứng giữa vườn.
-- **Nguồn:** YC-178 → YC-190; BR-01, BR-02, BR-07, BR-08, BR-12, BR-13
+Vòng 21 chủ phòng chọn một trong ba kiểu bàn: đảo vỡ bốn (CN-39), đảo bay (CN này), map Tết (CN-42). Đảo bay: rồng chui từ hồ lên, kéo cả đảo qua cổng trời, chín rồng quấn trụ giăng xích giữ đảo trên không, rồng hóa thánh quang nằm ấp trứng giữa vườn.
+- **Nguồn:** YC-178, YC-180 → YC-190, YC-192; BR-01, BR-02, BR-07, BR-08, BR-12, BR-13
 - **Phụ thuộc:** CN-32 (rồng), CN-37 (rồng thưởng), CN-38 (rồng đòi cống, trộm, bão, vali), CN-39 (đảo vỡ), CN-40 (ma)
 - **Không làm:** trộm và bão trên trời (người dùng bỏ); mua ô mây, ô sen; đổi kiểu đảo sau khi đã chọn.
 
 ## 2. Luồng chính
 1. Vòng 20 rồng gầm, báo vòng sau đảo đổi hình.
-2. Vòng 21 cả bàn chờ chủ phòng chọn "Đảo vỡ bốn" hay "Đảo bay". Quá 20 giây thì máy chọn ngẫu nhiên.
+2. Vòng 21 cả bàn chờ chủ phòng chọn đảo vỡ, đảo bay hay map Tết. Quá 20 giây thì máy chọn ngẫu nhiên.
 3. Chọn đảo bay: nhà cửa giữ nguyên, trộm biến mất, bốn góc đảo vỡ ra, tám ô mây mọc trước và sau mỗi ô góc. Đường đi thành 48 ô.
 4. Mỗi lần rồng mẹ bay thưởng hay đòi cống thì trứng nứt một vết và rồng nhìn sang cạnh khác. Đủ ba vết thì nở.
 5. Nở rồi: cạnh rồng nhìn được chúc phúc; rồng con mỗi vòng ăn 50 CR của mỗi người; từ vòng 40 rồng con đậu lên một nhà, ai dừng ở đó khỏi trả thuê. Tới vòng 60 rồng mẹ thôi chúc phúc.
@@ -39,9 +39,9 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | AC-01 | Chính | Đảo đang bay | Đi hết một vòng | 48 ô, mỗi ô góc có một ô mây trước và một ô mây sau; vòng sen không nằm trên đường | YC-180 | Unit | Đạt 28-12-2026 |
 | AC-02 | Chính | Đảo đang bay | Tung, lá đưa quân đi | Đi qua ô mây, qua ô 00 có lương; người ở vòng sen không nhặt vali, không gặp ma | YC-180 | Unit | Đạt 28-12-2026 |
-| AC-03 | Chính | Chủ phòng có mặt; đã rời ván; mất mạng; cháy túi | Tới vòng 21 | Người chọn là chủ phòng, hay người vào phòng kế tiếp còn mặt; cháy túi vẫn chọn được | YC-179 | Unit | Đạt 28-12-2026 |
-| AC-04 | Chính | Vòng 20, có trộm, có tin bão | Sang vòng 21, chủ phòng chọn bay | Cả bàn chờ; người khác chọn bị từ chối; nhà giữ nguyên, trộm và tin bão biến mất; người mở vòng có thêm 34 giây | YC-178, YC-179, YC-186 | Unit | Đạt 28-12-2026 |
-| AC-05 | Chính | Chủ phòng không chọn | Quá 20 giây | Máy chọn ngẫu nhiên, ván chạy tiếp | YC-179 | Unit | Đạt 28-12-2026 |
+| AC-03 | Chính | Chủ phòng có mặt; đã rời ván; mất mạng; cháy túi | Tới vòng 21 | Người chọn là chủ phòng, hay người vào phòng kế tiếp còn mặt; cháy túi vẫn chọn được | YC-192 | Chờ (Unit) | |
+| AC-04 | Chính | Vòng 20, có trộm, có tin bão | Sang vòng 21, chủ phòng chọn bay | Cả bàn chờ; người khác chọn bị từ chối; nhà giữ nguyên, trộm và tin bão biến mất; người mở vòng có thêm 34 giây | YC-178, YC-186, YC-192 | Chờ (Unit) | |
+| AC-05 | Chính | Chủ phòng không chọn | Quá 20 giây | Máy chọn ngẫu nhiên trong ba kiểu, mỗi kiểu một phần ba: số rút 0,2 ra đảo vỡ, 0,5 ra đảo bay, 0,8 ra map Tết; ván chạy tiếp | YC-192 | Chờ (Unit) | |
 | AC-06 | Chính | Đảo đang bay | Qua 16 vòng | Không có trộm, không báo bão, không nhà nào mất cấp vì bão | YC-186 | Unit | Đạt 28-12-2026 |
 | AC-07 | Chính | Đảo đang bay; đảo vỡ | Rồng thưởng hay đòi cống ba lần | Mỗi lần một vết nứt, lần thứ ba thì nở; đảo vỡ thì không có trứng | YC-181 | Unit | Đạt 28-12-2026 |
 | AC-08 | Chính | Trứng đã nở | Sang vòng 32; sang vòng 40 | Lấy 50 CR mỗi người, thiếu thì lấy hết; vòng 40 thôi ăn, đậu lên một nhà, vòng sau sang nhà khác | YC-182 | Unit | Đạt 28-12-2026 |
@@ -55,7 +55,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-16 | Chính | Bản lưu cũ ghi đảo đã vỡ; Kính có Tòa Sen | Mở lại; rồng đòi cống | Vẫn là đảo vỡ; Kính khỏi góp, mất Tòa Sen | YC-178, YC-180 | Unit | Đạt 28-12-2026 |
 | AC-17 | Chính | Hai trạng thái liền nhau: đảo bay lên; trứng nở; Gió Lành; Sao Băng | Xếp cảnh | Cảnh đảo bay chạy trước, bàn giữ hình cũ tới hết cảnh; người bị kéo, bị thổi không bị coi là vừa tung | YC-178, YC-181 | Unit | Đạt 28-12-2026 |
 | AC-18 | Chính | Đảo đang bay | Vẽ bàn | Ô mây, ô sen không đè lên ô cũ hay lên nhau; quân đứng đúng trên ô | YC-180, YC-184 | Unit | Đạt 28-12-2026 |
-| AC-19 | Chính | Hai trang điện thoại, vòng 20 | Sang vòng 21, chủ phòng chọn đảo bay | Trang chủ phòng có bảng chọn, trang kia thấy đang chờ; chọn xong cả hai thấy thẻ đảo bay và bàn mới | YC-178, YC-179 | E2E | Đạt 28-12-2026 |
+| AC-19 | Chính | Hai trang điện thoại, vòng 20 | Sang vòng 21, chủ phòng chọn đảo bay | Trang chủ phòng có bảng chọn ba dòng `isle-sky`, `isle-broken`, `isle-tet`, trang kia thấy đang chờ; chọn xong cả hai thấy thẻ đảo bay và bàn mới | YC-178, YC-192 | Chờ (E2E) | |
 | AC-20 | Chính | Hai trang, đảo đang bay | Kính vào Sao Vàng; tới bến; có Cầu Vồng | Balo có thẻ Nửa Thuê; bảng hỏi lên vòng sen; bảng chọn số ô | YC-180, YC-184 | E2E | Đạt 28-12-2026 |
 | AC-21 | Trạng thái | Đảo đang bay | Nhìn bàn, ba mức đồ họa | Giống bản mẫu đã duyệt: đêm sao, vườn, rồng ấp trứng, chín trụ, suối bốn góc. Mức thấp vẫn đủ mọi vật | YC-178, YC-185 | Không (Demo) | Đạt 28-12-2026, so ảnh chụp với bản mẫu; chưa xem trên điện thoại thật |
 | AC-22 | Chính | Tiền thuê của ô là 9.000 CR; 60 CR | Tính tiền mừng ở vòng 21, 30, 35, 40; lúc Nguyệt Thực; ô bị khóa, rồng con đậu | 100, 200, 300, 500 CR; 60 CR, lúc Nguyệt Thực 30 CR; 0 CR | YC-187 | Unit | Đạt 28-12-2026 |
@@ -64,7 +64,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-25 | Chính | Đảo đang bay | Tung rồi đi 12 ô; tung mà không đi | Xúc xắc nằm lại tới khi quân tới nơi; không đi thì nằm thêm hơn một giây rồi mới ẩn | YC-190 | Unit | Đạt 28-12-2026 |
 
 ## 4. Quy tắc riêng
-- **BR-CN41-01**: Chủ phòng chọn kiểu đảo trong 20 giây; quá giờ thì ngẫu nhiên. Chủ phòng đã rời ván hay mất mạng thì tới người vào phòng kế tiếp. (nguồn: YC-179)
+- **BR-CN41-01**: Chủ phòng chọn kiểu đảo trong 20 giây; quá giờ thì ngẫu nhiên. Chủ phòng đã rời ván hay mất mạng thì tới người vào phòng kế tiếp. (nguồn: YC-192)
 - **BR-CN41-02**: Trứng nứt khi rồng mẹ thưởng hay đòi cống; hai việc cùng một vòng chỉ tính một vết. (nguồn: YC-181)
 - **BR-CN41-03**: Rồng con ăn từ vòng sau khi nở tới hết vòng 39. Từ vòng 40 mỗi vòng đậu lên một nhà khác nhà vòng trước; cả bàn chưa có nhà nào thì không đậu. (nguồn: YC-182)
 - **BR-CN41-04**: Thứ tự giảm thuê: rồng con đậu, ô bị khóa thì miễn; rồi Vảy Rồng; rồi Nguyệt Thực, Chúc Phúc, thẻ Nửa Thuê, chỉ lấy một. Đã được giảm thì thẻ giữ lại. Mỗi người tối đa một thẻ. (nguồn: YC-183, YC-184)
@@ -77,7 +77,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 ## 5. Màn hình
 - Theo bản mẫu "Đảo bay thánh quang" đã duyệt lần 6 (28-12-2026), chân sau của rồng cùng dáng chân trước.
-- Bảng chọn kiểu đảo của chủ phòng: hai ô lớn, đồng hồ 20 giây. Người khác thấy "Đang chờ … chọn kiểu đảo".
+- Bảng chọn kiểu đảo của chủ phòng: ba dòng, đồng hồ 20 giây. Người khác thấy "… đang chọn kiểu bàn".
 - Vào tù trên trời: rồng nhỏ đội mũ chở, thay trực thăng.
 - Giảm chuyển động hay máy không vẽ được: đổi hình ngay, thẻ báo nói đủ.
 - Bộ hình cũ (`?v2=0`): đảo giữ nguyên chỗ, ô mây là bè mây ở góc ngoài, ô sen quanh hồ.
@@ -118,3 +118,4 @@ Hết chúc phúc từ vòng 60 (DY-59), 1.000 ván, hạt 1: 2 người 47 / 76
 - 28-12-2026: DY-57: Chuông Trời và Sao Băng thu tiền mừng có trần thay cho tiền thuê; sửa AC-12, AC-14, BR-CN41-06, thêm AC-22.
 - 28-12-2026: DY-58: biển đếm vòng Chúc Phúc ở cạnh rồng nhìn; thêm AC-23.
 - 28-12-2026: DY-59: hết chúc phúc từ vòng 60, xúc xắc nằm lại tới khi quân đi xong; thêm AC-24, AC-25, BR-CN41-10.
+- 31-12-2026 · DY-61: sửa AC-03, AC-04, AC-05, AC-19
