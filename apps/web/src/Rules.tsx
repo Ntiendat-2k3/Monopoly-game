@@ -15,7 +15,15 @@ import {
   EGG_CRACKS,
   GROWN_ROUND,
   HATCHLING_FOOD,
+  LANTERN_GIFT,
+  LANTERN_ROUND,
+  LION_FROM,
+  LION_GIFT,
   LOTUS_COUNT,
+  LUCKY_GIFT,
+  NEW_YEAR_GIFT,
+  NEW_YEAR_ROUND,
+  OFFERING,
   SKY_TILES,
   mawAt,
   treasureAt,
@@ -60,6 +68,7 @@ import {
   landSaleValue,
   tributeShare,
   lotsIn,
+  tetDay,
   takeOverPrice,
   type DeckId,
   type LotTile,
@@ -342,7 +351,7 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
         <p>Tiền thuê nhân mấy thì rồng tặng và đòi nhân bấy nhiêu. Vòng {LAST_STEP.round} trở đi: tặng {cr(SPRAY_GIFT * LAST_STEP.factor)}, đòi {cr(tributeShare(LAST_STEP.round))} mỗi nhà.</p>
         <p>Đủ hay thiếu, rồng cũng giữ tiền đã góp. Thiếu thì người góp ít nhất phải trả đủ cả phần cống: cần {cr(4 * tributeShare(2 * TRIBUTE_EVERY))} mà góp chưa đủ thì người đó mất trọn {cr(4 * tributeShare(2 * TRIBUTE_EVERY))}. Túi không đủ một phần thì được miễn, không kịp chọn thì tính là góp đủ phần.</p>
         <h3>Vòng {SINK_ROUND}: đảo đổi hình</h3>
-        <p>Vòng {ANGRY_ROUND} rồng nổi giận. Vòng {SINK_ROUND} chủ phòng chọn cho cả bàn: đảo chìm xuống biển hay bay lên trời. Quá 20 giây thì rồng tự chọn.</p>
+        <p>Vòng {ANGRY_ROUND} rồng nổi giận. Vòng {SINK_ROUND} chủ phòng chọn cho cả bàn: đảo chìm xuống biển, bay lên trời hay về làng ăn Tết. Quá 20 giây thì máy tự chọn.</p>
         <h3>Đảo chìm, vỡ bốn</h3>
         <p>Rồng từ trên trời lao xuống dìm cả đảo: nhà cao nhất của mỗi người mất một cấp, rồi đảo nổi lên thành bốn mảnh. Bốn khe thêm tám ô, bàn thành {BOARD.length + RIFTS.length} ô.</p>
         <ul>
@@ -375,6 +384,29 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
           <b>Rồng con:</b> mỗi vòng ăn {cr(HATCHLING_FOOD)} của mỗi người. Từ vòng {GROWN_ROUND} nó lớn, thôi ăn, mỗi vòng đậu lên một nhà; ai vào nhà đó khỏi trả thuê.
         </p>
         <p>Giảm nửa không cộng dồn: chỗ đang giảm sẵn thì thẻ Nửa Thuê được giữ lại.</p>
+        <h3>Về làng ăn Tết</h3>
+        <p>Nhà giữ nguyên, bàn thành chữ U trước đình, vẫn {BOARD.length} ô. Đi hết chữ U thì qua đường trước đình về lại {BOARD[0]!.name}. Trên map này không có rồng, không trộm, không bão; vali dạt bờ thành cành lộc.</p>
+        <ul>
+          <li>
+            <b>Vòng {LANTERN_ROUND}, {tetDay(LANTERN_ROUND).name}:</b> cả làng bắc lồng đèn, mỗi nhà góp {cr(LANTERN_GIFT)}.
+          </li>
+          <li>
+            <b>Vòng {NEW_YEAR_ROUND}, giao thừa:</b> bắn pháo hoa, mỗi nhà được {cr(NEW_YEAR_GIFT)}.
+          </li>
+          <li>
+            <b>Dâng lễ:</b> đi hết chữ U, nhận lương {cr(SALARY)} xong thì dâng lễ ở đình {cr(OFFERING)}.
+          </li>
+          <li>
+            <b>Múa lân:</b> từ vòng {LION_FROM}, {tetDay(LION_FROM).name}, mỗi vòng lân tới một ô có nhà, chủ nhà mừng {cr(LION_GIFT)}.
+          </li>
+          <li>
+            <b>Lì xì:</b> từ vòng {LION_FROM}, mỗi vòng một người bất kì được {cr(LUCKY_GIFT)}.
+          </li>
+        </ul>
+        <p>Góp hay mừng mà không đủ thì có bao nhiêu đưa bấy nhiêu, không ai mang nợ.</p>
+        <p>
+          <b>Lịch:</b> {[21, 22, 23, 24, 25, 26, 27, 28, 30].map((r) => `vòng ${r} ${tetDay(r).name}`).join(', ')}.
+        </p>
         <h3>Chuyện bất ngờ</h3>
         <ul>
           <li>

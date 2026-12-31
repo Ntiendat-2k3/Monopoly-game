@@ -1,7 +1,7 @@
 import { memo, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
-import { BufferAttribute, BufferGeometry, Color, Group, LineSegments, MathUtils, Mesh, SRGBColorSpace, SpriteMaterial, type Sprite } from 'three'
+import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, IcosahedronGeometry, LineSegments, MathUtils, Mesh, SRGBColorSpace, SpriteMaterial, type Sprite } from 'three'
 import { pathOf, stepsTo } from '@benden/rules'
 import trom from '../assets/nhan-vat/quan/trom.webp?url'
 import { RUN_MS, STORM_MS, STRIKE_MS, TOSS_MS, type Extras } from './acts'
@@ -144,11 +144,37 @@ function suitcase() {
   return pinned(k.merge())
 }
 
+/** Cành lộc (CN-42): nhành mai nảy từ dưới ô lên, treo bao lì xì. */
+function branch() {
+  const k = new Kit()
+  const [bark, red, gold, bloom, heart] = ['#6B4630', '#D8261C', '#FFC93C', '#FFD23F', '#C4552F']
+  k.pole(0.02, 0.035, 0.34, bark, 0, 0, 0, 6)
+  const twigs = [[0.5, 0], [-0.55, 1.1], [0.62, 2.3], [-0.42, 3.4], [0.3, 4.6]] as const
+  twigs.forEach(([lean, turn], i) => {
+    k.at(0, 0, turn, 1, () => {
+      const [base, long] = [0.14 + i * 0.045, 0.3 - i * 0.022]
+      const [dx, dy] = [Math.sin(lean), Math.cos(lean)]
+      k.put(new CylinderGeometry(0.009, 0.017, long, 5), bark, (dx * long) / 2, base + (dy * long) / 2, 0, 0, 0, -lean)
+      for (const f of [0.55, 0.8, 1.02]) {
+        const [x, y, z] = [dx * long * f, base + dy * long * f, (f - 0.78) * 0.13]
+        k.put(new IcosahedronGeometry(0.036, 0), bloom, x, y, z)
+        k.put(new IcosahedronGeometry(0.015, 0), heart, x, y + 0.031, z)
+      }
+      if (i % 2 === 0) {
+        k.box(0.075, 0.11, 0.012, red, dx * long * 0.85, base + dy * long * 0.85 - 0.145, 0.03)
+        k.box(0.03, 0.03, 0.016, gold, dx * long * 0.85, base + dy * long * 0.85 - 0.1, 0.03)
+      }
+    })
+  })
+  return pinned(k.merge())
+}
+
 const LIE = { along: 0.2, out: 0.02 }
 
-/** Vali theo sóng văng lên ô; nhặt rồi thì bật nắp bay lên. */
+/** Vali theo sóng văng lên ô; nhặt rồi thì bật nắp bay lên. Trên map Tết là cành lộc, nảy từ dưới lên. */
 function Suitcase({ extras, still }: { extras: Extras; still: boolean }) {
-  const shape = useMemo(suitcase, [])
+  const tet = extras.isle === 'tet'
+  const shape = useMemo(() => (tet ? branch() : suitcase()), [tet])
   useEffect(() => () => shape.dispose(), [shape])
   const root = useRef<Group>(null)
   const holder = useRef<Group>(null)
@@ -176,6 +202,7 @@ function Suitcase({ extras, still }: { extras: Extras; still: boolean }) {
     group.scale.setScalar(size)
     if (act === 'drift-in' && t < TOSS_MS[1]) {
       const f = (t - TOSS_MS[0]) / (TOSS_MS[1] - TOSS_MS[0])
+      if (tet) return void group.scale.setScalar(size * Math.max(0.01, 1 - (1 - f) ** 3 * Math.cos(f * 5)))
       const sea = onTileNow(tile, LIE.along, 2.4)
       group.position.set(lerp(sea.x, end.x, f), 0.02 + Math.sin(Math.PI * f) * 1.3, lerp(sea.z, end.z, f))
       group.rotation.set(f * Math.PI * 2, yaw, 0)
@@ -195,7 +222,7 @@ function Suitcase({ extras, still }: { extras: Extras; still: boolean }) {
           <meshStandardMaterial vertexColors roughness={0.6} side={2} />
         </mesh>
       </group>
-      <Tag text="?" y={0.62} />
+      <Tag text="?" y={tet ? 0.7 : 0.62} />
     </group>
   )
 }

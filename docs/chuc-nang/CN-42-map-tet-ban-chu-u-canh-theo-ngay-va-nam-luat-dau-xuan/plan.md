@@ -270,8 +270,8 @@ it('CN-42/AC-15: từ ô 39 sang ô 00 quân đi trên đường trước đình
 **Interfaces:**
 - Tạo ra: `driftTitle(isle: Isle, tile: string): string`; `driftGot(isle: Isle, name: string, what: string): string`; `driftLog(isle: Isle, name: string, tile: string, ants: boolean): string`; `dayTitle(round: number): string`; `roundName(round: number, isle: Isle): string`.
 
-- [ ] **Bước 1: Viết code.** Vali: giữ nguyên câu cũ. Cành lộc: "Cành lộc nảy ở {ô}", "{tên} hái lộc được {món}", "{tên} hái được cành lộc ở {ô}", "{tên} hái lộc ở {ô}, trúng ổ kiến lửa". `dayTitle(24)` là "Mùng Một, lân ra sân". `roundName(24, 'tet')` là "Vòng 24, mùng Một". Bảng chọn: "Đảo đổi thành gì?", dòng ba "Về làng ăn Tết: nhà giữ nguyên, bàn thành chữ U trước đình. Giao thừa được 500 CR; không rồng, không trộm, không bão."; nút "Cho cả làng ăn Tết"; người khác thấy "{tên} đang chọn kiểu bàn". Luật chơi thêm mục Map Tết: lịch và năm luật, số đọc từ `packages/rules`.
-- [ ] **Bước 2: Viết test.**
+- [x] **Bước 1: Viết code.** Vali: giữ nguyên câu cũ. Cành lộc: "Cành lộc nảy ở {ô}", "{tên} hái lộc được {món}", "{tên} hái được cành lộc ở {ô}", "{tên} hái lộc ở {ô}, trúng ổ kiến lửa". `dayTitle(24)` là "Mùng Một, lân ra sân". `roundName(24, 'tet')` là "Vòng 24, mùng Một". Bảng chọn: "Đảo đổi thành gì?", dòng ba "Về làng ăn Tết: nhà giữ nguyên, bàn thành chữ U trước đình. Giao thừa được 500 CR; không rồng, không trộm, không bão."; nút "Cho cả làng ăn Tết"; người khác thấy "{tên} đang chọn kiểu bàn". Luật chơi thêm mục Map Tết: lịch và năm luật, số đọc từ `packages/rules`.
+- [x] **Bước 2: Viết test.**
 
 ```ts
 it('CN-42/AC-13: trên map Tết vali thành cành lộc, map khác vẫn là vali', () => {
@@ -282,8 +282,8 @@ it('CN-42/AC-13: trên map Tết vali thành cành lộc, map khác vẫn là va
 })
 ```
 
-- [ ] **Bước 3: Chạy.** `pnpm --filter @benden/web exec vitest run --dir src tetText`, `pnpm typecheck`. Phần thưởng cùng bảng với vali: `arrive()` không đổi, test CN-38/AC-31 giữ.
-- [ ] **Bước 4: Commit** `CN-42 P3.2: chữ, bảng chọn, luật chơi của map Tết`.
+- [x] **Bước 3: Chạy.** `pnpm --filter @benden/web exec vitest run --dir src tetText`, `pnpm typecheck`. Phần thưởng cùng bảng với vali: `arrive()` không đổi, test CN-38/AC-31 giữ.
+- [x] **Bước 4: Commit** `CN-42 P3.2: chữ, bảng chọn, luật chơi của map Tết`.
 
 ### Task P3.3: Chơi thử hai trang
 **Phủ:** AC-17, AC-18, CN-41/AC-19
