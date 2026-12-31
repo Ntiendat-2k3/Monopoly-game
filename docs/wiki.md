@@ -1,7 +1,7 @@
 # Wiki: Cháy Túi (tên cũ: Bến Đèn 3D · Cypherpunk)
 
 > Chế độ: Demo
-> Nguồn: `ThietKe-CoTyPhu-3D-Cypherpunk.md` (20-12-2026), `ChuanBi-CongNghe.md` (20-12-2026, mục 7 chốt 21-12-2026), quyết định trong `CLAUDE.md` (21-12-2026) · Cập nhật: 25-12-2026
+> Nguồn: `ThietKe-CoTyPhu-3D-Cypherpunk.md` (20-12-2026), `ChuanBi-CongNghe.md` (20-12-2026, mục 7 chốt 21-12-2026), quyết định trong `CLAUDE.md` (21-12-2026) · Cập nhật: 31-12-2026
 
 <!--
 Dòng "Chế độ" áp cho cả dự án: `Thật` hoặc `Demo`. Demo: làm nhanh, chỉ test luồng chính. Đổi sang Thật theo /qt-spec mục 6.
@@ -226,7 +226,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-176 | "ok làm ma cháy túi trước đi"; "Ok duyệt" (bảng luật trình ngày 28-12-2026) | Cháy túi thì thành ma, mỗi vòng được dời tới một ô; ai dừng ở ô đó hay ô sát bên thì rơi 20 CR cho người nghèo nhất. Bỏ cuộc hay bị mời ra thì không thành ma | Chức năng | Rõ | DY-55 · 28-12-2026 | Hiệu lực |
 | YC-177 | "Ok duyệt" (phần trên màn hình trình ngày 28-12-2026) | Quân hóa ma mờ bay lơ lửng, có nút Đi ám, chạm ô để chọn; hù trúng thì ma phóng to, có tiếng hú và thẻ báo; cuối ván có danh hiệu "Ma ám dai nhất" | Giao diện | Rõ | DY-55 · 28-12-2026 | Hiệu lực |
 | YC-178 | "tôi muốn làm chế độ 2 là rồng chui dưới hồ lên mà kéo đảo ra khỏi mặt nước bay qua cổng trời và thành đảo bay" | Vòng 21 có kiểu đảo thứ hai: rồng kéo đảo bay qua cổng trời, chín rồng quấn trụ đứng xa đảo giăng xích giữ đảo, rồng chính hóa rồng thánh quang | Chức năng | Rõ | DY-56 · 28-12-2026 | Hiệu lực |
-| YC-179 | "Đến vòng 21 chủ phòng là ng chọn" | Tới vòng 21 chủ phòng chọn đảo vỡ hay đảo bay; 20 giây không chọn thì máy chọn ngẫu nhiên | Chức năng | Rõ | DY-56 · 28-12-2026 | Hiệu lực |
+| YC-179 | "Đến vòng 21 chủ phòng là ng chọn" | Tới vòng 21 chủ phòng chọn đảo vỡ hay đảo bay; 20 giây không chọn thì máy chọn ngẫu nhiên | Chức năng | Rõ | DY-56 · 28-12-2026 | Thay bởi YC-192 (DY-61) |
 | YC-180 | "4 góc bị vỡ … chỗ bị vỡ thì thêm các ô mơi vào và nằm trên mây" | Bốn góc đảo vỡ, thêm tám ô mây: Đào Tiên, Khóa Xích, Chuông Trời, Gió Lành, Cầu Vồng, Sét Trời, Gương Thần, Tòa Sen | Chức năng | Rõ | DY-56 · 28-12-2026 | Hiệu lực |
 | YC-181 | "mỗi lần rồng thưởng hay phạt thì trứng nứt một vết, đủ ba vết thì nở" | Rồng mẹ thưởng hay đòi cống thì trứng nứt một vết, ba vết thì nở; lúc nở chín rồng phun lửa, cả đảo dừng lại xem | Chức năng | Rõ | DY-56 · 28-12-2026 | Hiệu lực |
 | YC-182 | "mỗi vòng nó sẽ tự lấy của tất cả ng chơi 50CR … đến vòng 40 … nó sẽ đậu trên nóc 1 nhà ngẫu nhiên ai giẫm vào nhà đó sẽ không bị mất tiền thuê" | Rồng con mỗi vòng ăn 50 CR của mỗi người; từ vòng 40 mỗi vòng đậu lên một nhà, ai dừng ở đó khỏi trả thuê | Chức năng | Rõ | DY-56 · 28-12-2026 | Hiệu lực |
@@ -239,6 +239,24 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-189 | "Map này đã perfect chưa"; "Ok" (duyệt đề xuất cắt ván kéo quá dài) | Từ vòng 60 rồng mẹ thôi chúc phúc, thuê về đủ giá | Chức năng | Rõ | DY-59 · 28-12-2026 | Hiệu lực |
 | YC-190 | "Xúc xắc ở đâu v"; "Ok" (duyệt đề xuất giữ xúc xắc lại) | Trên đảo bay, xúc xắc nằm lại phía trên ổ rồng tới khi quân đi xong mới ẩn | Chức năng | Rõ | DY-59 · 28-12-2026 | Hiệu lực |
 | YC-191 | "Tính năng nước dâng hay đó làm đi" (duyệt đề xuất của Claude) | Đảo vỡ bốn: từ vòng 40, mỗi lần rồng tới thì một trong bốn mảnh bị ngập, ai dừng ở đó khỏi trả thuê cho tới lần rồng tới sau; vòng 60 nước rút hẳn | Chức năng | Rõ | DY-60 · 29-12-2026 | Hiệu lực |
+| YC-192 | "plan artifact để tôi duyệt map này"; "Đến vòng 21 chủ phòng là ng chọn" (28-12-2026) | Tới vòng 21 chủ phòng chọn một trong ba: đảo vỡ, đảo bay, map Tết; 20 giây không chọn thì máy chọn ngẫu nhiên trong ba | Chức năng | Rõ | DY-61 · 31-12-2026 | Hiệu lực |
+| YC-193 | "thay đổi map hoàn toàn giúp tôi để mất hẳn 1 cạnh hướng về phía đình để làm đường múa lân, sư tử dọc đó … nhưng vẫn giữ đc tất cả các nhà của ng chơi" | Map Tết: bàn 40 ô xếp thành chữ U mở về phía đình, cạnh thứ tư thành đường múa lân; thứ tự ô, chủ đất, nhà và quân giữ nguyên. Từ ô 39 sang ô 00 thì quân qua đường trước đình, từ mùng Một có lân rước | Chức năng | Rõ | DY-61 · 31-12-2026 | Hiệu lực |
+| YC-194 | "thay cột cờ bằng cây đèn … cờ sẽ đc treo cùng cây đèn nhưng ngã về giữa"; "thiếu lồng đèn đặc trưng ngày tết"; "lân và sư tử múa đc vào giữa bàn chơi"; "UI ở giữa bán cứ xấu xẩu bỏ đi làm mới hoàn toàn cho phù hợp vs map tết" | Hình map Tết theo bản mẫu 3D: phố cổ, đình, cây đèn treo cờ ngả vào giữa, lồng đèn Tết; giữa bàn là sân hội Tết với mâm sơn mài 12 con giáp để tung xúc xắc, chợ hoa, nồi bánh chưng, ông đồ, hồ sen có rối nước; lân và sư tử múa quanh mâm, rồng múa trước đình. Ngày nào có cảnh gì: YC-209 | Giao diện | Rõ | DY-61 · 31-12-2026 | Hiệu lực |
+| YC-195 | "đêm giao thừa bắn pháo chúc mừng năm mới tất cả sẽ đc 500" | Vòng 23 (30 Tết), một lần: trời tối, đếm ngược, bắn pháo hoa, mỗi người còn chơi được 500 CR | Chức năng | Rõ | DY-61 · 31-12-2026 | Hiệu lực |
+| YC-196 | "đi vòng chữ U sẽ phải dâng lễ mất 50" | Đi hết chữ U, qua đường múa lân, thì dâng lễ 50 CR; vẫn nhận lương. `[Suy luận]` Cùng điều kiện với lương; không đủ 50 thì dâng số đang có, không thành nợ | Chức năng | Rõ | DY-61 · 31-12-2026 | Hiệu lực |
+| YC-197 | "múa lân vào nhà nào nhà đó mất 20Cr tiền mừng"; "K nên, chỉ mất 50CR mừng"; "Đổi mới thành 20 vì mỗi vòng đều lấy 20 của ng bất kì mà" (31-12-2026) | Từ vòng 24 (mùng Một), mỗi vòng lân vào một ô ngẫu nhiên đang có nhà hoặc khách sạn, chủ mừng 20 CR; tiền thuê ô đó không đổi. `[Suy luận]` Không đủ 20 thì mừng số đang có | Chức năng | Rõ | DY-61 · 31-12-2026 | Hiệu lực |
+| YC-198 | "mỗi vòng sẽ có 1 ng bất kì đc lì xì 50CR" | Từ vòng 24 (mùng Một), mỗi vòng một người còn chơi, chọn ngẫu nhiên, được lì xì 50 CR. `[Suy luận]` Lì xì là tục đầu năm nên bắt đầu cùng lúc với lân | Chức năng | Rõ | DY-61 · 31-12-2026 | Hiệu lực |
+| YC-199 | "2. Có" (duyệt plan ngày 31-12-2026) | Hòm công đức: tiền góp lồng đèn, dâng lễ, mừng lân, sửa mộ, mâm lễ vào hòm ở đình, hội làng trả lại cho người chơi; trên bàn thấy được số tiền trong hòm | Chức năng | Rõ | DY-61 · 31-12-2026 | Hiệu lực |
+| YC-200 | "tảo mộ"; (duyệt plan ngày 31-12-2026) | Vòng 21 (25 tháng Chạp), tảo mộ: ai góp 100 CR sửa mộ thì được một thẻ Nửa Thuê và không bị ma cháy túi hù nữa; được bỏ qua | Chức năng | Rõ | DY-61 · 31-12-2026 | Hiệu lực |
+| YC-201 | "tìm hiểu phong tục tập quán của ng việt Nam để làm logic"; (duyệt plan ngày 31-12-2026) | Vòng 24 (mùng Một), xông đất: khách đầu tiên dừng ở đất của mỗi chủ thì khỏi trả thuê, chủ lì xì khách 50 CR | Chức năng | Rõ | DY-61 · 31-12-2026 | Hiệu lực |
+| YC-202 | "tìm hiểu phong tục tập quán của ng việt Nam để làm logic"; (duyệt plan ngày 31-12-2026) | Vòng 24 tới 26, kiêng đòi nợ: khoản vay tới hạn trong các vòng này dời sang vòng 27 (hạ nêu), không thêm lãi | Chức năng | Rõ | DY-61 · 31-12-2026 | Hiệu lực |
+| YC-203 | "chúc tết"; (duyệt plan ngày 31-12-2026) | Vòng 25 và 26 (mùng Hai, mùng Ba), chúc Tết: mọi tiền thuê giảm 20% | Chức năng | Rõ | DY-61 · 31-12-2026 | Hiệu lực |
+| YC-204 | "hội làng"; (duyệt plan ngày 31-12-2026) | Hội làng ở vòng 27 (mùng Bảy, hạ nêu), 37, 47…: nửa hòm chia đều cho người còn chơi; nửa còn lại vào trò đập niêu, mỗi người chọn một trong sáu niêu: một niêu trúng cả phần còn lại, hai niêu có 50 CR nhân hệ số thuê, ba niêu nước. Không ai trúng thì dồn sang hội sau | Chức năng | Rõ | DY-61 · 31-12-2026 | Hiệu lực |
+| YC-205 | "lễ đình"; "3. Có" (duyệt plan ngày 31-12-2026) | Rước kiệu ở vòng 30 (rằm tháng Giêng), 40, 50…: kiệu dừng ở một trong ba cánh bàn; chủ nhà ở cánh đó được dâng mâm lễ 80 CR nhân hệ số thuê để thuê nhà mình ở cánh đó tăng 25% trong 5 vòng | Chức năng | Rõ | DY-61 · 31-12-2026 | Hiệu lực |
+| YC-206 | "4. Có" (duyệt plan ngày 31-12-2026) | Trên map Tết không có rồng thưởng hay đòi cống, không có trộm, không có bão; vẫn có bà con thương và ma cháy túi | Chức năng | Rõ | DY-61 · 31-12-2026 | Hiệu lực |
+| YC-207 | "5. Có" (duyệt plan ngày 31-12-2026) | Trên map Tết, vali thành cành lộc hái đầu xuân: đổi tên và hình, phần thưởng giữ nguyên | Chức năng | Rõ | DY-61 · 31-12-2026 | Hiệu lực |
+| YC-208 | "như hôm bắc lồng đèn thì mỗi nhà góp 50CR" | Vòng 22 (28 tháng Chạp), một lần: mỗi người còn chơi góp 50 CR vào hòm công đức, góp xong thì đèn và cờ mới treo lên. `[Suy luận]` "Mỗi nhà" là mỗi người chơi; không đủ 50 thì góp số đang có, không thành nợ | Chức năng | Rõ | DY-61 · 31-12-2026 | Hiệu lực |
+| YC-209 | "phải qua mồng 1 tì mới nên có lân và sử tử, UI phải hợp vs văn hoá … từ phong cảnh đến logic đều phải giống vs khớp vs đời thg" | Cảnh đổi theo ngày, khớp với luật của ngày đó: 25 tháng Chạp dọn mộ, sân trơn, chưa có đèn, cờ, hoa; 28 treo đèn, chợ hoa, gói bánh; 30 đêm, nấu bánh, pháo hoa; mùng Một lân, sư tử, rồng, trống mới ra sân; mùng Hai, Ba đi chúc Tết; mùng Bảy hạ nêu, đập niêu; rằm trăng, rước kiệu, hoa đăng. `[Suy luận]` Ngày gắn với vòng: 21, 22, 23, 24, 25–26, 27, 30 | Giao diện | Rõ | DY-61 · 31-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -285,7 +303,9 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-38 | Chuyện bất ngờ trong ván | YC-138, YC-164, YC-140, YC-141, YC-142, YC-149, YC-163, YC-173 | CN-07, CN-19, CN-28, CN-32, CN-37 | H | chuc-nang/CN-38-chuyen-bat-ngo-trong-van/spec.md |
 | CN-39 | Đảo vỡ bốn | YC-165, YC-166, YC-167, YC-168, YC-175, YC-191 | CN-26, CN-32, CN-37, CN-38 | H | chuc-nang/CN-39-dao-vo-bon/spec.md |
 | CN-40 | Ma cháy túi | YC-176, YC-177 | CN-08, CN-28, CN-38, CN-39 | H | chuc-nang/CN-40-ma-chay-tui/spec.md |
-| CN-41 | Đảo bay thánh quang | YC-178 → YC-190 | CN-32, CN-37, CN-38, CN-39, CN-40 | H | chuc-nang/CN-41-dao-bay-thanh-quang/spec.md |
+| CN-41 | Đảo bay thánh quang | YC-178, YC-180 → YC-190, YC-192 | CN-32, CN-37, CN-38, CN-39, CN-40 | H | chuc-nang/CN-41-dao-bay-thanh-quang/spec.md |
+| CN-42 | Map Tết: bàn chữ U, cảnh theo ngày và năm luật đầu xuân | YC-192 → YC-198, YC-206 → YC-209 | CN-26, CN-32, CN-37, CN-38, CN-39, CN-40, CN-41 | I |  |
+| CN-43 | Phong tục Tết: tảo mộ tới rước kiệu | YC-199 → YC-205 | CN-35, CN-38, CN-40, CN-42 | I |  |
 
 ## 5. Quy tắc chung
 Chỉ ghi quy tắc dùng cho nhiều chức năng. Quy tắc riêng của một chức năng nằm trong spec của chức năng đó.
@@ -359,6 +379,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 | Q-21 | Hội Chợ Quẩy kéo dài bao lâu? A: cả bàn chỉ có một hội chợ, giữ tới khi có người dừng ở ô 20 chọn ô khác; B: hết sau vài vòng. Đề xuất: A, đã dùng khi mô phỏng | YC-76 chỉ nói thu gấp đôi | — | A (24-12-2026): cả bàn một hội chợ, giữ tới khi có người chọn ô khác (spec CN-26) |
 | Q-22 | Bộ thẻ gồm những lá nào? A: Claude viết khoảng 10–12 lá hài hước cho bạn duyệt khi lập spec CN-07; B: giữ 3 loại cũ, đổi tên. Đề xuất: A | YC-75 mới nêu ba tình huống mẫu | — | A (24-12-2026): Claude viết 12 lá, chia hai bộ (spec CN-07 mục 4.1). Chủ dự án duyệt cả 12 lá cùng ngày. Mở rộng thành 28 lá theo DY-21 |
 | Q-23 | Ô không phải đất (bến xe, công ty, thẻ, bốn góc) có mô hình 3D không? A: chỉ in chữ và hình trên mặt ô, đúng như bản thiết kế; B: thêm 10 mô hình theo YC-82. Đề xuất: A | Bản thiết kế không vẽ mô hình ở các ô này, YC-82 thì có; YC-85 đòi giống bản thiết kế | — | A (24-12-2026): chỉ in chữ và hình trên mặt ô. Đổi lại cùng ngày: có mô hình 3D (DY-21) |
+| Q-24 | Đèn kéo quân có ở lại trên map Tết không? A: bỏ, thay bằng một chùm lồng đèn đỏ; B: giữ vì đẹp. Đề xuất: A | Nguồn tra được chủ yếu gắn đèn kéo quân với Trung thu, YC-194 đòi lồng đèn đặc trưng ngày Tết | — | A, bỏ cùng phần giữa bàn cũ khi làm mới (31-12-2026) `[Suy luận]` |
 
 ## 8. Lộ trình theo đợt
 | Đợt | Chức năng | Ghi chú |
@@ -372,6 +393,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 | F. Dễ chơi hơn | CN-28 | Theo DY-28, DY-29 |
 | G. Hình mới (v2) | CN-29 → CN-30 → CN-31 → CN-32 → CN-33 | Theo DY-32. Ẩn sau `?v2` tới hết CN-32; mỗi CN xong thì lên bản thật mà vẫn ẩn. CN-30, CN-31, CN-32 làm song song được. Nhân vật và quân cờ để sau đợt này |
 | H. Chơi với nhau | CN-34 → CN-35 → CN-36 → CN-37 → CN-38 → CN-39 → CN-40 → CN-41 | Theo DY-33, DY-34, DY-36, DY-51, DY-55, DY-56. Xong CN nào lên bản thật CN đó. CN-35 phải chạy mô phỏng 2, 3, 4 người trước khi chốt lãi và trần vay |
+| I. Map Tết | CN-42 → CN-43 | Theo DY-61. CN-42 xong là chơi được trọn ván trên map Tết. Trước khi chốt số phải chạy mô phỏng 2, 3, 4 người, và đo trên điện thoại thật |
 
 ## 9. Lịch sử thay đổi
 - 21-12-2026: Bản đầu theo khuôn quy trình `qt-*`, lập từ thiết kế 20-12-2026. Chế độ Demo. Phần kỹ thuật của wiki cũ (cách chạy, kiến trúc, giao thức, máy chủ, web, mô hình 3D, công cụ AI, kiểm thử, xử lý sự cố, quy ước) chuyển sang `docs/code.md`.
@@ -452,6 +474,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 28-12-2026: DY-58 thêm YC-188 (biển đếm vòng Chúc Phúc). Sửa spec CN-41.
 - 28-12-2026: DY-59 thêm YC-189 (hết chúc phúc từ vòng 60), YC-190 (xúc xắc nằm lại trên đảo bay). Sửa spec CN-41.
 - 29-12-2026: DY-60 thêm YC-191 (nước dâng trên đảo vỡ bốn). Sửa spec CN-39.
+- 31-12-2026: DY-61 thêm YC-193 → YC-209, CN-42, CN-43, đợt I, Q-24 (map Tết Việt, theo plan chủ dự án đã duyệt); thay YC-179 bằng YC-192 (chọn một trong ba map).
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -518,3 +541,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-58 | 28-12-2026 | "Rồng nhìn trong bao lâu ? Chúc phúc ý"; đồng ý với đề xuất hiện số vòng còn lại trên bàn | thêm YC-188 | CN-41 · đã merge | Thêm AC-23 | Làm trong cùng nhánh |
 | DY-59 | 28-12-2026 | "Xúc xắc ở đâu v"; "Ok" cho đề xuất giữ xúc xắc lại và hết chúc phúc từ vòng 60 | thêm YC-189, YC-190 | CN-41 · đã merge | Thêm AC-24, AC-25 | Làm trong cùng nhánh |
 | DY-60 | 29-12-2026 | "Tính năng nước dâng hay đó làm đi" | thêm YC-191 | CN-39 · đã merge | Thêm AC-25 → AC-31 | Làm trong cùng nhánh |
+| DY-61 | 31-12-2026 | "lên cho tôi plan artifact để tôi duyệt map này"; "1. K nên, chỉ mất 50CR mừng 2. Có 3. Có 4. Có 5. Có"; "Đổi mới thành 20"; "phải qua mồng 1 tì mới nên có lân", "bắc lồng đèn thì mỗi nhà góp 50CR" | sửa YC-179 → YC-192; thêm YC-193 → YC-209 | CN-41 · đã merge; CN-42, CN-43 · chưa spec | CN-41: AC-05 (ngẫu nhiên trong ba), AC-19 (bảng chọn có ba nút); AC-03, AC-04 chỉ đổi nguồn | `/qt-spec CN-42` cùng phần sửa AC của CN-41, rồi `/qt-plan CN-42`; CN-43 sau |
