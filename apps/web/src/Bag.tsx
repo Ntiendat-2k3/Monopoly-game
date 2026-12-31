@@ -72,7 +72,7 @@ export function BagPanel({ snapshot, me, onUse }: { snapshot: GameSnapshot; me: 
     <>
       {mine.length === 0 && (
         <p className="intro" data-testid="bag-empty">
-          Balo đang trống. {PASS_NAME} có trong thẻ Hên Xui, Trời Ơi và vali dạt bờ; Vảy Rồng có trong vali và ở ô Vảy Rồng sau khi đảo vỡ.
+          Balo đang trống. {snapshot.isle === 'tet' ? `${PASS_NAME} có trong thẻ Hên Xui, Trời Ơi và cành lộc; Vảy Rồng có trong cành lộc.` : `${PASS_NAME} có trong thẻ Hên Xui, Trời Ơi và vali dạt bờ; Vảy Rồng có trong vali và ở ô Vảy Rồng sau khi đảo vỡ.`}
         </p>
       )}
       <ul className="bag">

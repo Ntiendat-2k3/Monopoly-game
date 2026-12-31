@@ -6,7 +6,7 @@ import { CHARACTERS } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { characterStyle } from '../characters'
 import { portraitUrl } from '../Portrait'
-import { isCorner, isTurned, onTile, tilePlacement, OWNER_BADGE_RADIUS } from './layout'
+import { isCorner, isTurned, onTile, tilePlacement, widthAt, OWNER_BADGE_RADIUS, type BoardShape } from './layout'
 import { paint } from './look'
 import { ownerMarks, type OwnerMark } from './placement'
 
@@ -47,8 +47,9 @@ function groundGeometry(marks: OwnerMark[], part: 'edge' | 'fill') {
   const tint = new Color()
   const quad = (tile: number, a0: number, a1: number, o0: number, o1: number) => {
     const base = position.length / 3
+    const place = tilePlacement(tile)
     for (const [a, o] of [[a0, o1], [a1, o1], [a1, o0], [a0, o0]] as const) {
-      const p = onTile(tile, a, o)
+      const p = onTile(tile, (a * widthAt(place, o)) / place.width, o)
       position.push(p.x, part === 'edge' ? 0.047 : 0.044, p.z)
       color.push(tint.r, tint.g, tint.b)
     }
@@ -135,10 +136,10 @@ function Badges({ marks }: { marks: OwnerMark[] }) {
 }
 
 /** Huy hiệu mặt nhân vật của chủ trên mỗi ô có chủ (CN-14/AC-05, YC-64). */
-export const Owners = memo(function Owners({ snapshot }: { snapshot: GameSnapshot }) {
+export const Owners = memo(function Owners({ snapshot, shape }: { snapshot: GameSnapshot; shape: BoardShape }) {
   // `snapshot` là đối tượng mới ở mỗi lần nhận state: chỉ dựng lại khi chủ ô thật sự đổi.
-  const key = JSON.stringify(ownerMarks(snapshot.owners, snapshot.players))
-  const marks = useMemo(() => JSON.parse(key) as OwnerMark[], [key])
+  const key = JSON.stringify([shape, ownerMarks(snapshot.owners, snapshot.players)])
+  const marks = useMemo(() => (JSON.parse(key) as [BoardShape, OwnerMark[]])[1], [key])
   if (marks.length === 0) return null
   return (
     <Suspense fallback={null}>

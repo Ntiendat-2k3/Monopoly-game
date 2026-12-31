@@ -202,3 +202,48 @@ describe('CN-41: đảo bay thánh quang', () => {
     expect(roll({ turnStep: 'climb', players: seats(5, 20) }, { turnStep: 'end', players: seats(59, 20, ring) })).toMatchObject({ dice: null, move: { from: 5, walk: [], jump: 59 } })
   })
 })
+
+describe('CN-42: map Tết', () => {
+  const tet = (round: number, over: Partial<GameSnapshot> = {}) => ({ isle: 'tet', round, players: { a: { position: 6 }, b: { position: 20 }, c: { position: 9, bankrupt: true } }, ...over }) as unknown as Partial<GameSnapshot>
+  const scene = (round: number, log: LogEntry[]) => {
+    const [before, now] = [game(tet(round - 1)), next(tet(round, { log }))]
+    const acts = actsOf(before, now, 'b')
+    return { acts, names: acts.map((x) => x.line.reason), after: (i: number) => actExtras(extrasOf(before), acts[i]!, before, now, 100) }
+  }
+
+  it('CN-42/AC-16: xếp lại bàn diễn trước, bàn giữ hình cũ tới lúc các ô bay lên', () => {
+    const [before, now] = [game({ isle: '', round: 21 } as Partial<GameSnapshot>), next(tet(21, { log: [line(1, 'tet')] }))]
+    const [feast, ...none] = actsOf(before, now, 'a')
+    expect(none).toEqual([])
+    expect(feast).toMatchObject({ line: { reason: 'tet' }, block: true, hit: 1900, ms: 9000, omen: { kind: 'feast' } })
+    expect(actExtras(extrasOf(before), feast!, before, now, 100)).toMatchObject({ isle: '', day: 0 })
+  })
+
+  it('CN-42/AC-16: vòng 22 góp tiền xong đèn mới treo; vòng 23 pháo hoa rồi tiền mới cộng', () => {
+    const lit = scene(22, [line(1, 'lanterns', 'a', 50), line(2, 'lanterns', 'b', 30), line(3, 'drift-in', '', 0, 8)])
+    expect(lit.names).toEqual(['lanterns', 'drift-in'])
+    expect(lit.acts[0]).toMatchObject({ line: { from: 'b', amount: 30 }, hit: 1200, dawn: 2600, omen: { kind: 'lanterns', tiles: [6, 20] } })
+    expect(lit.after(0).day).toBe(21)
+
+    const eve = scene(23, [line(1, 'new-year', '', 500)])
+    expect(eve.names).toEqual(['new-year'])
+    expect(eve.acts[0]).toMatchObject({ hit: 4500, ms: 8000, omen: { kind: 'new-year', tiles: [6, 20] } })
+    expect(eve.after(0).day).toBe(23)
+  })
+
+  it('CN-42/AC-16: vòng 24 sang mùng Một, lân tới nhà rồi chủ mới mất tiền, sau cùng là lì xì; ngày không đổi thì không có cảnh ngày mới', () => {
+    const log = [line(1, 'lion', 'a', 20, 6), { ...line(2, 'lucky', '', 50), to: 'b' }]
+    const first = scene(24, log)
+    expect(first.names).toEqual(['tet', 'lion', 'lucky'])
+    expect(first.acts.map((x) => x.omen)).toEqual([{ kind: 'day', round: 24 }, { kind: 'lion', tile: 6 }, { kind: 'lucky', tile: 20 }])
+    expect(first.acts[1]!.hit).toBe(2500)
+    expect(first.after(0).day).toBe(24)
+    expect(scene(29, log).names).toEqual(['lion', 'lucky'])
+  })
+
+  it('CN-42/AC-16: lỡ trạng thái hay tung giữa cảnh thì bàn về thẳng ngày hiện tại', () => {
+    expect(extrasOf(game(tet(24)))).toMatchObject({ isle: 'tet', day: 24 })
+    expect(extrasOf(game({ isle: 'sky', round: 24 } as Partial<GameSnapshot>)).day).toBe(0)
+    expect(actsOf(game(tet(22)), next({ ...tet(24), stateVersion: 9 }), 'a')).toEqual([])
+  })
+})

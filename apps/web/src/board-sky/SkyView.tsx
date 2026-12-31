@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei'
-import { MathUtils, Vector3, type Camera, type OrthographicCamera, type PerspectiveCamera as Lens } from 'three'
+import type { PerspectiveCamera as Lens } from 'three'
 import type { Isle } from '@benden/rules'
 import type { BackdropProps } from '../board/Frame'
-import { DICE_SPOT, NEST_SPOT } from '../board/layout'
-import { lake } from '../board/lake'
-import { eyeFor, shotFor } from '../board/View'
+import { D, NARROW, V, away, blend, from, make, play, taken, type Shot } from '../board/lens'
 import { AHEAD, FRONT, VIEWER } from './flight'
 import { glide } from './glide'
 import { kid } from './kid'
@@ -17,24 +15,7 @@ import { show, smooth } from './show'
  * xuống: vật gần to, vật xa nhỏ, thấy chân trời.
  */
 
-/** Nhìn từ hướng nào, vào đâu, thấy trọn khoảng cao bao nhiêu, ống kính mở bao nhiêu độ, lệch khung bao nhiêu điểm ảnh. */
-type Shot = { eye: Vector3; at: Vector3; size: number; fov: number; x: number; y: number }
 type Orbit = ComponentRef<typeof OrbitControls>
-const D = Math.PI / 180
-const NARROW = 12
-const V = (x: number, y: number, z: number) => new Vector3(x, y, z)
-const from = (azimuth: number, up: number) => V(Math.cos(azimuth) * Math.cos(up), Math.sin(up), Math.sin(azimuth) * Math.cos(up))
-const make = (eye: Vector3, at: Vector3, wide: number, high: number, fov: number, w: number, h: number): Shot => ({ eye, at, size: Math.max(high, (wide * h) / w), fov, x: 0, y: 0 })
-const mix = MathUtils.lerp
-const blend = (a: Shot, b: Shot, k: number): Shot => ({ eye: a.eye.clone().lerp(b.eye, k).normalize(), at: a.at.clone().lerp(b.at, k), size: mix(a.size, b.size, k), fov: mix(a.fov, b.fov, k), x: mix(a.x, b.x, k), y: mix(a.y, b.y, k) })
-const away = (s: Shot) => s.size / (2 * Math.tan((s.fov * D) / 2))
-
-/** Khung hình của bàn cho `focus`, đổi sang ống kính hẹp. */
-function play(focus: number | null, w: number, h: number): Shot {
-  const spot = focus === NEST_SPOT ? null : focus
-  const s = shotFor(w, h, spot)
-  return { eye: V(...eyeFor(w, h, spot)).normalize(), at: V(s.x, spot === DICE_SPOT ? lake.aloft : 0, s.z), size: h / s.zoom, fov: NARROW, x: s.shiftX, y: s.shiftY }
-}
 /** Các mốc máy quay lúc bay lên: giờ, lệch phương vị, ngẩng (độ), nhìn tới trước đảo bao xa, cao bao nhiêu, rộng, cao. */
 const FILM = [[0, 14, 34, 0, 1, 31, 30], [4.2, 20, 18, 2, 6, 34, 32], [6.2, 11, 12, 5, 8.5, 35, 34], [8, 5, 11, 7, 9.5, 36, 36], [11.6, -7, 15, 9, 8, 38, 36], [14, -4, 14, 8, 7, 38, 36], [17, 3, 8, 6, 7, 38, 36], [19.8, 26, 23, 0, 4, 42, 38]] as const
 function film(t: number, w: number, h: number): Shot {
@@ -50,21 +31,13 @@ const HATCH = [[0, 0], [1.3, 1], [1.9, 1], [2.7, 0], [4, 0], [4.8, 0.92], [6.9, 
 const FLY = 0.8
 const EASE = 1.1
 
-/** Máy của bàn lúc sắp nhường chỗ: máy phối cảnh bắt đầu từ đúng khung đó. */
-function taken(camera: Camera, target: Vector3 | undefined, h: number): Shot | null {
-  const ortho = camera as OrthographicCamera
-  if (!ortho.isOrthographicCamera || !target || show.phase === 'troi') return null
-  const { view } = ortho
-  return { eye: ortho.position.clone().sub(target).normalize(), at: target.clone(), size: h / ortho.zoom, fov: NARROW, x: -(view?.offsetX ?? 0), y: -(view?.offsetY ?? 0) }
-}
-
 export function SkyView({ view: { fitKey, focus, onZoom }, isle, still }: { view: BackdropProps['view']; isle: Isle; still: boolean }) {
   const get = useThree((s) => s.get)
   const invalidate = useThree((s) => s.invalidate)
   const { width: w, height: h } = useThree((s) => s.size)
   const [start] = useState(() => {
     const s = get()
-    return taken(s.camera, (s.controls as Orbit | null)?.target, h)
+    return show.phase === 'troi' ? null : taken(s.camera, (s.controls as Orbit | null)?.target, h)
   })
   const cam = useRef<Lens>(null)
   const orbit = useRef<Orbit>(null)

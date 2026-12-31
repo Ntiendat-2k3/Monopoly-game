@@ -33,29 +33,31 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 
 | Mã | Loại | Given | When | Then | Nguồn | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Chính | Map Tết | Đi hết một vòng; đi từ ô 38 thêm 3 ô | 40 ô, thứ tự 00 tới 39 như bàn đầu; tới ô 01 và có lương | YC-193 | Unit | |
-| AC-02 | Chính | Vòng 20, có trộm, có tin bão; Kính có khách sạn ở ô 01, vali ở ô 07 | Sang vòng 21, chủ phòng gửi `pickIsle` với `tet` | `isle` là `tet`; chủ đất, cấp nhà, vị trí quân, vali giữ nguyên; trộm và tin bão mất; nhật ký một dòng `tet`; người mở vòng có 55 giây | YC-192, YC-193, YC-206 | Unit | |
-| AC-03 | Quyền | Vòng 21 đang chờ chọn | Người không phải chủ phòng chọn `tet`; chủ phòng chọn lại sau khi đã chọn | `not-host`; `no-isle` | YC-192 | Không (Demo) | |
-| AC-04 | Chính | Map Tết | Hỏi ngày của các vòng 21 tới 31 và 40 | Đúng bảng ở mục 2; vòng 23 và 30 là đêm; lân chỉ có từ vòng 24; nêu còn tới hết vòng 26 | YC-209 | Unit | |
-| AC-05 | Chính | Map Tết, vòng 21; Kính 1.000 CR, Mực 30 CR, Lửa đã cháy túi | Sang vòng 22, rồi vòng 23 | Kính còn 950, Mực còn 0 và không mang nợ, Lửa không bị thu; mỗi người góp một dòng `lanterns`. Vòng 23 không thu nữa | YC-208 | Unit | |
-| AC-06 | Chính | Map Tết, vòng 22; Lửa đã cháy túi | Sang vòng 23, rồi vòng 24 | Mỗi người còn chơi +500 CR, Lửa không; một dòng `new-year` 500; vòng 24 không có nữa | YC-195 | Unit | |
-| AC-07 | Chính | Map Tết, Kính ở ô 39 có 100 CR | Tung ra 3 | Tới ô 02, còn 300 CR: +250 `salary` rồi −50 `offering` | YC-196 | Unit | |
-| AC-08 | Chính | Map Tết | Lá thẻ đưa qua ô 00; dừng đúng ô 00; lá thẻ lùi qua ô 00; map khác đi qua ô 00 | Hai cách đầu có lương và dâng lễ 50; hai cách sau không dâng lễ | YC-196 | Unit | |
-| AC-09 | Chính | Map Tết; Mực có nhà ở ô 06 và còn 12 CR, không ai khác có nhà | Sang vòng 23; sang vòng 24; Kính vào ô 06 | Vòng 23 lân chưa tới. Vòng 24 Mực còn 12 CR trừ hết thành 0, không nợ, nhật ký `lion` 12 ở ô 06. Kính trả đúng tiền thuê thường | YC-197 | Unit | |
-| AC-10 | Chính | Map Tết, vòng 24, cả bàn chưa có nhà; ba ô có nhà của hai người | Sang vòng 25 | Chưa có nhà: lân ở sân, không ai mất tiền. Có nhà: đúng một ô trong ba, chủ ô đó −20 CR | YC-197 | Unit | |
-| AC-11 | Chính | Map Tết, một người đã cháy túi | Sang vòng 23, 24, 25 | Vòng 23 không có lì xì; vòng 24 và 25 mỗi vòng đúng một người còn chơi +50 CR, một dòng `lucky` | YC-198 | Unit | |
-| AC-12 | Chính | Map Tết, có nhà ở khắp bàn | Qua các vòng 22 tới 60 | Không có dòng `spray`, `tribute`, `thief`, `rob`, `storm-warn`, `storm`; không ai bị hỏi góp cống. Vòng 27, 37 vẫn có `kin`; ma vẫn ám và hù như cũ, ô 39 và ô 00 là hai ô sát nhau | YC-206 | Unit | |
-| AC-13 | Chính | Map Tết, có vali ở ô 07 | Kính đi ngang ô 07 | Phần thưởng cùng bảng với vali; thẻ báo và nhật ký ghi "cành lộc", không có chữ "vali" | YC-207 | Unit | |
-| AC-14 | Chính | Map Tết | Xếp bàn | 40 ô không đè nhau; ô 00 tới 13 ở cánh phải, 14 tới 26 vòng đáy, 27 tới 39 cánh trái; ô 00 và ô 39 ở hai đầu gần đình; giữa hai đầu không có ô nào; quân, nhà, huy hiệu nằm trong đúng ô của nó | YC-193 | Unit | |
-| AC-15 | Chính | Quân ở ô 39 | Đi sang ô 00 | Quân qua đường trước đình, không cắt ngang sân hội; các bước khác đi từng ô | YC-193 | Unit | |
-| AC-16 | Chính | Hai trạng thái liền nhau: vừa chọn Tết; sang vòng 22, 23, 24 | Xếp cảnh | Cảnh xếp lại bàn chạy trước, bàn giữ hình cũ tới lúc các ô bay lên. Vòng 22: góp tiền xong đèn mới treo. Vòng 23: pháo hoa rồi tiền mới cộng. Vòng 24: lân tới nhà rồi chủ mới mất 20. Cảnh ngày mới không hiện trước cảnh của nó | YC-208, YC-209 | Unit | |
-| AC-17 | Chính | Hai trang điện thoại dọc, vòng 20 | Sang vòng 21, chủ phòng chọn "Về làng ăn Tết"; chạm ô 20 ở đáy chữ U | Cả hai thấy thẻ "Cả làng về ăn Tết"; bàn chữ U nằm trọn trong màn; thẻ thông tin đúng ô 20 | YC-192, YC-193, YC-194 | E2E | |
-| AC-18 | Chính | Hai trang, map Tết, vòng 21 | Sang vòng 22, 23, 24 | Lần lượt thấy thẻ "Bắc lồng đèn, mỗi nhà góp 50 CR", "Giao thừa, mỗi nhà được 500 CR", "Mùng Một, lân ra sân"; số dư hai trang khớp nhau | YC-195, YC-208, YC-209 | E2E | |
-| AC-19 | Trạng thái | Map Tết, lần lượt bảy ngày, ba mức đồ họa, dọc và ngang | Nhìn bàn | Giống bản mẫu 3D đã duyệt: phố cổ, đình, cây đèn treo cờ, lồng đèn, sân hội, mâm tung xúc xắc. Ban đêm vẫn đọc được tên ô. Mức thấp vẫn đủ mọi vật | YC-194, YC-209 | Không (Demo) | |
-| AC-20 | Trạng thái | Bật giảm chuyển động; bộ hình cũ `?v2=0` | Chọn Tết, sang các vòng | Bàn đổi ngay sang chữ U, cảnh ngày đổi ngay; thẻ báo nói đủ. Bộ hình cũ chỉ có bàn chữ U trên nền trơn | YC-193, BR-10 | Không (Demo) | |
-| AC-21 | Trạng thái | Map Tết, vòng 24 | Tải lại trang, mất mạng rồi nối lại | Vào thẳng cảnh mùng Một, không diễn lại cảnh đã qua | YC-209, BR-12 | Không (Demo) | |
-| AC-22 | Lỗi | Gói cảnh Tết tải chậm hay tải lỗi | Chọn Tết | Bàn vẫn thành chữ U và chơi được trên nền trơn; tải xong thì cảnh hiện ra | BR-12 | Không (Demo) | |
-| AC-23 | Trạng thái | Điện thoại thật, mùng Một nhìn toàn cảnh | Đo 30 giây bằng `?do=1` | Ghi số khung hình; không thấp hơn đảo bay trên cùng máy | YC-194 | Không (Demo) | |
+| AC-01 | Chính | Map Tết | Đi hết một vòng; đi từ ô 38 thêm 3 ô | 40 ô, thứ tự 00 tới 39 như bàn đầu; tới ô 01 và có lương | YC-193 | Unit | Pass (31-12-2026) |
+| AC-02 | Chính | Vòng 20, có trộm, có tin bão; Kính có khách sạn ở ô 01, vali ở ô 07 | Sang vòng 21, chủ phòng gửi `pickIsle` với `tet` | `isle` là `tet`; chủ đất, cấp nhà, vị trí quân, vali giữ nguyên; trộm và tin bão mất; nhật ký một dòng `tet`; người mở vòng có 55 giây | YC-192, YC-193, YC-206 | Unit | Pass (31-12-2026) |
+| AC-03 | Quyền | Vòng 21 đang chờ chọn | Người không phải chủ phòng chọn `tet`; chủ phòng chọn lại sau khi đã chọn | `not-host`; `no-isle` | YC-192 | Không (Demo) | Pass (31-12-2026), chạy thử lệnh trên máy chủ |
+| AC-04 | Chính | Map Tết | Hỏi ngày của các vòng 21 tới 31 và 40 | Đúng bảng ở mục 2; vòng 23 và 30 là đêm; lân chỉ có từ vòng 24; nêu còn tới hết vòng 26 | YC-209 | Unit | Pass (31-12-2026) |
+| AC-05 | Chính | Map Tết, vòng 21; Kính 1.000 CR, Mực 30 CR, Lửa đã cháy túi | Sang vòng 22, rồi vòng 23 | Kính còn 950, Mực còn 0 và không mang nợ, Lửa không bị thu; mỗi người góp một dòng `lanterns`. Vòng 23 không thu nữa | YC-208 | Unit | Pass (31-12-2026) |
+| AC-06 | Chính | Map Tết, vòng 22; Lửa đã cháy túi | Sang vòng 23, rồi vòng 24 | Mỗi người còn chơi +500 CR, Lửa không; một dòng `new-year` 500; vòng 24 không có nữa | YC-195 | Unit | Pass (31-12-2026) |
+| AC-07 | Chính | Map Tết, Kính ở ô 39 có 100 CR | Tung ra 3 | Tới ô 02, còn 300 CR: +250 `salary` rồi −50 `offering` | YC-196 | Unit | Pass (31-12-2026) |
+| AC-08 | Chính | Map Tết | Lá thẻ đưa qua ô 00; dừng đúng ô 00; lá thẻ lùi qua ô 00; map khác đi qua ô 00 | Hai cách đầu có lương và dâng lễ 50; hai cách sau không dâng lễ | YC-196 | Unit | Pass (31-12-2026) |
+| AC-09 | Chính | Map Tết; Mực có nhà ở ô 06 và còn 12 CR, không ai khác có nhà | Sang vòng 23; sang vòng 24; Kính vào ô 06 | Vòng 23 lân chưa tới. Vòng 24 Mực còn 12 CR trừ hết thành 0, không nợ, nhật ký `lion` 12 ở ô 06. Kính trả đúng tiền thuê thường | YC-197 | Unit | Pass (31-12-2026) |
+| AC-10 | Chính | Map Tết, vòng 24, cả bàn chưa có nhà; ba ô có nhà của hai người | Sang vòng 25 | Chưa có nhà: lân ở sân, không ai mất tiền. Có nhà: đúng một ô trong ba, chủ ô đó −20 CR | YC-197 | Unit | Pass (31-12-2026) |
+| AC-11 | Chính | Map Tết, một người đã cháy túi | Sang vòng 23, 24, 25 | Vòng 23 không có lì xì; vòng 24 và 25 mỗi vòng đúng một người còn chơi +50 CR, một dòng `lucky` | YC-198 | Unit | Pass (31-12-2026) |
+| AC-12 | Chính | Map Tết, có nhà ở khắp bàn | Qua các vòng 22 tới 60 | Không có dòng `spray`, `tribute`, `thief`, `rob`, `storm-warn`, `storm`; không ai bị hỏi góp cống. Vòng 27, 37 vẫn có `kin`; ma vẫn ám và hù như cũ, ô 39 và ô 00 là hai ô sát nhau | YC-206 | Unit | Pass (31-12-2026) |
+| AC-13 | Chính | Map Tết, có vali ở ô 07 | Kính đi ngang ô 07 | Phần thưởng cùng bảng với vali; thẻ báo và nhật ký ghi "cành lộc", không có chữ "vali" | YC-207 | Unit | Pass (31-12-2026) |
+| AC-14 | Chính | Map Tết | Xếp bàn | 40 ô không đè nhau; ô 00 tới 13 ở cánh phải, 14 tới 26 vòng đáy, 27 tới 39 cánh trái; ô 00 và ô 39 ở hai đầu gần đình; giữa hai đầu không có ô nào; quân, nhà, huy hiệu nằm trong đúng ô của nó | YC-193 | Unit | Pass (31-12-2026) |
+| AC-15 | Chính | Quân ở ô 39 | Đi sang ô 00 | Quân qua đường trước đình, không cắt ngang sân hội; các bước khác đi từng ô | YC-193 | Unit | Pass (31-12-2026) |
+| AC-16 | Chính | Hai trạng thái liền nhau: vừa chọn Tết; sang vòng 22, 23, 24 | Xếp cảnh | Cảnh xếp lại bàn chạy trước, bàn giữ hình cũ tới lúc các ô bay lên. Vòng 22: góp tiền xong đèn mới treo. Vòng 23: pháo hoa rồi tiền mới cộng. Vòng 24: lân tới nhà rồi chủ mới mất 20. Cảnh ngày mới không hiện trước cảnh của nó | YC-208, YC-209 | Unit | Pass (31-12-2026) |
+| AC-17 | Chính | Hai trang điện thoại dọc, vòng 20 | Sang vòng 21, chủ phòng chọn "Về làng ăn Tết"; chạm ô 20 ở đáy chữ U | Cả hai thấy thẻ "Cả làng về ăn Tết"; bàn chữ U nằm trọn trong màn; thẻ thông tin đúng ô 20 | YC-192, YC-193, YC-194 | E2E | Pass (31-12-2026) |
+| AC-18 | Chính | Hai trang, map Tết, vòng 21 | Sang vòng 22, 23, 24 | Lần lượt thấy thẻ "Bắc lồng đèn, mỗi nhà góp 50 CR", "Giao thừa, mỗi nhà được 500 CR", "Mùng Một, lân ra sân"; số dư hai trang khớp nhau | YC-195, YC-208, YC-209 | E2E | Pass (31-12-2026) |
+| AC-19 | Trạng thái | Map Tết, lần lượt bảy ngày, ba mức đồ họa, dọc và ngang | Nhìn bàn | Giống bản mẫu 3D đã duyệt: phố cổ, đình, cây đèn treo cờ, lồng đèn, sân hội, mâm tung xúc xắc. Ban đêm vẫn đọc được tên ô. Mức thấp vẫn đủ mọi vật | YC-194, YC-209 | Không (Demo) | Pass (31-12-2026), xem ảnh: Cao và Thấp đủ bảy ngày, Vừa vòng 23 và 26, dọc và ngang |
+| AC-20 | Trạng thái | Bật giảm chuyển động; bộ hình cũ `?v2=0` | Chọn Tết, sang các vòng | Bàn đổi ngay sang chữ U, cảnh ngày đổi ngay; thẻ báo nói đủ. Bộ hình cũ chỉ có bàn chữ U trên nền trơn | YC-193, BR-10 | Không (Demo) | Pass (31-12-2026), xem ảnh |
+| AC-21 | Trạng thái | Map Tết, vòng 24 | Tải lại trang, mất mạng rồi nối lại | Vào thẳng cảnh mùng Một, không diễn lại cảnh đã qua | YC-209, BR-12 | Không (Demo) | Pass (31-12-2026), xem ảnh |
+| AC-22 | Lỗi | Gói cảnh Tết tải chậm hay tải lỗi | Chọn Tết | Bàn vẫn thành chữ U và chơi được trên nền trơn; tải xong thì cảnh hiện ra | BR-12 | Không (Demo) | Pass (31-12-2026), gói tới trễ và gói bị chặn |
+| AC-23 | Trạng thái | Điện thoại thật, mùng Một nhìn toàn cảnh | Đo 30 giây bằng `?do=1` | Ghi số khung hình; không thấp hơn đảo bay trên cùng máy | YC-194 | Không (Demo) | Chưa đo điện thoại thật. Máy tính i7-6700, Intel HD 530, khung 390 × 844, bỏ khóa 60 hình (31-12-2026), Tết so với đảo bay: Cao 39,7 / 26,4 hình/giây, Vừa 53,1 / 34,6, Thấp 95,2 / 54,8; tam giác 335.573 / 894.984 (Cao, Vừa), 249.447 / 753.413 (Thấp) |
+| AC-24 | Chính | Ván đã lưu ở vòng 24 trên map Tết | Máy chủ mở lại ván | Vẫn là map Tết, vẫn vòng 24 | YC-193 | Unit | Pass (31-12-2026) |
+| AC-25 | Chính | Map Tết | Sang vòng 23; sang vòng 25 và 30 | Người mở vòng 23 có 53 giây; vòng 25, 30 có 45 giây, không chờ rồng | YC-195, YC-206 | Unit | Pass (31-12-2026) |
 
 ## 4. Quy tắc riêng
 - **BR-CN42-01**: Thứ tự lúc sang vòng trên map Tết: góp đèn (22), giao thừa (23), lân, lì xì (từ 24), cành lộc nảy, bà con thương. (quyết định của Claude)
@@ -85,6 +87,7 @@ Hình theo bản mẫu 3D map Tết (bản ngày 31-12-2026, mã nguồn ở `ap
 | YC-209 | Cảnh đập niêu, rước kiệu có trước luật của CN-43 | Dựng đủ cảnh, chỉ để ngắm; thẻ báo không hứa thưởng (quyết định của Claude) |
 | YC-197 | Lân vào nhà của người đã bỏ cuộc | Không: ô phải đang có chủ còn chơi (quyết định của Claude) |
 | YC-207 | Vảy Rồng, thùng gạch, ổ kiến lửa trong cành lộc | Giữ tên món, chỉ đổi thứ đựng món (quyết định của Claude) |
+| YC-193 | Bị bắt ra Đảo Mất Sóng thì đi bằng gì, đường xe vòng quanh bàn không còn | Trực thăng cẩu, như đảo vỡ (quyết định của Claude) |
 | YC-192 | Thời gian xem cảnh | Xếp lại bàn: thêm 10 giây cho người mở vòng; pháo hoa: thêm 8 giây (quyết định của Claude) |
 
 ## 7. Thiết kế kỹ thuật
@@ -116,7 +119,7 @@ Dùng nguyên `pickIsle` và `isleChooser` của CN-41. Tiền chỉ đổi tron
 - `layout.ts`: thêm bảng chỗ đặt chữ U (lấy từ `ban.js` của bản mẫu) và cờ `split.tet`; ô ở đáy là hình thang cong. Những chỗ tính sẵn vị trí lúc nạp file (`BASES`, mặt ô, huy hiệu, nhà, mô hình ô) dựng lại theo hình bàn.
 - `motion.ts`: chặng 39 sang 00 đi theo điểm của đường trước đình.
 - `View.tsx`: khung nhìn riêng cho chữ U, dọc và ngang.
-- Mô hình: xuất từ Blender ra GLB nén theo quy ước chung, nguồn ở `art/source`, không dùng gói thô của bản mẫu.
+- Mô hình: script Blender ở `art/source/tet/`, đóng thành một gói `.bin` nén gzip như bộ hình v2, có thêm bản ít tam giác cho vật ở xa.
 - `data-testid` mới: `isle-tet`.
 ### 7.7 Thư viện mới
 Không.
@@ -148,15 +151,16 @@ Phạm vi ảnh hưởng
 | Thêm giá trị `isle` | `GameRoom.ts:312`, `:3253`; `Sky.tsx:39`; `Game.tsx:904` | Vừa | AC-02; CN-41/AC-05, AC-19 |
 | Cảnh nặng | Bản mẫu mùng Một nhìn toàn cảnh khoảng 710.000 tam giác, chậm nhất 26 khung/giây trên máy tính | Cao | Tải riêng, giảm tam giác vật ở xa, AC-23 |
 
-Mô phỏng nháp 1.000 ván mỗi dòng, chỉ các luật của CN này (chưa có CN-43):
+Mô phỏng 1.000 ván mỗi dòng bằng luật đã vào code (`pnpm mo-phong --nguoi <n> --van 1000 --hat 1 --dao tet`, 31-12-2026), chưa có CN-43:
 
 | Số người | Số vòng 10% / giữa / 90% | Có người thua trước vòng 35 | Trước vòng 45 | Dứt ván |
 | --- | --- | --- | --- | --- |
-| 2 | 43 / 56 / 77 | 0,7% | 17,7% | 100% |
-| 3 | 49 / 65 / 95 | 5,4% | 47,9% | 100% |
-| 4 | 54 / 74 / 106 | 8,1% | 67,0% | 100% |
+| 2 | 42 / 54 / 76 | 1,1% | 20,9% | 100% |
+| 3 | 48 / 64 / 92 | 4,6% | 50,1% | 100% |
+| 4 | 54 / 72 / 109 | 8,2% | 69,9% | 99,9% |
 
-Ở bàn 4 người, ghế đi trước thắng 29%, ghế cuối 22% (chia đều là 25%). Khi thêm CN-43 thì 25 / 25 / 27 / 24. Chạy lại bằng công cụ `pnpm mo-phong` khi luật đã vào code.
+Cùng cách đo, đảo vỡ bốn 4 người: 68 / 97 / 154 vòng, có người thua trước vòng 45 ở 47,3% số ván. Trên map Tết, bàn 4 người thắng theo ghế 28 / 24 / 26 / 22% (chia đều là 25%); bản nháp có thêm CN-43 thì 25 / 25 / 27 / 24.
 
 ## 9. Lịch sử thay đổi
 - 31-12-2026: Tạo spec (DY-61).
+- 31-12-2026: thêm AC-24, AC-25 (Review Focus khi lập plan); chốt cách ra Đảo Mất Sóng, cách đóng gói mô hình.

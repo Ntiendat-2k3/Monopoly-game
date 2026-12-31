@@ -11,6 +11,7 @@ import { Fallback } from './Fallback'
 import { split, tokenPlacement, type Spot } from './layout'
 import { DICE_MS } from './motion'
 import { GLAZE, painted } from './parts'
+import { fold, folded } from './fold'
 import { pin, pinned } from './pinned'
 import { PoliceCar } from './PoliceCar'
 import { placeLifted, placeMoving, placeRiding } from './pose'
@@ -101,7 +102,7 @@ export function Tokens({
   const hops = useRef(new Map<string, Hop>())
   const floats = useRef<(Mesh | null)[]>([])
   /** Khung trước đảo đã vỡ chưa: lúc đổi thì quân ở luôn chỗ mới, không nhảy */
-  const wasSplit = useRef(split.on || split.sky)
+  const wasSplit = useRef(split.on || split.sky || split.tet)
   const car = useRef<Group>(null)
   const chopper = useRef<Group>(null)
   const rope = useRef<Mesh>(null)
@@ -126,8 +127,8 @@ export function Tokens({
       }
     }
     const tileOf = (id: string) => away[id] ?? snapshot.players[id]!.position
-    const settled = wasSplit.current === (split.on || split.sky) && split.part === 1 && !still
-    wasSplit.current = split.on || split.sky
+    const settled = wasSplit.current === (split.on || split.sky || split.tet) && split.part === 1 && !still
+    wasSplit.current = split.on || split.sky || split.tet
     const now = performance.now()
     const gone = (id: string) => ghosts.some((g) => g.id === id)
     ids.forEach((id, i) => {
@@ -168,6 +169,11 @@ export function Tokens({
         }
       }
       if (!walking) origins.current[i] = end
+      // Bàn đang mở ra thành chữ U: quân đứng trên ô, bay cùng ô (CN-42).
+      if (!walking && fold.x > 0) {
+        const at = folded(end, tile)
+        group.position.set(at.x, at.y, at.z)
+      }
       // Đứng trên ô khe thì nhấp nhô theo ô lúc sóng dội.
       if (!walking && tile >= BOARD.length && tile < CLOUD_BASE) group.position.y -= 0.62 * flood.surge
       const ring = floats.current[i]

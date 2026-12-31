@@ -1,6 +1,7 @@
 import { BufferAttribute, ShaderLib, type BufferGeometry, type Matrix4 } from 'three'
 import { GAP } from '../board/layout'
 import './holy'
+import { FOLD_GLSL, fold } from '../board/fold'
 import { sag } from '../board/sinking'
 import { CAPE, WATER_Y } from './shore'
 import { SEAM_GLSL, seam } from './seam'
@@ -33,10 +34,11 @@ float sagOf(vec2 p, vec2 piece) {
 /** Rồng nằm quanh đảo thì giãn mềm theo bốn mảnh, không gãy khúc. */
 export const spread = (v: number) => (island.y ? v + (GAP * v) / hypot(v, 1.4) : v)
 
-const HEAD = /* glsl */ `uniform vec4 uIsland, uSag;
+const HEAD = /* glsl */ `uniform vec4 uIsland, uSag, uFold;
 attribute vec3 aAnchor;
 ${SEAM_GLSL}
 ${SAG_GLSL}
+${FOLD_GLSL}
 `
 const move = (depth: boolean) => /* glsl */ `#include <project_vertex>
 #ifndef FIXED
@@ -49,6 +51,8 @@ const move = (depth: boolean) => /* glsl */ `#include <project_vertex>
   #ifndef USE_INSTANCING
     islandRoot = aAnchor.z > 50.0 ? modelMatrix * vec4(aAnchor.x, 0.0, aAnchor.y, 1.0) : islandAt;
   #endif
+  // Bàn đang mở ra thành chữ U (CN-42).
+  if (uFold.x > 0.0 && aAnchor.z > -50.0) islandAt.xyz = foldAt(islandAt.xyz, islandRoot.xz);
   bool onIsland = aAnchor.z > -50.0 && length(islandRoot.xz) < ${REACH.toFixed(1)};
   #ifdef KHE
     vKhe = islandAt.xyz;
@@ -85,7 +89,7 @@ for (const lib of new Set(Object.values(ShaderLib))) {
   if (!depth && !lib.fragmentShader.includes('#include <tonemapping_fragment>')) continue
   lib.vertexShader = HEAD + (depth ? '' : 'varying vec2 vSunk;\n') + lib.vertexShader.replace('#include <project_vertex>', move(depth)).replace('#include <worldpos_vertex>', SHADE)
   if (!depth) lib.fragmentShader = `uniform vec4 uIsland;\nuniform vec3 uMurk;\nvarying vec2 vSunk;\n${lib.fragmentShader.replace('#include <tonemapping_fragment>', DROWN)}`
-  Object.assign(lib.uniforms, { uIsland: { value: island }, uSag: { value: sag }, uMurk: { value: murk } })
+  Object.assign(lib.uniforms, { uIsland: { value: island }, uSag: { value: sag }, uFold: { value: fold }, uMurk: { value: murk } })
 }
 
 /** Đồ gộp chung một lưới: ghi gốc của từng món để cả món đi theo một mảnh, không bị xẻ đôi. */

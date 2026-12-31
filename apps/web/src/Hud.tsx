@@ -1,7 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { BLESS_END, BLESS_GIFT, BOARD, CARDS, DRIFTS, EGG_CRACKS, GROWN_ROUND, HATCHLING_FOOD, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, SINK_ROUND, buildCostOf, isFlooded, levelOf, pieceAt, rentFactor, riftOf, type CardEffect, type Isle } from '@benden/rules'
+import { BLESS_END, BLESS_GIFT, BOARD, CARDS, DRIFTS, EGG_CRACKS, GROWN_ROUND, HATCHLING_FOOD, HOTEL_LEVEL, LANTERN_GIFT, MAX_SIGNAL_TRIES, NEW_YEAR_GIFT, OFFERING, RENT_STEPS, SALARY, SINK_ROUND, buildCostOf, isFlooded, levelOf, pieceAt, rentFactor, riftOf, tetDay, type CardEffect, type Isle } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import bao from './assets/nhan-vat/bao.svg?url'
+import den from './assets/nhan-vat/den.svg?url'
+import lan from './assets/nhan-vat/lan.svg?url'
+import loc from './assets/nhan-vat/loc.svg?url'
 import rong from './assets/nhan-vat/rong.svg?url'
 import trom from './assets/nhan-vat/trom.svg?url'
 import vali from './assets/nhan-vat/vali.svg?url'
@@ -14,6 +17,7 @@ import { Portrait } from './Portrait'
 import { CUT_TEXT, cr, floodedTiles, isTreat, PASS_NAME, cardOutcome, levelText, orderNote, ownedBy, playerName, tileName } from './text'
 import { GIFT_SAYS, SAID_MS, SAYS } from './says'
 import { sayOnce } from './talk'
+import { dayNote, dayTitle, driftBad, driftGot, driftItem, driftTitle, roundName } from './tetText'
 import type { VoiceMode } from './settings'
 import { situation, utterance, voiced, type Toss } from './voice'
 
@@ -208,7 +212,7 @@ export function RoundPill({ round, isle }: { round: number; isle: Isle }) {
   const text = !isle && sinking > 0 && sinking <= SINK_NOTICE_ROUNDS ? `còn ${sinking} vòng nữa đảo đổi hình` : next && next.round - round <= NOTICE_ROUNDS ? `còn ${next.round - round} vòng nữa ${times(next.factor)}` : factor > 1 ? times(factor) : ''
   return (
     <div className="round" data-testid="round">
-      Vòng {round}
+      {roundName(round, isle)}
       {text && <span>, {text}</span>}
     </div>
   )
@@ -217,7 +221,7 @@ export function RoundPill({ round, isle }: { round: number; isle: Isle }) {
 const CARD_MOOD: Partial<Record<CardEffect['kind'], Mood>> = { gain: 'collect', collect: 'collect', raise: 'buy', pay: 'pay', share: 'pay', percent: 'pay', repair: 'pay', collapse: 'pay', lost: 'trouble' }
 
 type Told = { title: string; sub: string; who: string; mood: Mood; /** Nhân vật của xóm thay cho chân dung người chơi (CN-38) */ art?: keyof typeof ART }
-const ART = { bao, rong, trom, vali }
+const ART = { bao, den, lan, loc, rong, trom, vali }
 
 /** Tên các khu ở cạnh có ô `tile`. */
 function sideNames(tile: number): string {
@@ -281,13 +285,13 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
     case 'catch':
       return { title: `${name(e.to)} tóm được trộm!`, sub: 'Lấy cả bao, hắn trốn biệt 3 vòng', who: e.to, mood: 'win' }
     case 'drift-in':
-      return { title: `Sóng đánh vali lên ${tile}`, sub: 'Ai đi tới hay đi ngang trước thì được', who: me ?? s.turn, mood: 'turn', art: 'vali' }
+      return { title: driftTitle(s.isle, tile), sub: 'Ai đi tới hay đi ngang trước thì được', who: me ?? s.turn, mood: 'turn', art: s.isle === 'tet' ? 'loc' : 'vali' }
     case 'drift': {
-      const item = s.lastLuck.kind === 'drift' ? DRIFTS[Number(s.lastLuck.item)] : undefined
-      const what = item ? item.name.charAt(0).toLowerCase() + item.name.slice(1) : 'vali'
-      if (e.from) return { title: `${name(e.from)} mở trúng ${what}`, sub: item?.text ?? '', who: e.from, mood: 'trouble' }
-      const sub = item?.gift === 'brick' ? `${tileName(s.lastLuck.tile)} thêm một cấp, khỏi trả tiền` : (item?.text ?? '')
-      return { title: `${name(e.to)} nhặt được ${what}`, sub, who: e.to, mood: 'win' }
+      const item = s.lastLuck.kind === 'drift' ? driftItem(s.isle, Number(s.lastLuck.item)) : undefined
+      const what = item ? item.name.charAt(0).toLowerCase() + item.name.slice(1) : s.isle === 'tet' ? 'lộc' : 'vali'
+      if (e.from) return { title: driftBad(s.isle, name(e.from), what), sub: item?.text ?? '', who: e.from, mood: 'trouble' }
+      const sub = s.lastLuck.kind === 'drift' && DRIFTS[Number(s.lastLuck.item)]?.gift === 'brick' ? `${tileName(s.lastLuck.tile)} thêm một cấp, khỏi trả tiền` : (item?.text ?? '')
+      return { title: driftGot(s.isle, name(e.to), what), sub, who: e.to, mood: 'win' }
     }
     case 'storm-warn':
       return { title: `Bão sắp vào ${sideNames(e.tile)}`, sub: 'Vòng sau tới, hai nhà cao nhất mất một cấp', who: me ?? s.turn, mood: 'trouble', art: 'bao' }
@@ -313,7 +317,7 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
     case 'extend':
       return { title: `${name(e.to)} cho ${e.from === me ? 'bạn' : name(e.from)} khất nợ`, sub: 'Thêm 2 vòng nữa mới phải trả', who: e.to, mood: 'collect' }
     case 'anger':
-      return { title: 'Rồng nổi giận!', sub: 'Vòng sau đảo đổi hình: chìm xuống biển hay bay lên trời', who: me ?? s.turn, mood: 'trouble', art: 'rong' }
+      return { title: 'Rồng nổi giận!', sub: 'Vòng sau đảo đổi hình: chìm xuống biển, bay lên trời hay về làng ăn Tết', who: me ?? s.turn, mood: 'trouble', art: 'rong' }
     case 'sink': {
       const hits = s.log.filter((x) => x.seq > e.seq && x.reason === 'quake')
       const lost = hits.map((x) => `${tileName(x.tile)} của ${x.from === me ? 'bạn' : name(x.from)}`).join(', ')
@@ -329,6 +333,18 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
       return { title: 'Nước rút hẳn', sub: 'Từ giờ ô nào cũng thu thuê như thường', who: me ?? s.turn, mood: 'turn', art: 'rong' }
     case 'lift':
       return { title: 'Cả đảo bay lên trời!', sub: 'Thêm tám ô mây và vòng sen, nhà giữ nguyên, hết bão hết trộm', who: me ?? s.turn, mood: 'win', art: 'rong' }
+    case 'tet':
+      return { title: dayTitle(s.round), sub: dayNote(s.round), who: me ?? s.turn, mood: 'win', art: s.round === SINK_ROUND || !tetDay(s.round).lions ? 'den' : 'lan' }
+    case 'lanterns':
+      return { title: `Bắc lồng đèn, mỗi nhà góp ${cr(LANTERN_GIFT)}`, sub: 'Ai không đủ thì có bao nhiêu góp bấy nhiêu', who: e.from, mood: 'pay', art: 'den' }
+    case 'new-year':
+      return { title: `Giao thừa, mỗi nhà được ${cr(NEW_YEAR_GIFT)}`, sub: 'Chúc mừng năm mới!', who: me ?? s.turn, mood: 'win', art: 'den' }
+    case 'lion':
+      return { title: `Lân tới ${tile}`, sub: `${name(e.from)} mừng lân lấy may đầu năm`, who: e.from, mood: 'win', art: 'lan' }
+    case 'lucky':
+      return { title: `${name(e.to)} được lì xì`, sub: 'Mỗi vòng một người bất kì trong làng', who: e.to, mood: 'collect' }
+    case 'offering':
+      return { title: `${name(e.from)} dâng lễ ở đình`, sub: `Nhận lương ${cr(SALARY)}, dâng lễ ${cr(OFFERING)}`, who: e.from, mood: 'turn' }
     case 'crack':
       return { title: 'Trứng rồng nứt thêm một vết', sub: s.sky.cracks >= EGG_CRACKS ? 'Sắp nở rồi' : `Còn ${EGG_CRACKS - s.sky.cracks} vết nữa thì nở`, who: me ?? s.turn, mood: 'turn', art: 'rong' }
     case 'hatch':

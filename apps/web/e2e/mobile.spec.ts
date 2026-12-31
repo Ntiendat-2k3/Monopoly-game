@@ -92,8 +92,15 @@ test('CN-25/AC-24, CN-25/AC-25: máy tính phóng nhẹ vào ô đang mua, xong 
     return Math.hypot(from!.x - to!.x, from!.y - to!.y)
   }
   for (const p of [a, b]) await expect(view(p)).toHaveAttribute('aria-label', 'Xem toàn bàn')
-  await expect.poll(() => gap(a)).toBeGreaterThan(130)
-  const near = await gap(a)
+  // Đo khi máy quay đã dừng hẳn: đang phóng dở thì số gốc nhỏ hơn thật.
+  let near = 0
+  await expect
+    .poll(async () => {
+      const before = near
+      near = await gap(a)
+      return near > 130 && Math.abs(near - before) < 0.5
+    }, { intervals: [250] })
+    .toBe(true)
   // Ô đang chào bán không nằm dưới thẻ mua.
   const [tile, card] = [(await a.locator('.tile-label').nth(16).boundingBox())!, (await a.getByTestId('offer').boundingBox())!]
   expect(tile.x + tile.width).toBeLessThan(card.x)

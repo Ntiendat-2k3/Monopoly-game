@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { BOARD, RIFTS, SKY_TILES, pathOf } from '@benden/rules'
-import { LOTUS_Y, placeNow, split, tilePlacement, tokenPlacement } from './layout'
+import { LOTUS_Y, OWNER_BADGE_RADIUS, ownerBadgePlacement, placeNow, split, tilePlacement, tokenPlacement, widthAt } from './layout'
+import { placeBuildings } from './placement'
 
 const box = (id: number) => {
   const p = placeNow(id)
@@ -134,5 +135,69 @@ describe('CN-41/AC-18: đảo bay, tám ô mây và mười hai ô sen', () => {
         expect(Math.abs(along) < p.width / 2 && Math.abs(out) < p.depth / 2, `quân ở ô ${id}`).toBe(true)
         expect(at.y ?? 0).toBe(kind === 'lotus' ? LOTUS_Y : 0)
       }
+  })
+})
+
+describe('CN-42/AC-14: bàn chữ U', () => {
+  beforeEach(() => Object.assign(split, { tet: true }))
+  afterEach(() => Object.assign(split, { tet: false }))
+  type Point = readonly [number, number]
+  /** Bốn góc thật của ô: ô ở đáy cong là hình thang. */
+  const corners = (id: number): Point[] => {
+    const p = placeNow(id)
+    const [c, s, o] = [Math.cos(p.rotation), Math.sin(p.rotation), p.depth / 2]
+    return ([[-1, -o], [1, -o], [1, o], [-1, o]] as const).map(([side, out]) => {
+      const along = (side * widthAt(p, out)) / 2
+      return [p.x + along * c + out * s, p.z - along * s + out * c]
+    })
+  }
+  const edges = (shape: Point[]) => shape.map((a, i) => [a, shape[(i + 1) % shape.length]!] as const)
+  /** Hai đa giác lồi không đè nhau khi có một cạnh của hình này để hình kia nằm hẳn bên ngoài. */
+  const apart = (a: Point[], b: Point[]) =>
+    edges(a).some(([p, q]) => {
+      const side = (x: Point) => (q[0] - p[0]) * (x[1] - p[1]) - (q[1] - p[1]) * (x[0] - p[0])
+      const inside = Math.sign(a.reduce((sum, x) => sum + side(x), 0))
+      return b.every((x) => side(x) * inside < 1e-6)
+    })
+  const holds = (id: number, x: number, z: number, margin = 0) => {
+    const p = placeNow(id)
+    const [dx, dz] = [x - p.x, z - p.z]
+    const along = dx * Math.cos(p.rotation) - dz * Math.sin(p.rotation)
+    const out = dx * Math.sin(p.rotation) + dz * Math.cos(p.rotation)
+    return Math.abs(out) + margin < p.depth / 2 && Math.abs(along) + margin < widthAt(p, out) / 2
+  }
+
+  it('CN-42/AC-14: 40 ô không đè nhau, hai đầu ở phía đình, giữa hai đầu trống', () => {
+    const shapes = BOARD.map((t) => corners(t.id))
+    shapes.forEach((a, i) => shapes.slice(i + 1).forEach((b, j) => expect(apart(a, b) || apart(b, a), `ô ${i} và ${i + 1 + j}`).toBe(true)))
+    const at = BOARD.map((t) => placeNow(t.id))
+    at.forEach((p, id) => {
+      if (id <= 13) expect(p.x, `ô ${id}`).toBeGreaterThan(4)
+      else if (id >= 27) expect(p.x, `ô ${id}`).toBeLessThan(-4)
+      else expect(p.z, `ô ${id}`).toBeGreaterThan(5.2)
+      expect(Math.abs(p.x) < 4 && p.z < -2.8, `ô ${id} nằm trên lối vào sân`).toBe(false)
+    })
+    expect(Math.min(...at.slice(0, 14).map((p) => p.z))).toBe(at[0]!.z)
+    expect(Math.min(...at.slice(27).map((p) => p.z))).toBe(at[39]!.z)
+    // Đi theo đường thì ô kế tiếp ở sát bên, chỉ trừ chặng qua đường trước đình.
+    at.slice(1).forEach((p, i) => expect(Math.hypot(p.x - at[i]!.x, p.z - at[i]!.z), `ô ${i} sang ${i + 1}`).toBeLessThan(1.6))
+  })
+
+  it('CN-42/AC-14: quân, nhà, huy hiệu nằm trong đúng ô', () => {
+    for (const { id, kind } of BOARD) {
+      for (const [slot, count] of [[0, 1], [0, 4], [1, 4], [2, 4], [3, 4]] as const) {
+        const { x, z } = tokenPlacement(id, slot, count)
+        expect(holds(id, x, z), `quân ${slot} ở ô ${id}`).toBe(true)
+      }
+      const badge = ownerBadgePlacement(id)
+      expect(holds(id, badge.x, badge.z, OWNER_BADGE_RADIUS), `huy hiệu ô ${id}`).toBe(true)
+      if (kind !== 'lot') continue
+      for (const level of [4, 5]) for (const b of placeBuildings({ [id]: level })) expect(holds(id, b.x, b.z, 0.2), `nhà cấp ${level} ở ô ${id}`).toBe(true)
+    }
+  })
+
+  it('CN-42/AC-14: tắt Tết thì bàn vuông như cũ', () => {
+    split.tet = false
+    expect(tilePlacement(0)).toMatchObject({ x: 5.25, z: 5.25, width: 1.5 })
   })
 })

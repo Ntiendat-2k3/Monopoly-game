@@ -1,12 +1,13 @@
 import { parseArgs } from 'node:util'
+import type { IslePick } from '@benden/rules'
 import { parseTweak, withTweaks, type Tweak } from './board'
 import { HAPPENINGS, simulate, type FromRound, type Happening } from './game'
 import { report } from './report'
 
-const USAGE = `Cách dùng: pnpm mo-phong [--nguoi 2|3|4] [--van 2000] [--hat 1] [--khong-giao-dich] [--khong-vay] [--khong <chuyện>]… [--dao vo|bay] [--sua <khu>.<gia|thue|xay>=<hệ số>]…
+const USAGE = `Cách dùng: pnpm mo-phong [--nguoi 2|3|4] [--van 2000] [--hat 1] [--khong-giao-dich] [--khong-vay] [--khong <chuyện>]… [--dao vo|bay|tet] [--sua <khu>.<gia|thue|xay>=<hệ số>]…
                  [--tien-dau <CR theo thứ tự đi>] [--luong-dau <CR lần lương đầu, theo thứ tự đi>]
                  [--luong-tu <vòng>=<CR>]… [--thue-tu <vòng>=<hệ số>]…
-Chuyện lúc sang vòng tắt được: rong, cong, trom, cua-troi, bao, ba-con, vo-dao, ma, rong-con, chuc-phuc, may; --khong tat-ca là tắt hết.
+Chuyện lúc sang vòng tắt được: rong, cong, trom, cua-troi, bao, ba-con, vo-dao, ma, rong-con, chuc-phuc, may, nuoc-dang, gop-den, giao-thua, dang-le, lan, li-xi; --khong tat-ca là tắt hết.
 Ví dụ: pnpm mo-phong --nguoi 4 --sua dinh-xa-hoi.thue=1.2 --sua dinh-xa-hoi.xay=0.8
        pnpm mo-phong --nguoi 4 --tien-dau 2000,2020,2040,2060
        pnpm mo-phong --nguoi 4 --luong-tu 20=100 --thue-tu 20=1.5 --thue-tu 30=2
@@ -41,11 +42,12 @@ function happenings(names: readonly string[]): Happening[] {
   return names as Happening[]
 }
 
-/** Kiểu đảo từ vòng 21: vỡ bốn hay bay lên trời; bỏ trống thì ngẫu nhiên. */
-function isleOf(text: string | undefined): 'broken' | 'sky' | undefined {
+/** Kiểu đảo từ vòng 21: vỡ bốn, bay lên trời hay map Tết; bỏ trống thì ngẫu nhiên. */
+function isleOf(text: string | undefined): IslePick | undefined {
   if (text === undefined) return undefined
-  if (text !== 'vo' && text !== 'bay') throw new Error(`--dao ${text}: cần vo hoặc bay`)
-  return text === 'vo' ? 'broken' : 'sky'
+  const isle = ({ vo: 'broken', bay: 'sky', tet: 'tet' } as const)[text]
+  if (!isle) throw new Error(`--dao ${text}: cần vo, bay hoặc tet`)
+  return isle
 }
 
 function read() {
@@ -99,7 +101,7 @@ const results = withTweaks(tweaks, () =>
 const notes = [
   trade ? '' : 'không giao dịch',
   loans ? 'không cho vay' : '',
-  isle ? `đảo ${isle === 'sky' ? 'bay' : 'vỡ bốn'}` : '',
+  isle ? { broken: 'đảo vỡ bốn', sky: 'đảo bay', tet: 'map Tết' }[isle] : '',
   without.length ? `không có ${without.join(', ')}` : '',
   startCredits ? `tiền đầu ván ${startCredits.join(' / ')}` : '',
   firstSalary ? `lương lần đầu ${firstSalary.join(' / ')}` : '',

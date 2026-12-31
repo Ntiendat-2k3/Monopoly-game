@@ -39,9 +39,9 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | AC-01 | Chính | Đảo đang bay | Đi hết một vòng | 48 ô, mỗi ô góc có một ô mây trước và một ô mây sau; vòng sen không nằm trên đường | YC-180 | Unit | Đạt 28-12-2026 |
 | AC-02 | Chính | Đảo đang bay | Tung, lá đưa quân đi | Đi qua ô mây, qua ô 00 có lương; người ở vòng sen không nhặt vali, không gặp ma | YC-180 | Unit | Đạt 28-12-2026 |
-| AC-03 | Chính | Chủ phòng có mặt; đã rời ván; mất mạng; cháy túi | Tới vòng 21 | Người chọn là chủ phòng, hay người vào phòng kế tiếp còn mặt; cháy túi vẫn chọn được | YC-192 | Chờ (Unit) | |
-| AC-04 | Chính | Vòng 20, có trộm, có tin bão | Sang vòng 21, chủ phòng chọn bay | Cả bàn chờ; người khác chọn bị từ chối; nhà giữ nguyên, trộm và tin bão biến mất; người mở vòng có thêm 34 giây | YC-178, YC-186, YC-192 | Chờ (Unit) | |
-| AC-05 | Chính | Chủ phòng không chọn | Quá 20 giây | Máy chọn ngẫu nhiên trong ba kiểu, mỗi kiểu một phần ba: số rút 0,2 ra đảo vỡ, 0,5 ra đảo bay, 0,8 ra map Tết; ván chạy tiếp | YC-192 | Chờ (Unit) | |
+| AC-03 | Chính | Chủ phòng có mặt; đã rời ván; mất mạng; cháy túi | Tới vòng 21 | Người chọn là chủ phòng, hay người vào phòng kế tiếp còn mặt; cháy túi vẫn chọn được | YC-192 | Unit | Pass (31-12-2026) |
+| AC-04 | Chính | Vòng 20, có trộm, có tin bão | Sang vòng 21, chủ phòng chọn bay | Cả bàn chờ; người khác chọn bị từ chối; nhà giữ nguyên, trộm và tin bão biến mất; người mở vòng có thêm 34 giây | YC-178, YC-186, YC-192 | Unit | Pass (31-12-2026) |
+| AC-05 | Chính | Chủ phòng không chọn | Quá 20 giây | Máy chọn ngẫu nhiên trong ba kiểu, mỗi kiểu một phần ba: số rút 0,2 ra đảo vỡ, 0,5 ra đảo bay, 0,8 ra map Tết; ván chạy tiếp | YC-192 | Unit | Pass (31-12-2026) |
 | AC-06 | Chính | Đảo đang bay | Qua 16 vòng | Không có trộm, không báo bão, không nhà nào mất cấp vì bão | YC-186 | Unit | Đạt 28-12-2026 |
 | AC-07 | Chính | Đảo đang bay; đảo vỡ | Rồng thưởng hay đòi cống ba lần | Mỗi lần một vết nứt, lần thứ ba thì nở; đảo vỡ thì không có trứng | YC-181 | Unit | Đạt 28-12-2026 |
 | AC-08 | Chính | Trứng đã nở | Sang vòng 32; sang vòng 40 | Lấy 50 CR mỗi người, thiếu thì lấy hết; vòng 40 thôi ăn, đậu lên một nhà, vòng sau sang nhà khác | YC-182 | Unit | Đạt 28-12-2026 |
@@ -55,7 +55,7 @@ Mỗi dòng là một case kiểm được. **Test chỉ được sinh từ bả
 | AC-16 | Chính | Bản lưu cũ ghi đảo đã vỡ; Kính có Tòa Sen | Mở lại; rồng đòi cống | Vẫn là đảo vỡ; Kính khỏi góp, mất Tòa Sen | YC-178, YC-180 | Unit | Đạt 28-12-2026 |
 | AC-17 | Chính | Hai trạng thái liền nhau: đảo bay lên; trứng nở; Gió Lành; Sao Băng | Xếp cảnh | Cảnh đảo bay chạy trước, bàn giữ hình cũ tới hết cảnh; người bị kéo, bị thổi không bị coi là vừa tung | YC-178, YC-181 | Unit | Đạt 28-12-2026 |
 | AC-18 | Chính | Đảo đang bay | Vẽ bàn | Ô mây, ô sen không đè lên ô cũ hay lên nhau; quân đứng đúng trên ô | YC-180, YC-184 | Unit | Đạt 28-12-2026 |
-| AC-19 | Chính | Hai trang điện thoại, vòng 20 | Sang vòng 21, chủ phòng chọn đảo bay | Trang chủ phòng có bảng chọn ba dòng `isle-sky`, `isle-broken`, `isle-tet`, trang kia thấy đang chờ; chọn xong cả hai thấy thẻ đảo bay và bàn mới | YC-178, YC-192 | Chờ (E2E) | |
+| AC-19 | Chính | Hai trang điện thoại, vòng 20 | Sang vòng 21, chủ phòng chọn đảo bay | Trang chủ phòng có bảng chọn ba dòng `isle-sky`, `isle-broken`, `isle-tet`, trang kia thấy đang chờ; chọn xong cả hai thấy thẻ đảo bay và bàn mới | YC-178, YC-192 | E2E | Pass (31-12-2026) |
 | AC-20 | Chính | Hai trang, đảo đang bay | Kính vào Sao Vàng; tới bến; có Cầu Vồng | Balo có thẻ Nửa Thuê; bảng hỏi lên vòng sen; bảng chọn số ô | YC-180, YC-184 | E2E | Đạt 28-12-2026 |
 | AC-21 | Trạng thái | Đảo đang bay | Nhìn bàn, ba mức đồ họa | Giống bản mẫu đã duyệt: đêm sao, vườn, rồng ấp trứng, chín trụ, suối bốn góc. Mức thấp vẫn đủ mọi vật | YC-178, YC-185 | Không (Demo) | Đạt 28-12-2026, so ảnh chụp với bản mẫu; chưa xem trên điện thoại thật |
 | AC-22 | Chính | Tiền thuê của ô là 9.000 CR; 60 CR | Tính tiền mừng ở vòng 21, 30, 35, 40; lúc Nguyệt Thực; ô bị khóa, rồng con đậu | 100, 200, 300, 500 CR; 60 CR, lúc Nguyệt Thực 30 CR; 0 CR | YC-187 | Unit | Đạt 28-12-2026 |

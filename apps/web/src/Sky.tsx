@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BLESS_GIFT, BOARD, LOCK_ROUNDS, LOTUS_COUNT, RIFTS, STEER_MAX, STEER_MIN, advance, isleChooser, levelOf, isFlooded, nextFlight, ringWalk, skyRent, tileAt } from '@benden/rules'
+import { BLESS_GIFT, BOARD, LOCK_ROUNDS, LOTUS_COUNT, NEW_YEAR_GIFT, RIFTS, STEER_MAX, STEER_MIN, advance, isleChooser, levelOf, isFlooded, nextFlight, ringWalk, skyRent, tileAt } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { tileGroup } from './board/layout'
 import { rentAt } from './Decide'
@@ -7,7 +7,9 @@ import { cr, levelName, playerName, tileName } from './text'
 
 // Đảo bay (CN-41): các bảng chọn của vòng 21, ô mây và vòng sen.
 
-export type IslePick = 'sky' | 'broken'
+export type IslePick = 'sky' | 'broken' | 'tet'
+/** Nút xác nhận của từng kiểu. */
+export const ISLE_GO: Record<IslePick, string> = { sky: 'Cho đảo bay lên', broken: 'Cho đảo chìm xuống', tet: 'Cho cả làng ăn Tết' }
 
 /** Ai đang chọn kiểu đảo cho cả bàn; rỗng là không ai. */
 export const chooserOf = (s: GameSnapshot): string => (s.turnStep === 'isle' ? isleChooser(Object.entries(s.players).map(([id, p]) => ({ id, connected: p.connected, outBy: p.outBy }))) : '')
@@ -35,11 +37,11 @@ function Rows<K extends string | number>({ label, rows, pick, onPick, id }: { la
   )
 }
 
-/** Vòng 21: chủ phòng chọn đảo bay lên trời hay chìm xuống biển (YC-179). */
+/** Vòng 21: chủ phòng chọn đảo bay lên trời, chìm xuống biển hay về làng ăn Tết (YC-192). */
 export function IslePanel({ pick, onPick }: { pick: IslePick; onPick: (isle: IslePick) => void }) {
   return (
     <section className="card sheet" aria-label="Chọn kiểu đảo" data-testid="isle-panel">
-      <h2>Rồng đưa đảo đi đâu?</h2>
+      <h2>Đảo đổi thành gì?</h2>
       <p className="intro">Bạn chọn cho cả bàn. Hết giờ thì rồng tự chọn.</p>
       <Rows
         label="Kiểu đảo"
@@ -49,6 +51,7 @@ export function IslePanel({ pick, onPick }: { pick: IslePick; onPick: (isle: Isl
         rows={[
           { key: 'sky', color: '#8C6BD8', title: 'Bay lên trời', about: `Nhà giữ nguyên. Thêm 8 ô mây, vòng sen và trứng rồng. Không còn bão, không còn trộm.` },
           { key: 'broken', color: '#1FA39A', title: 'Chìm xuống biển', about: `Nhà cao nhất của mỗi người mất một cấp. Đảo vỡ bốn, thêm ${RIFTS.length} ô khe.` },
+          { key: 'tet', color: '#E3342F', title: 'Về làng ăn Tết', about: `Nhà giữ nguyên, bàn thành chữ U trước đình. Giao thừa được ${cr(NEW_YEAR_GIFT)}; không rồng, không trộm, không bão.` },
         ]}
       />
     </section>

@@ -2,6 +2,7 @@ import { memo } from 'react'
 import { buildCostOf, pieceAt, tileAt } from '@benden/rules'
 import type { GameSnapshot, LogEntry } from '@benden/protocol'
 import { cr, floodedTiles, isTreat } from './text'
+import { driftLog, driftTitle } from './tetText'
 
 /** Dòng nhật ký để hiện: mua rồi xây ngay trong một lần ghé thì gộp làm một. */
 export type LogLine = LogEntry & { built?: boolean; /** Đổi gì lấy gì, cho thẻ báo giao dịch */ note?: string }
@@ -75,9 +76,9 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
     case 'catch':
       return `${to} tóm được trộm, lấy cả bao`
     case 'drift-in':
-      return `Sóng đánh vali lên ${tile}`
+      return driftTitle(snapshot.isle, tile)
     case 'drift':
-      return e.from ? `${from} mở vali ở ${tile}, trúng ổ kiến lửa` : `${to} nhặt được vali ở ${tile}`
+      return driftLog(snapshot.isle, e.from ? from : to, tile, !!e.from)
     case 'storm-warn':
       return `Có tin bão, vòng sau vào phía ${tile}`
     case 'storm':
@@ -143,6 +144,18 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
       return 'Nước rút hẳn, ô nào cũng thu thuê như thường'
     case 'lift':
       return 'Rồng kéo cả đảo bay lên trời'
+    case 'tet':
+      return 'Cả làng về ăn Tết'
+    case 'lanterns':
+      return `${from} góp tiền bắc lồng đèn`
+    case 'new-year':
+      return 'Giao thừa, mỗi nhà được mừng'
+    case 'offering':
+      return `${from} dâng lễ ở đình`
+    case 'lion':
+      return `Lân tới ${tile}, ${e.from === me ? 'bạn' : from} mừng lân`
+    case 'lucky':
+      return `${to} được lì xì`
     case 'crack':
       return 'Trứng rồng nứt thêm một vết'
     case 'hatch':
@@ -194,7 +207,7 @@ function logText(snapshot: GameSnapshot, me: string | null, e: LogLine): string 
 export function signed(e: LogEntry, me: string | null): { text: string; tone: string } {
   if (e.amount === 0) return { text: '', tone: '' }
   if (e.from === me) return { text: `−${cr(e.amount)}`, tone: 'out' }
-  if (e.reason === 'spray') return { text: `+${cr(e.amount)}`, tone: 'in' }
+  if (e.reason === 'spray' || e.reason === 'new-year') return { text: `+${cr(e.amount)}`, tone: 'in' }
   if (e.to === me) return { text: `+${cr(e.amount)}`, tone: 'in' }
   return { text: cr(e.amount), tone: '' }
 }

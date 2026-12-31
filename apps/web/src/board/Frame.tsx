@@ -15,7 +15,7 @@ import { Festival } from './Festival'
 import { Ghosts } from './Ghosts'
 import { Happenings } from './Happenings'
 import { EYE, type Quality } from './look'
-import { split } from './layout'
+import { shapeKey, split } from './layout'
 import { Meter } from './Meter'
 import { Owners } from './Owners'
 import { PoliceChopper } from './PoliceChopper'
@@ -88,6 +88,8 @@ export type BackdropProps = {
   sky: SkyNow | null
   levels: Levels
   round: number
+  /** Vòng của ngày Tết đang thấy, 0 là không ở map Tết (CN-42) */
+  day: number
   /** Dựng được cảnh trên trời không; `still`: giảm chuyển động, không diễn */
   grand: boolean
   still: boolean
@@ -248,7 +250,8 @@ export function Frame({
   const view = useMemo(() => ({ fitKey, focus, onZoom }), [fitKey, focus, onZoom])
   const isle = extras?.isle ?? shown?.isle ?? ''
   // Nhiều chỗ đọc vị trí ô ngoài React (khung vẽ, camera): ghi trước khi dựng con.
-  Object.assign(split, { on: isle === 'broken', sky: isle === 'sky', rafts: !look.splits, flood: isle === 'broken' ? (extras?.flood ?? -1) : -1 })
+  Object.assign(split, { on: isle === 'broken', sky: isle === 'sky', tet: isle === 'tet', rafts: !look.splits, flood: isle === 'broken' ? (extras?.flood ?? -1) : -1 })
+  const shape = shapeKey(isle)
   const late = isle !== '' || (snapshot?.phase === 'playing' && snapshot.round >= ANGRY_ROUND - 1)
   /** Đã chọn kiểu kia rồi thì khỏi dựng cảnh của kiểu này */
   const chosen = snapshot?.isle || isle
@@ -279,13 +282,13 @@ export function Frame({
     >
       <color attach="background" args={[look.sea]} />
       <OrthographicCamera makeDefault position={[...EYE]} zoom={60} near={0.1} far={100} />
-      <Backdrop quality={quality} alive={quality > 0 && !board.reduced} beast={!board.reduced && !ON_CPU} playing={playing} late={late} isle={isle} chosen={chosen} sky={extras?.sky ?? null} levels={board.levels} round={snapshot?.round ?? 0} grand={!ON_CPU} still={board.reduced} air={air} onAir={setAir} view={view} restores={restores} onLit={onLit} />
+      <Backdrop quality={quality} alive={quality > 0 && !board.reduced} beast={!board.reduced && !ON_CPU} playing={playing} late={late} isle={isle} chosen={chosen} sky={extras?.sky ?? null} levels={board.levels} round={snapshot?.round ?? 0} day={extras?.day ?? 0} grand={!ON_CPU} still={board.reduced} air={air} onAir={setAir} view={view} restores={restores} onLit={onLit} />
       <Board {...board} isle={isle} tokens={tokens} slab={look.slab} Homes={look.Homes} />
-      <TileFaces numbers={compact} finish={look.faces} />
-      {late && chosen !== 'broken' && <SkyTiles on={isle === 'sky'} compact={compact} shiny={look.film && quality > 0} />}
-      {late && chosen !== 'sky' && <RiftTiles broken={isle === 'broken'} compact={compact} shiny={look.film && quality > 0} stone={look.stone} />}
-      {shown && <Owners snapshot={shown} />}
-      {shown && shown.festival >= 0 && <Festival tile={shown.festival} />}
+      <TileFaces key={shape} shape={shape} numbers={compact} finish={look.faces} />
+      {late && (chosen === '' || chosen === 'sky') && <SkyTiles on={isle === 'sky'} compact={compact} shiny={look.film && quality > 0} />}
+      {late && (chosen === '' || chosen === 'broken') && <RiftTiles broken={isle === 'broken'} compact={compact} shiny={look.film && quality > 0} stone={look.stone} />}
+      {shown && <Owners shape={shape} snapshot={shown} />}
+      {shown && shown.festival >= 0 && <Festival key={shape} tile={shown.festival} />}
       {snapshot && <Tokens snapshot={snapshot} me={me} playing={playing} points={tokens} away={extras?.away} ghosts={extras?.ghosts} still={board.reduced} Police={look.Police} Chopper={late ? (look.Chopper ?? PoliceChopper) : undefined} />}
       {extras && extras.ghosts.length > 0 && <Ghosts extras={extras} still={board.reduced} />}
       {!look.splits && isle === 'broken' && extras && extras.flood >= 0 && <Puddles piece={extras.flood} />}

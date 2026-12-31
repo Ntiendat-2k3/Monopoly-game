@@ -131,10 +131,10 @@ const SKY: readonly number[] = [0, 1, 2, 3].flatMap((side) => {
 })
 
 /** Hình của đảo: còn nguyên, vỡ bốn (CN-39), hay bay trên trời (CN-41). */
-export type Isle = '' | 'broken' | 'sky'
-const PATHS: Record<Isle, readonly number[]> = { '': WHOLE, broken: SPLIT, sky: SKY }
+export type Isle = '' | 'broken' | 'sky' | 'tet'
+const PATHS: Record<Isle, readonly number[]> = { '': WHOLE, broken: SPLIT, sky: SKY, tet: WHOLE }
 
-/** Các ô theo thứ tự đi: 40 ô, đảo vỡ hay đảo bay thì 48 ô. */
+/** Các ô theo thứ tự đi: 40 ô (map Tết cũng vậy), đảo vỡ hay đảo bay thì 48 ô. */
 export const pathOf = (isle: Isle = ''): readonly number[] => PATHS[isle]
 
 /** Đi `steps` ô, âm là lùi. Đi tới mà qua hay dừng ở ô 00 thì có lương. */

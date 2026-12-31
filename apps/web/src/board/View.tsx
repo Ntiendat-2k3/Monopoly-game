@@ -4,7 +4,7 @@ import { OrbitControls } from '@react-three/drei'
 import { Vector3, type OrthographicCamera } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { Isle } from '@benden/rules'
-import { CORNER_DRIFT, DICE_SPOT, GAP, LAKE_SPOT, LIFT_SPOT, NEST_SPOT, LIGHTHOUSE_SPOT, SINK_SPOT, placeNow, split } from './layout'
+import { CORNER_DRIFT, DICE_SPOT, GAP, LAKE_SPOT, LIFT_SPOT, NEST_SPOT, LIGHTHOUSE_SPOT, SINK_SPOT, diceSpot, isTurned, placeNow, split } from './layout'
 import { lake } from './lake'
 import { EYE } from './look'
 
@@ -19,11 +19,20 @@ const FRONT: Eye = [0, 34, 14]
 const LOW: Eye = [8, 17, 24]
 /** Đứng xa và hạ thấp: thấy cả đảo lẫn con rồng trên trời (CN-39). */
 const FAR: Eye = [13, 17, 24]
-export const eyeFor = (width: number, height: number, tile: number | null): Eye => (tile === LAKE_SPOT ? LOW : tile === SINK_SPOT || tile === LIFT_SPOT || tile === NEST_SPOT ? FAR : width < height && tile === null ? FRONT : EYE)
+/** Bàn chữ U (CN-42): đứng phía đáy nhìn về đình, thấp hơn bàn vuông cho thấy mái; màn ngang thì chếch sang bên cho bàn trải ra. */
+const TET_FRONT: Eye = [0, 23, 23]
+const TET_SIDE: Eye = [10, 23, 23]
+/** Nhìn gần một ô của bàn chữ U: xoay một nửa theo hướng của ô, về phía đọc được chữ. */
+const tetEye = (tile: number): Eye => {
+  const yaw = isTurned(tile) ? Math.PI / 4 : placeNow(tile).rotation / 2
+  return [26 * Math.sin(yaw), 22, 26 * Math.cos(yaw)]
+}
+const eyeOnTet = (width: number, height: number, tile: number | null): Eye => (width >= height ? TET_SIDE : tile === null ? TET_FRONT : tile >= 0 ? tetEye(tile) : EYE)
+export const eyeFor = (width: number, height: number, tile: number | null): Eye => (split.tet ? eyeOnTet(width, height, tile) : tile === LAKE_SPOT ? LOW : tile === SINK_SPOT || tile === LIFT_SPOT || tile === NEST_SPOT ? FAR : width < height && tile === null ? FRONT : EYE)
 
 /** Góc máy cho khung cỡ này: cả bàn, đĩa xúc xắc, hoặc một ô (màn ngang chỉ phóng nhẹ). Số lấy từ bản mẫu 390 × 844 và 1440 × 900. */
 export function shotFor(width: number, height: number, tile: number | null): Shot {
-  if (tile === DICE_SPOT) return { x: 0, z: 0, zoom: Math.min(width / 6.1, height / 13), shiftX: 0, shiftY: -height * 0.083 }
+  if (tile === DICE_SPOT) return { ...diceSpot(), zoom: Math.min(width / 6.1, height / 13), shiftX: 0, shiftY: -height * 0.083 }
   if (tile === LAKE_SPOT)
     return width < height
       ? { x: 0, z: 0, zoom: Math.min(width / 7.9, height / 14), shiftX: 0, shiftY: height * 0.1 }
@@ -42,6 +51,8 @@ export function shotFor(width: number, height: number, tile: number | null): Sho
     // Ngắm lệch vào tâm bàn một chút cho thấy cả phần giữa.
     return { x: p.x * 0.9, z: p.z * 0.9, zoom: Math.min(width / 4.43, height / 8), shiftX: 0, shiftY: -height * 0.047 }
   }
+  // Bàn chữ U dài theo chiều dọc: giữa bàn ở gần mâm xúc xắc.
+  if (split.tet) return width < height ? { x: 0, z: 0.6, zoom: Math.min(width / 12.7, height / 26), shiftX: 0, shiftY: height * 0.03 } : { x: 0, z: 0.4, zoom: Math.min(width / 27, height / 18.6), shiftX: -width * 0.1, shiftY: height * 0.01 }
   // Bốn mảnh dạt ra (hay tám bè đậu ngoài mép) thì bàn rộng hơn.
   if (width < height) return { x: 0, z: 0, zoom: Math.min(width / (split.sky ? 16.6 : !split.on ? 13 : split.rafts ? 16.6 : 15), height / (split.on || split.sky ? 20 : 18)), shiftX: 0, shiftY: -height * 0.0355 }
   // Ô mây ở bốn góc nằm ngoài đảo: lùi thêm và nhích sang phải cho ô 10 khỏi chạm mép trái.

@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useState } from 'react'
 import { useThree } from '@react-three/fiber'
 import type { BufferGeometry } from 'three'
+import type { BoardShape } from './layout'
 import { paint } from './look'
 import { buildProps } from './propsShape'
 import { LAKE, buildTown, plainGround } from './townShape'
@@ -44,35 +45,56 @@ export const Town = memo(function Town() {
   const ground = useMemo(plainGround, [])
   const lake = useMemo(() => paint(512, 512, drawLake), [])
   const [town, setTown] = useState<BufferGeometry | null>(null)
-  const [props, setProps] = useState<BufferGeometry | null>(null)
   useEffect(
     () =>
       whenIdle(() => {
         try {
           setTown(buildTown())
-          setProps(buildProps())
         } catch (err) {
           console.warn('Không dựng được thị trấn', err)
         }
       }),
     [],
   )
-  useEffect(() => invalidate(), [town, props, invalidate])
+  useEffect(() => invalidate(), [town, invalidate])
   return (
     <>
       {/* Một vật liệu từ đầu tới cuối: thị trấn tới sau không phải biên dịch lại. */}
       <mesh geometry={town ?? ground} castShadow receiveShadow>
         <meshStandardMaterial vertexColors roughness={0.85} side={2} />
       </mesh>
-      {props && (
-        <mesh geometry={props} position={[0, 0.042, 0]} castShadow receiveShadow>
-          <meshStandardMaterial vertexColors roughness={0.85} side={2} />
-        </mesh>
-      )}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.045, 0]} receiveShadow>
         <circleGeometry args={[LAKE + 0.05, 64]} />
         <meshStandardMaterial map={lake} roughness={0.35} />
       </mesh>
     </>
+  )
+})
+
+/** Mô hình đứng trên các ô không phải đất, theo hình của bàn. */
+export const TileProps = memo(function TileProps({ shape }: { shape: BoardShape }) {
+  const invalidate = useThree((s) => s.invalidate)
+  const [props, setProps] = useState<{ shape: BoardShape; geometry: BufferGeometry } | null>(null)
+  useEffect(
+    () =>
+      whenIdle(() => {
+        try {
+          setProps({ shape, geometry: buildProps(shape) })
+        } catch (err) {
+          console.warn('Không dựng được mô hình trên ô', err)
+        }
+      }),
+    [shape],
+  )
+  useEffect(() => {
+    invalidate()
+    return () => props?.geometry.dispose()
+  }, [props, invalidate])
+  return (
+    props?.shape === shape && (
+      <mesh geometry={props.geometry} position={[0, 0.042, 0]} castShadow receiveShadow>
+        <meshStandardMaterial vertexColors roughness={0.85} side={2} />
+      </mesh>
+    )
   )
 })

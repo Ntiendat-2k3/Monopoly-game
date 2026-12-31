@@ -1,6 +1,6 @@
 import { BoxGeometry, ConeGeometry, CylinderGeometry, ExtrudeGeometry, IcosahedronGeometry, Shape, SphereGeometry, TorusGeometry, type BufferGeometry, type ColorRepresentation } from 'three'
 import { BOARD } from '@benden/rules'
-import { onTile, tilePlacement } from './layout'
+import { onTile, tilePlacement, type BoardShape } from './layout'
 import { Kit } from './townShape'
 
 /*
@@ -212,13 +212,13 @@ function storm(k: Kit) {
 const BUSES: Record<number, readonly [string, string]> = { 5: ['#FF8A5C', '#C9573E'], 15: ['#4FB6E8', '#2F7FA8'], 25: ['#FFC93C', '#E08A3A'], 35: ['#7BD389', '#3C8F63'] }
 
 /** Mọi mô hình của các ô không phải đất. */
-export function buildProps(): BufferGeometry {
+export function buildProps(shape: BoardShape = 'vuong'): BufferGeometry {
   const k = new Kit()
   for (const tile of BOARD) {
     if (tile.kind === 'lot') continue
     const corner = tile.id % 10 === 0
-    const p = onTile(tile.id, 0, corner ? -0.2 : -0.47)
-    k.at(p.x, p.z, tilePlacement(tile.id).rotation, 1, () => {
+    const p = onTile(tile.id, 0, corner ? -0.2 : -0.47, shape)
+    k.at(p.x, p.z, tilePlacement(tile.id, shape).rotation, 1, () => {
       if (tile.kind === 'salary') payday(k)
       else if (tile.kind === 'signalLost') k.at(0, -0.08, Math.PI / 2, 0.86, () => jail(k)) // song sắt quay về người xem
       else if (tile.kind === 'festival') k.at(0, -0.1, 0, 0.8, () => carousel(k)) // nhỏ lại cho thấy tên ô phía sau

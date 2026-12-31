@@ -117,15 +117,11 @@ const CABINS = ['#E8B13A', '#2F8AB8', '#5FAE5A', '#D8572A']
 /** Chi tiết nhỏ hay nằm lọt trong khối khác: bỏ khỏi lượt vẽ bóng mà mắt không nhận ra. */
 const NO_SHADOW = new Set(['kinh', 'den', 'kim', 'hoa', 'cay', 'ngoi1', 'dendo', 'denxanh', 'phao', 'son', 'vang', 'nuocxanh', 'ton', 'la'])
 
-async function build() {
-  const models = await loadModels()
-  await pause()
-  const layout = town()
-
-  const byMaterial = new Map<string, [Part, Matrix4, Color?][]>()
-  // Đảo thành vườn thì phố lặn xuống; chỉ đá ở gần bờ hồ ở lại (CN-41).
-  const stays = (p: Put) => p.model.startsWith('da') && Math.min(Math.abs(p.x), Math.abs(p.z)) <= 3.6 && Math.hypot(p.x, p.z) <= 7.4
-  for (const put of [...layout.still.map((p) => ({ ...p, leaves: !stays(p) })), ...tileModels().map((p) => ({ ...p, leaves: false }))]) {
+type Item = [Part, Matrix4, Color?]
+/** Chia mô hình theo vật liệu để gộp mỗi vật liệu một lệnh vẽ; vật `leaves` để riêng vì có lúc phải ẩn. */
+function sortByMaterial(models: Models, puts: readonly (Put & { leaves: boolean })[]) {
+  const byMaterial = new Map<string, Item[]>()
+  for (const put of puts) {
     const place = placed(put)
     const paint = put.paint ? new Color(put.paint) : undefined
     for (const part of models[put.model]!) {
@@ -137,15 +133,63 @@ async function build() {
       items.push([worn, place, part.material === 'xe' ? paint : undefined])
     }
   }
+  return byMaterial
+}
+function mergedMesh(key: string, items: Item[]) {
+  const mesh = new Mesh(anchored(merge(items), items), materialOf(items[0]![0].material))
+  mesh.castShadow = !key.endsWith(':nhạt')
+  mesh.receiveShadow = true
+  return mesh
+}
+
+/** Mô hình đứng trên ô của bàn chữ U; bàn vuông thì chúng nằm chung với phố (CN-42). */
+async function buildTiles() {
+  const models = await loadModels()
+  const all = new Group()
+  for (const [key, items] of sortByMaterial(models, tileModels('u').map((p) => ({ ...p, leaves: false })))) {
+    await pause()
+    all.add(mergedMesh(key, items))
+  }
+  all.traverse((o) => void (o.raycast = () => {}))
+  return all
+}
+let tiling: Promise<Group> | null = null
+export const loadTiles = () => (tiling ??= buildTiles())
+
+export const TileProps = memo(function TileProps() {
+  const [built, setBuilt] = useState<Group | null>(null)
+  const holder = useRef<Group>(null)
+  useCompiled(holder, built !== null)
+  useEffect(() => {
+    let alive = true
+    loadTiles().then(
+      (b) => alive && setBuilt(b),
+      (err: unknown) => {
+        tiling = null
+        console.warn('Không dựng được mô hình trên ô', err)
+      },
+    )
+    return () => {
+      alive = false
+    }
+  }, [])
+  return <group ref={holder}>{built && <primitive object={built} />}</group>
+})
+
+async function build() {
+  const models = await loadModels()
+  await pause()
+  const layout = town()
+
+  // Đảo thành vườn thì phố lặn xuống; chỉ đá ở gần bờ hồ ở lại (CN-41).
+  const stays = (p: Put) => p.model.startsWith('da') && Math.min(Math.abs(p.x), Math.abs(p.z)) <= 3.6 && Math.hypot(p.x, p.z) <= 7.4
+  const byMaterial = sortByMaterial(models, [...layout.still.map((p) => ({ ...p, leaves: !stays(p) })), ...tileModels().map((p) => ({ ...p, leaves: false }))])
   const still = new Group()
   const homes = new Group()
   still.add(homes)
   for (const [key, items] of byMaterial) {
     await pause()
-    const mesh = new Mesh(anchored(merge(items), items), materialOf(items[0]![0].material))
-    mesh.castShadow = !key.endsWith(':nhạt')
-    mesh.receiveShadow = true
-    ;(key.startsWith('phố:') ? homes : still).add(mesh)
+    ;(key.startsWith('phố:') ? homes : still).add(mergedMesh(key, items))
   }
   await pause()
   const trees = new Group().add(row(models.dua_nhe!, layout.palms, true), row(models.cay0_than!, layout.trees, false), row([crown()], layout.trees, true))
