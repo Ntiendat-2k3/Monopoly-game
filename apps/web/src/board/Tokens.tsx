@@ -16,7 +16,7 @@ import { PoliceCar } from './PoliceCar'
 import { placeLifted, placeMoving, placeRiding } from './pose'
 import { moved } from './rest'
 import { carAt, chopperAt, rideMs } from './ride'
-import { flood } from './sinking'
+import { SEA_Y, afloat, flood } from './sinking'
 import { CARD, eyeOf, stand } from './stand'
 import { useCompiled } from './warm'
 
@@ -45,7 +45,6 @@ type Hop = Spot & { start: number }
 
 /** Phao cứu sinh, sọc đỏ trắng: đảo chìm thì quân nổi trên phao (CN-39). */
 const FLOAT = pinned(painted(Array.from({ length: 8 }, (_, i) => [new TorusGeometry(0.34, 0.1, 10, 5, Math.PI / 4).rotateZ((i * Math.PI) / 4).rotateX(Math.PI / 2), i % 2 ? '#FFF6E6' : '#F0432A'] as const)))
-const SEA_Y = -0.24
 
 /** Tấm đứng in hình nhân vật; mất kết nối thì mờ đi. */
 function Card({ url, dim }: { url: string; dim: boolean }) {
@@ -173,6 +172,16 @@ export function Tokens({
       if (!walking && tile >= BOARD.length && tile < CLOUD_BASE) group.position.y -= 0.62 * flood.surge
       const ring = floats.current[i]
       if (ring) ring.visible = false
+      // Mảnh đang ngập (CN-39): đứng thì đeo phao nổi tại ô, đi thì lội qua.
+      const float = afloat(group.position.x, group.position.z, walking || still ? 0 : 0.03 * Math.sin(now / 520 + i * 1.9))
+      group.position.y += float
+      if (ring && float < SEA_Y / 2 && !walking) {
+        ring.visible = true
+        ring.position.copy(group.position)
+        ring.position.y += 0.02
+        ring.rotation.set(0, 0, 0)
+        ring.scale.setScalar(size)
+      }
       if (flood.deep > 0) {
         // Đảo chìm dưới chân: quân nổi trên phao, trôi một vòng theo xoáy rồi về đúng ô.
         const { x, z } = group.position

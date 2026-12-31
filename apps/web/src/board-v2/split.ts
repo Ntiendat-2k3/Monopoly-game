@@ -1,7 +1,8 @@
 import { BufferAttribute, ShaderLib, type BufferGeometry, type Matrix4 } from 'three'
 import { GAP } from '../board/layout'
 import './holy'
-import { WATER_Y } from './shore'
+import { sag } from '../board/sinking'
+import { CAPE, WATER_Y } from './shore'
 import { SEAM_GLSL, seam } from './seam'
 
 /*
@@ -15,15 +16,27 @@ const { abs, hypot } = Math
 export const island = { x: 0, y: 0, z: 0, w: 0 }
 /** Màu nước sâu, chép từ `shared.uDeep` mỗi khung. */
 export const murk = { x: 0.0015, y: 0.051, z: 0.144 }
+/** Mảnh ngập lún chừng này: nước quá mắt cá, vẫn đọc được số trên ô. */
+export const SAG_DEEP = 0.6
 /** Ngoài vòng này là đảo nhỏ và biển khơi: không chìm, không dạt. */
 const REACH = 13.2
+
+/**
+ * Nước dâng (CN-39): mảnh chở điểm `p` của đảo cũ đang lún bao sâu. Mỏm cát rồng gác đầu thì không lún, kẻo đầu rồng lơ lửng.
+ */
+export const SAG_GLSL = /* glsl */ `
+float sagOf(vec2 p, vec2 piece) {
+  float s = piece.x > 0.0 ? (piece.y > 0.0 ? uSag.x : uSag.w) : (piece.y > 0.0 ? uSag.y : uSag.z);
+  return s * smoothstep(-0.9, 0.1, length(vec2(p.x - clamp(p.x, ${CAPE.from.toFixed(2)}, ${CAPE.to.toFixed(2)}), p.y - ${CAPE.z.toFixed(2)})) - ${CAPE.r.toFixed(2)});
+}`
 
 /** Rồng nằm quanh đảo thì giãn mềm theo bốn mảnh, không gãy khúc. */
 export const spread = (v: number) => (island.y ? v + (GAP * v) / hypot(v, 1.4) : v)
 
-const HEAD = /* glsl */ `uniform vec4 uIsland;
+const HEAD = /* glsl */ `uniform vec4 uIsland, uSag;
 attribute vec3 aAnchor;
 ${SEAM_GLSL}
+${SAG_GLSL}
 `
 const move = (depth: boolean) => /* glsl */ `#include <project_vertex>
 #ifndef FIXED
@@ -40,15 +53,16 @@ const move = (depth: boolean) => /* glsl */ `#include <project_vertex>
   #ifdef KHE
     vKhe = islandAt.xyz;
   #endif
+  float sagged = uIsland.y > 0.5 && onIsland ? sagOf(islandRoot.xz, pieceOf(islandRoot.xz)) : 0.0;
   if (uIsland.y > 0.5 && onIsland) islandAt.xz += pieceOf(islandRoot.xz) * ${GAP.toFixed(2)};
   vec4 islandNow = islandAt;
-  ${depth ? '' : 'if (onIsland) islandNow.y += uIsland.z * islandAt.x + uIsland.w * islandAt.z - uIsland.x;'}
+  ${depth ? '' : 'if (onIsland) islandNow.y += uIsland.z * islandAt.x + uIsland.w * islandAt.z - uIsland.x - sagged;'}
   #ifdef VO
     if (aAnchor.z > -50.0) islandNow.xyz += broken(islandRoot.xyz);
   #endif
   mvPosition = viewMatrix * islandNow;
   gl_Position = projectionMatrix * mvPosition;
-  ${depth ? '' : 'vSunk = islandNow.y;'}
+  ${depth ? '' : 'vSunk = vec2(islandNow.y, uIsland.x + sagged);'}
 #endif`
 // Bóng đổ tính theo chỗ đã dạt nhưng chưa chìm: vật đổ bóng và chỗ nhận bóng khớp nhau.
 const SHADE = /* glsl */ `#include <worldpos_vertex>
@@ -56,9 +70,11 @@ const SHADE = /* glsl */ `#include <worldpos_vertex>
   worldPosition = islandAt;
 #endif`
 const DROWN = /* glsl */ `#ifndef FIXED
-if (uIsland.x > 0.001 && vSunk < ${WATER_Y.toFixed(2)}) {
-  float under = ${WATER_Y.toFixed(2)} - vSunk;
+if (vSunk.y > 0.001 && vSunk.x < ${WATER_Y.toFixed(2)}) {
+  float under = ${WATER_Y.toFixed(2)} - vSunk.x;
   gl_FragColor.rgb = gl_FragColor.rgb * exp(-under * vec3(1.7, 0.6, 0.5)) + mix(vec3(0.007, 0.22, 0.22), uMurk, smoothstep(0.1, 2.6, under)) * (1.0 - exp(-under));
+  // Nước dâng tuy nông mà phải nhìn ra ngay, cả khi nhìn từ trên xuống ở điện thoại.
+  if (uIsland.x < 0.001) gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.01, 0.25, 0.42), 0.42 * smoothstep(0.0, 0.2, under));
 }
 #endif
 #include <tonemapping_fragment>`
@@ -67,9 +83,9 @@ for (const lib of new Set(Object.values(ShaderLib))) {
   if (!lib.vertexShader.includes('#include <project_vertex>') || lib.vertexShader.includes('uIsland')) continue
   const depth = lib === ShaderLib.depth
   if (!depth && !lib.fragmentShader.includes('#include <tonemapping_fragment>')) continue
-  lib.vertexShader = HEAD + (depth ? '' : 'varying float vSunk;\n') + lib.vertexShader.replace('#include <project_vertex>', move(depth)).replace('#include <worldpos_vertex>', SHADE)
-  if (!depth) lib.fragmentShader = `uniform vec4 uIsland;\nuniform vec3 uMurk;\nvarying float vSunk;\n${lib.fragmentShader.replace('#include <tonemapping_fragment>', DROWN)}`
-  Object.assign(lib.uniforms, { uIsland: { value: island }, uMurk: { value: murk } })
+  lib.vertexShader = HEAD + (depth ? '' : 'varying vec2 vSunk;\n') + lib.vertexShader.replace('#include <project_vertex>', move(depth)).replace('#include <worldpos_vertex>', SHADE)
+  if (!depth) lib.fragmentShader = `uniform vec4 uIsland;\nuniform vec3 uMurk;\nvarying vec2 vSunk;\n${lib.fragmentShader.replace('#include <tonemapping_fragment>', DROWN)}`
+  Object.assign(lib.uniforms, { uIsland: { value: island }, uSag: { value: sag }, uMurk: { value: murk } })
 }
 
 /** Đồ gộp chung một lưới: ghi gốc của từng món để cả món đi theo một mảnh, không bị xẻ đôi. */

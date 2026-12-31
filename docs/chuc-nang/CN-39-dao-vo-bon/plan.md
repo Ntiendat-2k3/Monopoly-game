@@ -61,3 +61,15 @@
 **Phủ:** AC-19, AC-20, AC-21
 
 - [x] Hai trang; ảnh điện thoại, máy tính, ba mức đồ họa, giảm chuyển động.
+
+## Phase 5 · Nước dâng (DY-60)
+
+### Task P5.1: Luật, máy chủ, mô phỏng
+**Phủ:** AC-25, AC-26, AC-27, AC-28
+
+- [x] `floodAt`, `isFlooded` trong `rift.ts`; máy chủ đổi mảnh ngập mỗi lần rồng tới; chọn vòng 60 rút nước theo mô phỏng.
+
+### Task P5.2: Cảnh và chữ
+**Phủ:** AC-29, AC-30
+
+- [x] Mảnh ngập lún trong shader, quân đeo phao; thẻ báo, nhật ký, thẻ ô, trang Luật chơi.

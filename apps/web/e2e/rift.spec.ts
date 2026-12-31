@@ -57,3 +57,16 @@ test('CN-39/AC-21: đảo đã vỡ, chạm vào ô khe hay ô trên mảnh đã
     await a.getByTestId('tile-close').click()
   }
 })
+
+test('CN-39/AC-30: sang vòng 45 cả hai thấy nước dâng; vào ô ngập của Mực thì khỏi trả thuê', async ({ browser }) => {
+  const { a, b } = await openGame(browser, { isle: 'broken', turn: 'Muc', turnStep: 'end', round: 44, players: { Kinh: { credits: 1000 }, Muc: { credits: 1000 } }, owners: { 1: 'Muc' } })
+  await b.getByTestId('end-turn').click()
+  for (const p of [a, b]) await expect(p.getByTestId('told')).toContainText('Nước dâng ngập ô', { timeout: 30_000 })
+  await expect(a.getByTestId('roll')).toBeEnabled({ timeout: 30_000 })
+
+  await stage(a, { turnStep: 'ride', flood: 0, players: { Kinh: { position: 47, credits: 1000 } } })
+  await a.getByTestId('ride-option-1').click()
+  await a.getByTestId('ride-to').click()
+  await expect(a.getByTestId('told')).toContainText('Bạn khỏi trả thuê')
+  await expect(a.getByTestId('told')).toContainText('Ô này đang ngập nước')
+})

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { BOARD, advance, pathOf, stepsTo } from './board'
 import { CARDS, cardMove } from './cards'
 import { passes, thiefMove } from './happenings'
-import { RIFTS, canRide, mawAt, pushedBack, riftOf, riftTargets, sinkHits, sinksAt, tileAt, treasureAt, whirlTo } from './rift'
+import { RIFTS, canRide, floodAt, isFlooded, mawAt, pieceAt, pieceTiles, pushedBack, riftOf, riftTargets, sinkHits, sinksAt, tileAt, treasureAt, whirlTo } from './rift'
 import { rollWhileLost } from './signal'
 import { takeRoll } from './turn'
 
@@ -60,6 +60,15 @@ describe('Đảo vỡ bốn', () => {
     expect(got.size).toBe(38)
     expect([got.has(10), got.has(30)]).toEqual([false, false])
     expect([0, 10, 30, 42, 47, 48, -1].map((t) => canRide(47, t))).toEqual([true, true, false, true, false, false, false])
+  })
+
+  it('CN-39/AC-25: nước dâng từ vòng 40 tới 59, mỗi lần một mảnh khác; ô khe không bao giờ ngập', () => {
+    expect([39, 40, 59, 60].map((round) => floodAt(round, -1, () => 0))).toEqual([-1, 0, 0, -1])
+    for (const was of [0, 1, 2, 3]) expect(new Set([0, 0.4, 0.9].map((x) => floodAt(45, was, () => x)))).toEqual(new Set([0, 1, 2, 3].filter((p) => p !== was)))
+    expect(pieceTiles(0)).toEqual([36, 37, 38, 39, 0, 1, 2, 3, 4, 5])
+    expect([0, 1, 2, 3].flatMap(pieceTiles).toSorted((a, b) => a - b)).toEqual(BOARD.map((t) => t.id))
+    expect([5, 6, 15, 16, 25, 26, 35, 36, 40, 47].map(pieceAt)).toEqual([0, 1, 1, 2, 2, 3, 3, 0, -1, -1])
+    expect([isFlooded(36, 0), isFlooded(6, 0), isFlooded(41, 0), isFlooded(41, -1)]).toEqual([true, false, false, false])
   })
 
   it('CN-39/AC-09: Hơi Rồng, Đổi Thuyền không chọn được mình và người ở Đảo Mất Sóng', () => {

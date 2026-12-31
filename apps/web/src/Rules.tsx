@@ -7,6 +7,8 @@ import {
   PUSH_BACK,
   SCARE_TAKE,
   RIFTS,
+  EBB_ROUND,
+  FLOOD_ROUND,
   SINK_ROUND,
   BLESS_END,
   BLESS_GIFT,
@@ -351,6 +353,9 @@ const SECTIONS: { id: string; nav: string; title: string; body: () => ReactNode 
           ))}
         </ul>
         <p>Đứng ở khe lúc rồng thưởng hay đòi cống thì vẫn được, vẫn góp như mọi người, nhưng sóng đẩy lùi {PUSH_BACK} ô. Bị đẩy, bị thổi hay đổi chỗ thì đứng yên, không ai trả thuê.</p>
+        <p>
+          <b>Nước dâng:</b> từ vòng {FLOOD_ROUND}, mỗi lần rồng thưởng hay đòi cống thì một trong bốn mảnh bị ngập. Ai dừng ở mảnh đó khỏi trả thuê, tới lần rồng tới sau thì mảnh khác ngập. Vòng {EBB_ROUND} nước rút hẳn.
+        </p>
         <h3>Đảo bay lên trời</h3>
         <p>Rồng kéo đảo qua cổng trời, nhà giữ nguyên. Bốn góc vỡ ra thêm tám ô mây, bàn thành {BOARD.length + RIFTS.length} ô. Trên trời không có bão và trộm.</p>
         <ul>

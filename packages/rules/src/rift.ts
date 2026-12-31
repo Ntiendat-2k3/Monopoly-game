@@ -54,6 +54,23 @@ export function sinkHits(seats: readonly string[], h: Holdings): { seat: string;
 /** Lùi ba ô trên bàn đã vỡ. */
 export const pushedBack = (position: number): number => advance(position, -PUSH_BACK, 'broken').position
 
+/** Nước dâng: từ vòng này, mỗi lần rồng thưởng hay đòi cống thì một trong bốn mảnh ngập, tới lần rồng tới sau. */
+export const FLOOD_ROUND = 40
+/** Từ vòng này nước rút hẳn, cùng mốc với hết chúc phúc trên trời: để lâu hơn thì ván kéo dài quá. */
+export const EBB_ROUND = 60
+/** Mảnh chở ô này, theo chiều đi: 0 là ô 36–05, 1 là 06–15, 2 là 16–25, 3 là 26–35; ô khe thì không thuộc mảnh nào (-1). */
+export const pieceAt = (tile: number): number => (tile < 0 || tile >= BOARD.length ? -1 : Math.floor(((tile + 4) % BOARD.length) / 10))
+/** Rồng vừa tới thì mảnh nào ngập: bốc một trong ba mảnh đang khô. Ngoài các vòng nước dâng thì -1. */
+export const floodAt = (round: number, was: number, random: () => number): number => {
+  if (round < FLOOD_ROUND || round >= EBB_ROUND) return -1
+  const dry = [0, 1, 2, 3].filter((p) => p !== was)
+  return dry[Math.floor(random() * dry.length)]!
+}
+/** Các ô của một mảnh, theo chiều đi. */
+export const pieceTiles = (piece: number): readonly number[] => Array.from({ length: 10 }, (_, i) => (piece * 10 + BOARD.length - 4 + i) % BOARD.length)
+/** Ô đang ngập: ai dừng ở đó cũng khỏi trả thuê, không hỏi mua lại. */
+export const isFlooded = (tile: number, flood: number): boolean => flood >= 0 && pieceAt(tile) === flood
+
 /** Xoáy Nước cuốn tới một ô của đảo, không ra Đảo Mất Sóng hay ô Bị Tóm. */
 export function whirlTo(random: () => number): number {
   const open = BOARD.map((t) => t.id).filter((id) => id !== SIGNAL_LOST_TILE && id !== TRANSFER_TILE)

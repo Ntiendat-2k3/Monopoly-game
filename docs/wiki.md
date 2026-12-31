@@ -238,6 +238,7 @@ Không xóa, không đánh số lại YC. Chủ dự án đổi ý thì giữ d�
 | YC-188 | "Rồng nhìn trong bao lâu ? Chúc phúc ý" | Bàn ghi ngay ở cạnh rồng nhìn: Chúc Phúc còn mấy vòng | Chức năng | Rõ | DY-58 · 28-12-2026 | Hiệu lực |
 | YC-189 | "Map này đã perfect chưa"; "Ok" (duyệt đề xuất cắt ván kéo quá dài) | Từ vòng 60 rồng mẹ thôi chúc phúc, thuê về đủ giá | Chức năng | Rõ | DY-59 · 28-12-2026 | Hiệu lực |
 | YC-190 | "Xúc xắc ở đâu v"; "Ok" (duyệt đề xuất giữ xúc xắc lại) | Trên đảo bay, xúc xắc nằm lại phía trên ổ rồng tới khi quân đi xong mới ẩn | Chức năng | Rõ | DY-59 · 28-12-2026 | Hiệu lực |
+| YC-191 | "Tính năng nước dâng hay đó làm đi" (duyệt đề xuất của Claude) | Đảo vỡ bốn: từ vòng 40, mỗi lần rồng tới thì một trong bốn mảnh bị ngập, ai dừng ở đó khỏi trả thuê cho tới lần rồng tới sau; vòng 60 nước rút hẳn | Chức năng | Rõ | DY-60 · 29-12-2026 | Hiệu lực |
 
 ## 4. Chức năng
 Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiểm được, gồm đủ các tầng (luật, máy chủ, giao diện), cỡ 2–8 ngày công. Cột Spec do `/qt-spec` điền. Tình trạng CN lấy từ repo (quy tắc chung mục 8), không ghi ở đây.
@@ -282,7 +283,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-36 | Lì xì, lá chỉ mặt, danh hiệu đối xử | YC-130, YC-131, YC-132 | CN-07, CN-28, CN-35 | H | chuc-nang/CN-36-li-xi-la-chi-mat-danh-hieu-doi-xu/spec.md |
 | CN-37 | Rồng giữa hồ phun nước, quắp tiền | YC-133, YC-143, YC-148, YC-150, YC-163, YC-162 | CN-24, CN-32, CN-34, CN-35, CN-36 | H | chuc-nang/CN-37-rong-giua-ho-phun-nuoc-quap-tien/spec.md |
 | CN-38 | Chuyện bất ngờ trong ván | YC-138, YC-164, YC-140, YC-141, YC-142, YC-149, YC-163, YC-173 | CN-07, CN-19, CN-28, CN-32, CN-37 | H | chuc-nang/CN-38-chuyen-bat-ngo-trong-van/spec.md |
-| CN-39 | Đảo vỡ bốn | YC-165, YC-166, YC-167, YC-168, YC-175 | CN-26, CN-32, CN-37, CN-38 | H | chuc-nang/CN-39-dao-vo-bon/spec.md |
+| CN-39 | Đảo vỡ bốn | YC-165, YC-166, YC-167, YC-168, YC-175, YC-191 | CN-26, CN-32, CN-37, CN-38 | H | chuc-nang/CN-39-dao-vo-bon/spec.md |
 | CN-40 | Ma cháy túi | YC-176, YC-177 | CN-08, CN-28, CN-38, CN-39 | H | chuc-nang/CN-40-ma-chay-tui/spec.md |
 | CN-41 | Đảo bay thánh quang | YC-178 → YC-190 | CN-32, CN-37, CN-38, CN-39, CN-40 | H | chuc-nang/CN-41-dao-bay-thanh-quang/spec.md |
 
@@ -450,6 +451,7 @@ Phi chức năng: PC và điện thoại (dọc), 60 FPS PC / 30 FPS điện tho
 - 28-12-2026: DY-57 thêm YC-187 (tiền mừng có trần ở Sao Băng, Chuông Trời). Sửa spec CN-41.
 - 28-12-2026: DY-58 thêm YC-188 (biển đếm vòng Chúc Phúc). Sửa spec CN-41.
 - 28-12-2026: DY-59 thêm YC-189 (hết chúc phúc từ vòng 60), YC-190 (xúc xắc nằm lại trên đảo bay). Sửa spec CN-41.
+- 29-12-2026: DY-60 thêm YC-191 (nước dâng trên đảo vỡ bốn). Sửa spec CN-39.
 
 ## 10. Thay đổi yêu cầu
 Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-xx`. Mã đó dùng ở mọi chỗ: cột Nguồn, Trạng thái của YC, "Kiểm bằng" và mục 9 của spec, dòng `Theo:` trong commit.
@@ -515,3 +517,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-57 | 28-12-2026 | "Sao băng bá quá, kéo 1 ng về ô của mình nếu trả 9000 là thua luôn đấy, bạn tính toán còn kiểu nào khác không?"; "Kiểu 1 đi" | thêm YC-187 | CN-41 · đã merge | Sửa AC-12, AC-14, thêm AC-22 | Làm trong cùng nhánh |
 | DY-58 | 28-12-2026 | "Rồng nhìn trong bao lâu ? Chúc phúc ý"; đồng ý với đề xuất hiện số vòng còn lại trên bàn | thêm YC-188 | CN-41 · đã merge | Thêm AC-23 | Làm trong cùng nhánh |
 | DY-59 | 28-12-2026 | "Xúc xắc ở đâu v"; "Ok" cho đề xuất giữ xúc xắc lại và hết chúc phúc từ vòng 60 | thêm YC-189, YC-190 | CN-41 · đã merge | Thêm AC-24, AC-25 | Làm trong cùng nhánh |
+| DY-60 | 29-12-2026 | "Tính năng nước dâng hay đó làm đi" | thêm YC-191 | CN-39 · đã merge | Thêm AC-25 → AC-31 | Làm trong cùng nhánh |

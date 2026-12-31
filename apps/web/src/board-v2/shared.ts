@@ -1,6 +1,7 @@
 import { Color, DataTexture, Vector2, Vector3, type Texture } from 'three'
 import groundPack from '../assets/v2/dat.bin?url'
 import { loadPack, toTexture } from './pack'
+import { sag } from '../board/sinking'
 import { WATER_Y } from './shore'
 
 /** Nắng ban ngày của bản mẫu: hướng chiếu, màu, độ mạnh. */
@@ -24,6 +25,8 @@ export const shared = {
   uGone: { value: 0 },
   uApart: { value: 0 },
   uCrack: { value: 0 },
+  /** Bốn mảnh đang lún bao sâu (nước dâng). */
+  uSag: { value: sag },
   uWhirlpool: { value: 0 },
   /** Con sóng to đang vào bờ (`board/surf.ts`): còn cách bờ bao xa, bọt dày bao nhiêu, tràn lên cát bao xa. */
   uSwell: { value: new Vector3() },

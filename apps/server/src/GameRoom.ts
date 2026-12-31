@@ -44,6 +44,9 @@ import {
   nextSide,
   onLotus,
   peachLot,
+  floodAt,
+  isFlooded,
+  pieceTiles,
   perchAt,
   ringRoll,
   ringWalk,
@@ -195,7 +198,7 @@ const SAY_GAP_MS = 1500
 /** Vừa tung thì bot chờ thêm cho các máy xóc xong và quân đi tới nơi (CN-19/AC-06). */
 const BOT_AFTER_ROLL_MS = 4500
 /** Chuyện bất ngờ có cảnh diễn trên bàn (CN-38); trộm chạy mà không móc được ai thì thôi. */
-const STAGED: ReadonlySet<LogReason> = new Set(['spray', 'rob', 'catch', 'storm-warn', 'storm', 'drift-in', 'drift', 'kin', 'tribute', 'snatch', 'anger', 'sink', 'wave', 'scare', 'lift', 'hatch', 'feed', 'perch', 'wind', 'bell', 'thunder', 'comet', 'eclipse'])
+const STAGED: ReadonlySet<LogReason> = new Set(['spray', 'rob', 'catch', 'storm-warn', 'storm', 'drift-in', 'drift', 'kin', 'tribute', 'snatch', 'anger', 'sink', 'wave', 'flood', 'ebb', 'scare', 'lift', 'hatch', 'feed', 'perch', 'wind', 'bell', 'thunder', 'comet', 'eclipse'])
 /** Rồng lặn, chui lên giữa hồ rồi về chỗ lâu hơn các chuyện khác chừng này: bot tung sớm thì cảnh bị cắt ngang (CN-37/AC-16). */
 const DRAGON_EXTRA_MS = 4500
 /** Tới lúc góp cống thì các máy còn diễn rồng chui lên giữa hồ; vòng có phun nước thì diễn cả màn đó trước (BR-CN38-11). */
@@ -1719,7 +1722,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     last.late = rentFactor(this.state.round) > 1
     const payer = this.state.players.get(payerId)!
     if (cut && rent === 0) {
-      // Rồng con đậu hay ô bị khóa: khỏi trả, cũng không hỏi mua lại; vảy và thẻ giữ nguyên (BR-CN41-04).
+      // Ô ngập nước, rồng con đậu hay ô bị khóa: khỏi trả, cũng không hỏi mua lại; vảy và thẻ giữ nguyên (BR-CN41-04).
       this.log(payerId, due.owner, 0, 'free', tile)
       this.finishLanding()
       return false
@@ -1797,7 +1800,10 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.log('', '', gift, 'spray')
     }
     const flies = gift > 0 || tributeSeats(round, purses()).length > 0
-    if (isle === 'broken' && flies) this.pushRifts(left)
+    if (isle === 'broken' && flies) {
+      this.pushRifts(left)
+      this.moveFlood()
+    }
     if (isle === 'sky') this.skyRound(left, flies)
     this.landStorm()
     const side = isle === 'sky' ? -1 : stormWarning(round, this.holdings(), GameRoom.random)
@@ -1851,6 +1857,16 @@ export class GameRoom extends Room<{ state: GameState }> {
       p.position = pushedBack(p.position)
       this.log(id, '', 0, 'wave', p.position)
     }
+  }
+
+  /** Nước dâng: rồng tới thì một mảnh khác ngập, tới vòng 60 thì rút hẳn (BR-CN39-08). */
+  private moveFlood() {
+    const was = this.state.flood
+    const flood = floodAt(this.state.round, was, GameRoom.random)
+    if (flood === was) return
+    this.state.flood = flood
+    if (flood >= 0) this.log('', '', 0, 'flood', pieceTiles(flood)[0]!)
+    else this.log('', '', 0, 'ebb')
   }
 
   private runThief(left: [string, PlayerState][]) {
@@ -2058,8 +2074,9 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (sky.home >= 0) this.log('', '', 0, 'perch', sky.home)
   }
 
-  /** Tiền thuê ở ô này sau khi giảm; dưới đất thì giữ nguyên. */
+  /** Tiền thuê ở ô này sau khi giảm; đảo vỡ thì ô ngập khỏi trả, dưới đất thì giữ nguyên. */
   private cutRent(payer: string, tile: number, rent: number) {
+    if (this.isle() === 'broken' && isFlooded(tile, this.state.flood)) return { rent: 0, cut: 'flood' as const }
     if (this.isle() !== 'sky') return { rent, cut: '' as const }
     return skyRent(rent, tile, this.state.round, this.skyLaw(), this.state.players.get(payer)!.half)
   }

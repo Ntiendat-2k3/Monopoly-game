@@ -37,9 +37,9 @@ const PLACES: readonly TilePlacement[] = BOARD.map(({ id }) => {
 
 /**
  * Đảo đã vỡ bốn chưa; `rafts`: bộ hình không tách được đảo, tám ô mới là bè đậu ngoài mép (CN-39). `sky`: đảo đang bay, `part`: bốn góc
- * đã rời ra tới đâu, 0 tới 1 (CN-41). `Frame` ghi, riêng `part` thì cảnh đảo bay lên ghi.
+ * đã rời ra tới đâu, 0 tới 1 (CN-41). `flood`: mảnh đang ngập, -1 là không. `Frame` ghi, riêng `part` thì cảnh đảo bay lên ghi.
  */
-export const split = { on: false, rafts: false, sky: false, part: 1 }
+export const split = { on: false, rafts: false, sky: false, part: 1, flood: -1 }
 /** Mỗi mảnh dạt ra chừng này theo cả hai chiều: khe rộng đúng hai ô. */
 export const GAP = 1
 /** Bốn mảnh theo chiều đi: ô 36–05, 06–15, 16–25, 26–35. */

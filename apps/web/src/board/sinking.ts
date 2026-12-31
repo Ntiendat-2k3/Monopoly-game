@@ -17,6 +17,26 @@ export const UP = RISE + 3.2
 export const TILE_GAP = 0.28
 export const SINK_SECONDS = UP + 3.2
 
+/** Từng mảnh đang lún bao sâu, theo thứ tự `pieceAt` (nước dâng, vòng 40 tới 60). Bộ hình mới ghi, cũng là uniform `uSag` của nó. */
+export const sag = { x: 0, y: 0, z: 0, w: 0 }
+
+/** Mặt đất ở điểm này của bàn đã vỡ đang lún bao sâu; giữa khe thì không. */
+export function sagAt(x: number, z: number): number {
+  if (sag.x + sag.y + sag.z + sag.w === 0) return 0
+  // Hai khe chéo nhau: ở hàng ô, mỗi khe lệch nửa ô.
+  const [a, b] = [x + 0.5 * Math.sign(z), z - 0.5 * Math.sign(x)]
+  const dry = Math.min(1, Math.max(0, (Math.min(Math.abs(a), Math.abs(b)) - 0.8) / 0.3))
+  return dry * (a > 0 ? (b > 0 ? sag.x : sag.w) : b > 0 ? sag.y : sag.z)
+}
+
+/** Mặt nước quanh đảo; vật nổi thì nằm ở đây. */
+export const SEA_Y = -0.24
+/** Đứng ở (x, z) thì cao bao nhiêu so với mặt ô: đất lún thì nổi trên mặt nước, nhấp nhô theo `bob`. */
+export const afloat = (x: number, z: number, bob = 0): number => {
+  const s = sagAt(x, z)
+  return s === 0 ? 0 : Math.max(-s, SEA_Y + bob)
+}
+
 export const flood = {
   /** Đảo đang chìm bao sâu; quân nổi trên phao khi còn ngập. Bộ hình mới ghi. */
   deep: 0,

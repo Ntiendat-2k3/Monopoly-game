@@ -90,6 +90,17 @@ describe('CN-38: chuyện bất ngờ diễn lần lượt', () => {
     expect(pushedOff(before, now)).toEqual({ a: 42, b: 47 })
   })
 
+  it('CN-39/AC-29: nước dâng diễn sau rồng và sóng; bàn còn khô tới lúc đó', () => {
+    const seats = (a: number) => ({ a: { position: a }, b: { position: 3 } }) as unknown as GameSnapshot['players']
+    const before = game({ isle: 'broken', flood: 1, players: seats(42) })
+    const now = next({ isle: 'broken', flood: 2, players: seats(13), log: [line(1, 'spray', '', 500), line(2, 'wave', 'a', 0, 13), line(3, 'flood', '', 0, 16)] })
+    const acts = actsOf(before, now, 'a')
+    expect(acts.map((a) => a.line.reason)).toEqual(['spray', 'wave', 'flood'])
+    const was = actExtras(extrasOf(before), acts[0]!, before, now, 100)
+    expect(was.flood).toBe(1)
+    expect(actExtras(was, acts[2]!, before, now, 200).flood).toBe(2)
+  })
+
   it('CN-39/AC-17: bị đẩy, bị thổi, đổi chỗ thì không ai xóc; cưỡi rồng thì bay thẳng; đi bộ qua khe thì đủ tám ô mới', () => {
     const seats = (a: number, b: number) => ({ a: { position: a, credits: 0 }, b: { position: b, credits: 0 } }) as unknown as GameSnapshot['players']
     const base = { phase: 'playing', turn: 'a', isle: 'broken', lastRoll: [], lastCard: {}, lastSignal: {}, levels: {}, owners: {} } as unknown as Partial<GameSnapshot>

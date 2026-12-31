@@ -27,7 +27,7 @@ const GRAB_MS = 450
 const GUST_MS = 700
 const RAIN_MS = POSED * 1000 + 600
 
-export const ACT_REASONS: ReadonlySet<LogReason> = new Set(['thief', 'rob', 'catch', 'spray', 'storm', 'storm-warn', 'drift-in', 'drift', 'kin', 'tribute', 'snatch', 'anger', 'sink', 'quake', 'wave', 'scare', 'lift', 'crack', 'hatch', 'feed', 'perch', 'wind', 'bell', 'thunder', 'comet', 'eclipse'])
+export const ACT_REASONS: ReadonlySet<LogReason> = new Set(['thief', 'rob', 'catch', 'spray', 'storm', 'storm-warn', 'drift-in', 'drift', 'kin', 'tribute', 'snatch', 'anger', 'sink', 'quake', 'wave', 'flood', 'ebb', 'scare', 'lift', 'crack', 'hatch', 'feed', 'perch', 'wind', 'bell', 'thunder', 'comet', 'eclipse'])
 
 /** Các chuyện vừa xảy ra giữa hai trạng thái liền nhau, theo đúng thứ tự máy chủ làm. */
 export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null): Act[] {
@@ -137,6 +137,9 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
     if (at >= 0) acts[at] = { ...acts[at]!, push: EMERGE * 1000 }
     acts.push({ line: wave, ms: 2400, sound: 'wave' })
   }
+  // Nước dâng sau cùng: rồng đã lên, sóng đã dội xong.
+  const tide = fresh.find((e) => e.reason === 'flood' || e.reason === 'ebb')
+  if (tide) acts.push({ line: tide, ms: 3400, sound: 'wave' })
   return acts
 }
 
@@ -145,6 +148,8 @@ export type Extras = {
   thief: { tile: number; bag: number }
   drift: number
   storm: number
+  /** Mảnh đảo đang ngập, -1 là không (CN-39) */
+  flood: number
   /** Cảnh đang diễn, bắt đầu lúc nào (`performance.now()`), và nó cần gì: trộm chạy từ ô nào, bão quật những ô nào */
   act: LogReason | ''
   start: number
@@ -183,7 +188,7 @@ export const isGhost = (p: PlayerSnapshot) => p.bankrupt && p.outBy === 'bankrup
 const ghostsOf = (s: GameSnapshot): Extras['ghosts'] =>
   Object.entries(s.players ?? {}).flatMap(([id, p]) => (isGhost(p) ? [{ id, character: p.character, tile: p.haunt >= 0 ? p.haunt : p.position, haunting: p.haunt >= 0 }] : []))
 
-export const extrasOf = (s: GameSnapshot): Extras => ({ ghosts: ghostsOf(s), scarer: '', isle: s.isle, sky: s.sky ?? NO_SKY, away: {}, thief: { tile: s.thief.tile, bag: s.thief.bag }, drift: s.drift, storm: s.storm, act: '', start: 0, from: -1, hits: [] })
+export const extrasOf = (s: GameSnapshot): Extras => ({ ghosts: ghostsOf(s), scarer: '', isle: s.isle, sky: s.sky ?? NO_SKY, away: {}, thief: { tile: s.thief.tile, bag: s.thief.bag }, drift: s.drift, storm: s.storm, flood: s.flood ?? -1, act: '', start: 0, from: -1, hits: [] })
 
 /** Bàn lúc cảnh `act` bắt đầu diễn; `was` là bàn ngay trước đó. */
 export function actExtras(was: Extras, act: Act, prev: GameSnapshot, next: GameSnapshot, now: number): Extras {
@@ -202,6 +207,9 @@ export function actExtras(was: Extras, act: Act, prev: GameSnapshot, next: GameS
       return { ...base, drift: -1, from: act.line.tile }
     case 'storm-warn':
       return { ...base, storm: next.storm }
+    case 'flood':
+    case 'ebb':
+      return { ...base, flood: next.flood }
     case 'crack':
       return { ...base, sky: { ...was.sky, cracks: next.sky.cracks } }
     case 'hatch':

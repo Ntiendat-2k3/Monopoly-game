@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BLESS_GIFT, BOARD, LOCK_ROUNDS, LOTUS_COUNT, RIFTS, STEER_MAX, STEER_MIN, advance, isleChooser, levelOf, nextFlight, ringWalk, skyRent, tileAt } from '@benden/rules'
+import { BLESS_GIFT, BOARD, LOCK_ROUNDS, LOTUS_COUNT, RIFTS, STEER_MAX, STEER_MIN, advance, isleChooser, levelOf, isFlooded, nextFlight, ringWalk, skyRent, tileAt } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import { tileGroup } from './board/layout'
 import { rentAt } from './Decide'
@@ -121,11 +121,13 @@ export function ClimbPanel() {
 
 /** Vì sao thuê ô này đang khác thường, để người xem ô biết trước; rỗng là không có gì. */
 export function skyNote(s: GameSnapshot, tile: number, me: string | null): string {
+  if (s.isle === 'broken' && isFlooded(tile, s.flood)) return `Đang ngập nước tới hết vòng ${nextFlight(s.round) - 1}: ai vào cũng khỏi trả thuê.`
   if (s.isle !== 'sky' || tile < 0 || tile >= BOARD.length) return ''
   const { cut } = skyRent(2, tile, s.round, s.sky, false)
   const until = `tới hết vòng ${nextFlight(s.round) - 1}`
   return {
     '': '',
+    flood: '',
     perch: 'Rồng con đang đậu ở đây: ai vào cũng khỏi trả thuê.',
     lock: `Đang bị khóa tới hết vòng ${s.sky.locks[String(tile)] ?? s.round}: không thu được thuê.`,
     eclipse: 'Nguyệt Thực: vòng này thuê còn một nửa.',

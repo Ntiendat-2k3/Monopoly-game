@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { BLESS_END, BLESS_GIFT, BOARD, CARDS, DRIFTS, EGG_CRACKS, GROWN_ROUND, HATCHLING_FOOD, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, SINK_ROUND, buildCostOf, levelOf, rentFactor, riftOf, type CardEffect, type Isle } from '@benden/rules'
+import { BLESS_END, BLESS_GIFT, BOARD, CARDS, DRIFTS, EGG_CRACKS, GROWN_ROUND, HATCHLING_FOOD, HOTEL_LEVEL, MAX_SIGNAL_TRIES, RENT_STEPS, SINK_ROUND, buildCostOf, isFlooded, levelOf, pieceAt, rentFactor, riftOf, type CardEffect, type Isle } from '@benden/rules'
 import type { GameSnapshot } from '@benden/protocol'
 import bao from './assets/nhan-vat/bao.svg?url'
 import rong from './assets/nhan-vat/rong.svg?url'
@@ -11,7 +11,7 @@ import { rentAt } from './Decide'
 import { signed, type LogLine } from './LogPanel'
 import { restingMood, type Mood, type Reaction } from './moods'
 import { Portrait } from './Portrait'
-import { CUT_TEXT, cr, isTreat, PASS_NAME, cardOutcome, levelText, orderNote, ownedBy, playerName, tileName } from './text'
+import { CUT_TEXT, cr, floodedTiles, isTreat, PASS_NAME, cardOutcome, levelText, orderNote, ownedBy, playerName, tileName } from './text'
 import { GIFT_SAYS, SAID_MS, SAYS } from './says'
 import { sayOnce } from './talk'
 import type { VoiceMode } from './settings'
@@ -323,6 +323,10 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
       const others = s.log.filter((x) => x.seq > e.seq && x.reason === 'wave').length
       return { title: `Sóng đẩy ${e.from === me ? 'bạn' : name(e.from)}${others > 0 ? ` và ${others} người nữa` : ''} lùi 3 ô`, sub: `Rồng dậy thì đừng đứng ở khe. Giờ đứng ở ${tile}`, who: e.from, mood: 'trouble' }
     }
+    case 'flood':
+      return { title: `Nước dâng ngập ô ${floodedTiles(pieceAt(e.tile))}`, sub: 'Ai dừng ở đó khỏi trả thuê, tới lần rồng tới sau', who: me ?? s.turn, mood: 'turn', art: 'rong' }
+    case 'ebb':
+      return { title: 'Nước rút hẳn', sub: 'Từ giờ ô nào cũng thu thuê như thường', who: me ?? s.turn, mood: 'turn', art: 'rong' }
     case 'lift':
       return { title: 'Cả đảo bay lên trời!', sub: 'Thêm tám ô mây và vòng sen, nhà giữ nguyên, hết bão hết trộm', who: me ?? s.turn, mood: 'win', art: 'rong' }
     case 'crack':
@@ -336,7 +340,7 @@ function tell(s: GameSnapshot, me: string | null, e: LogLine): Told | null {
     case 'bless':
       return { title: `Rồng chúc phúc cho ${e.to === me ? 'bạn' : name(e.to)}`, sub: `Dừng ở nhà mình trên cạnh rồng nhìn, ${tile}`, who: e.to, mood: 'win' }
     case 'free':
-      return { title: `${name(e.from)} khỏi trả thuê ${tile}`, sub: s.sky.home === e.tile ? 'Rồng con đang đậu ở đó' : 'Ô này đang bị khóa', who: e.from, mood: 'win' }
+      return { title: `${name(e.from)} khỏi trả thuê ${tile}`, sub: s.isle === 'broken' && isFlooded(e.tile, s.flood) ? 'Ô này đang ngập nước' : s.sky.home === e.tile ? 'Rồng con đang đậu ở đó' : 'Ô này đang bị khóa', who: e.from, mood: 'win' }
     case 'peach':
       return { title: e.tile >= 0 ? `${name(e.to)} ăn Đào Tiên` : `${name(e.to)} ăn Đào Tiên cho vui`, sub: e.tile >= 0 ? `${tile} thêm một cấp, khỏi trả tiền` : 'Chưa có ô đất nào để xây', who: e.to, mood: 'buy' }
     case 'lock':
