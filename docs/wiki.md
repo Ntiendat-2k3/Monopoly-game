@@ -304,7 +304,7 @@ Mỗi chức năng là một phần trọn vẹn người chơi thấy và kiể
 | CN-39 | Đảo vỡ bốn | YC-165, YC-166, YC-167, YC-168, YC-175, YC-191 | CN-26, CN-32, CN-37, CN-38 | H | chuc-nang/CN-39-dao-vo-bon/spec.md |
 | CN-40 | Ma cháy túi | YC-176, YC-177 | CN-08, CN-28, CN-38, CN-39 | H | chuc-nang/CN-40-ma-chay-tui/spec.md |
 | CN-41 | Đảo bay thánh quang | YC-178, YC-180 → YC-190, YC-192 | CN-32, CN-37, CN-38, CN-39, CN-40 | H | chuc-nang/CN-41-dao-bay-thanh-quang/spec.md |
-| CN-42 | Map Tết: bàn chữ U, cảnh theo ngày và năm luật đầu xuân | YC-192 → YC-198, YC-206 → YC-209 | CN-26, CN-32, CN-37, CN-38, CN-39, CN-40, CN-41 | I |  |
+| CN-42 | Map Tết: bàn chữ U, cảnh theo ngày và năm luật đầu xuân | YC-192 → YC-198, YC-206 → YC-209 | CN-26, CN-32, CN-37, CN-38, CN-39, CN-40, CN-41 | I | chuc-nang/CN-42-map-tet-ban-chu-u-canh-theo-ngay-va-nam-luat-dau-xuan/spec.md |
 | CN-43 | Phong tục Tết: tảo mộ tới rước kiệu | YC-199 → YC-205 | CN-35, CN-38, CN-40, CN-42 | I |  |
 
 ## 5. Quy tắc chung
@@ -541,4 +541,4 @@ Mỗi lần chủ dự án đổi yêu cầu là một dòng ở đây, mã `DY-
 | DY-58 | 28-12-2026 | "Rồng nhìn trong bao lâu ? Chúc phúc ý"; đồng ý với đề xuất hiện số vòng còn lại trên bàn | thêm YC-188 | CN-41 · đã merge | Thêm AC-23 | Làm trong cùng nhánh |
 | DY-59 | 28-12-2026 | "Xúc xắc ở đâu v"; "Ok" cho đề xuất giữ xúc xắc lại và hết chúc phúc từ vòng 60 | thêm YC-189, YC-190 | CN-41 · đã merge | Thêm AC-24, AC-25 | Làm trong cùng nhánh |
 | DY-60 | 29-12-2026 | "Tính năng nước dâng hay đó làm đi" | thêm YC-191 | CN-39 · đã merge | Thêm AC-25 → AC-31 | Làm trong cùng nhánh |
-| DY-61 | 31-12-2026 | "lên cho tôi plan artifact để tôi duyệt map này"; "1. K nên, chỉ mất 50CR mừng 2. Có 3. Có 4. Có 5. Có"; "Đổi mới thành 20"; "phải qua mồng 1 tì mới nên có lân", "bắc lồng đèn thì mỗi nhà góp 50CR" | sửa YC-179 → YC-192; thêm YC-193 → YC-209 | CN-41 · đã merge; CN-42, CN-43 · chưa spec | CN-41: AC-05 (ngẫu nhiên trong ba), AC-19 (bảng chọn có ba nút); AC-03, AC-04 chỉ đổi nguồn | `/qt-spec CN-42` cùng phần sửa AC của CN-41, rồi `/qt-plan CN-42`; CN-43 sau |
+| DY-61 | 31-12-2026 | "lên cho tôi plan artifact để tôi duyệt map này"; "1. K nên, chỉ mất 50CR mừng 2. Có 3. Có 4. Có 5. Có"; "Đổi mới thành 20"; "phải qua mồng 1 tì mới nên có lân", "bắc lồng đèn thì mỗi nhà góp 50CR" | sửa YC-179 → YC-192; thêm YC-193 → YC-209 | CN-41 · đã merge; CN-42, CN-43 · chưa spec | CN-41: sửa AC-03, AC-04, AC-05, AC-19 (AC-03, AC-04 chỉ đổi nguồn) | `/qt-spec CN-42` cùng phần sửa AC của CN-41, rồi `/qt-plan CN-42`; CN-43 sau |
