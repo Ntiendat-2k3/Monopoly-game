@@ -111,7 +111,7 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
         acts.push({ line, ms: SHOW_MS.lion, hit: 2500, sound: 'cheer', omen: { kind: 'lion', tile: line.tile } })
         break
       case 'lucky':
-        acts.push({ line, ms: 3000, sound: 'rent' })
+        acts.push({ line, ms: SHOW_MS.lucky, sound: 'rent', omen: { kind: 'lucky', tile: next.players[line.to]?.position ?? 0 } })
         break
       case 'crack':
         acts.push({ line, ms: 2400 })

@@ -9,6 +9,14 @@ import { AIR_MS, BED, BED_BACK, GET_IN_MS, GET_OUT_MS, carAt, chopperAt, rideMs 
 const LANE_Z = ROAD_Z[1] - 0.6
 /** Đi hết chừng này nhịp nhún trên đường. */
 const CROSS_HOPS = 9
+/** Quân qua đường gần nhất: lúc nào, đi được bao nhiêu phần, đang ở đâu, quay hướng nào, nhảy cao bao nhiêu. Từ mùng Một có lân cõng (`ridden`): cảnh Tết đọc ở đây để đặt con lân dưới chân quân. */
+export const passing = { ridden: false, at: -Infinity, f: 0, x: 0, z: 0, turn: 0, hop: 0 }
+/** Lưng lân cao chừng này. */
+const BACK = 0.74
+const ease = (a: number, b: number, x: number) => {
+  const k = Math.min(1, Math.max(0, (x - a) / (b - a)))
+  return k * k * (3 - 2 * k)
+}
 /** Từ ô 39 lên đường, sang phải, xuống ô 00 (CN-42); `f` từ 0 tới 1. */
 export function crossAt(from: Spot, to: Spot, f: number): Spot {
   const [up, over, down] = [from.z - LANE_Z, Math.abs(to.x - from.x), to.z - LANE_Z]
@@ -40,8 +48,13 @@ export function placeMoving(target: Vector3, move: Move, from: Spot, spot: (tile
     return true
   }
   if (crossing) {
-    const { x, y = 0, z } = crossAt(at(k - 1), at(k), past / CROSS_MS)
-    target.set(x, y, z)
+    const f = past / CROSS_MS
+    const { x, y = 0, z } = crossAt(at(k - 1), at(k), f)
+    const [behind, ahead] = [f - 0.02, f + 0.02].map((v) => crossAt(at(k - 1), at(k), Math.min(1, Math.max(0, v)))) as [Spot, Spot]
+    const [up, down] = [ease(0.03, 0.12, f), ease(0.88, 0.98, f)]
+    const hop = 0.42 * Math.max(0, Math.sin(f * Math.PI * 5)) * ease(0.18, 0.26, f) * (1 - ease(0.78, 0.86, f))
+    Object.assign(passing, { at: performance.now(), f, x, z, hop, turn: Math.atan2(ahead.x - behind.x, ahead.z - behind.z) })
+    target.set(x, passing.ridden ? (BACK + hop) * up * (1 - down) + 0.35 * Math.sin(Math.PI * up) + 0.35 * Math.sin(Math.PI * down) : y, z)
     return true
   }
   if (k < steps) {

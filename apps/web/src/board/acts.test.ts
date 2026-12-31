@@ -232,10 +232,10 @@ describe('CN-42: map Tết', () => {
   })
 
   it('CN-42/AC-16: vòng 24 sang mùng Một, lân tới nhà rồi chủ mới mất tiền, sau cùng là lì xì; ngày không đổi thì không có cảnh ngày mới', () => {
-    const log = [line(1, 'lion', 'a', 20, 6), line(2, 'lucky', '', 50)]
+    const log = [line(1, 'lion', 'a', 20, 6), { ...line(2, 'lucky', '', 50), to: 'b' }]
     const first = scene(24, log)
     expect(first.names).toEqual(['tet', 'lion', 'lucky'])
-    expect(first.acts.map((x) => x.omen)).toEqual([{ kind: 'day', round: 24 }, { kind: 'lion', tile: 6 }, undefined])
+    expect(first.acts.map((x) => x.omen)).toEqual([{ kind: 'day', round: 24 }, { kind: 'lion', tile: 6 }, { kind: 'lucky', tile: 20 }])
     expect(first.acts[1]!.hit).toBe(2500)
     expect(first.after(0).day).toBe(24)
     expect(scene(29, log).names).toEqual(['lion', 'lucky'])

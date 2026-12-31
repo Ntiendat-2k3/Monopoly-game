@@ -1,5 +1,5 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, Mesh, Points, ShaderMaterial, Shape, ShapeGeometry } from 'three'
-import { FLOOR, STILL, matter, quiet, tet } from './matter'
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, InstancedMesh, Mesh, MeshBasicMaterial, PlaneGeometry, Points, ShaderMaterial, Shape, ShapeGeometry } from 'three'
+import { FLOOR, STILL, drawing, matter, quiet, tet } from './matter'
 
 /** Cảnh chia lớp, mỗi ngày bật một số lớp (`days.ts`). `always` luôn có; `town` là nhà, đình, cột đèn: cũng luôn có, mọc lên lúc bàn mở ra. */
 export type Layer = 'always' | 'town' | 'graves' | 'sweep' | 'pole' | 'lanterns' | 'carpet' | 'flowers' | 'market' | 'wrap' | 'ladders' | 'scholar' | 'border' | 'cauldron' | 'supper' | 'altar' | 'crackers' | 'feast' | 'crowd' | 'ring' | 'drums' | 'children' | 'swing' | 'guests' | 'pots' | 'puppets' | 'banners' | 'floats' | 'palanquin'
@@ -160,6 +160,31 @@ export function rect(x0: number, x1: number, z0: number, z1: number, round = 0):
   if (r) s.quadraticCurveTo(x0, y0, x0 + r, y0)
   return s
 }
+/** Bóng mờ dưới chân vật đi lại: bản đồ mặt đất chỉ có bóng của vật đứng yên. */
+let soft: MeshBasicMaterial | null = null
+const softly = () =>
+  (soft ??= new MeshBasicMaterial({
+    transparent: true,
+    depthWrite: false,
+    color: '#1a0606',
+    map: drawing(128, 128, (g) => {
+      const fill = g.createRadialGradient(64, 64, 0, 64, 64, 64)
+      for (const [at, a] of [[0, 0.62], [0.55, 0.36], [1, 0]] as const) fill.addColorStop(at, `rgba(255,255,255,${a})`)
+      g.fillStyle = fill
+      g.fillRect(0, 0, 128, 128)
+    }),
+  }))
+export function blob(width: number, depth: number): Mesh {
+  const mesh = quiet(new Mesh(new PlaneGeometry(width, depth).rotateX(-Math.PI / 2), softly()))
+  mesh.renderOrder = 1
+  return mesh
+}
+export function blobs(size: number, count: number): InstancedMesh {
+  const mesh = quiet(new InstancedMesh(new PlaneGeometry(size, size).rotateX(-Math.PI / 2), softly(), count))
+  mesh.renderOrder = 1
+  return mesh
+}
+
 /** Một khối dựng tại chỗ. */
 export function solid(shape: BufferGeometry, color: string, look?: Look): Mesh {
   const mesh = quiet(new Mesh(tinted(shape, color, look), STILL))

@@ -10,6 +10,11 @@ import type { Kit, Layer } from './kit'
 
 const { PI, sin, cos, abs, max, min } = Math
 
+/** Nền sân, và mặt sân hội cao hơn một chút. */
+const [STREET, YARD] = [-0.12, -0.1]
+/** Chân cây nêu. */
+const POLE = [7.35, ROAD_Z[0] - 1.15] as const
+
 const NEW_YEAR: readonly Layer[] = ['lanterns', 'carpet', 'flowers', 'scholar', 'feast', 'crowd', 'ring', 'drums', 'border']
 const FAIR: readonly Layer[] = [...NEW_YEAR, 'pots', 'swing', 'puppets', 'banners']
 /** Mỗi ngày Tết bật những lớp nào (YC-209). */
@@ -25,6 +30,14 @@ const LAYERS: Record<TetKey, readonly Layer[]> = {
   ram: ['lanterns', 'carpet', 'flowers', 'crowd', 'drums', 'swing', 'puppets', 'banners', 'floats', 'palanquin', 'feast', 'scholar'],
 }
 export const layersOf = (round: number): ReadonlySet<Layer> => new Set(LAYERS[tetDay(round).key])
+
+/** Mùng Bảy hạ nêu: cây nêu ngả dần xuống quanh gốc, `k` là 0 thì đứng, 1 thì nằm. */
+export function lower(group: Group, k: number) {
+  const a = k * 1.12
+  const [c, s] = [cos(a), sin(a)]
+  group.rotation.z = a
+  group.position.set(POLE[0] - (POLE[0] * c - STREET * s), STREET - (POLE[0] * s + STREET * c), 0)
+}
 
 /** Từng vật trong lớp hiện ra lần lượt từ phía đình xuống, `k` từ 0 tới 1. */
 export function appear(group: Group, k: number) {
@@ -94,8 +107,6 @@ export function smoke(list: readonly Plume[], puffs = 9, tint = [0.86, 0.84, 0.8
   return points
 }
 
-/** Nền sân, và mặt sân hội cao hơn một chút. */
-const [STREET, YARD] = [-0.12, -0.1]
 
 /** Vật và người của từng ngày. Trả về phần tự chuyển động. */
 export async function days(kit: Kit): Promise<(t: number) => void> {
@@ -151,7 +162,7 @@ export async function days(kit: Kit): Promise<(t: number) => void> {
   add('doden', -2.7, YARD, 0.9, -0.4, 0.34)
   add('doden', 0.4, YARD, -8.6, 0.1, 0.34)
   at('pole')
-  add('neu', 7.35, STREET, ROAD_Z[0] - 1.15, 0.3, 0.4)
+  add('neu', POLE[0], STREET, POLE[1], 0.3, 0.4)
 
   // 28 tháng Chạp: hoa về phố, chợ hoa, gói bánh, thang treo đèn.
   at('flowers')

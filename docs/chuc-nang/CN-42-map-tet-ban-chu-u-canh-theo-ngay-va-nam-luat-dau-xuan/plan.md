@@ -347,13 +347,13 @@ it('CN-42/AC-13: trên map Tết vali thành cành lộc, map khác vẫn là va
 **Phủ:** AC-16
 
 **Files:**
-- Mới: `apps/web/src/board-tet/Lions.tsx`, `Parade.tsx` (rồng trước đình, rước kiệu, lân rước quân)
+- Mới: `apps/web/src/board-tet/lions.ts`, `parade.ts` (rồng trước đình, rước kiệu, lân rước quân)
 - Sửa: `apps/web/src/board-tet/TetShow.tsx`, `apps/web/src/board/Happenings.tsx`
 
-- [ ] **Bước 1: Viết code.** Từ vòng 24 lân và sư tử múa quanh mâm, rồng múa trên đường. Cảnh `lion`: lân đi tới trước ô `tile`, múa, tiền mừng bay ra, về sân. Quân qua đường trước đình thì có lân đi cùng. `lucky`: bao đỏ bay tới người nhận. Vòng 30 kiệu đi một vòng sân.
-- [ ] **Bước 2: Kiểm.** Lân không đi xuyên nhà, không che nút; vòng 21, 22, 23 không có lân.
-- [ ] **Bước 3: Kiểm cuối phase.** `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm e2e tet`.
-- [ ] **Bước 4: Commit** `CN-42 P5.2: lân, lì xì, cành lộc`.
+- [x] **Bước 1: Viết code.** Từ vòng 24 lân và sư tử múa quanh mâm, rồng múa trên đường. Cảnh `lion`: lân đi tới trước ô `tile`, múa, tiền mừng bay ra, về sân. Quân qua đường trước đình thì có lân đi cùng. `lucky`: bao đỏ bay tới người nhận. Vòng 30 kiệu đi một vòng sân.
+- [x] **Bước 2: Kiểm.** Lân không đi xuyên nhà, không che nút; vòng 21, 22, 23 không có lân.
+- [x] **Bước 3: Kiểm cuối phase.** `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm e2e tet`.
+- [x] **Bước 4: Commit** `CN-42 P5.2: lân, lì xì, cành lộc`.
 
 ## Phase 6 · Làm nhẹ, soát lại
 

@@ -9,7 +9,9 @@ import { drawFloor, halo, makeKit, type Kit } from './kit'
 import { lanterns, posts } from './lamps'
 import { detail } from './matter'
 import { loadModels } from './models'
-import { coins } from './money'
+import { lions } from './lions'
+import { coins, envelope } from './money'
+import { dragon, palanquin } from './parade'
 import { yard } from './yard'
 
 export type Village = {
@@ -23,6 +25,10 @@ export type Village = {
   curtain: Mesh
   night: ReturnType<typeof fireworks>
   coins: ReturnType<typeof coins>
+  envelope: ReturnType<typeof envelope>
+  /** Lân, sư tử, rồng: có từ mùng Một */
+  troupe: Group
+  lions: ReturnType<typeof lions>
   /** Vật tự chuyển động theo giờ của cảnh */
   move: (t: number) => void
 }
@@ -57,8 +63,12 @@ async function make(light: boolean): Promise<Village> {
   }
   drawFloor(kit, new Set())
   await pause()
-  const [sky, night, money] = [dome(), fireworks(), coins()]
-  const root = new Group().add(...kit.layers.values(), sky, night.root, money.mesh)
+  const [sky, night, money, lucky] = [dome(), fireworks(), coins(), envelope()]
+  const [pride, long, shrine] = [lions(), dragon(), palanquin()]
+  const troupe = new Group().add(pride.root, long.root)
+  troupe.visible = false
+  kit.layer('palanquin').add(...shrine.parts)
+  const root = new Group().add(...kit.layers.values(), sky, night.root, money.mesh, lucky.mesh, troupe)
   root.traverse((o) => {
     if (o instanceof Mesh && o.castShadow) o.customDepthMaterial ??= SHADOW
   })
@@ -69,10 +79,18 @@ async function make(light: boolean): Promise<Village> {
     curtain: curtain(),
     night,
     coins: money,
+    envelope: lucky,
+    troupe,
+    lions: pride,
     unfurl,
     move: (t) => {
       puppets(t)
       props(t)
+      if (troupe.visible) {
+        long.move(t)
+        pride.move(t, performance.now())
+      }
+      if (kit.layers.get('palanquin')!.visible) shrine.move(t)
     },
   }
 }

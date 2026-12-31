@@ -7,13 +7,14 @@ import { useAmbient } from '../board/ambient'
 import { dusk } from '../board/dusk'
 import { FOLDED, fold } from '../board/fold'
 import { lake } from '../board/lake'
-import { placeNow } from '../board/layout'
+import { onTileNow, placeNow } from '../board/layout'
 import { omens } from '../board/omens'
+import { passing } from '../board/pose'
 import { moved } from '../board/rest'
 import { useCompiled } from '../board/warm'
 import { veil } from './air'
 import { village, type Village } from './build'
-import { appear, layersOf } from './days'
+import { appear, layersOf, lower } from './days'
 import { Film } from './Film'
 import { BANGS } from './fireworks'
 import { HALL_Z } from './homes'
@@ -27,6 +28,8 @@ const COME: Partial<Record<Layer, number>> = { lanterns: 2.3, flowers: 2 }
 const [COME_IN, GO] = [1.5, 0.6]
 /** Trời tối hay sáng lại trong chừng này. */
 const TURN = 1.6
+/** Cây nêu hạ xuống trong chừng này. */
+const LOWER = 1.9
 const DOOR = new Vector3(0, 0.9, HALL_Z + 4.2)
 
 type Props = Pick<BackdropProps, 'isle' | 'day' | 'quality' | 'alive' | 'still' | 'view' | 'air' | 'playing'> & {
@@ -73,6 +76,7 @@ export function TetShow({ isle, day, quality, alive, still, view, air, playing, 
     return () => {
       omens.tetComing = false
       dusk.value = 0
+      passing.ridden = false
       onShown(false)
     }
   }, [onShown])
@@ -91,14 +95,21 @@ export function TetShow({ isle, day, quality, alive, still, view, air, playing, 
         else if (!here) return false
         else if (omen.kind === 'lanterns' || omen.kind === 'new-year') {
           begin(omen.kind, omen.tiles)
+          const now = performance.now() / 1000
           for (const tile of omen.tiles) {
             const { x, z } = placeNow(tile)
             const spot = new Vector3(x * 0.96, 0.4, z)
-            if (omen.kind === 'lanterns') built.coins.toss(spot, DOOR, 0.7, 7, 0.2)
-            else built.coins.toss(new Vector3(x * 0.7, 8, z - 1.5), spot, MIDNIGHT + 0.1, 12, 0.35)
+            if (omen.kind === 'lanterns') built.coins.toss(spot, DOOR, now + 0.7, 7, 0.2)
+            else built.coins.toss(new Vector3(x * 0.7, 8, z - 1.5), spot, now + MIDNIGHT + 0.1, 12, 0.35)
           }
           onAir(true)
-        } else if (omen.kind !== 'day') return false
+        } else if (omen.kind === 'lion') {
+          const now = performance.now()
+          built.lions.visit(omen.tile, now)
+          const [home, mouth] = [onTileNow(omen.tile, 0, -0.35), onTileNow(omen.tile, 0, -0.95)]
+          built.coins.toss(new Vector3(home.x, 0.9, home.z), new Vector3(mouth.x, 0.75, mouth.z), now / 1000 + 2.5, 8, 0.12)
+        } else if (omen.kind === 'lucky') built.envelope.send(omen.tile, performance.now())
+        else if (omen.kind !== 'day') return false
         invalidate()
         return true
       }),
@@ -109,6 +120,8 @@ export function TetShow({ isle, day, quality, alive, still, view, air, playing, 
   const grown = useRef(new Map<Layer, number>())
   const seen = useRef<{ built: Village | null; day: number }>({ built: null, day: 0 })
   const busy = useRef(false)
+  /** Đoàn múa ra sân tới đâu */
+  const danced = useRef(0)
   const shown = useRef(false)
 
   useAmbient(alive && here, (t) => void (here && (tet.uTime.value = t)), () => here && busy.current)
@@ -141,11 +154,13 @@ export function TetShow({ isle, day, quality, alive, still, view, air, playing, 
     built.root.visible = here
     if (shown.current !== here) onShown((shown.current = here))
     const t = scene.kind === '' ? -1 : since(scene.start)
-    built.coins.set(t)
+    const now = performance.now()
+    const flying = [built.coins.set(now / 1000), built.envelope.set(now, camera.quaternion, DOOR)].some(Boolean)
     built.night.set(scene.kind === 'new-year' ? t : -1)
     built.sky.visible = air
     if (!here) {
       seen.current.day = 0
+      passing.ridden = false
       return
     }
     const dt = Math.min(tick, 0.1)
@@ -163,15 +178,18 @@ export function TetShow({ isle, day, quality, alive, still, view, air, playing, 
       const goal = rising && scene.kind === 'feast' ? Math.min(1, (scene.arrived ? since(scene.arrived) : 0) / 5) : Number(rising || on.has(name))
       const was = grown.current.get(name) ?? 0
       if (was === goal && !jump) continue
-      const k = jump || rising ? goal : goal > was ? Math.min(1, was + dt / (COME[name] ?? COME_IN)) : Math.max(0, was - dt / GO)
+      const k = jump || rising ? goal : goal > was ? Math.min(1, was + dt / (COME[name] ?? COME_IN)) : Math.max(0, was - dt / (name === 'pole' ? LOWER : GO))
       grown.current.set(name, k)
-      appear(group, k)
+      if (name === 'pole') {
+        lower(group, k < 1 && goal === 0 ? smooth(0, 0.85, 1 - k) : 0)
+        if (goal === 1 || k === 0 || k === 1) appear(group, k)
+      } else appear(group, k)
       growing ||= k !== goal
       if (name === 'lanterns') built.unfurl(k)
       moved()
     }
-    const now = tetDay(today)
-    const first = now.key === 'chap25'
+    const date = tetDay(today)
+    const first = date.key === 'chap25'
     const ease = (uniform: { value: number }, goal: number, seconds: number) => {
       const gap = goal - uniform.value
       if (gap === 0) return
@@ -179,10 +197,17 @@ export function TetShow({ isle, day, quality, alive, still, view, air, playing, 
       uniform.value = Math.abs(gap) <= step ? goal : uniform.value + Math.sign(gap) * step
       growing ||= uniform.value !== goal
     }
-    ease(dusk, Number(now.night), TURN)
+    ease(dusk, Number(date.night), TURN)
     ease(tet.uGloom, Number(first), TURN)
     ease(tet.uFair, Number(!first), 2.2)
-    ease(tet.uMoon, Number(now.key === 'ram'), TURN)
+    ease(tet.uMoon, Number(date.key === 'ram'), TURN)
+    const out = Number(date.lions)
+    danced.current = jump ? out : out > danced.current ? Math.min(1, danced.current + dt / COME_IN) : out
+    growing ||= danced.current !== out
+    built.troupe.visible = danced.current > 0
+    built.troupe.scale.setScalar(0.4 + 0.6 * smooth(0, 1, danced.current))
+    passing.ridden = built.troupe.visible && !still
+    growing ||= flying || (built.troupe.visible && built.lions.busy())
     seen.current = { built, day: today }
     busy.current = growing
     if (growing) invalidate()
