@@ -12,14 +12,16 @@ import { FEED_SECONDS, FLIGHT_SECONDS, HATCH_SECONDS, LIFT_SECONDS, PERCH_SECOND
  * Đảo bay (CN-41): rồng kéo đảo lên trời (`lift`), trứng nở (`hatch`), rồng mẹ bay thưởng hay đòi cống rồi về nhìn cạnh `side` (`fly`), gầm
  * đòi cống (`rear`), rồng con ăn (`feed`) hay đậu lên nóc nhà (`perch`).
  */
-export type Omen = { kind: 'roar'; /** Nổi giận: trời tối sầm (CN-39) */ angry?: true } | { kind: 'dive' } | { kind: 'pearl'; tile: number } | { kind: 'coil'; /** Nhân vật thắng */ winner: string } | { kind: 'spray'; stay?: true } | { kind: 'demand' } | { kind: 'snatch'; from?: readonly number[] } | { kind: 'storm' } | { kind: 'sink' } | { kind: 'calm' } | SkyOmen
+export type Omen = { kind: 'roar'; /** Nổi giận: trời tối sầm (CN-39) */ angry?: true } | { kind: 'dive' } | { kind: 'pearl'; tile: number } | { kind: 'coil'; /** Nhân vật thắng */ winner: string } | { kind: 'spray'; stay?: true } | { kind: 'demand' } | { kind: 'snatch'; from?: readonly number[] } | { kind: 'storm' } | { kind: 'sink' } | { kind: 'calm' } | SkyOmen | TetOmen
 export type SkyOmen = { kind: 'lift' } | { kind: 'hatch' } | { kind: 'fly'; gift: boolean; side: number; /** Tiền rơi xuống hay bay lên ở những ô nào */ tiles: readonly number[] } | { kind: 'rear' } | { kind: 'feed'; tiles: readonly number[] } | { kind: 'perch'; tile: number; first: boolean }
+/** Map Tết (CN-42): xếp lại bàn trước đình (`feast`), sang ngày mới (`day`), bắc đèn, giao thừa, lân tới nhà ở ô `tile`. */
+export type TetOmen = { kind: 'feast' } | { kind: 'day'; round: number } | { kind: 'lanterns' } | { kind: 'new-year' } | { kind: 'lion'; tile: number }
 
 /** Cảnh diễn trong bao lâu, mili giây. `demand`, `snatch` tính từ lúc rồng đứng hẳn giữa hồ, còn phải đợi thêm `lake.rising`. */
-export const SHOW_MS: Record<Omen['kind'], number> = { roar: 5200, dive: 3600, pearl: 0, coil: 6400, spray: LAKE_SECONDS.spray * 1000, demand: 300, snatch: COLLECT_SECONDS * 1000, storm: 5200, sink: SINK_SECONDS * 1000, calm: 0, lift: LIFT_SECONDS * 1000, hatch: HATCH_SECONDS * 1000, fly: FLIGHT_SECONDS * 1000, rear: REAR_MS, feed: FEED_SECONDS * 1000, perch: PERCH_SECONDS.next * 1000 }
+export const SHOW_MS: Record<Omen['kind'], number> = { roar: 5200, dive: 3600, pearl: 0, coil: 6400, spray: LAKE_SECONDS.spray * 1000, demand: 300, snatch: COLLECT_SECONDS * 1000, storm: 5200, sink: SINK_SECONDS * 1000, calm: 0, lift: LIFT_SECONDS * 1000, hatch: HATCH_SECONDS * 1000, fly: FLIGHT_SECONDS * 1000, rear: REAR_MS, feed: FEED_SECONDS * 1000, perch: PERCH_SECONDS.next * 1000, feast: 9000, day: 2600, lanterns: 6000, 'new-year': 8000, lion: 5000 }
 
 /** Chuyện lớn nhất giữa hai trạng thái liền nhau; lỡ trạng thái thì thôi. */
-export function omenOf(prev: GameSnapshot, next: GameSnapshot): Exclude<Omen, { kind: 'calm' } | SkyOmen> | null {
+export function omenOf(prev: GameSnapshot, next: GameSnapshot): Exclude<Omen, { kind: 'calm' } | SkyOmen | TetOmen> | null {
   if (next.stateVersion !== prev.stateVersion + 1) return null
   if (next.phase === 'ended' && prev.phase !== 'ended') return { kind: 'coil', winner: next.players[next.winner]?.character ?? '' }
   if (Object.entries(next.players).some(([id, p]) => p.bankrupt && prev.players[id]?.bankrupt === false)) return { kind: 'dive' }
@@ -44,6 +46,9 @@ export const COMING_MS = 8000
 const SKY: ReadonlySet<Omen['kind']> = new Set<SkyOmen['kind']>(['lift', 'hatch', 'fly', 'rear', 'feed', 'perch'])
 /** Cảnh của đảo bay: rồng dưới hồ không diễn. */
 export const isSky = (omen: Omen): omen is SkyOmen => SKY.has(omen.kind)
+const TET: ReadonlySet<Omen['kind']> = new Set<TetOmen['kind']>(['feast', 'day', 'lanterns', 'new-year', 'lion'])
+/** Cảnh của map Tết: rồng không diễn. */
+export const isTet = (omen: Omen): omen is TetOmen => TET.has(omen.kind)
 
 type Listener = (omen: Omen) => boolean
 /** Ai tới sau được hỏi trước: cảnh trên trời che cảnh dưới biển, việc nào nó không nhận thì chuyển xuống. */
@@ -61,6 +66,10 @@ export const omens = {
   coming: false,
   /** Cảnh trên trời còn đang tải: chỉ chuyện của đảo bay mới phải đợi (CN-41). */
   skyComing: false,
+  /** Cảnh Tết còn đang tải (CN-42). */
+  tetComing: false,
+  /** Cảnh này đang chờ hình của nó tải xong. */
+  awaited: (omen: Omen): boolean => (isTet(omen) ? omens.tetComing : omen.kind !== 'storm' && omen.kind !== 'pearl' && (omens.coming || (omens.skyComing && isSky(omen)))),
   /** Trả về có ai diễn hay không. */
   send: (omen: Omen): boolean => listeners.some((fn) => fn(omen)),
 }

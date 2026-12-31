@@ -1,5 +1,5 @@
 import type { GameSnapshot, LogEntry, LogReason, PlayerSnapshot, SkySnapshot } from '@benden/protocol'
-import { SKY_TILES, type Isle } from '@benden/rules'
+import { LANTERN_ROUND, NEW_YEAR_ROUND, SKY_TILES, tetDay, type Isle } from '@benden/rules'
 import { EMERGE, POSED } from './lake'
 import { SHOW_MS, STAY_MS, type Omen } from './omens'
 import type { Sound } from './motion'
@@ -10,7 +10,7 @@ import { BITE_AT, BURST_AT, COINS_AT, FEED_SECONDS, FLIGHT_SECONDS, PERCH_SECOND
  * Chuyện bất ngờ diễn lần lượt (CN-38): một lần sang vòng có thể có mấy chuyện, mỗi chuyện một cảnh và một thẻ báo.
  * Chuyện xảy ra khi quân tới nơi thì `block`: thẻ mua, nút Tung chờ diễn xong.
  */
-export type Act = { line: LogEntry; ms: number; sound?: Sound; omen?: Omen; block?: true; /** Chỉ diễn trên bàn, không có thẻ báo */ quiet?: true; /** Bao lâu sau khi cảnh bắt đầu thì chuyện xảy ra: tiền, nhà đổi lúc này; không có là ngay (CN-19/AC-21) */ hit?: number; /** Thẻ báo hiện ngay đầu cảnh, không chờ `hit` */ open?: true; /** Bao lâu sau khi cảnh bắt đầu thì sóng dội qua khe, đẩy người đứng ở đó (CN-39) */ push?: number }
+export type Act = { line: LogEntry; ms: number; sound?: Sound; omen?: Omen; block?: true; /** Chỉ diễn trên bàn, không có thẻ báo */ quiet?: true; /** Bao lâu sau khi cảnh bắt đầu thì chuyện xảy ra: tiền, nhà đổi lúc này; không có là ngay (CN-19/AC-21) */ hit?: number; /** Thẻ báo hiện ngay đầu cảnh, không chờ `hit` */ open?: true; /** Bao lâu sau khi cảnh bắt đầu thì sóng dội qua khe, đẩy người đứng ở đó (CN-39) */ push?: number; /** Bao lâu sau khi cảnh bắt đầu thì bàn sang ngày mới (CN-42) */ dawn?: number }
 
 /** Bộ hình không có rồng thì cảnh rồng chỉ còn thẻ báo, giữ chừng này. */
 export const CARD_ONLY_MS = 2600
@@ -27,7 +27,7 @@ const GRAB_MS = 450
 const GUST_MS = 700
 const RAIN_MS = POSED * 1000 + 600
 
-export const ACT_REASONS: ReadonlySet<LogReason> = new Set(['thief', 'rob', 'catch', 'spray', 'storm', 'storm-warn', 'drift-in', 'drift', 'kin', 'tribute', 'snatch', 'anger', 'sink', 'quake', 'wave', 'flood', 'ebb', 'scare', 'lift', 'crack', 'hatch', 'feed', 'perch', 'wind', 'bell', 'thunder', 'comet', 'eclipse'])
+export const ACT_REASONS: ReadonlySet<LogReason> = new Set(['thief', 'rob', 'catch', 'spray', 'storm', 'storm-warn', 'drift-in', 'drift', 'kin', 'tribute', 'snatch', 'anger', 'sink', 'quake', 'wave', 'flood', 'ebb', 'scare', 'lift', 'crack', 'hatch', 'feed', 'perch', 'wind', 'bell', 'thunder', 'comet', 'eclipse', 'tet', 'lanterns', 'new-year', 'lion', 'lucky'])
 
 /** Các chuyện vừa xảy ra giữa hai trạng thái liền nhau, theo đúng thứ tự máy chủ làm. */
 export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null): Act[] {
@@ -40,6 +40,10 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
   const fly = (gift: boolean, tiles: readonly number[]) => ({ ms: FLIGHT_SECONDS * 1000, hit: COINS_AT * 1000, omen: { kind: 'fly' as const, gift, side: next.sky.side, tiles } })
   /** Tiền cống bay ra từ ô của từng nhà phải trả. */
   const payers = (reason: LogReason) => fresh.flatMap((e) => (e.reason === reason ? [next.players[e.from]?.position ?? 0] : []))
+  // Map Tết sang ngày khác: cảnh của ngày mới chạy trước. Ngày bắc đèn và giao thừa có cảnh riêng.
+  if (next.isle === 'tet' && prev.isle === 'tet' && next.round > prev.round && next.round !== LANTERN_ROUND && next.round !== NEW_YEAR_ROUND && tetDay(next.round).key !== tetDay(prev.round).key) {
+    acts.push({ line: { seq: next.stateVersion, from: '', to: '', amount: 0, reason: 'tet', tile: -1 }, ms: SHOW_MS.day, sound: 'cheer', omen: { kind: 'day', round: next.round } })
+  }
   const done = new Set<LogReason>()
   for (const line of fresh) {
     // Bão quật nhiều ô, cống thu nhiều nhà: một cảnh cho cả lượt.
@@ -69,7 +73,7 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
         acts.push({ line, ms: 2900, sound: 'thunder' })
         break
       case 'drift-in':
-        acts.push({ line, ms: TOSS_MS[1] + 2400, hit: TOSS_MS[1], sound: 'wave' })
+        acts.push({ line, ms: TOSS_MS[1] + 2400, hit: TOSS_MS[1], sound: next.isle === 'tet' ? 'pearl' : 'wave' })
         break
       case 'kin':
         acts.push({ line, ms: 3000, sound: 'rent' })
@@ -91,6 +95,23 @@ export function actsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null
         break
       case 'lift':
         acts.push({ line, ms: SHOW_MS.lift, hit: SPLIT_AT * 1000, omen: { kind: 'lift' }, block: true })
+        break
+      case 'tet':
+        acts.push({ line, ms: SHOW_MS.feast, hit: 1900, sound: 'cheer', omen: { kind: 'feast' }, block: true })
+        break
+      case 'lanterns': {
+        const mine = fresh.find((e) => e.reason === 'lanterns' && e.from === me)
+        acts.push({ line: mine ?? line, ms: SHOW_MS.lanterns, hit: 1200, dawn: 2600, sound: 'cheer', omen: { kind: 'lanterns' } })
+        break
+      }
+      case 'new-year':
+        acts.push({ line, ms: SHOW_MS['new-year'], hit: 4500, omen: { kind: 'new-year' } })
+        break
+      case 'lion':
+        acts.push({ line, ms: SHOW_MS.lion, hit: 2500, sound: 'cheer', omen: { kind: 'lion', tile: line.tile } })
+        break
+      case 'lucky':
+        acts.push({ line, ms: 3000, sound: 'rent' })
         break
       case 'crack':
         acts.push({ line, ms: 2400 })
@@ -162,6 +183,8 @@ export type Extras = {
   /** Hình của đảo đang thấy, và trứng, rồng con, cạnh rồng mẹ nhìn khi đảo bay (CN-41) */
   isle: Isle
   sky: SkyNow
+  /** Vòng của ngày Tết đang thấy (CN-42); 0 khi không phải map Tết */
+  day: number
   /** Người sắp bị sóng đẩy, bị thổi, bị kéo còn đứng ở ô cũ */
   away: Readonly<Record<string, number>>
 }
@@ -188,7 +211,7 @@ export const isGhost = (p: PlayerSnapshot) => p.bankrupt && p.outBy === 'bankrup
 const ghostsOf = (s: GameSnapshot): Extras['ghosts'] =>
   Object.entries(s.players ?? {}).flatMap(([id, p]) => (isGhost(p) ? [{ id, character: p.character, tile: p.haunt >= 0 ? p.haunt : p.position, haunting: p.haunt >= 0 }] : []))
 
-export const extrasOf = (s: GameSnapshot): Extras => ({ ghosts: ghostsOf(s), scarer: '', isle: s.isle, sky: s.sky ?? NO_SKY, away: {}, thief: { tile: s.thief.tile, bag: s.thief.bag }, drift: s.drift, storm: s.storm, flood: s.flood ?? -1, act: '', start: 0, from: -1, hits: [] })
+export const extrasOf = (s: GameSnapshot): Extras => ({ ghosts: ghostsOf(s), scarer: '', isle: s.isle, sky: s.sky ?? NO_SKY, day: s.isle === 'tet' ? s.round : 0, away: {}, thief: { tile: s.thief.tile, bag: s.thief.bag }, drift: s.drift, storm: s.storm, flood: s.flood ?? -1, act: '', start: 0, from: -1, hits: [] })
 
 /** Bàn lúc cảnh `act` bắt đầu diễn; `was` là bàn ngay trước đó. */
 export function actExtras(was: Extras, act: Act, prev: GameSnapshot, next: GameSnapshot, now: number): Extras {
@@ -210,6 +233,9 @@ export function actExtras(was: Extras, act: Act, prev: GameSnapshot, next: GameS
     case 'flood':
     case 'ebb':
       return { ...base, flood: next.flood }
+    case 'tet':
+    case 'new-year':
+      return next.isle === 'tet' && prev.isle === 'tet' ? { ...base, day: next.round } : base
     case 'crack':
       return { ...base, sky: { ...was.sky, cracks: next.sky.cracks } }
     case 'hatch':

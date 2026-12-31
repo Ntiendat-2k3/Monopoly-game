@@ -42,8 +42,8 @@ export function purseAfter(purse: Purse, act: Act, prev: GameSnapshot, next: Gam
   const after = { ...purse }
   for (const e of next.log) {
     if (e.seq <= seen || !reasons.includes(e.reason)) continue
-    // Rồng tặng cả bàn: một dòng nhật ký cho mọi nhà còn chơi.
-    if (reason === 'spray') for (const id of Object.keys(after)) after[id]! += next.players[id]?.bankrupt ? 0 : e.amount
+    // Rồng tặng, giao thừa mừng cả bàn: một dòng nhật ký cho mọi nhà còn chơi.
+    if (reason === 'spray' || reason === 'new-year') for (const id of Object.keys(after)) after[id]! += next.players[id]?.bankrupt ? 0 : e.amount
     if (e.from in after) after[e.from]! -= e.amount
     if (e.to in after) after[e.to]! += e.amount
   }

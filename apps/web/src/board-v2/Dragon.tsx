@@ -5,7 +5,7 @@ import dragonPack from '../assets/v2/rong.bin?url'
 import { characterStyle } from '../characters'
 import { placeNow, split } from '../board/layout'
 import { EMERGE, lake } from '../board/lake'
-import { isSky, omens } from '../board/omens'
+import { isSky, isTet, omens } from '../board/omens'
 import { moved } from '../board/rest'
 import { SINK_SECONDS, flood } from '../board/sinking'
 import { useCompiled } from '../board/warm'
@@ -108,6 +108,7 @@ function Life({ built }: { built: Built }) {
   useEffect(
     () =>
       omens.listen((omen) => {
+        if (isTet(omen)) return false
         // Còn đang biên dịch thì chưa ai thấy rồng: coi như chưa có, khỏi gầm suông (CN-32/AC-18).
         if (!holder.current?.visible) return false
         clock.current.until = performance.now() + STIR_MS

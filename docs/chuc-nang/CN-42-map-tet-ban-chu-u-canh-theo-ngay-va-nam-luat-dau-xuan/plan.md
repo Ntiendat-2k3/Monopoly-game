@@ -243,21 +243,21 @@ it('CN-42/AC-15: từ ô 39 sang ô 00 quân đi trên đường trước đình
 - Dùng: `tetDay`, sáu `LogReason`.
 - Tạo ra: `Extras.day: number` (vòng của cảnh đang thấy, 0 khi không phải map Tết); `type TetOmen = { kind: 'feast' } | { kind: 'day'; round: number } | { kind: 'lanterns' } | { kind: 'new-year' } | { kind: 'lion'; tile: number }`; `SHOW_MS` của chúng: 9.000, 2.600, 6.000, 8.000, 5.000.
 
-- [ ] **Bước 1: Viết code.**
+- [x] **Bước 1: Viết code.**
   - `tet`: một cảnh `block`; bàn đổi hình ở giây 1,9 (`hit`).
   - `lanterns`: tiền đổi ở 1,2 giây, `day` lên 22 ở 2,6 giây.
   - `new-year`: `day` lên 23 đầu cảnh, tiền cộng ở 4,5 giây.
   - Vòng khác mà `tetDay` đổi `key`: chèn một cảnh `day` ở đầu, dòng tự tạo có `reason: 'tet'`, có thẻ báo.
   - `lion`: tiền đổi ở 2,5 giây. `lucky`: 3 giây, không cảnh lớn.
   - Lỡ trạng thái, tung sớm, giảm chuyển động hay không có gói cảnh: `extrasOf` cho thẳng bàn và ngày hiện tại.
-- [ ] **Bước 2: Viết test.** Tên `CN-42/AC-16: …`, dùng `game`, `next`, `line` sẵn có:
+- [x] **Bước 2: Viết test.** Tên `CN-42/AC-16: …`, dùng `game`, `next`, `line` sẵn có:
   - nhật ký `[tet]` → `['tet']`, `block`; `actExtras` còn `isle: ''`.
   - vòng 22, `[lanterns a, lanterns b, drift-in]` → `['lanterns', 'drift-in']`; `actExtras(...).day` là 21.
   - vòng 23 `[new-year]` → `day` là 23, `hit` 4.500.
   - vòng 24 `[lion, lucky]` → `['tet', 'lion', 'lucky']`; cảnh `lion` có `hit` 2.500; vòng 29 không có cảnh `day`.
   - `extrasOf` ở vòng 24 → `day` 24.
-- [ ] **Bước 3: Chạy.** `pnpm --filter @benden/web exec vitest run --dir src`. Mong đợi: PASS.
-- [ ] **Bước 4: Commit** `CN-42 P3.1: hàng đợi cảnh ngày Tết`.
+- [x] **Bước 3: Chạy.** `pnpm --filter @benden/web exec vitest run --dir src`. Mong đợi: PASS.
+- [x] **Bước 4: Commit** `CN-42 P3.1: hàng đợi cảnh ngày Tết`.
 
 ### Task P3.2: Bảng chọn, thẻ báo, nhật ký, Luật chơi
 **Phủ:** AC-13

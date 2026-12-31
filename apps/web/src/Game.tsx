@@ -9,7 +9,7 @@ import { CLIMB, CLOSE_IN, EMERGE, POSED, REIGN, SLAP, SPLASH, lake, leaveAt } fr
 import { AIM, LIFT, RISE, STRIKE, SUNK, UP } from './board/sinking'
 import { DICE_SPOT, LAKE_SPOT, LIFT_SPOT, LIGHTHOUSE_SPOT, NEST_SPOT, SINK_SPOT } from './board/layout'
 import { BITE_AT, BURST_AT } from './board/skyShow'
-import { COMING_MS, SHOW_MS, awaitsRise, isSky, omenOf, omens, type Omen, type SkyOmen } from './board/omens'
+import { COMING_MS, SHOW_MS, awaitsRise, omenOf, omens, type Omen, type SkyOmen, type TetOmen } from './board/omens'
 import { DICE_MS, OPEN_MS, QUICK_MS, SHAKE_END_MS, arrivalMs, compare, cues, type Cue, type Roll } from './board/motion'
 import { Waiting } from './Waiting'
 import type { Levels } from './board/placement'
@@ -23,7 +23,7 @@ import { DebtPanel, FestivalPanel, LandPanel, RidePanel, raisedBy, salesOf, type
 import { DueNote, LoanForm, LoanPanel, RequestNotice } from './Loans'
 import { HauntPanel, hauntSpots } from './Haunt'
 import { Lobby } from './Lobby'
-import { ClimbPanel, IslePanel, STEERS, SteerPanel, TilePick, chooserOf, steerTo, type IslePick } from './Sky'
+import { ClimbPanel, ISLE_GO, IslePanel, STEERS, SteerPanel, TilePick, chooserOf, steerTo, type IslePick } from './Sky'
 import { GiftPanel, PointPanel } from './Social'
 import { TributePanel, TributeReveal } from './Tribute'
 import { ACT_REASONS, CARD_ONLY_MS, actExtras, actsOf, extrasOf, isGhost, pushedOff, type Extras } from './board/acts'
@@ -102,19 +102,19 @@ const COMMAND_ERROR_TEXT: Record<string, string> = {
 }
 
 /** Việc đáng nói nhất trong các dòng nhật ký vừa có, xếp từ quan trọng nhất. */
-const NEWS: LogReason[] = ['bankrupt', 'surrender', 'removed', 'trade', 'takeover', 'seize', 'loan', 'mercy', 'owe', 'extend', 'rent', 'repay', 'gift', 'spared', 'free', 'card', 'shield', 'treasure', 'blow', 'swap', 'scale', 'pearl', 'ride', 'whirl', 'lock', 'peach', 'mirror', 'triple-double', 'transfer', 'lost-card', 'refuse', 'fee', 'buy', 'build', 'festival', 'bless', 'star', 'rainbow', 'pardon', 'climb', 'descend', 'pardoned', 'salary']
+const NEWS: LogReason[] = ['bankrupt', 'surrender', 'removed', 'trade', 'takeover', 'seize', 'loan', 'mercy', 'owe', 'extend', 'rent', 'repay', 'gift', 'spared', 'free', 'card', 'shield', 'treasure', 'blow', 'swap', 'scale', 'pearl', 'ride', 'whirl', 'lock', 'peach', 'mirror', 'triple-double', 'transfer', 'lost-card', 'refuse', 'fee', 'buy', 'build', 'festival', 'bless', 'star', 'rainbow', 'pardon', 'climb', 'descend', 'pardoned', 'offering', 'salary']
 /** Việc gắn với một ô: bàn còn phóng vào ô đó trong lúc thẻ báo hiện. */
-const AT_TILE: ReadonlySet<LogReason> = new Set(['takeover', 'rent', 'spared', 'buy', 'build', 'treasure', 'blow', 'seize', 'drift-in', 'drift', 'catch', 'lock', 'peach', 'mirror', 'bless', 'free', 'climb', 'descend', 'comet', 'thunder', 'perch'])
+const AT_TILE: ReadonlySet<LogReason> = new Set(['takeover', 'rent', 'spared', 'buy', 'build', 'treasure', 'blow', 'seize', 'drift-in', 'drift', 'catch', 'lock', 'peach', 'mirror', 'bless', 'free', 'climb', 'descend', 'comet', 'thunder', 'perch', 'lion'])
 /** Thẻ báo hiện chừng này rồi nhường chỗ cho lời nhân vật. */
 const TELL_MS = 4500
 /** Còn việc khác chờ báo thì thẻ này nhường sớm hơn. */
 const TELL_NEXT_MS = 2400
 
 /** Việc của người khác tới giữa lúc quân đang đi: chờ quân tới nơi rồi mới báo (CN-19/AC-22). */
-type Later = { top: LogLine | undefined; omen: Exclude<Omen, { kind: 'calm' | 'spray' | 'snatch' | 'sink' } | SkyOmen> | null; sounds: Cue[] }
+type Later = { top: LogLine | undefined; omen: Exclude<Omen, { kind: 'calm' | 'spray' | 'snatch' | 'sink' } | SkyOmen | TetOmen> | null; sounds: Cue[] }
 
 /** Tiền đổi vì một lá: chính lá đó, và phí hay lương ở nơi lá đưa tới. */
-const CARD_MONEY: ReadonlySet<LogReason> = new Set(['card', 'fee', 'salary'])
+const CARD_MONEY: ReadonlySet<LogReason> = new Set(['card', 'fee', 'salary', 'offering'])
 
 /** Việc vừa xảy ra giữa hai trạng thái liền nhau. */
 function newsOf(prev: GameSnapshot, next: GameSnapshot, me: string | null): LogLine | undefined {
@@ -204,6 +204,11 @@ const OMEN_CUE: Record<Exclude<Omen['kind'], 'calm' | 'storm' | 'snatch' | 'sink
   rear: [{ sound: 'roar', at: 0 }],
   feed: [{ sound: 'pearl', at: BITE_AT * 1000 }],
   perch: [{ sound: 'roar', at: 1500 }],
+  feast: [],
+  day: [],
+  lanterns: [],
+  'new-year': [],
+  lion: [],
 }
 
 /** Nhà mất cấp giữa cảnh: tới lúc đó mới thấy mất. */
@@ -388,9 +393,8 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
       const perform = (i: number, waited = 0) => {
         const act = acts[i]
         if (!act) return settle()
-        const lakeShow = act.omen && act.omen.kind !== 'storm' && act.omen.kind !== 'pearl'
         // Mới vào ván, rồng còn đang tải: đợi nó một chút, đừng để tiền về mà không ai thấy rồng (CN-37/AC-18).
-        if (lakeShow && (omens.coming || (omens.skyComing && isSky(act.omen!))) && waited < COMING_MS) {
+        if (act.omen && omens.awaited(act.omen) && waited < COMING_MS) {
           setMoving(true)
           return later(COMING_STEP_MS, () => perform(i, waited + COMING_STEP_MS))
         }
@@ -399,7 +403,7 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
         setExtras((was) => was && actExtras(was, act, prev, snapshot, now))
         if (act.line.reason === 'drift-in' || act.line.reason === 'wave') surf.at = now
         // Đảo đang chìm thì chưa ai tung được (CN-39).
-        if (act.line.reason === 'sink' || act.line.reason === 'lift' || act.line.reason === 'hatch') setMoving(true)
+        if (act.line.reason === 'sink' || act.line.reason === 'lift' || act.line.reason === 'hatch' || act.omen?.kind === 'feast') setMoving(true)
         const shown = act.omen ? omens.send(act.omen) : false
         // Vừa sang tab khác thì ở đây diễn không ai xem.
         if (document.hidden && act.omen?.kind === 'spray' && !act.omen.stay) gift.current = { at: now, line: act.line }
@@ -425,12 +429,14 @@ function usePlayback(snapshot: GameSnapshot | null, me: string | null, reduced: 
           if (BREAKS.has(act.line.reason)) setStanding(null)
           if (act.line.reason === 'sink') setExtras((was) => was && { ...was, isle: 'broken' })
           if (act.line.reason === 'lift') setExtras((was) => was && { ...was, isle: 'sky', sky: { ...was.sky, side: snapshot.sky.side } })
+          if (act.omen?.kind === 'feast') setExtras((was) => was && { ...was, isle: 'tet', day: snapshot.round })
           if (!act.open) tellAct()
         }
         // Không có cảnh để xem (bộ hình không có rồng, hay giảm chuyển động) thì chuyện xảy ra luôn.
         const cardOnly = !!act.omen && !shown && act.line.reason !== 'storm'
         const hit = cardOnly || reduced ? 0 : (act.hit ?? 0) + (act.hit ? rising : 0)
         if (act.push !== undefined) later(shown ? Math.max(0, act.push + rising - POSED * 1000 * Number(rising > 0)) : 0, () => setExtras((was) => was && { ...was, away: {} }))
+        if (act.dawn !== undefined) later(cardOnly || reduced ? 0 : act.dawn, () => setExtras((was) => was && { ...was, day: snapshot.round }))
         if (act.open) tellAct()
         else if (hit > 0) setTelling(false)
         if (hit > 0) later(hit, happen)
@@ -799,7 +805,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     }
   }, [atLake])
   // Đang xóc thì điện thoại phóng vào đĩa, mở cốc xong lùi ra xem quân đi.
-  const focus = (sent || watching) && !reduced && !lobby ? (portrait ? DICE_SPOT : null) : show === 'coil' ? LIGHTHOUSE_SPOT : show === 'sink' ? SINK_SPOT : show === 'lift' ? LIFT_SPOT : show === 'hatch' ? NEST_SPOT : atLake && closeIn ? LAKE_SPOT : atLake || riding || show === 'roar' || show === 'dive' || show === 'storm' || show === 'fly' || show === 'rear' || show === 'feed' || show === 'perch' || shot === 'far' ? null : shot === 'near' ? (mine?.position ?? 0) : event
+  const focus = (sent || watching) && !reduced && !lobby ? (portrait ? DICE_SPOT : null) : show === 'coil' ? LIGHTHOUSE_SPOT : show === 'sink' ? SINK_SPOT : show === 'lift' ? LIFT_SPOT : show === 'hatch' ? NEST_SPOT : atLake && closeIn ? LAKE_SPOT : atLake || riding || show === 'roar' || show === 'dive' || show === 'storm' || show === 'fly' || show === 'rear' || show === 'feed' || show === 'perch' || show === 'feast' || show === 'day' || show === 'lanterns' || show === 'new-year' || shot === 'far' ? null : shot === 'near' ? (mine?.position ?? 0) : event
   const switchView = () => {
     setShot(focus === null ? 'near' : 'far')
     setFitKey((n) => n + 1)
@@ -900,8 +906,8 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
     }
     if (paying) return offering && sheet ? { label: 'Quay lại', id: 'back', run: closeSheet } : { label: mustOffer ? (staging ? 'Chờ chút' : 'Chọn mức góp') : 'Chờ cả xóm góp', id: 'roll', off: true }
     if (shaping) {
-      if (!picking) return { label: shaper ? 'Chờ chút' : `Chờ ${chooser ? playerName(snapshot, chooser) : 'rồng'} chọn đảo`, id: 'roll', off: true }
-      return sheet ? { label: 'Quay lại', id: 'back', run: closeSheet } : { label: isle === 'sky' ? 'Cho đảo bay lên' : 'Cho đảo chìm xuống', id: 'pick-isle', busy: pending === 'pickIsle', run: () => pickIsle(isle) }
+      if (!picking) return { label: shaper ? 'Chờ chút' : `Chờ ${chooser ? playerName(snapshot, chooser) : 'máy'} chọn`, id: 'roll', off: true }
+      return sheet ? { label: 'Quay lại', id: 'back', run: closeSheet } : { label: ISLE_GO[isle], id: 'pick-isle', busy: pending === 'pickIsle', run: () => pickIsle(isle) }
     }
     if (!myTurn) return { label: `Chờ ${playerName(snapshot, snapshot.turn)}`, id: 'roll', off: true }
     if (tossing) return { label: 'Đang xóc', id: 'roll', off: true }
@@ -1160,7 +1166,7 @@ export default function Game({ target, name }: { target: GameTarget; name: strin
                   {playerName(snapshot, snapshot.turn)} đang tính {waitingFor}
                 </p>
               )}
-              {shaping && !shaper && !moving && !paused && <p data-testid="isle-wait">{chooser ? playerName(snapshot, chooser) : 'Rồng'} đang chọn đảo bay lên trời hay chìm xuống biển</p>}
+              {shaping && !shaper && !moving && !paused && <p data-testid="isle-wait">{chooser ? playerName(snapshot, chooser) : 'Máy'} đang chọn kiểu bàn</p>}
               {playing && !myTurn && !moving && !paused && snapshot.turnStep === 'festival' && <p data-testid="festival-wait">{playerName(snapshot, snapshot.turn)} đang chọn chỗ mở hội chợ</p>}
             </div>
 
