@@ -374,11 +374,11 @@ it('CN-42/AC-13: trên map Tết vali thành cành lộc, map khác vẫn là va
 **Files:**
 - Sửa: `docs/code.md`, `docs/chuc-nang/CN-42-…/spec.md`
 
-- [ ] **Bước 1: Xem bằng mắt** AC-03, AC-19 → AC-22: ba mức, giảm chuyển động, `?v2=0`, tải lại trang ở vòng 24, chặn tệp `tet.bin`. Ghi kết quả kèm ngày.
-- [ ] **Bước 2: Cập nhật `docs/code.md`:** `tet.ts`, `board-tet/`, `split.tet`, lệnh gói, `--dao tet`, giao thức 34.
-- [ ] **Bước 3: Chạy hết.** `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm e2e` chia `--shard=n/12`, chạy lần lượt.
-- [ ] **Bước 4: Soát.** `node scripts/quy-trinh/soat-ac.mjs CN-42` và `CN-41` thoát 0.
-- [ ] **Bước 5: Commit** `CN-42 P6.2: soát map Tết`.
+- [x] **Bước 1: Xem bằng mắt** AC-03, AC-19 → AC-22: ba mức, giảm chuyển động, `?v2=0`, tải lại trang ở vòng 24, chặn tệp `tet.bin`. Ghi kết quả kèm ngày.
+- [x] **Bước 2: Cập nhật `docs/code.md`:** `tet.ts`, `board-tet/`, `split.tet`, lệnh gói, `--dao tet`, giao thức 34.
+- [x] **Bước 3: Chạy hết.** `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm e2e` chia `--shard=n/12`, chạy lần lượt.
+- [x] **Bước 4: Soát.** `node scripts/quy-trinh/soat-ac.mjs CN-42` và `CN-41` thoát 0.
+- [x] **Bước 5: Commit** `CN-42 P6.2: soát map Tết`.
 
 ## Phạm vi ảnh hưởng
 - Điểm sửa: board.ts (Isle, PATHS), sky.ts (chọn ngẫu nhiên), protocol/index.ts, GameRoom.ts (newRound:1789, shapeIsle:2037, timeOut:3253, sáu chỗ trả lương), layout.ts:86 (tilePlacement), Frame.tsx, Sky.tsx:39

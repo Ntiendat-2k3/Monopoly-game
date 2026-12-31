@@ -24,7 +24,7 @@ const OTHERS = [0.6, 0.3]
 const kindOf = (table, name) => table[name] ?? table[name.replace(/\d+$/, '')]
 /** Bản xa: máy yếu nhìn cả bàn, mỗi vật chỉ vài chục điểm ảnh. */
 const AFAR = 0.36
-const FAR = { phao: 0.4, dinh: 0.2, thuydinh: 0.1, lan: 0.12, su: 0.11, xanh: 0.12, chau: 0.07, den: 0.09, ng: 0.17, ngoi: 0.17, ngtrong: 0.17, ngkieu: 0.17, nhanho: 0.14 }
+const FAR = { phao: 0.4, kehoa: 0.14, cohoi: 0.3, dinh: 0.2, thuydinh: 0.1, lan: 0.12, su: 0.11, xanh: 0.12, chau: 0.07, den: 0.09, ng: 0.17, ngoi: 0.17, ngtrong: 0.17, ngkieu: 0.17, nhanho: 0.14 }
 const keepOf = (name) => {
   const two = kindOf(KEEP, name) ?? OTHERS
   return [...two, kindOf(FAR, name) ?? two[1] * AFAR]
@@ -77,7 +77,7 @@ const CRUMB = [0.022, 0.05, 0.06]
 /** Mẫu mà mảnh nhỏ hay dáng tròn làm nên hình: bản nhẹ bỏ mảnh và lệch hình ít hơn. */
 const FINE = { phao: [0, 0.012], teu: [0.02, 0.012], cotden: [0.022, 0.016], den: [0.022, 0.02], ng: [0.03, 0.018], ngoi: [0.03, 0.018], ngtrong: [0.03, 0.018], ngkieu: [0.03, 0.018] }
 /** Bản xa của mẫu toàn hộp rời, gộp cạnh không ăn thua: bỏ mảnh to hơn. Nhà thì ngược lại, phải giữ cửa. */
-const SMALL = { phao: [0, 0.012], chau: [0.2, 0.1], banh: [0.27, 0.16], lancan: [0.34, 0.08], sap: [0.04, 0.02], nhanho: [0.3, 0.05], nha: [0.1, 0.05], noi: [0.2, 0.06], trubieu: [0.1, 0.05], cotden: [0.06, 0.03], dinh: [0.09, 0.05], thuydinh: [0.09, 0.05], sen: [0.12, 0.08], den: [0.06, 0.06], quat: [0.1, 0.06] }
+const SMALL = { phao: [0, 0.012], kehoa: [0.05, 0.012], cohoi: [0.02, 0.012], chau: [0.2, 0.1], banh: [0.27, 0.16], lancan: [0.34, 0.08], sap: [0.04, 0.02], nhanho: [0.3, 0.05], nha: [0.1, 0.05], noi: [0.2, 0.06], trubieu: [0.1, 0.05], cotden: [0.06, 0.03], dinh: [0.09, 0.05], thuydinh: [0.09, 0.05], sen: [0.12, 0.08], den: [0.06, 0.06], quat: [0.1, 0.06] }
 
 /** Lá, lông: bớt chiếc rồi nới to những chiếc còn lại, tán vẫn đầy. Phần liền khối: bỏ mảnh vụn, rồi gộp cạnh. */
 function lighten(mesh, keep, crumb, slack, flags = []) {
