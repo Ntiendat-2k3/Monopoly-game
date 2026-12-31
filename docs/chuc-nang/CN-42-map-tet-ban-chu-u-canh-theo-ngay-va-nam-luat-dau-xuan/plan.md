@@ -308,10 +308,10 @@ it('CN-42/AC-13: trên map Tết vali thành cành lộc, map khác vẫn là va
 **Files:**
 - Mới: `art/source/tet/*.py` (chép từ `apps/web/mau/tet/`), `art/source/tet/goi.mjs`, `art/source/tet/README.md`, `apps/web/src/assets/tet/tet.bin`
 
-- [ ] **Bước 1: Chép script Blender**, bỏ nhóm mẫu của v2 (game đã có), sửa đường dẫn. README ghi nguồn của từng thứ (BR-14).
-- [ ] **Bước 2: Bản nhẹ.** Mỗi mẫu nặng có thêm bản ít tam giác cho vật ở xa. Gói `tet.bin` nén gzip, tối đa 2,6 MB.
-- [ ] **Bước 3: Kiểm.** `blender -b -P art/source/tet/xuat.py -- <nhóm>` rồi `node art/source/tet/goi.mjs` ra đủ mẫu mà bản mẫu dùng. In số tam giác từng mẫu.
-- [ ] **Bước 4: Commit** `CN-42 P4.1: mẫu 3D map Tết`.
+- [x] **Bước 1: Chép script Blender**, bỏ nhóm mẫu của v2 (game đã có), sửa đường dẫn. README ghi nguồn của từng thứ (BR-14).
+- [x] **Bước 2: Bản nhẹ.** Mỗi mẫu nặng có thêm bản ít tam giác cho vật ở xa. Gói `tet.bin` nén gzip, tối đa 2,6 MB.
+- [x] **Bước 3: Kiểm.** `blender -b -P art/source/tet/xuat.py -- <nhóm>` rồi `node art/source/tet/goi.mjs` ra đủ mẫu mà bản mẫu dùng. In số tam giác từng mẫu.
+- [x] **Bước 4: Commit** `CN-42 P4.1: mẫu 3D map Tết`.
 
 ### Task P4.2: Cảnh tĩnh và bảy ngày
 **Phủ:** —
