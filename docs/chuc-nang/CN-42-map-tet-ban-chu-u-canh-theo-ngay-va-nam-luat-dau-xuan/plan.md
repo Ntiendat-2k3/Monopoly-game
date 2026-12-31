@@ -69,8 +69,8 @@ AC-03, AC-19 → AC-23 là `Không (Demo)`: xem bằng mắt ở P6.2.
   - `LANTERN_ROUND = 22`, `LANTERN_GIFT = 50`, `NEW_YEAR_ROUND = 23`, `NEW_YEAR_GIFT = 500`, `LION_FROM = 24`, `LION_GIFT = 20`, `LUCKY_GIFT = 50`, `OFFERING = 50`
   - ở `sky.ts`: `type IslePick = Exclude<Isle, ''>`, `randomIsle(random: () => number): IslePick`
 
-- [ ] **Bước 1: Viết code** theo các chữ ký trên. `PATHS.tet` dùng lại đường 40 ô. Tên ngày: "25 tháng Chạp", "28 tháng Chạp", "30 Tết", "mùng Một", "mùng Hai", "mùng Ba", "mùng Bảy", "hội xuân", "rằm tháng Giêng". `lionLot`, `luckyOne` rút đúng một số ngẫu nhiên khi có gì để chọn.
-- [ ] **Bước 2: Viết test.**
+- [x] **Bước 1: Viết code** theo các chữ ký trên. `PATHS.tet` dùng lại đường 40 ô. Tên ngày: "25 tháng Chạp", "28 tháng Chạp", "30 Tết", "mùng Một", "mùng Hai", "mùng Ba", "mùng Bảy", "hội xuân", "rằm tháng Giêng". `lionLot`, `luckyOne` rút đúng một số ngẫu nhiên khi có gì để chọn.
+- [x] **Bước 2: Viết test.**
 
 ```ts
 it('CN-42/AC-01: bàn Tết đi 40 ô như bàn đầu, qua ô 00 có lương', () => {
@@ -86,9 +86,9 @@ it('CN-42/AC-04: mỗi vòng một ngày; lân từ vòng 24, đêm ở vòng 23
 })
 ```
 
-- [ ] **Bước 3: Chạy.** `pnpm --filter @benden/rules exec vitest run src/tet.test.ts src/sky.test.ts src/board.test.ts`. Mong đợi: PASS.
-- [ ] **Bước 4: Lệnh test của web.** Đổi `vitest run src` thành `vitest run --dir src`: lệnh cũ quét cả bản chép mã nguồn trong `apps/web/mau/` (git bỏ qua) nên `pnpm test` lỗi trên máy này. Chạy `pnpm test`: PASS.
-- [ ] **Bước 5: Commit** `CN-42 P1.1: luật map Tết`.
+- [x] **Bước 3: Chạy.** `pnpm --filter @benden/rules exec vitest run src/tet.test.ts src/sky.test.ts src/board.test.ts`. Mong đợi: PASS.
+- [x] **Bước 4: Lệnh test của web.** Đổi `vitest run src` thành `vitest run --dir src`: lệnh cũ quét cả bản chép mã nguồn trong `apps/web/mau/` (git bỏ qua) nên `pnpm test` lỗi trên máy này. Chạy `pnpm test`: PASS.
+- [x] **Bước 5: Commit** `CN-42 P1.1: luật map Tết`.
 
 ### Task P1.2: Giao thức 34, chọn một trong ba
 **Phủ:** AC-02, CN-41/AC-03, CN-41/AC-04, CN-41/AC-05

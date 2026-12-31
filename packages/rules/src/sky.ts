@@ -1,4 +1,4 @@
-import { BOARD, CLOUD_BASE, HOTEL_LEVEL, LOTUS_BASE, SIGNAL_LOST_TILE } from './board'
+import { BOARD, CLOUD_BASE, HOTEL_LEVEL, LOTUS_BASE, SIGNAL_LOST_TILE, type Isle } from './board'
 import { levelOf } from './build'
 import type { Holdings } from './debt'
 import { SPRAY_GIFT } from './dragon'
@@ -12,6 +12,14 @@ import { MAX_DOUBLES, type Dice } from './turn'
 
 /** Chủ phòng có chừng này để chọn kiểu đảo; hết giờ thì máy chọn ngẫu nhiên (BR-CN41-01). */
 export const ISLE_MS = 20_000
+
+/** Ba kiểu bàn của vòng 21. */
+export type IslePick = Exclude<Isle, ''>
+/** Máy chọn thay: ba kiểu như nhau. */
+export function randomIsle(random: () => number): IslePick {
+  const x = random()
+  return x < 1 / 3 ? 'broken' : x < 2 / 3 ? 'sky' : 'tet'
+}
 
 export type SkyPower =
   | 'peach' | 'lock' | 'bell' | 'wind' | 'rainbow' | 'thunder' | 'mirror' | 'pardon'

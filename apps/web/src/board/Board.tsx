@@ -97,7 +97,7 @@ const Slabs = memo(function Slabs({ base, finish, onPick }: { base: (typeof BASE
 })
 
 /** Các ô có trên bàn theo hình của đảo. */
-const SHOWN: Record<Isle, readonly number[]> = { '': BOARD.map((t) => t.id), broken: [...BOARD, ...RIFTS].map((t) => t.id), sky: [...BOARD, ...SKY_TILES].map((t) => t.id) }
+const SHOWN: Record<Isle, readonly number[]> = { '': BOARD.map((t) => t.id), tet: BOARD.map((t) => t.id), broken: [...BOARD, ...RIFTS].map((t) => t.id), sky: [...BOARD, ...SKY_TILES].map((t) => t.id) }
 const HIT_BOX = new BoxGeometry(1, 1, 1)
 const NOTHING: Pick = () => {}
 
